@@ -1,0 +1,45 @@
+import { NextRequest } from "next/server";
+import { insertBusinessSchema } from "@shared/schema";
+import { getBusinessById, updateBusiness } from "@/lib/storage";
+import { z } from "zod";
+
+type RouteContext = { params: Promise<{ id: string }> };
+
+export async function GET(_request: Request, context: RouteContext) {
+  try {
+    const { id } = await context.params;
+    const numId = parseInt(id, 10);
+    if (Number.isNaN(numId)) {
+      return Response.json({ error: "Invalid business ID" }, { status: 400 });
+    }
+    const business = await getBusinessById(numId);
+    if (!business) {
+      return Response.json({ error: "Business not found" }, { status: 404 });
+    }
+    return Response.json(business);
+  } catch {
+    return Response.json({ error: "Failed to fetch business" }, { status: 500 });
+  }
+}
+
+export async function PUT(request: NextRequest, context: RouteContext) {
+  try {
+    const { id } = await context.params;
+    const numId = parseInt(id, 10);
+    if (Number.isNaN(numId)) {
+      return Response.json({ error: "Invalid business ID" }, { status: 400 });
+    }
+    const body = await request.json();
+    const updates = insertBusinessSchema.partial().parse(body);
+    const business = await updateBusiness(numId, updates);
+    return Response.json(business);
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return Response.json(
+        { error: "Invalid business data", details: error.errors },
+        { status: 400 }
+      );
+    }
+    return Response.json({ error: "Failed to update business" }, { status: 500 });
+  }
+}
