@@ -38,6 +38,8 @@ const SheetContent = React.forwardRef<
       )}
       {...props}
     >
+      {/* Provide an accessible title for all sheets, but hide it visually */}
+      <SheetPrimitive.Title className="sr-only">Panel</SheetPrimitive.Title>
       {children}
       <SheetPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
         <X className="h-4 w-4" />

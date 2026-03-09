@@ -1,6 +1,5 @@
 "use client";
 
-import { DashboardLayout } from "@/features/dashboard/ui/dashboard-layout";
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
 import {
@@ -41,19 +40,16 @@ export default function DashboardPage() {
 
   if (businessLoading || !business) {
     return (
-      <DashboardLayout>
-        <div className="flex items-center justify-center min-h-[40vh]">
-          <p className="text-muted-foreground">
-            {businessLoading ? "Loading..." : "Business not found. Create one or use the demo."}
-          </p>
-        </div>
-      </DashboardLayout>
+      <div className="flex items-center justify-center min-h-[40vh]">
+        <p className="text-muted-foreground">
+          {businessLoading ? "Loading..." : "Business not found. Create one or use the demo."}
+        </p>
+      </div>
     );
   }
 
   return (
-    <DashboardLayout>
-      <div className="space-y-8">
+    <div className="space-y-8">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
@@ -280,6 +276,5 @@ export default function DashboardPage() {
           </Card>
         </div>
       </div>
-    </DashboardLayout>
   );
 }

@@ -1,4 +1,4 @@
-import { Navbar } from "@/features/marketing/ui/navbar";
+import { Navbar } from "@/features/layout/ui/navbar";
 import { Button } from "@/shared/ui/button";
 import { Badge } from "@/shared/ui/badge";
 import Link from "next/link";

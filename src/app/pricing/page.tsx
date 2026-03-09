@@ -1,8 +1,13 @@
-import { Navbar } from "@/features/marketing/ui/navbar";
+import { Navbar } from "@/features/layout/ui/navbar";
 import { Button } from "@/shared/ui/button";
 import { Check } from "lucide-react";
 import Link from "next/link";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/shared/ui/accordion";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/shared/ui/accordion";
 import {
   Dialog,
   DialogContent,

@@ -1,6 +1,6 @@
 "use client";
 
-import { Navbar } from "@/features/marketing/ui/navbar";
+import { Navbar } from "@/features/layout/ui/navbar";
 import { Button } from "@/shared/ui/button";
 import Link from "next/link";
 import { ArrowRight, Check, Zap, Calendar, User, Shield } from "lucide-react";
@@ -32,8 +32,9 @@ export default function Home() {
                   .
                 </h1>
                 <p className="text-xl text-slate-500 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
-                  Hairdressers, tutors, personal trainers—manage your services and appointments in
-                  one beautiful, simple link. No technical skills required.
+                  Hairdressers, tutors, personal trainers—manage your services
+                  and appointments in one beautiful, simple link. No technical
+                  skills required.
                 </p>
               </motion.div>
 
@@ -65,7 +66,8 @@ export default function Home() {
 
               <div className="pt-8 flex items-center justify-center lg:justify-start gap-8 text-slate-400">
                 <div className="flex items-center gap-2">
-                  <Check className="size-4 text-primary" /> No credit card required
+                  <Check className="size-4 text-primary" /> No credit card
+                  required
                 </div>
                 <div className="flex items-center gap-2">
                   <Check className="size-4 text-primary" /> Cancel anytime
@@ -98,8 +100,8 @@ export default function Home() {
               Everything you need to run your business
             </h2>
             <p className="text-lg text-slate-500">
-              We stripped away the complexity. Get a professional booking page in minutes, not
-              days.
+              We stripped away the complexity. Get a professional booking page
+              in minutes, not days.
             </p>
           </div>
           <div className="grid md:grid-cols-3 gap-8">
