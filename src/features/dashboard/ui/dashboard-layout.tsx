@@ -2,15 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import {
-  LayoutDashboard,
-  Calendar,
-  Settings,
-  Users,
-  LogOut,
-  Briefcase,
-} from "lucide-react";
+import { Button } from "@/shared/ui/button";
+import { Calendar, LayoutDashboard, Settings, Users, LogOut, Briefcase } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 function MenuIcon({ className }: { className?: string }) {
@@ -69,7 +62,10 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   )}
                 >
                   <item.icon
-                    className={cn("mr-3 size-5", isActive ? "text-primary" : "text-muted-foreground")}
+                    className={cn(
+                      "mr-3 size-5",
+                      isActive ? "text-primary" : "text-muted-foreground"
+                    )}
                   />
                   {item.label}
                 </Button>
@@ -107,3 +103,4 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
+

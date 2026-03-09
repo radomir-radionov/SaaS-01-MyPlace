@@ -7,13 +7,13 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-} from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
+} from "@/shared/ui/dialog";
+import { Button } from "@/shared/ui/button";
+import { Calendar as CalendarComponent } from "@/shared/ui/calendar";
 import { format } from "date-fns";
 import type { Business, Service } from "@shared/schema";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Input } from "@/shared/ui/input";
+import { Label } from "@/shared/ui/label";
 import { Clock, CheckCircle2 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useCreateBooking } from "@/lib/api";
@@ -26,14 +26,7 @@ type BookingModalProps = {
   business: Business;
 };
 
-const TIME_SLOTS = [
-  "09:00 AM",
-  "10:00 AM",
-  "11:00 AM",
-  "01:00 PM",
-  "02:30 PM",
-  "04:00 PM",
-];
+const TIME_SLOTS = ["09:00 AM", "10:00 AM", "11:00 AM", "01:00 PM", "02:30 PM", "04:00 PM"];
 
 export function BookingModal({ isOpen, onClose, service, business }: BookingModalProps) {
   const [date, setDate] = useState<Date | undefined>(new Date());
@@ -90,9 +83,7 @@ export function BookingModal({ isOpen, onClose, service, business }: BookingModa
       <DialogContent className="sm:max-w-[500px] p-0 overflow-hidden gap-0">
         <div className="bg-primary/5 p-6 border-b">
           <DialogHeader>
-            <DialogTitle className="text-xl font-heading text-primary">
-              Book Appointment
-            </DialogTitle>
+            <DialogTitle className="text-xl font-heading text-primary">Book Appointment</DialogTitle>
             <DialogDescription>
               {service.name} at {business.name}
             </DialogDescription>
@@ -120,7 +111,7 @@ export function BookingModal({ isOpen, onClose, service, business }: BookingModa
                   <div className="space-y-2">
                     <Label>Select Date</Label>
                     <div className="border rounded-md p-2 flex justify-center">
-                      <Calendar
+                      <CalendarComponent
                         mode="single"
                         selected={date}
                         onSelect={setDate}
@@ -259,3 +250,4 @@ export function BookingModal({ isOpen, onClose, service, business }: BookingModa
     </Dialog>
   );
 }
+

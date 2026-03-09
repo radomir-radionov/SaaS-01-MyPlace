@@ -1,6 +1,6 @@
-import { Navbar } from "@/components/layout/navbar";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { Navbar } from "@/features/marketing/ui/navbar";
+import { Button } from "@/shared/ui/button";
+import { Badge } from "@/shared/ui/badge";
 import Link from "next/link";
 import {
   Check,

@@ -1,7 +1,7 @@
 "use client";
 
-import { Navbar } from "@/components/layout/navbar";
-import { Button } from "@/components/ui/button";
+import { Navbar } from "@/features/marketing/ui/navbar";
+import { Button } from "@/shared/ui/button";
 import Link from "next/link";
 import { ArrowRight, Check, Zap, Calendar, User, Shield } from "lucide-react";
 import { motion } from "framer-motion";

@@ -1,13 +1,8 @@
-import { Navbar } from "@/components/layout/navbar";
-import { Button } from "@/components/ui/button";
+import { Navbar } from "@/features/marketing/ui/navbar";
+import { Button } from "@/shared/ui/button";
 import { Check } from "lucide-react";
 import Link from "next/link";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/components/ui/accordion";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/shared/ui/accordion";
 import {
   Dialog,
   DialogContent,
@@ -15,9 +10,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+} from "@/shared/ui/dialog";
+import { Input } from "@/shared/ui/input";
+import { Label } from "@/shared/ui/label";
 
 export default function Pricing() {
   return (

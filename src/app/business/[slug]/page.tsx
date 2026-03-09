@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Button } from "@/shared/ui/button";
+import { Card } from "@/shared/ui/card";
+import { Badge } from "@/shared/ui/badge";
 import { MapPin, Clock, Share2, ArrowLeft } from "lucide-react";
 import { useState } from "react";
-import { BookingModal } from "@/components/booking/booking-modal";
+import { BookingModal } from "@/features/booking/ui/booking-modal";
 import { useBusinessBySlug, useServicesByBusinessId } from "@/lib/api";
 import type { Service } from "@shared/schema";
 
