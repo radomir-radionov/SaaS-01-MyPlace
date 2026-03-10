@@ -53,7 +53,7 @@ export default function BusinessPublicPage() {
                 className="absolute top-4 left-4 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow-sm"
               >
                 <ArrowLeft className="mr-2 size-4" />
-                Powered by BookEasy
+                Powered by MyPlace
               </Button>
             </Link>
           </div>

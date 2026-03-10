@@ -8,13 +8,13 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
 
 export const metadata: Metadata = {
-  title: "BookEasy - Simple Booking for Small Businesses",
+  title: "MyPlace - Simple Pages for Services and Goods",
   description:
-    "The easiest way for salons, tutors, and service businesses to manage appointments and grow.",
+    "Give every seller one clean page with their main info, services, and goods—easy to share, easy to understand.",
   openGraph: {
-    title: "BookEasy - Simple Booking for Small Businesses",
+    title: "MyPlace - Simple Pages for Services and Goods",
     description:
-      "The easiest way for salons, tutors, and service businesses to manage appointments and grow.",
+      "Give every seller one clean page with their main info, services, and goods—easy to share, easy to understand.",
     type: "website",
   },
 };

@@ -102,8 +102,8 @@ export default function Pricing() {
             <AccordionItem value="item-2">
               <AccordionTrigger>Is there a transaction fee?</AccordionTrigger>
               <AccordionContent>
-                BookEasy does not charge any transaction fees on your bookings. Standard processing
-                fees from payment providers (like Stripe) still apply.
+                MyPlace does not charge any transaction fees on your bookings or orders. Standard
+                processing fees from payment providers (like Stripe) still apply.
               </AccordionContent>
             </AccordionItem>
             <AccordionItem value="item-3">

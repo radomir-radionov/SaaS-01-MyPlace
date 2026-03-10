@@ -46,7 +46,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             <div className="size-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground">
               <Calendar className="size-5" />
             </div>
-            <span className="font-heading font-bold text-xl tracking-tight">BookEasy</span>
+            <span className="font-heading font-bold text-xl tracking-tight">MyPlace</span>
           </Link>
         </div>
         <div className="flex-1 py-6 px-4 space-y-1">
@@ -92,7 +92,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             <div className="size-8 rounded-lg bg-primary flex items-center justify-center text-primary-foreground">
               <Calendar className="size-5" />
             </div>
-            <span className="font-heading font-bold text-xl tracking-tight">BookEasy</span>
+            <span className="font-heading font-bold text-xl tracking-tight">MyPlace</span>
           </Link>
           <Button variant="ghost" size="icon">
             <MenuIcon className="size-6" />

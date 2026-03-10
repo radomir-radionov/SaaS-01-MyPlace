@@ -33,7 +33,7 @@ export function Navbar() {
               <Calendar className="size-5" />
             </div>
             <span className="font-heading font-bold text-xl tracking-tight text-slate-900">
-              BookEasy
+              MyPlace
             </span>
           </div>
         </Link>

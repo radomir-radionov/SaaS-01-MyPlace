@@ -22,14 +22,14 @@ export default function Features() {
       <section className="py-20 px-4 bg-muted/30">
         <div className="container mx-auto text-center max-w-4xl">
           <Badge className="mb-6 bg-accent/10 text-accent hover:bg-accent/20 border-accent/20 px-4 py-1.5 rounded-full text-sm font-semibold">
-            Powerful Features
+            Social Commerce, Without the Hustle
           </Badge>
           <h1 className="text-4xl md:text-6xl font-bold mb-6 tracking-tight text-foreground">
-            Everything you need to <span className="text-primary">grow your business</span>
+            Give each seller their own <span className="text-primary">page</span>
           </h1>
           <p className="text-xl text-muted-foreground mb-10 max-w-2xl mx-auto">
-            BookEasy gives you the tools to manage appointments, clients, and payments without the
-            tech headaches.
+            MyPlace lets you create a social‑style shop page for your services and products in
+            minutes—no website, no coding, just a link you can share anywhere.
           </p>
           <div className="flex gap-4 justify-center">
             <Link href="/register">
@@ -57,33 +57,33 @@ export default function Features() {
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
           <FeatureDetail
             icon={<Globe className="size-6 text-primary" />}
-            title="Your Own Website"
-            description="Get a professional booking page that works on mobile and desktop. Customize it with your logo and colors."
+            title="Your Social Shop Page"
+            description="Give every creator and seller a beautiful profile page that showcases services, products, or both in one place."
           />
           <FeatureDetail
             icon={<Calendar className="size-6 text-primary" />}
-            title="Smart Scheduling"
-            description="Set your working hours and let clients book online 24/7. No more back-and-forth texts."
+            title="Services, Bookings & Offers"
+            description="Let buyers book services, request custom offers, or schedule sessions directly from your page."
           />
           <FeatureDetail
             icon={<Smartphone className="size-6 text-primary" />}
-            title="Mobile Friendly"
-            description="Manage your business from your phone. Your clients can book easily from theirs too."
+            title="Made for Social Media"
+            description="Designed for Instagram, TikTok, and more—share a single link in bio and send followers straight to what you sell."
           />
           <FeatureDetail
             icon={<Zap className="size-6 text-primary" />}
-            title="Instant Notifications"
-            description="Get email and SMS alerts for new bookings, cancellations, and reminders."
+            title="DM‑Friendly Flow"
+            description="Buyers can reach out, ask questions, and confirm details through a messaging‑first experience that feels like social."
           />
           <FeatureDetail
             icon={<BarChart3 className="size-6 text-primary" />}
-            title="Business Insights"
-            description="Track your revenue, popular services, and busiest times with simple dashboards."
+            title="Built‑in Trust & Reviews"
+            description="Showcase ratings, reviews, and social proof on every page so new buyers feel confident to purchase."
           />
           <FeatureDetail
             icon={<Shield className="size-6 text-primary" />}
-            title="Secure Data"
-            description="Your client data is encrypted and safe. We take security seriously so you don't have to."
+            title="Secure Payments & Orders"
+            description="Handle orders and payments safely while keeping a clear history of who bought what and when."
           />
         </div>
       </section>
@@ -92,42 +92,66 @@ export default function Features() {
         <div className="container mx-auto px-4 relative z-10">
           <div className="flex flex-col lg:flex-row items-center gap-12">
             <div className="flex-1 space-y-6">
-              <h2 className="text-3xl md:text-4xl font-bold">Works where you work</h2>
+              <h2 className="text-3xl md:text-4xl font-bold">One page for everything you offer</h2>
               <p className="text-primary-foreground/80 text-lg leading-relaxed max-w-xl">
-                Embed your booking page directly into your existing website, or link to it from
-                Instagram, Facebook, and TikTok.
+                Give every seller a clean, simple page where buyers can see their services, products,
+                and reviews in one place—without needing a full website.
               </p>
               <ul className="space-y-3">
                 <li className="flex items-center gap-3">
                   <div className="size-6 rounded-full bg-white/20 flex items-center justify-center">
                     <Check className="size-4" />
                   </div>
-                  Instagram Bio Link Ready
+                  Create your page in minutes, no tech skills
                 </li>
                 <li className="flex items-center gap-3">
                   <div className="size-6 rounded-full bg-white/20 flex items-center justify-center">
                     <Check className="size-4" />
                   </div>
-                  Embed on WordPress, Squarespace, Wix
+                  Works for services, products, or both
                 </li>
                 <li className="flex items-center gap-3">
                   <div className="size-6 rounded-full bg-white/20 flex items-center justify-center">
                     <Check className="size-4" />
                   </div>
-                  Custom Domain Support
+                  Helps buyers trust you and take action
                 </li>
               </ul>
             </div>
             <div className="flex-1">
-              <div className="bg-white/10 backdrop-blur-md p-8 rounded-2xl border border-white/20 shadow-2xl">
-                <div className="font-mono text-sm text-white/90 space-y-2">
-                  <p className="opacity-50">// Embed simply with one line of code</p>
-                  <p>
-                    <span className="text-blue-300">&lt;script</span> src=
-                    <span className="text-green-300">&quot;https://bookeasy.com/widget.js&quot;</span>
-                    <span className="text-blue-300">&gt;&lt;/script&gt;</span>
-                  </p>
+              <div className="bg-white/10 backdrop-blur-md p-6 rounded-2xl border border-white/20 shadow-2xl space-y-4">
+                <p className="text-base font-semibold text-white/90">Seller cards with main info</p>
+                <p className="text-white/80 text-sm">
+                  Each seller gets a compact card with their main details – name, what they do,
+                  where they are, and how other buyers rate them – so visitors can understand them
+                  in a second.
+                </p>
+                <ul className="text-white/75 text-xs space-y-1 list-disc list-inside">
+                  <li>Short profile with name and photo</li>
+                  <li>Category or short description of services and goods</li>
+                  <li>Address or city for local buyers</li>
+                  <li>Rating, reviews, and a link to see all offers</li>
+                </ul>
+                <div className="rounded-2xl bg-white text-slate-900 px-4 py-3 flex items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="size-9 rounded-full bg-slate-200" />
+                    <div>
+                      <p className="text-sm font-semibold leading-tight">Alex Studio</p>
+                      <p className="text-[11px] text-slate-500 leading-tight">
+                        Design • Prints • Custom work
+                      </p>
+                      <p className="text-[11px] text-slate-500 leading-tight">
+                        Berlin, Germany · Online & local
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-col items-end gap-1">
+                    <span className="text-[11px] text-emerald-600 font-semibold">TOP RATED</span>
+                    <span className="text-[11px] text-slate-500">⭐ 4.9 · 120 reviews</span>
+                    <span className="text-[11px] text-blue-600 font-semibold">Open demo page</span>
+                  </div>
                 </div>
+               
               </div>
             </div>
           </div>
@@ -139,7 +163,7 @@ export default function Features() {
         <div className="container mx-auto px-4 max-w-3xl">
           <h2 className="text-3xl font-bold mb-6">Ready to get started?</h2>
           <p className="text-muted-foreground mb-8 text-lg">
-            Join thousands of service professionals who trust BookEasy.
+            Make it easy for buyers to find your services and goods in one clean page.
           </p>
           <Link href="/register">
             <Button

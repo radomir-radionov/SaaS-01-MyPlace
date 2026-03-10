@@ -1,6 +1,6 @@
-# Page-Builder (BookEasy) — Next.js 16
+# Page-Builder (MyPlace) — Next.js 16
 
-A full-stack booking platform for small businesses, rewritten on **Next.js 16** with the App Router. Each business gets a public page with services; customers can view and book appointments.
+A full-stack platform for small businesses and sellers, rewritten on **Next.js 16** with the App Router. Each seller gets a public page with their main info, services, and goods; customers can view and book or order from one place.
 
 This rewrite was guided by **Context7** for up-to-date Next.js 16 documentation (App Router, root layout, Route Handlers with async `params`).
 

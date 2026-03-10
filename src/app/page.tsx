@@ -129,9 +129,9 @@ export default function Home() {
           <h2 className="text-3xl md:text-5xl font-bold mb-8 tracking-tight">
             Ready to simplify your life?
           </h2>
-          <p className="text-xl text-slate-300 mb-10 max-w-2xl mx-auto">
-            Join thousands of small business owners who trust BookEasy.
-          </p>
+                <p className="text-xl text-slate-300 mb-10 max-w-2xl mx-auto">
+                  Join small business owners and sellers who share their services and goods through MyPlace.
+                </p>
           <Link href="/register">
             <Button
               size="lg"
@@ -149,7 +149,7 @@ export default function Home() {
 
       <footer className="py-12 bg-slate-50 border-t border-slate-100">
         <div className="container mx-auto px-4 flex flex-col md:flex-row justify-between items-center gap-6 text-slate-500 text-sm">
-          <p>© 2025 BookEasy Inc. All rights reserved.</p>
+          <p>© 2025 MyPlace Inc. All rights reserved.</p>
           <div className="flex gap-6">
             <a href="#" className="hover:text-slate-900">
               Privacy

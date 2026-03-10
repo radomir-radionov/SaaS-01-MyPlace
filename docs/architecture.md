@@ -14,27 +14,37 @@ At a high level:
 ```txt
 src/
   app/
-    layout.tsx            # Root layout, fonts, global providers
-    page.tsx              # Marketing home
-    features/             # /features marketing route
-    pricing/              # /pricing route
-    dashboard/            # Dashboard routes + layout
-    business/[slug]/      # Public business page
-    api/                  # Route Handlers (backend)
+    layout.tsx                # Root layout, fonts, global providers
+    page.tsx                  # Marketing home
+    features/                 # /features marketing route
+    pricing/                  # /pricing route
+    dashboard/                # Dashboard routes + layout
+    business/[slug]/          # Public business page
+    api/                      # Route Handlers (backend)
 
-  features/
+  features/                   # Feature‑oriented modules (by domain)
     marketing/
       ui/
-        navbar.tsx        # Top navigation for marketing pages
+        navbar.tsx            # Top navigation for marketing/public pages
+    layout/
+      ui/
+        navbar.tsx            # Global navbar re‑export used by layouts
     dashboard/
       ui/
-        dashboard-layout.tsx
+        dashboard-layout.tsx  # Authenticated dashboard shell + nav
     booking/
       ui/
-        booking-modal.tsx
+        booking-modal.tsx     # Booking flow modal
+    # Example future features (pattern only)
+    services/
+      ui/
+        services-table.tsx    # Manage business services
+    customers/
+      ui/
+        customers-table.tsx   # Manage customers
 
-  shared/
-    ui/                   # Generic UI primitives (no domain logic)
+  shared/                     # Cross‑feature building blocks
+    ui/                       # Generic UI primitives (no domain logic)
       button.tsx
       card.tsx
       dialog.tsx
@@ -47,16 +57,21 @@ src/
       calendar.tsx
       sonner.tsx
     providers/
-      query-provider.tsx  # React Query provider
+      query-provider.tsx      # React Query provider
+    # Example future shared modules
+    hooks/
+      use-debounce.ts         # Reusable hooks (no app logic)
+    icons/
+      index.tsx               # Centralized icon exports
 
 lib/
-  api.ts                  # Data‑fetching hooks (TanStack Query)
-  db.ts                   # Drizzle client
+  api.ts                      # Data‑fetching hooks (TanStack Query)
+  db.ts                       # Drizzle client
   storage.ts
   utils.ts
 
 shared/
-  schema.ts               # Drizzle tables + Zod schemas (`@shared/schema`)
+  schema.ts                   # Drizzle tables + Zod schemas (`@shared/schema`)
 ```
 
 ### Responsibilities
@@ -70,6 +85,11 @@ shared/
   - Owns **domain‑specific UI and glue logic**.
   - Example: `features/booking/ui/booking-modal.tsx` handles the multi‑step booking flow using `useCreateBooking` from `lib/api.ts`.
   - Example: `features/dashboard/ui/dashboard-layout.tsx` renders the authenticated dashboard shell and navigation.
+  - Example (marketing feature module):
+    - `features/marketing/ui/*` – presentational components for public pages (`Navbar`, hero, pricing, footer, etc.).
+    - `features/marketing/hooks/*` – marketing‑specific hooks (e.g. CTA logic, scroll/animation triggers).
+    - `features/marketing/content/*` – static copy and configuration (feature lists, pricing plans, testimonials).
+    - `features/marketing/analytics/*` – tracking and analytics helpers for marketing events only.
 
 - **`shared/*`**
   - Contains **reusable primitives** that are:
