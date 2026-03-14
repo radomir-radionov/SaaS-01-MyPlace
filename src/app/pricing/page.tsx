@@ -30,58 +30,44 @@ export default function Pricing() {
             Simple, Transparent Pricing
           </h1>
           <p className="text-xl text-muted-foreground mb-12">
-            Start for free, upgrade as you grow. No hidden fees, ever.
+            Start for free, upgrade when you need more. No hidden fees.
           </p>
         </div>
 
-        <div className="container mx-auto px-4 grid md:grid-cols-3 gap-8 max-w-6xl">
+        <div className="container mx-auto px-4 grid md:grid-cols-2 gap-8 max-w-4xl">
           <PricingCard
-            title="Starter"
+            title="Free"
             price="$0"
-            description="Perfect for individuals just getting started."
+            description="Your own seller page to list services and goods. Perfect to get started."
             features={[
-              "1 User",
-              "Up to 50 Bookings/mo",
-              "Basic Booking Page",
-              "Email Notifications",
-              "Standard Support",
+              "One seller page with your main info",
+              "List services and/or goods with prices",
+              "Shareable link (e.g. link in bio)",
+              "Seller card: name, photo, description, address",
+              "Basic contact / inquiry flow",
+              "Email notifications",
+              "Standard support",
             ]}
             cta="Start for Free"
             ctaVariant="outline"
           />
           <PricingCard
-            title="Professional"
-            price="$29"
+            title="Pro"
+            price="$10"
             period="/month"
-            description="For growing businesses that need more power."
+            description="More power for serious sellers: bookings, payments, and trust."
             isPopular
             features={[
-              "Unlimited Bookings",
-              "Custom Branding",
-              "SMS Reminders",
-              "Client Management",
-              "Payment Integration",
-              "Priority Support",
+              "Everything in Free",
+              "Bookings & custom offers from your page",
+              "Secure payments (orders & deposits)",
+              "Reviews and ratings on your page",
+              "Custom branding (logo, colors)",
+              "Messaging with buyers",
+              "Priority support",
             ]}
-            cta="Get Started"
+            cta="Get Pro"
             ctaVariant="default"
-          />
-          <PricingCard
-            title="Business"
-            price="$79"
-            period="/month"
-            description="For teams and multi-location businesses."
-            features={[
-              "Everything in Pro",
-              "Up to 10 Staff Members",
-              "Multiple Locations",
-              "Advanced Analytics",
-              "API Access",
-              "Dedicated Account Manager",
-            ]}
-            cta="Contact Sales"
-            ctaVariant="outline"
-            isContact
           />
         </div>
       </section>
@@ -95,29 +81,32 @@ export default function Pricing() {
             <AccordionItem value="item-1">
               <AccordionTrigger>Can I cancel anytime?</AccordionTrigger>
               <AccordionContent>
-                Yes! There are no long-term contracts. You can upgrade, downgrade, or cancel your
-                plan at any time.
+                Yes! There are no long-term contracts. You can upgrade,
+                downgrade, or cancel your plan at any time.
               </AccordionContent>
             </AccordionItem>
             <AccordionItem value="item-2">
               <AccordionTrigger>Is there a transaction fee?</AccordionTrigger>
               <AccordionContent>
-                MyPlace does not charge any transaction fees on your bookings or orders. Standard
-                processing fees from payment providers (like Stripe) still apply.
+                MyPlace does not charge any transaction fees on your bookings or
+                orders. Standard processing fees from payment providers (like
+                Stripe) still apply.
               </AccordionContent>
             </AccordionItem>
             <AccordionItem value="item-3">
               <AccordionTrigger>Can I use my own domain?</AccordionTrigger>
               <AccordionContent>
-                Yes, on the Professional and Business plans, you can connect your own custom domain
-                name to your booking page.
+                Yes, on the Pro plan you can connect your own custom domain to
+                your seller page.
               </AccordionContent>
             </AccordionItem>
             <AccordionItem value="item-4">
-              <AccordionTrigger>Do you offer a free trial?</AccordionTrigger>
+              <AccordionTrigger>
+                Do you offer a free trial for Pro?
+              </AccordionTrigger>
               <AccordionContent>
-                We offer a 14-day free trial for our Professional and Business plans so you can test
-                out all the features risk-free.
+                Yes. You can try Pro free for 14 days—no credit card
+                required—and cancel anytime.
               </AccordionContent>
             </AccordionItem>
           </Accordion>
@@ -184,7 +173,10 @@ function PricingCard({
       {isContact ? (
         <Dialog>
           <DialogTrigger asChild>
-            <Button variant={ctaVariant} className="w-full h-12 rounded-full text-lg">
+            <Button
+              variant={ctaVariant}
+              className="w-full h-12 rounded-full text-lg"
+            >
               {cta}
             </Button>
           </DialogTrigger>
@@ -192,7 +184,8 @@ function PricingCard({
             <DialogHeader>
               <DialogTitle>Contact Sales</DialogTitle>
               <DialogDescription>
-                Fill out the form below and our team will get back to you shortly.
+                Fill out the form below and our team will get back to you
+                shortly.
               </DialogDescription>
             </DialogHeader>
             <div className="space-y-4 py-4">
@@ -202,7 +195,10 @@ function PricingCard({
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="contact-message">Message</Label>
-                <Input id="contact-message" placeholder="Tell us about your needs..." />
+                <Input
+                  id="contact-message"
+                  placeholder="Tell us about your needs..."
+                />
               </div>
             </div>
             <Button className="w-full bg-accent hover:bg-accent/90 text-white">
