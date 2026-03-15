@@ -3,11 +3,12 @@ import {
   type InsertBusiness,
   type Service,
   type InsertService,
-  type Booking,
-  type InsertBooking,
+  type Good,
+  type InsertGood,
+  type SocialLink,
   businesses,
   services,
-  bookings,
+  goods,
 } from "@shared/schema";
 import { db } from "@/lib/db";
 import { eq } from "drizzle-orm";
@@ -27,10 +28,15 @@ demoBusinesses.push({
   category: "Beauty & Hair",
   address: "123 Fashion Ave, New York, NY",
   phone: "(555) 123-4567",
+  businessHours:
+    "Mon–Fri: 9am – 7pm\nSat: 10am – 4pm\nSun: Closed",
   logo:
     "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&q=80&w=200&h=200",
   banner:
     "https://images.unsplash.com/photo-1521590832896-135934028345?auto=format&fit=crop&q=80&w=1200",
+  instagram: "luxesalon",
+  telegram: "luxesalon",
+  socialLinks: [{ name: "WhatsApp", url: "https://wa.me/15551234567" }] satisfies SocialLink[],
 } as Business);
 
 const demoServices: Service[] = [
@@ -41,6 +47,8 @@ const demoServices: Service[] = [
     description: "Wash, cut, and blow-dry style.",
     duration: 60,
     price: "85.00",
+    category: "Hair",
+    image: "https://images.unsplash.com/photo-1521590832896-135934028345?auto=format&fit=crop&q=80&w=400&h=300",
     active: true,
   },
   {
@@ -50,6 +58,8 @@ const demoServices: Service[] = [
     description: "Hand-painted highlights for a natural look.",
     duration: 180,
     price: "220.00",
+    category: "Hair",
+    image: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&q=80&w=400&h=300",
     active: true,
   },
   {
@@ -59,43 +69,32 @@ const demoServices: Service[] = [
     description: "Classic manicure with gel polish.",
     duration: 45,
     price: "40.00",
+    category: "Nails",
+    image: "https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&q=80&w=400&h=300",
     active: true,
   },
 ];
 
-const demoBookings: Booking[] = [
+const demoGoods: Good[] = [
   {
     id: 1,
     businessId: 1,
-    serviceId: 1,
-    customerName: "Sarah Johnson",
-    customerEmail: "sarah@example.com",
-    customerPhone: "(555) 111-2222",
-    date: "2023-10-15",
-    time: "10:00 AM",
-    status: "confirmed",
+    name: "Hair Care Set",
+    description: "Shampoo, conditioner, and mask for at-home care.",
+    price: "35.00",
+    category: "Hair Care",
+    image: "https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&q=80&w=400&h=300",
+    active: true,
   },
   {
     id: 2,
     businessId: 1,
-    serviceId: 3,
-    customerName: "Emily Davis",
-    customerEmail: "emily@example.com",
-    customerPhone: "(555) 333-4444",
-    date: "2023-10-15",
-    time: "1:00 PM",
-    status: "completed",
-  },
-  {
-    id: 3,
-    businessId: 1,
-    serviceId: 2,
-    customerName: "Jessica Williams",
-    customerEmail: "jessica@example.com",
-    customerPhone: "(555) 555-6666",
-    date: "2023-10-16",
-    time: "2:30 PM",
-    status: "pending",
+    name: "Nail Polish Bundle",
+    description: "Set of 3 seasonal shades.",
+    price: "28.00",
+    category: "Nails",
+    image: "https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&q=80&w=400&h=300",
+    active: true,
   },
 ];
 
@@ -112,13 +111,28 @@ export async function createBusiness(business: InsertBusiness): Promise<Business
       category: business.category,
       address: business.address,
       phone: business.phone,
+      businessHours: business.businessHours ?? null,
       logo: business.logo ?? null,
       banner: business.banner ?? null,
+      instagram: business.instagram ?? null,
+      telegram: business.telegram ?? null,
+      socialLinks: business.socialLinks && Array.isArray(business.socialLinks)
+        ? (business.socialLinks as SocialLink[]).slice()
+        : null,
     };
     demoBusinesses.push(created);
     return created;
   }
-  const [row] = await db.insert(businesses).values(business).returning();
+  const insertData = {
+    ...business,
+    socialLinks:
+      business.socialLinks == null
+        ? undefined
+        : (Array.isArray(business.socialLinks) ? [...business.socialLinks] : undefined) as
+            | SocialLink[]
+            | undefined,
+  };
+  const [row] = await db.insert(businesses).values(insertData).returning();
   return row;
 }
 
@@ -138,23 +152,63 @@ export async function getBusinessById(id: number): Promise<Business | undefined>
   return row;
 }
 
+function normalizeSocialLinks(
+  v: unknown
+): SocialLink[] | null | undefined {
+  if (v == null) return v === null ? null : undefined;
+  if (!Array.isArray(v)) return undefined;
+  const out: SocialLink[] = [];
+  for (const item of v) {
+    if (item && typeof item === "object" && "name" in item && "url" in item) {
+      out.push({ name: String(item.name), url: String(item.url) });
+    }
+  }
+  return out.length ? out : undefined;
+}
+
 export async function updateBusiness(id: number, updates: Partial<InsertBusiness>): Promise<Business> {
   if (USE_DEMO_DATA) {
     const index = demoBusinesses.findIndex((b) => b.id === id);
     if (index === -1) {
       throw new Error("Business not found");
     }
-    demoBusinesses[index] = { ...demoBusinesses[index]!, ...updates };
+    const normalized =
+      "socialLinks" in updates
+        ? { ...updates, socialLinks: normalizeSocialLinks(updates.socialLinks) ?? undefined }
+        : updates;
+    demoBusinesses[index] = { ...demoBusinesses[index]!, ...normalized } as Business;
     return demoBusinesses[index]!;
   }
-  const [row] = await db.update(businesses).set(updates).where(eq(businesses.id, id)).returning();
+  const { socialLinks: rawLinks, ...rest } = updates;
+  const setValues = {
+    ...rest,
+    ...(rawLinks !== undefined && { socialLinks: normalizeSocialLinks(rawLinks) }),
+  };
+  type SetValues = Partial<Omit<InsertBusiness, "socialLinks">> & {
+    socialLinks?: SocialLink[] | null;
+  };
+  const [row] = await db
+    .update(businesses)
+    .set(setValues as SetValues)
+    .where(eq(businesses.id, id))
+    .returning();
   return row;
 }
 
 export async function createService(service: InsertService): Promise<Service> {
   if (USE_DEMO_DATA) {
     const nextId = demoServices.length ? demoServices[demoServices.length - 1]!.id + 1 : 1;
-    const created: Service = { id: nextId, active: true, ...service };
+    const created: Service = {
+      id: nextId,
+      businessId: service.businessId,
+      name: service.name,
+      description: service.description,
+      duration: service.duration,
+      price: service.price,
+      category: service.category ?? null,
+      image: service.image ?? null,
+      active: service.active ?? true,
+    };
     demoServices.push(created);
     return created;
   }
@@ -201,33 +255,30 @@ export async function deleteService(id: number): Promise<void> {
   await db.delete(services).where(eq(services.id, id));
 }
 
-export async function createBooking(booking: InsertBooking): Promise<Booking> {
+export async function createGood(good: InsertGood): Promise<Good> {
   if (USE_DEMO_DATA) {
-    const nextId = demoBookings.length ? demoBookings[demoBookings.length - 1]!.id + 1 : 1;
-    const created: Booking = { id: nextId, status: "pending", ...booking };
-    demoBookings.push(created);
+    const nextId = demoGoods.length ? demoGoods[demoGoods.length - 1]!.id + 1 : 1;
+    const created: Good = {
+      id: nextId,
+      businessId: good.businessId,
+      name: good.name,
+      description: good.description,
+      price: good.price,
+      category: good.category ?? null,
+      image: good.image ?? null,
+      active: good.active ?? true,
+    };
+    demoGoods.push(created);
     return created;
   }
-  const [row] = await db.insert(bookings).values(booking).returning();
+  const [row] = await db.insert(goods).values(good).returning();
   return row;
 }
 
-export async function getBookingsByBusinessId(businessId: number): Promise<Booking[]> {
+export async function getGoodsByBusinessId(businessId: number): Promise<Good[]> {
   if (USE_DEMO_DATA) {
-    return demoBookings.filter((b) => b.businessId === businessId);
+    return demoGoods.filter((g) => g.businessId === businessId && g.active);
   }
-  return db.select().from(bookings).where(eq(bookings.businessId, businessId));
+  return db.select().from(goods).where(eq(goods.businessId, businessId));
 }
 
-export async function updateBookingStatus(id: number, status: string): Promise<Booking> {
-  if (USE_DEMO_DATA) {
-    const index = demoBookings.findIndex((b) => b.id === id);
-    if (index === -1) {
-      throw new Error("Booking not found");
-    }
-    demoBookings[index] = { ...demoBookings[index]!, status };
-    return demoBookings[index]!;
-  }
-  const [row] = await db.update(bookings).set({ status }).where(eq(bookings.id, id)).returning();
-  return row;
-}

@@ -1,5 +1,5 @@
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import type { Business, Service, Booking, InsertBooking } from "@shared/schema";
+import { useQuery } from "@tanstack/react-query";
+import type { Business, Service, Good } from "@shared/schema";
 
 const API_BASE = "/api";
 
@@ -44,24 +44,11 @@ export function useServicesByBusinessId(businessId: number | undefined) {
   });
 }
 
-export function useBookingsByBusinessId(businessId: number | undefined) {
+export function useGoodsByBusinessId(businessId: number | undefined) {
   return useQuery({
-    queryKey: ["bookings", businessId],
-    queryFn: () => fetchAPI<Booking[]>(`/bookings?businessId=${businessId}`),
+    queryKey: ["goods", businessId],
+    queryFn: () => fetchAPI<Good[]>(`/goods?businessId=${businessId}`),
     enabled: !!businessId,
   });
 }
 
-export function useCreateBooking() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (booking: InsertBooking) =>
-      fetchAPI<Booking>("/bookings", {
-        method: "POST",
-        body: JSON.stringify(booking),
-      }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["bookings"] });
-    },
-  });
-}

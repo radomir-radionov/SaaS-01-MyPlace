@@ -1,6 +1,8 @@
-import { pgTable, text, varchar, serial, integer, decimal, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, decimal, boolean, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+export type SocialLink = { name: string; url: string };
 
 export const businesses = pgTable("businesses", {
   id: serial("id").primaryKey(),
@@ -12,8 +14,12 @@ export const businesses = pgTable("businesses", {
   category: text("category").notNull(),
   address: text("address").notNull(),
   phone: text("phone").notNull(),
+  businessHours: text("business_hours"),
   logo: text("logo"),
   banner: text("banner"),
+  instagram: text("instagram"),
+  telegram: text("telegram"),
+  socialLinks: jsonb("social_links").$type<SocialLink[]>(),
 });
 
 export const insertBusinessSchema = createInsertSchema(businesses).omit({
@@ -30,6 +36,8 @@ export const services = pgTable("services", {
   description: text("description").notNull(),
   duration: integer("duration").notNull(),
   price: decimal("price", { precision: 10, scale: 2 }).notNull(),
+  category: text("category"),
+  image: text("image"),
   active: boolean("active").notNull().default(true),
 });
 
@@ -40,21 +48,20 @@ export const insertServiceSchema = createInsertSchema(services).omit({
 export type InsertService = z.infer<typeof insertServiceSchema>;
 export type Service = typeof services.$inferSelect;
 
-export const bookings = pgTable("bookings", {
+export const goods = pgTable("goods", {
   id: serial("id").primaryKey(),
   businessId: integer("business_id").notNull().references(() => businesses.id, { onDelete: "cascade" }),
-  serviceId: integer("service_id").notNull().references(() => services.id, { onDelete: "cascade" }),
-  customerName: text("customer_name").notNull(),
-  customerEmail: text("customer_email").notNull(),
-  customerPhone: text("customer_phone").notNull(),
-  date: text("date").notNull(),
-  time: text("time").notNull(),
-  status: text("status").notNull().default("pending"),
+  name: text("name").notNull(),
+  description: text("description").notNull(),
+  price: decimal("price", { precision: 10, scale: 2 }).notNull(),
+  category: text("category"),
+  image: text("image"),
+  active: boolean("active").notNull().default(true),
 });
 
-export const insertBookingSchema = createInsertSchema(bookings).omit({
+export const insertGoodSchema = createInsertSchema(goods).omit({
   id: true,
 });
 
-export type InsertBooking = z.infer<typeof insertBookingSchema>;
-export type Booking = typeof bookings.$inferSelect;
+export type InsertGood = z.infer<typeof insertGoodSchema>;
+export type Good = typeof goods.$inferSelect;

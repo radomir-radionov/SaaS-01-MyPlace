@@ -2,17 +2,7 @@
 
 import { Button } from "@/shared/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/shared/ui/card";
-import {
-  Plus,
-  Users,
-  DollarSign,
-  Calendar as CalendarIcon,
-  Clock,
-  MoreVertical,
-  Search,
-  Settings,
-  Upload,
-} from "lucide-react";
+import { Plus, Users, DollarSign, Clock, Settings, Upload } from "lucide-react";
 import { Badge } from "@/shared/ui/badge";
 import { Input } from "@/shared/ui/input";
 import { Label } from "@/shared/ui/label";
@@ -26,17 +16,12 @@ import {
   DialogFooter,
 } from "@/shared/ui/dialog";
 import { Textarea } from "@/shared/ui/textarea";
-import {
-  useBusinessBySlug,
-  useServicesByBusinessId,
-  useBookingsByBusinessId,
-} from "@/lib/api";
+import { useBusinessBySlug, useServicesByBusinessId } from "@/lib/api";
 import Link from "next/link";
 
 export default function DashboardPage() {
   const { data: business, isLoading: businessLoading } = useBusinessBySlug("luxe-salon");
   const { data: services = [] } = useServicesByBusinessId(business?.id);
-  const { data: bookings = [] } = useBookingsByBusinessId(business?.id);
 
   if (businessLoading || !business) {
     return (
@@ -108,7 +93,7 @@ export default function DashboardPage() {
             <Link href={`/business/${business.slug}`}>
               <Button className="shrink-0">
                 <Plus className="mr-2 size-4" />
-                New Booking
+                View Page
               </Button>
             </Link>
           </div>
@@ -127,18 +112,6 @@ export default function DashboardPage() {
           </Card>
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Active Bookings</CardTitle>
-              <CalendarIcon className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {bookings.filter((b) => b.status !== "completed").length}
-              </div>
-              <p className="text-xs text-muted-foreground">Scheduled</p>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Clients</CardTitle>
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
@@ -150,69 +123,6 @@ export default function DashboardPage() {
         </div>
 
         <div className="grid gap-8 lg:grid-cols-2">
-          <Card className="col-span-1 lg:col-span-2">
-            <CardHeader>
-              <div className="flex items-center justify-between">
-                <div>
-                  <CardTitle>Recent Bookings</CardTitle>
-                  <CardDescription>You have {bookings.length} bookings scheduled.</CardDescription>
-                </div>
-                <div className="relative w-64 hidden md:block">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input type="search" placeholder="Search bookings..." className="pl-9" />
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {bookings.length === 0 ? (
-                  <p className="text-muted-foreground py-8 text-center">No bookings yet.</p>
-                ) : (
-                  bookings.map((booking) => (
-                    <div
-                      key={booking.id}
-                      className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors"
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className="size-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold">
-                          {booking.customerName.charAt(0)}
-                        </div>
-                        <div>
-                          <div className="font-medium">{booking.customerName}</div>
-                          <div className="text-sm text-muted-foreground flex items-center gap-2">
-                            <span>
-                              {services.find((s) => s.id === booking.serviceId)?.name}
-                            </span>
-                            <span>•</span>
-                            <span>
-                              {booking.date} at {booking.time}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <Badge
-                          variant={
-                            booking.status === "confirmed"
-                              ? "default"
-                              : booking.status === "pending"
-                                ? "outline"
-                                : "secondary"
-                          }
-                        >
-                          {booking.status}
-                        </Badge>
-                        <Button variant="ghost" size="icon">
-                          <MoreVertical className="size-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
           <Card>
             <CardHeader className="flex flex-row items-center justify-between">
               <div>
@@ -255,7 +165,7 @@ export default function DashboardPage() {
           <Card className="bg-gradient-to-br from-primary/5 to-accent/5 border-primary/20">
             <CardHeader>
               <CardTitle>Share Your Page</CardTitle>
-              <CardDescription>Get more bookings by sharing your link.</CardDescription>
+              <CardDescription>Share your page to get more visitors.</CardDescription>
             </CardHeader>
             <CardContent>
               <div className="flex gap-2">

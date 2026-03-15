@@ -33,7 +33,6 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const navItems = [
     { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
     { href: "/dashboard/services", label: "Services", icon: Briefcase },
-    { href: "/dashboard/bookings", label: "Bookings", icon: Calendar },
     { href: "/dashboard/customers", label: "Customers", icon: Users },
     { href: "/dashboard/settings", label: "Settings", icon: Settings },
   ];
