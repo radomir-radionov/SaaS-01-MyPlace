@@ -43,7 +43,7 @@ export default function Home() {
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, delay: 0.2 }}
               >
-                <Link href="/register">
+                <Link href="/sign-up">
                   <Button
                     size="lg"
                     className="h-12 px-8 text-lg rounded-full shadow-lg shadow-primary/20 hover:shadow-primary/30 transition-all bg-primary hover:bg-primary/90"
@@ -52,11 +52,11 @@ export default function Home() {
                     <ArrowRight className="ml-2 size-5" />
                   </Button>
                 </Link>
-                <Link href="/demo">
+                <Link href="/business/luxe-salon">
                   <Button
                     size="lg"
                     variant="outline"
-                    className="h-12 px-8 text-lg rounded-full border-2 hover:bg-slate-50"
+                    className="h-12 px-8 text-lg rounded-full border-2 border-border hover:border-primary/40 hover:bg-primary/5 hover:text-primary transition-colors"
                   >
                     See demo page
                   </Button>
@@ -130,7 +130,7 @@ export default function Home() {
           <p className="text-xl text-slate-300 mb-10 max-w-2xl mx-auto">
             Make it easy for buyers to find your services and goods in one clean page.
           </p>
-          <Link href="/register">
+          <Link href="/sign-up">
             <Button
               size="lg"
               className="h-14 px-10 text-lg rounded-full bg-white text-slate-900 hover:bg-slate-100"

@@ -6,16 +6,6 @@ import { Button } from "@/shared/ui/button";
 import { Calendar, LayoutDashboard, Menu } from "lucide-react";
 import { useState } from "react";
 import { Sheet, SheetContent, SheetTrigger } from "@/shared/ui/sheet";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/shared/ui/dialog";
-import { Input } from "@/shared/ui/input";
-import { Label } from "@/shared/ui/label";
 
 export function Navbar() {
   const pathname = usePathname();
@@ -59,48 +49,20 @@ export function Navbar() {
           <div className="flex items-center gap-3 ml-4">
             {isLoggedIn ? (
               <Link href="/dashboard">
-                <Button className="bg-indigo-600 hover:bg-indigo-700 text-white border-none shadow-sm shadow-indigo-200">
+                <Button className="bg-primary text-primary-foreground border-none shadow-sm">
                   <LayoutDashboard className="mr-2 size-4" />
                   Dashboard
                 </Button>
               </Link>
             ) : (
               <>
-                <Dialog>
-                  <DialogTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      className="hover:text-indigo-600 hover:bg-indigo-50"
-                    >
-                      Log in
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="sm:max-w-[425px]">
-                    <DialogHeader>
-                      <DialogTitle>Welcome Back</DialogTitle>
-                      <DialogDescription>
-                        Enter your email to sign in to your account.
-                      </DialogDescription>
-                    </DialogHeader>
-                    <div className="grid gap-4 py-4">
-                      <div className="grid gap-2">
-                        <Label htmlFor="email">Email</Label>
-                        <Input id="email" placeholder="name@example.com" />
-                      </div>
-                      <div className="grid gap-2">
-                        <Label htmlFor="password">Password</Label>
-                        <Input id="password" type="password" />
-                      </div>
-                    </div>
-                    <Link href="/dashboard">
-                      <Button className="w-full bg-indigo-600 hover:bg-indigo-700">
-                        Sign In
-                      </Button>
-                    </Link>
-                  </DialogContent>
-                </Dialog>
+                <Link href="/sign-in">
+                  <Button variant="ghost">
+                    Log in
+                  </Button>
+                </Link>
 
-                <Link href="/register">
+                <Link href="/sign-up">
                   <Button className="bg-slate-900 hover:bg-slate-800 text-white border-none shadow-sm">
                     Get Started
                   </Button>
@@ -118,11 +80,7 @@ export function Navbar() {
                 <Menu className="size-5" />
               </Button>
             </SheetTrigger>
-            <SheetContent
-              side="right"
-              className="w-[300px] sm:w-[400px]"
-              aria-label="Main navigation menu"
-            >
+            <SheetContent className="w-[300px] sm:w-[400px]" aria-label="Main navigation menu">
               <div className="flex flex-col gap-6 mt-8">
                 <Link href="/">
                   <span
@@ -157,7 +115,7 @@ export function Navbar() {
                   </span>
                 </Link>
                 <div className="h-px bg-border my-2" />
-                <Link href="/login">
+                <Link href="/sign-in">
                   <Button
                     onClick={() => setIsOpen(false)}
                     variant="ghost"
@@ -166,7 +124,7 @@ export function Navbar() {
                     Log in
                   </Button>
                 </Link>
-                <Link href="/register">
+                <Link href="/sign-up">
                   <Button
                     onClick={() => setIsOpen(false)}
                     className="w-full bg-primary text-white hover:bg-primary/90"
