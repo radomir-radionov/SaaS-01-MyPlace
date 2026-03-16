@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState, useCallback } from "react";
-import { MapPin, Share2, ArrowLeft, Phone, Mail, Clock, Camera, Send, Link2, ChevronDown, ChevronRight } from "lucide-react";
+import { useState, useCallback, useMemo } from "react";
+import { MapPin, Share2, ArrowLeft, Phone, Mail, Clock, Camera, Send, Link2, Plus, Minus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
@@ -35,8 +35,39 @@ export default function BusinessPublicPage() {
   const { data: services = [] } = useServicesByBusinessId(business?.id);
   const { data: goodsList = [] } = useGoodsByBusinessId(business?.id);
 
-  const servicesByCategory = groupByCategory<Service>(services);
-  const goodsByCategory = groupByCategory<Good>(goodsList);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [isAboutExpanded, setIsAboutExpanded] = useState(false);
+  const [expandedServiceDescriptions, setExpandedServiceDescriptions] = useState<
+    Record<number, boolean>
+  >({});
+  const [expandedGoodDescriptions, setExpandedGoodDescriptions] = useState<
+    Record<number, boolean>
+  >({});
+
+  const filteredServices = useMemo(() => {
+    if (!searchTerm.trim()) return services;
+    const q = searchTerm.toLowerCase();
+    return services.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.description.toLowerCase().includes(q) ||
+        (s.category ?? "").toLowerCase().includes(q)
+    );
+  }, [services, searchTerm]);
+
+  const filteredGoods = useMemo(() => {
+    if (!searchTerm.trim()) return goodsList;
+    const q = searchTerm.toLowerCase();
+    return goodsList.filter(
+      (g) =>
+        g.name.toLowerCase().includes(q) ||
+        g.description.toLowerCase().includes(q) ||
+        (g.category ?? "").toLowerCase().includes(q)
+    );
+  }, [goodsList, searchTerm]);
+
+  const servicesByCategory = groupByCategory<Service>(filteredServices);
+  const goodsByCategory = groupByCategory<Good>(filteredGoods);
 
   const [openServiceCategories, setOpenServiceCategories] = useState<Record<string, boolean>>({});
   const [openGoodCategories, setOpenGoodCategories] = useState<Record<string, boolean>>({});
@@ -241,9 +272,40 @@ export default function BusinessPublicPage() {
                   <h2 className="text-xl font-bold mb-4 text-slate-900">
                     About
                   </h2>
-                  <p className="text-slate-600 leading-relaxed">
-                    {business.description}
-                  </p>
+                  <div className="relative">
+                    <p
+                      className={`text-slate-600 leading-relaxed ${
+                        isAboutExpanded ? "max-h-none" : "max-h-32 overflow-hidden"
+                      }`}
+                    >
+                      {business.description}
+                    </p>
+                    {!isAboutExpanded && business.description.length > 140 && (
+                      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-white via-white/80 to-transparent" />
+                    )}
+                  </div>
+                  {business.description.length > 140 && (
+                    <button
+                      type="button"
+                      onClick={() => setIsAboutExpanded((prev) => !prev)}
+                      className="mt-2 text-xs font-medium text-primary hover:text-primary/80"
+                    >
+                      {isAboutExpanded ? "Show less" : "Show more"}
+                    </button>
+                  )}
+                </div>
+
+                <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm">
+                  <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
+                    Search services & goods
+                  </label>
+                  <input
+                    type="search"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    placeholder="Search by name, category, or description..."
+                    className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40"
+                  />
                 </div>
 
                 <div className="space-y-4">
@@ -255,73 +317,137 @@ export default function BusinessPublicPage() {
                       Services you offer with duration and price.
                     </p>
                   </div>
-                  {services.length === 0 ? (
+                  {filteredServices.length === 0 ? (
                     <div className="bg-white border border-slate-200 rounded-xl p-8 text-center">
                       <p className="text-muted-foreground">
-                        No services yet. Add services from your dashboard to show them here.
+                        {searchTerm.trim()
+                          ? "No services match your search."
+                          : "No services yet. Add services from your dashboard to show them here."}
                       </p>
                     </div>
                   ) : (
                     servicesByCategory.map(({ category, items }) => {
-                      const isOpen = isServiceCategoryOpen(category);
+                      const singleItemWithSameName =
+                        items.length === 1 && items[0]?.name === category;
+                      const isOpen = singleItemWithSameName
+                        ? true
+                        : isServiceCategoryOpen(category);
                       return (
                         <div key={category} className="space-y-3">
-                          <button
-                            type="button"
-                            onClick={() => toggleServiceCategory(category)}
-                            className="flex w-full items-center gap-2 px-1 py-1.5 text-left rounded-lg hover:bg-slate-100/80 transition-colors"
-                            aria-expanded={isOpen}
+                          {!singleItemWithSameName && (
+                            <button
+                              type="button"
+                              onClick={() => toggleServiceCategory(category)}
+                              className="flex w-full items-center gap-2 px-1 py-1.5 text-left rounded-lg hover:bg-slate-100/80 transition-colors"
+                              aria-expanded={isOpen}
+                            >
+                              {isOpen ? (
+                                <Minus className="size-4 text-slate-500 shrink-0" />
+                              ) : (
+                                <Plus className="size-4 text-slate-500 shrink-0" />
+                              )}
+                              <span className="text-sm font-semibold uppercase tracking-wider text-slate-600">
+                                {category}
+                              </span>
+                              <span className="text-slate-400 font-normal normal-case text-xs">
+                                ({items.length})
+                              </span>
+                            </button>
+                          )}
+                          <div
+                            className={`space-y-3 overflow-hidden transition-all duration-200 ease-out ${
+                              singleItemWithSameName ? "max-h-none opacity-100 translate-y-0" : ""
+                            }`}
+                            style={
+                              singleItemWithSameName
+                                ? undefined
+                                : isOpen
+                                  ? {
+                                      maxHeight: 9999,
+                                      opacity: 1,
+                                      transform: "translateY(0)",
+                                    }
+                                  : {
+                                      maxHeight: 0,
+                                      opacity: 0,
+                                      transform: "translateY(-4px)",
+                                    }
+                            }
+                            aria-hidden={!isOpen && !singleItemWithSameName}
                           >
-                            {isOpen ? (
-                              <ChevronDown className="size-4 text-slate-500 shrink-0" />
-                            ) : (
-                              <ChevronRight className="size-4 text-slate-500 shrink-0" />
-                            )}
-                            <span className="text-sm font-semibold uppercase tracking-wider text-slate-600">
-                              {category}
-                            </span>
-                            <span className="text-slate-400 font-normal normal-case text-xs">
-                              ({items.length})
-                            </span>
-                          </button>
-                          {isOpen && (
-                            <div className="space-y-3">
-                              {items.map((service) => (
-                                <div
-                                  key={service.id}
-                                  className="group bg-white hover:bg-slate-50/50 border border-slate-200 rounded-xl p-5 transition-all flex gap-4"
-                                >
+                            {items.map((service) => (
+                              <div
+                                key={service.id}
+                                className="group bg-white hover:bg-slate-50/50 border border-slate-200 rounded-xl p-5 transition-all duration-200 ease-out flex gap-4"
+                              >
+                                <div className="size-24 shrink-0 rounded-lg overflow-hidden bg-slate-100 flex items-center justify-center text-[10px] font-medium text-slate-400">
                                   {service.image ? (
-                                    <div className="size-24 shrink-0 rounded-lg overflow-hidden bg-slate-100">
-                                      <img
-                                        src={service.image}
-                                        alt={service.name}
-                                        className="w-full h-full object-cover"
-                                      />
+                                    <img
+                                      src={service.image}
+                                      alt={service.name}
+                                      className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
+                                    />
+                                  ) : (
+                                    <span className="px-2 text-center">
+                                      No photo yet
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex-1 min-w-0 flex justify-between items-start gap-4">
+                                  <div>
+                                    <h4 className="font-bold text-lg text-slate-900 group-hover:text-primary transition-colors">
+                                      {service.name}
+                                    </h4>
+                                      {(() => {
+                                        const isExpanded =
+                                          expandedServiceDescriptions[service.id] === true;
+                                        const shouldClamp = service.description.length > 180;
+                                        return (
+                                          <>
+                                            <div className="relative">
+                                              <p
+                                                className={`text-sm text-slate-500 mb-2 ${
+                                                  !isExpanded && shouldClamp
+                                                    ? "max-h-24 overflow-hidden"
+                                                    : "max-h-none"
+                                                }`}
+                                              >
+                                                {service.description}
+                                              </p>
+                                              {!isExpanded && shouldClamp && (
+                                                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-white via-white/80 to-transparent" />
+                                              )}
+                                            </div>
+                                            {shouldClamp && (
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  setExpandedServiceDescriptions((prev) => ({
+                                                    ...prev,
+                                                    [service.id]: !isExpanded,
+                                                  }))
+                                                }
+                                                className="text-xs font-medium text-primary hover:text-primary/80"
+                                              >
+                                                {isExpanded ? "Show less" : "Show more"}
+                                              </button>
+                                            )}
+                                          </>
+                                        );
+                                      })()}
+                                    <div className="text-xs font-medium text-slate-400">
+                                      {service.duration} mins
                                     </div>
-                                  ) : null}
-                                  <div className="flex-1 min-w-0 flex justify-between items-center gap-4">
-                                    <div>
-                                      <h4 className="font-bold text-lg text-slate-900 group-hover:text-primary transition-colors">
-                                        {service.name}
-                                      </h4>
-                                      <p className="text-sm text-slate-500 mb-2">
-                                        {service.description}
-                                      </p>
-                                      <div className="text-xs font-medium text-slate-400">
-                                        {service.duration} mins
-                                      </div>
-                                    </div>
-                                    <div className="text-right shrink-0">
-                                      <div className="text-lg font-bold text-slate-900">
-                                        ${service.price}
-                                      </div>
+                                  </div>
+                                  <div className="text-right shrink-0">
+                                    <div className="text-lg font-bold text-slate-900">
+                                      ${service.price}
                                     </div>
                                   </div>
                                 </div>
-                              ))}
-                            </div>
-                          )}
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       );
                     })
@@ -337,70 +463,134 @@ export default function BusinessPublicPage() {
                       Products or items you sell.
                     </p>
                   </div>
-                  {goodsList.length === 0 ? (
+                  {filteredGoods.length === 0 ? (
                     <div className="bg-white border border-slate-200 rounded-xl p-8 text-center">
                       <p className="text-muted-foreground">
-                        No goods yet. Add goods from your dashboard to show them here.
+                        {searchTerm.trim()
+                          ? "No goods match your search."
+                          : "No goods yet. Add goods from your dashboard to show them here."}
                       </p>
                     </div>
                   ) : (
                     goodsByCategory.map(({ category, items }) => {
-                      const isOpen = isGoodCategoryOpen(category);
+                      const singleItemWithSameName =
+                        items.length === 1 && items[0]?.name === category;
+                      const isOpen = singleItemWithSameName
+                        ? true
+                        : isGoodCategoryOpen(category);
                       return (
                         <div key={category} className="space-y-3">
-                          <button
-                            type="button"
-                            onClick={() => toggleGoodCategory(category)}
-                            className="flex w-full items-center gap-2 px-1 py-1.5 text-left rounded-lg hover:bg-slate-100/80 transition-colors"
-                            aria-expanded={isOpen}
+                          {!singleItemWithSameName && (
+                            <button
+                              type="button"
+                              onClick={() => toggleGoodCategory(category)}
+                              className="flex w-full items-center gap-2 px-1 py-1.5 text-left rounded-lg hover:bg-slate-100/80 transition-colors"
+                              aria-expanded={isOpen}
+                            >
+                              {isOpen ? (
+                                <Minus className="size-4 text-slate-500 shrink-0" />
+                              ) : (
+                                <Plus className="size-4 text-slate-500 shrink-0" />
+                              )}
+                              <span className="text-sm font-semibold uppercase tracking-wider text-slate-600">
+                                {category}
+                              </span>
+                              <span className="text-slate-400 font-normal normal-case text-xs">
+                                ({items.length})
+                              </span>
+                            </button>
+                          )}
+                          <div
+                            className={`space-y-3 overflow-hidden transition-all duration-200 ease-out ${
+                              singleItemWithSameName ? "max-h-none opacity-100 translate-y-0" : ""
+                            }`}
+                            style={
+                              singleItemWithSameName
+                                ? undefined
+                                : isOpen
+                                  ? {
+                                      maxHeight: 9999,
+                                      opacity: 1,
+                                      transform: "translateY(0)",
+                                    }
+                                  : {
+                                      maxHeight: 0,
+                                      opacity: 0,
+                                      transform: "translateY(-4px)",
+                                    }
+                            }
+                            aria-hidden={!isOpen && !singleItemWithSameName}
                           >
-                            {isOpen ? (
-                              <ChevronDown className="size-4 text-slate-500 shrink-0" />
-                            ) : (
-                              <ChevronRight className="size-4 text-slate-500 shrink-0" />
-                            )}
-                            <span className="text-sm font-semibold uppercase tracking-wider text-slate-600">
-                              {category}
-                            </span>
-                            <span className="text-slate-400 font-normal normal-case text-xs">
-                              ({items.length})
-                            </span>
-                          </button>
-                          {isOpen && (
-                            <div className="space-y-3">
-                              {items.map((good) => (
-                                <div
-                                  key={good.id}
-                                  className="group bg-white hover:bg-slate-50/50 border border-slate-200 rounded-xl p-5 transition-all flex gap-4"
-                                >
+                            {items.map((good) => (
+                              <div
+                                key={good.id}
+                                className="group bg-white hover:bg-slate-50/50 border border-slate-200 rounded-xl p-5 transition-all duration-200 ease-out flex gap-4"
+                              >
+                                <div className="size-24 shrink-0 rounded-lg overflow-hidden bg-slate-100 flex items-center justify-center text-[10px] font-medium text-slate-400">
                                   {good.image ? (
-                                    <div className="size-24 shrink-0 rounded-lg overflow-hidden bg-slate-100">
-                                      <img
-                                        src={good.image}
-                                        alt={good.name}
-                                        className="w-full h-full object-cover"
-                                      />
-                                    </div>
-                                  ) : null}
-                                  <div className="flex-1 min-w-0 flex justify-between items-center gap-4">
-                                    <div>
-                                      <h4 className="font-bold text-lg text-slate-900 group-hover:text-primary transition-colors">
-                                        {good.name}
-                                      </h4>
-                                      <p className="text-sm text-slate-500 mt-1">
-                                        {good.description}
-                                      </p>
-                                    </div>
-                                    <div className="text-right shrink-0">
-                                      <div className="text-lg font-bold text-slate-900">
-                                        ${good.price}
-                                      </div>
+                                    <img
+                                      src={good.image}
+                                      alt={good.name}
+                                      className="w-full h-full object-cover transition-transform duration-300 ease-out group-hover:scale-105"
+                                    />
+                                  ) : (
+                                    <span className="px-2 text-center">
+                                      No photo yet
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex-1 min-w-0 flex justify-between items-start gap-4">
+                                  <div>
+                                    <h4 className="font-bold text-lg text-slate-900 group-hover:text-primary transition-colors">
+                                      {good.name}
+                                    </h4>
+                                      {(() => {
+                                        const isExpanded =
+                                          expandedGoodDescriptions[good.id] === true;
+                                        const shouldClamp = good.description.length > 180;
+                                        return (
+                                          <>
+                                            <div className="relative">
+                                              <p
+                                                className={`text-sm text-slate-500 mt-1 ${
+                                                  !isExpanded && shouldClamp
+                                                    ? "max-h-24 overflow-hidden"
+                                                    : "max-h-none"
+                                                }`}
+                                              >
+                                                {good.description}
+                                              </p>
+                                              {!isExpanded && shouldClamp && (
+                                                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-white via-white/80 to-transparent" />
+                                              )}
+                                            </div>
+                                            {shouldClamp && (
+                                              <button
+                                                type="button"
+                                                onClick={() =>
+                                                  setExpandedGoodDescriptions((prev) => ({
+                                                    ...prev,
+                                                    [good.id]: !isExpanded,
+                                                  }))
+                                                }
+                                                className="text-xs font-medium text-primary hover:text-primary/80 mt-1"
+                                              >
+                                                {isExpanded ? "Show less" : "Show more"}
+                                              </button>
+                                            )}
+                                          </>
+                                        );
+                                      })()}
+                                  </div>
+                                  <div className="text-right shrink-0">
+                                    <div className="text-lg font-bold text-slate-900">
+                                      ${good.price}
                                     </div>
                                   </div>
                                 </div>
-                              ))}
-                            </div>
-                          )}
+                              </div>
+                            ))}
+                          </div>
                         </div>
                       );
                     })

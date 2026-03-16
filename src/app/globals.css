@@ -3,23 +3,37 @@
 @tailwind utilities;
 
 :root {
-  --background: 0 0% 100%;
-  --foreground: 222 47% 11%;
-  --card: 0 0% 100%;
+  /* Backgrounds & surfaces */
+  --background: 0 0% 100%;          /* #FFFFFF */
+  --foreground: 222 47% 11%;        /* #111827 */
+  --card: 0 0% 100%;                /* white cards */
   --card-foreground: 222 47% 11%;
-  --primary: 243 75% 59%;
+
+  /* Primary blue (for main actions) */
+  --primary: 216 84% 54%;           /* ~#1A73E8 */
   --primary-foreground: 0 0% 100%;
-  --secondary: 204 100% 97%;
-  --secondary-foreground: 243 75% 59%;
-  --muted: 210 40% 96%;
-  --muted-foreground: 215 16% 47%;
-  --accent: 199 89% 48%;
+
+  /* Soft blue backgrounds (hero, badges, subtle sections) */
+  --secondary: 210 40% 96%;         /* light blue/gray */
+  --secondary-foreground: 216 84% 35%; /* darker blue text */
+
+  /* Muted / subtle backgrounds and text */
+  --muted: 210 40% 96%;             /* same as secondary bg */
+  --muted-foreground: 215 16% 47%;  /* soft gray text */
+
+  /* Accent blue (links, highlights) */
+  --accent: 216 84% 54%;            /* reuse primary blue */
   --accent-foreground: 0 0% 100%;
+
+  /* Destructive / error */
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 98%;
-  --border: 214 32% 91%;
-  --input: 214 32% 91%;
-  --ring: 243 75% 59%;
+
+  /* Borders, inputs, focus ring */
+  --border: 220 20% 90%;            /* light blue-gray border */
+  --input: 220 20% 90%;
+  --ring: 216 84% 54%;              /* match primary blue */
+
   --radius: 0.75rem;
 }
 
