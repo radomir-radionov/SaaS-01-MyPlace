@@ -207,7 +207,7 @@ function PricingCard({
           </DialogContent>
         </Dialog>
       ) : (
-        <Link href="/register">
+        <Link href="/sign-up">
           <Button
             variant={ctaVariant}
             className={`w-full h-12 rounded-full text-lg ${

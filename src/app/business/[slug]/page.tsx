@@ -3,18 +3,34 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState, useCallback, useMemo } from "react";
-import { MapPin, Share2, ArrowLeft, Phone, Mail, Clock, Camera, Send, Link2, Plus, Minus } from "lucide-react";
+import {
+  MapPin,
+  Share2,
+  ArrowLeft,
+  Phone,
+  Mail,
+  Clock,
+  Camera,
+  Send,
+  Link2,
+  Plus,
+  Minus,
+} from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/ui/button";
 import { Card } from "@/shared/ui/card";
 import { Badge } from "@/shared/ui/badge";
-import { useBusinessBySlug, useServicesByBusinessId, useGoodsByBusinessId } from "@/lib/api";
+import {
+  useBusinessBySlug,
+  useServicesByBusinessId,
+  useGoodsByBusinessId,
+} from "@/lib/api";
 import type { Service, Good } from "@shared/schema";
 
 const OTHER_CATEGORY = "Other";
 
 function groupByCategory<T extends { category?: string | null }>(
-  items: T[]
+  items: T[],
 ): { category: string; items: T[] }[] {
   const map = new Map<string, T[]>();
   for (const item of items) {
@@ -23,7 +39,7 @@ function groupByCategory<T extends { category?: string | null }>(
     map.get(cat)!.push(item);
   }
   const entries = [...map.entries()].sort(([a], [b]) =>
-    a === OTHER_CATEGORY ? 1 : b === OTHER_CATEGORY ? -1 : a.localeCompare(b)
+    a === OTHER_CATEGORY ? 1 : b === OTHER_CATEGORY ? -1 : a.localeCompare(b),
   );
   return entries.map(([category, items]) => ({ category, items }));
 }
@@ -37,9 +53,8 @@ export default function BusinessPublicPage() {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [isAboutExpanded, setIsAboutExpanded] = useState(false);
-  const [expandedServiceDescriptions, setExpandedServiceDescriptions] = useState<
-    Record<number, boolean>
-  >({});
+  const [expandedServiceDescriptions, setExpandedServiceDescriptions] =
+    useState<Record<number, boolean>>({});
   const [expandedGoodDescriptions, setExpandedGoodDescriptions] = useState<
     Record<number, boolean>
   >({});
@@ -51,7 +66,7 @@ export default function BusinessPublicPage() {
       (s) =>
         s.name.toLowerCase().includes(q) ||
         s.description.toLowerCase().includes(q) ||
-        (s.category ?? "").toLowerCase().includes(q)
+        (s.category ?? "").toLowerCase().includes(q),
     );
   }, [services, searchTerm]);
 
@@ -62,23 +77,27 @@ export default function BusinessPublicPage() {
       (g) =>
         g.name.toLowerCase().includes(q) ||
         g.description.toLowerCase().includes(q) ||
-        (g.category ?? "").toLowerCase().includes(q)
+        (g.category ?? "").toLowerCase().includes(q),
     );
   }, [goodsList, searchTerm]);
 
   const servicesByCategory = groupByCategory<Service>(filteredServices);
   const goodsByCategory = groupByCategory<Good>(filteredGoods);
 
-  const [openServiceCategories, setOpenServiceCategories] = useState<Record<string, boolean>>({});
-  const [openGoodCategories, setOpenGoodCategories] = useState<Record<string, boolean>>({});
+  const [openServiceCategories, setOpenServiceCategories] = useState<
+    Record<string, boolean>
+  >({});
+  const [openGoodCategories, setOpenGoodCategories] = useState<
+    Record<string, boolean>
+  >({});
 
   const isServiceCategoryOpen = useCallback(
     (category: string) => openServiceCategories[category] !== false,
-    [openServiceCategories]
+    [openServiceCategories],
   );
   const isGoodCategoryOpen = useCallback(
     (category: string) => openGoodCategories[category] !== false,
-    [openGoodCategories]
+    [openGoodCategories],
   );
 
   const toggleServiceCategory = useCallback((category: string) => {
@@ -98,7 +117,7 @@ export default function BusinessPublicPage() {
     const url = typeof window !== "undefined" ? window.location.href : "";
     void navigator.clipboard.writeText(url).then(
       () => toast.success("Link copied to clipboard"),
-      () => toast.error("Could not copy link")
+      () => toast.error("Could not copy link"),
     );
   }
 
@@ -123,7 +142,7 @@ export default function BusinessPublicPage() {
             {business.banner ? (
               <img
                 src={business.banner}
-                alt="Cover"
+                alt={business.name}
                 className="w-full h-full object-cover opacity-80"
               />
             ) : (
@@ -214,7 +233,10 @@ export default function BusinessPublicPage() {
                   )}
                 </div>
 
-                {(business.instagram || business.telegram || (business.socialLinks && business.socialLinks.length > 0)) && (
+                {(business.instagram ||
+                  business.telegram ||
+                  (business.socialLinks &&
+                    business.socialLinks.length > 0)) && (
                   <div className="space-y-3 pt-4 border-t border-slate-100">
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                       Social
@@ -275,7 +297,9 @@ export default function BusinessPublicPage() {
                   <div className="relative">
                     <p
                       className={`text-slate-600 leading-relaxed ${
-                        isAboutExpanded ? "max-h-none" : "max-h-32 overflow-hidden"
+                        isAboutExpanded
+                          ? "max-h-none"
+                          : "max-h-32 overflow-hidden"
                       }`}
                     >
                       {business.description}
@@ -356,7 +380,9 @@ export default function BusinessPublicPage() {
                           )}
                           <div
                             className={`space-y-3 overflow-hidden transition-all duration-200 ease-out ${
-                              singleItemWithSameName ? "max-h-none opacity-100 translate-y-0" : ""
+                              singleItemWithSameName
+                                ? "max-h-none opacity-100 translate-y-0"
+                                : ""
                             }`}
                             style={
                               singleItemWithSameName
@@ -398,43 +424,50 @@ export default function BusinessPublicPage() {
                                     <h4 className="font-bold text-lg text-slate-900 group-hover:text-primary transition-colors">
                                       {service.name}
                                     </h4>
-                                      {(() => {
-                                        const isExpanded =
-                                          expandedServiceDescriptions[service.id] === true;
-                                        const shouldClamp = service.description.length > 180;
-                                        return (
-                                          <>
-                                            <div className="relative">
-                                              <p
-                                                className={`text-sm text-slate-500 mb-2 ${
-                                                  !isExpanded && shouldClamp
-                                                    ? "max-h-24 overflow-hidden"
-                                                    : "max-h-none"
-                                                }`}
-                                              >
-                                                {service.description}
-                                              </p>
-                                              {!isExpanded && shouldClamp && (
-                                                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-white via-white/80 to-transparent" />
-                                              )}
-                                            </div>
-                                            {shouldClamp && (
-                                              <button
-                                                type="button"
-                                                onClick={() =>
-                                                  setExpandedServiceDescriptions((prev) => ({
+                                    {(() => {
+                                      const isExpanded =
+                                        expandedServiceDescriptions[
+                                          service.id
+                                        ] === true;
+                                      const shouldClamp =
+                                        service.description.length > 180;
+                                      return (
+                                        <>
+                                          <div className="relative">
+                                            <p
+                                              className={`text-sm text-slate-500 mb-2 ${
+                                                !isExpanded && shouldClamp
+                                                  ? "max-h-24 overflow-hidden"
+                                                  : "max-h-none"
+                                              }`}
+                                            >
+                                              {service.description}
+                                            </p>
+                                            {!isExpanded && shouldClamp && (
+                                              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-white via-white/80 to-transparent" />
+                                            )}
+                                          </div>
+                                          {shouldClamp && (
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                setExpandedServiceDescriptions(
+                                                  (prev) => ({
                                                     ...prev,
                                                     [service.id]: !isExpanded,
-                                                  }))
-                                                }
-                                                className="text-xs font-medium text-primary hover:text-primary/80"
-                                              >
-                                                {isExpanded ? "Show less" : "Show more"}
-                                              </button>
-                                            )}
-                                          </>
-                                        );
-                                      })()}
+                                                  }),
+                                                )
+                                              }
+                                              className="text-xs font-medium text-primary hover:text-primary/80"
+                                            >
+                                              {isExpanded
+                                                ? "Show less"
+                                                : "Show more"}
+                                            </button>
+                                          )}
+                                        </>
+                                      );
+                                    })()}
                                     <div className="text-xs font-medium text-slate-400">
                                       {service.duration} mins
                                     </div>
@@ -502,7 +535,9 @@ export default function BusinessPublicPage() {
                           )}
                           <div
                             className={`space-y-3 overflow-hidden transition-all duration-200 ease-out ${
-                              singleItemWithSameName ? "max-h-none opacity-100 translate-y-0" : ""
+                              singleItemWithSameName
+                                ? "max-h-none opacity-100 translate-y-0"
+                                : ""
                             }`}
                             style={
                               singleItemWithSameName
@@ -544,43 +579,49 @@ export default function BusinessPublicPage() {
                                     <h4 className="font-bold text-lg text-slate-900 group-hover:text-primary transition-colors">
                                       {good.name}
                                     </h4>
-                                      {(() => {
-                                        const isExpanded =
-                                          expandedGoodDescriptions[good.id] === true;
-                                        const shouldClamp = good.description.length > 180;
-                                        return (
-                                          <>
-                                            <div className="relative">
-                                              <p
-                                                className={`text-sm text-slate-500 mt-1 ${
-                                                  !isExpanded && shouldClamp
-                                                    ? "max-h-24 overflow-hidden"
-                                                    : "max-h-none"
-                                                }`}
-                                              >
-                                                {good.description}
-                                              </p>
-                                              {!isExpanded && shouldClamp && (
-                                                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-white via-white/80 to-transparent" />
-                                              )}
-                                            </div>
-                                            {shouldClamp && (
-                                              <button
-                                                type="button"
-                                                onClick={() =>
-                                                  setExpandedGoodDescriptions((prev) => ({
+                                    {(() => {
+                                      const isExpanded =
+                                        expandedGoodDescriptions[good.id] ===
+                                        true;
+                                      const shouldClamp =
+                                        good.description.length > 180;
+                                      return (
+                                        <>
+                                          <div className="relative">
+                                            <p
+                                              className={`text-sm text-slate-500 mt-1 ${
+                                                !isExpanded && shouldClamp
+                                                  ? "max-h-24 overflow-hidden"
+                                                  : "max-h-none"
+                                              }`}
+                                            >
+                                              {good.description}
+                                            </p>
+                                            {!isExpanded && shouldClamp && (
+                                              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-4 bg-gradient-to-t from-white via-white/80 to-transparent" />
+                                            )}
+                                          </div>
+                                          {shouldClamp && (
+                                            <button
+                                              type="button"
+                                              onClick={() =>
+                                                setExpandedGoodDescriptions(
+                                                  (prev) => ({
                                                     ...prev,
                                                     [good.id]: !isExpanded,
-                                                  }))
-                                                }
-                                                className="text-xs font-medium text-primary hover:text-primary/80 mt-1"
-                                              >
-                                                {isExpanded ? "Show less" : "Show more"}
-                                              </button>
-                                            )}
-                                          </>
-                                        );
-                                      })()}
+                                                  }),
+                                                )
+                                              }
+                                              className="text-xs font-medium text-primary hover:text-primary/80 mt-1"
+                                            >
+                                              {isExpanded
+                                                ? "Show less"
+                                                : "Show more"}
+                                            </button>
+                                          )}
+                                        </>
+                                      );
+                                    })()}
                                   </div>
                                   <div className="text-right shrink-0">
                                     <div className="text-lg font-bold text-slate-900">

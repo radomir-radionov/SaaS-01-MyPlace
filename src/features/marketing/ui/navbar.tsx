@@ -31,17 +31,38 @@ export function Navbar() {
         {/* Desktop Nav */}
         <div className="flex items-center gap-8">
           <Link href="/features">
-            <span className="text-sm font-medium text-slate-500 hover:text-indigo-600 cursor-pointer transition-colors">
+            <span
+              className={`text-sm font-medium cursor-pointer transition-colors ${
+                pathname.startsWith("/features")
+                  ? "text-primary"
+                  : "text-slate-500 hover:text-primary"
+              }`}
+              aria-current={pathname.startsWith("/features") ? "page" : undefined}
+            >
               Features
             </span>
           </Link>
           <Link href="/pricing">
-            <span className="text-sm font-medium text-slate-500 hover:text-indigo-600 cursor-pointer transition-colors">
+            <span
+              className={`text-sm font-medium cursor-pointer transition-colors ${
+                pathname.startsWith("/pricing")
+                  ? "text-primary"
+                  : "text-slate-500 hover:text-primary"
+              }`}
+              aria-current={pathname.startsWith("/pricing") ? "page" : undefined}
+            >
               Pricing
             </span>
           </Link>
           <Link href="/business/luxe-salon">
-            <span className="text-sm font-medium text-slate-500 hover:text-indigo-600 cursor-pointer transition-colors">
+            <span
+              className={`text-sm font-medium cursor-pointer transition-colors ${
+                pathname.startsWith("/business")
+                  ? "text-primary"
+                  : "text-slate-500 hover:text-primary"
+              }`}
+              aria-current={pathname.startsWith("/business") ? "page" : undefined}
+            >
               Demo Page
             </span>
           </Link>
@@ -93,7 +114,11 @@ export function Navbar() {
                 <Link href="/features">
                   <span
                     onClick={() => setIsOpen(false)}
-                    className="text-lg font-medium cursor-pointer hover:text-primary"
+                    className={`text-lg font-medium cursor-pointer ${
+                      pathname.startsWith("/features")
+                        ? "text-primary"
+                        : "hover:text-primary"
+                    }`}
                   >
                     Features
                   </span>
@@ -101,7 +126,11 @@ export function Navbar() {
                 <Link href="/pricing">
                   <span
                     onClick={() => setIsOpen(false)}
-                    className="text-lg font-medium cursor-pointer hover:text-primary"
+                    className={`text-lg font-medium cursor-pointer ${
+                      pathname.startsWith("/pricing")
+                        ? "text-primary"
+                        : "hover:text-primary"
+                    }`}
                   >
                     Pricing
                   </span>
@@ -109,7 +138,11 @@ export function Navbar() {
                 <Link href="/business/luxe-salon">
                   <span
                     onClick={() => setIsOpen(false)}
-                    className="text-lg font-medium cursor-pointer hover:text-primary"
+                    className={`text-lg font-medium cursor-pointer ${
+                      pathname.startsWith("/business")
+                        ? "text-primary"
+                        : "hover:text-primary"
+                    }`}
                   >
                     Demo Page
                   </span>

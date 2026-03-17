@@ -30,8 +30,7 @@ demoBusinesses.push({
   phone: "(555) 123-4567",
   businessHours: "Mon–Fri: 9am – 7pm\nSat: 10am – 4pm\nSun: Closed",
   logo: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&q=80&w=200&h=200",
-  banner:
-    "https://images.unsplash.com/photo-1521590832896-135934028345?auto=format&fit=crop&q=80&w=1200",
+  banner: null,
   instagram: "luxesalon",
   telegram: "luxesalon",
   socialLinks: [

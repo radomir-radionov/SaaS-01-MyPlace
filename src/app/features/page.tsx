@@ -148,7 +148,12 @@ export default function Features() {
                   <div className="flex flex-col items-end gap-1">
                     <span className="text-[11px] text-emerald-600 font-semibold">TOP RATED</span>
                     <span className="text-[11px] text-slate-500">⭐ 4.9 · 120 reviews</span>
-                    <span className="text-[11px] text-blue-600 font-semibold">Open demo page</span>
+                    <Link
+                      href="/business/luxe-salon"
+                      className="text-[11px] text-blue-600 font-semibold hover:text-blue-700"
+                    >
+                      Open demo page
+                    </Link>
                   </div>
                 </div>
                
@@ -165,7 +170,7 @@ export default function Features() {
           <p className="text-muted-foreground mb-8 text-lg">
             Make it easy for buyers to find your services and goods in one clean page.
           </p>
-          <Link href="/register">
+          <Link href="/sign-up">
             <Button
               size="lg"
               className="h-14 px-10 rounded-full text-lg bg-accent hover:bg-accent/90 text-white shadow-xl shadow-accent/20"
