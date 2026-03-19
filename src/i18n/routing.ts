@@ -4,6 +4,9 @@ export const routing = defineRouting({
   locales: ["en", "ru"],
   defaultLocale: "en",
   localePrefix: "always",
-  /** Use `Accept-Language` to pick `en` vs `ru` when visiting unprefixed URLs. */
+  /**
+   * Middleware uses `Accept-Language` (after `withStrictAcceptLanguage` normalizes it to `ru` or `en`).
+   * Cookie `NEXT_LOCALE` still wins when set (e.g. language switcher).
+   */
   localeDetection: true,
 });
