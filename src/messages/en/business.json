@@ -1,0 +1,36 @@
+{
+  "loading": "Loading...",
+  "notFound": "Business not found",
+  "backHome": "Back to Home",
+  "poweredBy": "Powered by MyPlace",
+  "shareProfile": "Share profile",
+  "social": "Social",
+  "instagram": "Instagram",
+  "telegram": "Telegram",
+  "about": "About",
+  "showMore": "Show more",
+  "showLess": "Show less",
+  "search": {
+    "label": "Search services & goods",
+    "placeholder": "Search by name, category, or description..."
+  },
+  "services": {
+    "title": "Services",
+    "subtitle": "Services you offer with duration and price.",
+    "emptySearch": "No services match your search.",
+    "emptyDefault": "No services yet. Add services from your dashboard to show them here."
+  },
+  "goods": {
+    "title": "Goods",
+    "subtitle": "Products or items you sell.",
+    "emptySearch": "No goods match your search.",
+    "emptyDefault": "No goods yet. Add goods from your dashboard to show them here."
+  },
+  "noPhotoYet": "No photo yet",
+  "durationMins": "{count} mins",
+  "otherCategory": "Other",
+  "toast": {
+    "linkCopied": "Link copied to clipboard",
+    "copyFailed": "Could not copy link"
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "title": "Simple, Transparent Pricing",
+  "subtitle": "Start for free, upgrade when you need more. No hidden fees.",
+  "faqTitle": "Frequently Asked Questions",
+  "cards": {
+    "free": {
+      "title": "Free",
+      "price": "$0",
+      "description": "Your own seller page to list services and goods. Perfect to get started.",
+      "cta": "Start for Free",
+      "features": {
+        "f1": "One seller page with your main info",
+        "f2": "List services and/or goods with prices",
+        "f3": "Shareable link (e.g. link in bio)",
+        "f4": "Seller card: name, photo, description, address",
+        "f5": "Basic contact / inquiry flow",
+        "f6": "Email notifications",
+        "f7": "Standard support"
+      }
+    },
+    "pro": {
+      "title": "Pro",
+      "price": "$10",
+      "period": "/month",
+      "mostPopular": "Most Popular",
+      "description": "More power for serious sellers: bookings, payments, and trust.",
+      "cta": "Get Pro",
+      "features": {
+        "f1": "Everything in Free",
+        "f2": "Bookings & custom offers from your page",
+        "f3": "Secure payments (orders & deposits)",
+        "f4": "Reviews and ratings on your page",
+        "f5": "Custom branding (logo, colors)",
+        "f6": "Messaging with buyers",
+        "f7": "Priority support"
+      }
+    }
+  },
+  "faq": {
+    "cancelAnytime": {
+      "question": "Can I cancel anytime?",
+      "answer": "Yes! There are no long-term contracts. You can upgrade, downgrade, or cancel your plan at any time."
+    },
+    "transactionFee": {
+      "question": "Is there a transaction fee?",
+      "answer": "MyPlace does not charge any transaction fees on your bookings or orders. Standard processing fees from payment providers (like Stripe) still apply."
+    },
+    "customDomain": {
+      "question": "Can I use my own domain?",
+      "answer": "Yes, on the Pro plan you can connect your own custom domain to your seller page."
+    },
+    "freeTrial": {
+      "question": "Do you offer a free trial for Pro?",
+      "answer": "Yes. You can try Pro free for 14 days—no credit card required—and cancel anytime."
+    }
+  },
+  "contactSales": "Contact Sales",
+  "contactSalesDescription": "Fill out the form below and our team will get back to you shortly.",
+  "contactEmail": "Email",
+  "contactEmailPlaceholder": "you@company.com",
+  "contactMessage": "Message",
+  "contactMessagePlaceholder": "Tell us about your needs...",
+  "sendMessage": "Send Message"
+}
+

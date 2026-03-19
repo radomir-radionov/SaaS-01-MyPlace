@@ -1,0 +1,36 @@
+{
+  "loading": "Загрузка...",
+  "notFound": "Бизнес не найден",
+  "backHome": "На главную",
+  "poweredBy": "На платформе MyPlace",
+  "shareProfile": "Поделиться профилем",
+  "social": "Соцсети",
+  "instagram": "Instagram",
+  "telegram": "Telegram",
+  "about": "О нас",
+  "showMore": "Показать ещё",
+  "showLess": "Свернуть",
+  "search": {
+    "label": "Поиск услуг и товаров",
+    "placeholder": "По названию, категории или описанию..."
+  },
+  "services": {
+    "title": "Услуги",
+    "subtitle": "Услуги с длительностью и ценой.",
+    "emptySearch": "Нет услуг по вашему запросу.",
+    "emptyDefault": "Пока нет услуг. Добавьте их в кабинете — они появятся здесь."
+  },
+  "goods": {
+    "title": "Товары",
+    "subtitle": "Товары, которые вы продаёте.",
+    "emptySearch": "Нет товаров по вашему запросу.",
+    "emptyDefault": "Пока нет товаров. Добавьте их в кабинете — они появятся здесь."
+  },
+  "noPhotoYet": "Нет фото",
+  "durationMins": "{count} мин",
+  "otherCategory": "Другое",
+  "toast": {
+    "linkCopied": "Ссылка скопирована",
+    "copyFailed": "Не удалось скопировать ссылку"
+  }
+}

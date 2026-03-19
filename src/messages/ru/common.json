@@ -1,0 +1,22 @@
+{
+  "languageSwitcher": {
+    "label": "Язык",
+    "en": "English",
+    "ru": "Русский"
+  },
+  "nav": {
+    "home": "Главная",
+    "features": "Возможности",
+    "pricing": "Тарифы",
+    "demoPage": "Демо",
+    "dashboard": "Кабинет",
+    "logIn": "Войти",
+    "getStarted": "Начать"
+  },
+  "footer": {
+    "copyright": "© 2025 MyPlace Inc. Все права защищены.",
+    "privacy": "Конфиденциальность",
+    "terms": "Условия",
+    "support": "Поддержка"
+  }
+}

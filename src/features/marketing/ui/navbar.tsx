@@ -1,17 +1,18 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Button } from "@/shared/ui/button";
-import { Calendar, LayoutDashboard, Menu } from "lucide-react";
-import { useState } from "react";
-import { Sheet, SheetContent, SheetTrigger } from "@/shared/ui/sheet";
+import {Link, usePathname} from "@/i18n/navigation";
+import {Button} from "@/shared/ui/button";
+import {Calendar, LayoutDashboard, Menu} from "lucide-react";
+import {useState} from "react";
+import {Sheet, SheetContent, SheetTrigger} from "@/shared/ui/sheet";
+import {LanguageSwitcher} from "@/shared/i18n/language-switcher";
+import {useTranslations} from "next-intl";
 
 export function Navbar() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const t = useTranslations("common");
 
-  // Mock logged in state
   const isLoggedIn = pathname.includes("/dashboard");
 
   return (
@@ -28,7 +29,6 @@ export function Navbar() {
           </div>
         </Link>
 
-        {/* Desktop Nav */}
         <div className="flex items-center gap-8">
           <Link href="/features">
             <span
@@ -39,7 +39,7 @@ export function Navbar() {
               }`}
               aria-current={pathname.startsWith("/features") ? "page" : undefined}
             >
-              Features
+              {t("nav.features")}
             </span>
           </Link>
           <Link href="/pricing">
@@ -51,7 +51,7 @@ export function Navbar() {
               }`}
               aria-current={pathname.startsWith("/pricing") ? "page" : undefined}
             >
-              Pricing
+              {t("nav.pricing")}
             </span>
           </Link>
           <Link href="/business/luxe-salon">
@@ -63,7 +63,7 @@ export function Navbar() {
               }`}
               aria-current={pathname.startsWith("/business") ? "page" : undefined}
             >
-              Demo Page
+              {t("nav.demoPage")}
             </span>
           </Link>
 
@@ -72,28 +72,26 @@ export function Navbar() {
               <Link href="/dashboard">
                 <Button className="bg-primary text-primary-foreground border-none shadow-sm">
                   <LayoutDashboard className="mr-2 size-4" />
-                  Dashboard
+                  {t("nav.dashboard")}
                 </Button>
               </Link>
             ) : (
               <>
                 <Link href="/sign-in">
-                  <Button variant="ghost">
-                    Log in
-                  </Button>
+                  <Button variant="ghost">{t("nav.logIn")}</Button>
                 </Link>
 
                 <Link href="/sign-up">
                   <Button className="bg-slate-900 hover:bg-slate-800 text-white border-none shadow-sm">
-                    Get Started
+                    {t("nav.getStarted")}
                   </Button>
                 </Link>
               </>
             )}
+            <LanguageSwitcher />
           </div>
         </div>
 
-        {/* Mobile Nav (disabled for now to always show full nav) */}
         <div className="hidden">
           <Sheet open={isOpen} onOpenChange={setIsOpen}>
             <SheetTrigger asChild>
@@ -108,7 +106,7 @@ export function Navbar() {
                     onClick={() => setIsOpen(false)}
                     className="text-lg font-medium cursor-pointer hover:text-primary"
                   >
-                    Home
+                    {t("nav.home")}
                   </span>
                 </Link>
                 <Link href="/features">
@@ -120,7 +118,7 @@ export function Navbar() {
                         : "hover:text-primary"
                     }`}
                   >
-                    Features
+                    {t("nav.features")}
                   </span>
                 </Link>
                 <Link href="/pricing">
@@ -132,7 +130,7 @@ export function Navbar() {
                         : "hover:text-primary"
                     }`}
                   >
-                    Pricing
+                    {t("nav.pricing")}
                   </span>
                 </Link>
                 <Link href="/business/luxe-salon">
@@ -144,7 +142,7 @@ export function Navbar() {
                         : "hover:text-primary"
                     }`}
                   >
-                    Demo Page
+                    {t("nav.demoPage")}
                   </span>
                 </Link>
                 <div className="h-px bg-border my-2" />
@@ -154,7 +152,7 @@ export function Navbar() {
                     variant="ghost"
                     className="w-full justify-start"
                   >
-                    Log in
+                    {t("nav.logIn")}
                   </Button>
                 </Link>
                 <Link href="/sign-up">
@@ -162,7 +160,7 @@ export function Navbar() {
                     onClick={() => setIsOpen(false)}
                     className="w-full bg-primary text-white hover:bg-primary/90"
                   >
-                    Get Started
+                    {t("nav.getStarted")}
                   </Button>
                 </Link>
               </div>

@@ -1,12 +1,19 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { Button } from "@/shared/ui/button";
-import { Calendar, LayoutDashboard, Settings, Users, LogOut, Briefcase } from "lucide-react";
-import { cn } from "@/lib/utils";
+import {Link, usePathname} from "@/i18n/navigation";
+import {Button} from "@/shared/ui/button";
+import {
+  Calendar,
+  LayoutDashboard,
+  Settings,
+  Users,
+  LogOut,
+  Briefcase,
+} from "lucide-react";
+import {cn} from "@/lib/utils";
+import {useTranslations} from "next-intl";
 
-function MenuIcon({ className }: { className?: string }) {
+function MenuIcon({className}: {className?: string}) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -27,15 +34,16 @@ function MenuIcon({ className }: { className?: string }) {
   );
 }
 
-export function DashboardLayout({ children }: { children: React.ReactNode }) {
+export function DashboardLayout({children}: {children: React.ReactNode}) {
   const pathname = usePathname();
+  const t = useTranslations("dashboard");
 
   const navItems = [
-    { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
-    { href: "/dashboard/services", label: "Services", icon: Briefcase },
-    { href: "/dashboard/customers", label: "Customers", icon: Users },
-    { href: "/dashboard/settings", label: "Settings", icon: Settings },
-  ];
+    {href: "/dashboard", label: t("layout.overview"), icon: LayoutDashboard},
+    {href: "/dashboard/services", label: t("layout.services"), icon: Briefcase},
+    {href: "/dashboard/customers", label: t("layout.customers"), icon: Users},
+    {href: "/dashboard/settings", label: t("layout.settings"), icon: Settings},
+  ] as const;
 
   return (
     <div className="min-h-screen bg-muted/30 flex">
@@ -57,13 +65,13 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
                   variant={isActive ? "secondary" : "ghost"}
                   className={cn(
                     "w-full justify-start",
-                    isActive ? "text-primary font-medium" : "text-muted-foreground"
+                    isActive ? "text-primary font-medium" : "text-muted-foreground",
                   )}
                 >
                   <item.icon
                     className={cn(
                       "mr-3 size-5",
-                      isActive ? "text-primary" : "text-muted-foreground"
+                      isActive ? "text-primary" : "text-muted-foreground",
                     )}
                   />
                   {item.label}
@@ -79,7 +87,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
               className="w-full justify-start text-destructive hover:bg-destructive/10"
             >
               <LogOut className="mr-3 size-5" />
-              Log out
+              {t("layout.logOut")}
             </Button>
           </Link>
         </div>
@@ -102,4 +110,3 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
     </div>
   );
 }
-

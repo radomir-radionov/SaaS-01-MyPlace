@@ -1,0 +1,33 @@
+{
+  "metaTitle": "MyPlace — Your page for services and goods",
+  "metaDescription": "Creators, freelancers, and local businesses: one clean page to list services and goods. Share a link anywhere.",
+  "pill": "One simple place for every seller",
+  "heroTitleBefore": "Your own",
+  "heroTitleHighlight": "page",
+  "heroTitleAfter": "for services and goods.",
+  "heroSubtitle": "Creators, freelancers, local businesses—show who you are and what you offer in one clean page. Share a link anywhere. No website or coding needed.",
+  "ctaStart": "Start for Free",
+  "ctaDemo": "See demo page",
+  "trustNoCard": "No credit card required",
+  "trustCancel": "Cancel anytime",
+  "previewCaption": "Your seller page · services & goods",
+  "section2Title": "One page with everything buyers need",
+  "section2Subtitle": "Create your seller page in minutes. List services and goods, add your info and address, share one link.",
+  "features": {
+    "sellerPage": {
+      "title": "Your seller page",
+      "description": "A clean page with your name, photo, short description, and address. Buyers see who you are at a glance."
+    },
+    "servicesGoods": {
+      "title": "Services & goods",
+      "description": "List what you offer with prices. Buyers can book services or order goods—all from one place."
+    },
+    "share": {
+      "title": "Share & manage",
+      "description": "One link to share in bio, DMs, or anywhere. Manage your page and orders from a simple dashboard."
+    }
+  },
+  "ctaBandTitle": "Ready for your own page?",
+  "ctaBandSubtitle": "Make it easy for buyers to find your services and goods in one clean page.",
+  "ctaBandButton": "Create your page free"
+}

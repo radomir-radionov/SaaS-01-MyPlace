@@ -2,12 +2,18 @@ import type { Metadata } from "next";
 import { Inter, Outfit } from "next/font/google";
 import { QueryProvider } from "@/shared/providers/query-provider";
 import { Toaster } from "@/shared/ui/sonner";
+import {getLocale} from "next-intl/server";
+import {getSiteUrl} from "@/lib/site-url";
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
+const inter = Inter({
+  subsets: ["latin", "cyrillic"],
+  variable: "--font-inter",
+});
+const outfit = Outfit({subsets: ["latin"], variable: "--font-outfit"});
 
 export const metadata: Metadata = {
+  metadataBase: new URL(getSiteUrl()),
   title: "MyPlace - Simple Pages for Services and Goods",
   description:
     "Give every seller one clean page with their main info, services, and goods—easy to share, easy to understand.",
@@ -19,13 +25,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getLocale();
   return (
-    <html lang="en" className={`${inter.variable} ${outfit.variable}`}>
+    <html lang={locale} className={`${inter.variable} ${outfit.variable}`}>
       <body>
         <QueryProvider>
           {children}

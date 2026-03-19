@@ -26,9 +26,6 @@ src/
     marketing/
       ui/
         navbar.tsx            # Top navigation for marketing/public pages
-    layout/
-      ui/
-        navbar.tsx            # Global navbar re‑export used by layouts
     dashboard/
       ui/
         dashboard-layout.tsx  # Authenticated dashboard shell + nav
@@ -95,7 +92,7 @@ shared/
   - Contains **reusable primitives** that are:
     - Presentation‑focused
     - Free of business rules and domain knowledge
-  - Examples: `Button`, `Card`, `Dialog`, `Calendar`, `Toaster`, `QueryProvider`.
+  - Examples: `Button`, `Card`, `Dialog`, `Toaster`, `QueryProvider`.
 
 ### Routing & Data Flow
 

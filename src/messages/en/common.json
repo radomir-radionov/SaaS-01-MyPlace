@@ -1,0 +1,22 @@
+{
+  "languageSwitcher": {
+    "label": "Language",
+    "en": "English",
+    "ru": "Русский"
+  },
+  "nav": {
+    "home": "Home",
+    "features": "Features",
+    "pricing": "Pricing",
+    "demoPage": "Demo Page",
+    "dashboard": "Dashboard",
+    "logIn": "Log in",
+    "getStarted": "Get Started"
+  },
+  "footer": {
+    "copyright": "© 2025 MyPlace Inc. All rights reserved.",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "support": "Support"
+  }
+}
