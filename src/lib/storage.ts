@@ -6,12 +6,17 @@ import {
   type Good,
   type InsertGood,
   type SocialLink,
+  type Review,
+  type ReviewPublic,
+  type CreateReviewBody,
+  type ReviewSort,
   businesses,
   services,
   goods,
+  reviews,
 } from "@shared/schema";
 import { db } from "@/lib/db";
-import { eq } from "drizzle-orm";
+import { and, avg, count, desc, eq, gte } from "drizzle-orm";
 
 const USE_DEMO_DATA = !process.env.DATABASE_URL;
 
@@ -75,6 +80,38 @@ const demoServices: Service[] = [
     image:
       "https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&q=80&w=400&h=300",
     active: true,
+  },
+];
+
+const demoReviews: Review[] = [
+  {
+    id: 1,
+    businessId: 1,
+    rating: 5,
+    comment:
+      "Wonderful experience from start to finish. The team was professional and the space is spotless.",
+    authorName: "Alex M.",
+    submitterFingerprint: "demo-fp-1",
+    createdAt: new Date(Date.now() - 5 * 86400000),
+  },
+  {
+    id: 2,
+    businessId: 1,
+    rating: 4,
+    comment:
+      "Very happy with my visit. Only minor wait at peak time — still worth it.",
+    authorName: "Sam",
+    submitterFingerprint: "demo-fp-2",
+    createdAt: new Date(Date.now() - 2 * 86400000),
+  },
+  {
+    id: 3,
+    businessId: 1,
+    rating: 5,
+    comment: "Highly recommend. Fair prices and great attention to detail.",
+    authorName: null,
+    submitterFingerprint: "demo-fp-3",
+    createdAt: new Date(Date.now() - 86400000),
   },
 ];
 
@@ -321,4 +358,151 @@ export async function getGoodsByBusinessId(
     return demoGoods.filter((g) => g.businessId === businessId && g.active);
   }
   return db.select().from(goods).where(eq(goods.businessId, businessId));
+}
+
+const DUPLICATE_REVIEW_ERROR = "DUPLICATE_REVIEW_WITHIN_WINDOW";
+
+function toPublicReview(row: Review): ReviewPublic {
+  const { submitterFingerprint: _fp, ...rest } = row;
+  return rest;
+}
+
+function sortDemoReviews(list: Review[], sort: ReviewSort): Review[] {
+  const copy = [...list];
+  if (sort === "highest") {
+    copy.sort((a, b) => b.rating - a.rating || b.createdAt.getTime() - a.createdAt.getTime());
+  } else {
+    copy.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+  }
+  return copy;
+}
+
+export async function getReviewStats(
+  businessId: number,
+): Promise<{ averageRating: number | null; totalCount: number }> {
+  if (USE_DEMO_DATA) {
+    const list = demoReviews.filter((r) => r.businessId === businessId);
+    if (list.length === 0) {
+      return { averageRating: null, totalCount: 0 };
+    }
+    const sum = list.reduce((acc, r) => acc + r.rating, 0);
+    return {
+      averageRating: sum / list.length,
+      totalCount: list.length,
+    };
+  }
+  const [row] = await db
+    .select({
+      avgRating: avg(reviews.rating),
+      totalCount: count(),
+    })
+    .from(reviews)
+    .where(eq(reviews.businessId, businessId));
+  const avgVal = row?.avgRating;
+  const total = Number(row?.totalCount ?? 0);
+  return {
+    averageRating:
+      avgVal != null && total > 0 ? Number(avgVal) : null,
+    totalCount: total,
+  };
+}
+
+export async function getReviewsForBusiness(
+  businessId: number,
+  options: { sort: ReviewSort; limit: number; offset: number },
+): Promise<ReviewPublic[]> {
+  const { sort, limit, offset } = options;
+  if (USE_DEMO_DATA) {
+    const list = demoReviews.filter((r) => r.businessId === businessId);
+    const sorted = sortDemoReviews(list, sort);
+    return sorted
+      .slice(offset, offset + limit)
+      .map(toPublicReview);
+  }
+  const order =
+    sort === "highest"
+      ? [desc(reviews.rating), desc(reviews.createdAt)]
+      : [desc(reviews.createdAt)];
+  const rows = await db
+    .select()
+    .from(reviews)
+    .where(eq(reviews.businessId, businessId))
+    .orderBy(...order)
+    .limit(limit)
+    .offset(offset);
+  return rows.map(toPublicReview);
+}
+
+async function hasRecentReviewFromFingerprint(
+  businessId: number,
+  fingerprint: string,
+  windowMs: number,
+): Promise<boolean> {
+  const since = new Date(Date.now() - windowMs);
+  if (USE_DEMO_DATA) {
+    return demoReviews.some(
+      (r) =>
+        r.businessId === businessId &&
+        r.submitterFingerprint === fingerprint &&
+        r.createdAt >= since,
+    );
+  }
+  const [row] = await db
+    .select({ id: reviews.id })
+    .from(reviews)
+    .where(
+      and(
+        eq(reviews.businessId, businessId),
+        eq(reviews.submitterFingerprint, fingerprint),
+        gte(reviews.createdAt, since),
+      ),
+    )
+    .limit(1);
+  return row != null;
+}
+
+export { DUPLICATE_REVIEW_ERROR };
+
+export async function createReviewForBusiness(
+  businessId: number,
+  body: CreateReviewBody,
+  fingerprint: string,
+): Promise<ReviewPublic> {
+  const windowMs = 24 * 60 * 60 * 1000;
+  if (await hasRecentReviewFromFingerprint(businessId, fingerprint, windowMs)) {
+    throw new Error(DUPLICATE_REVIEW_ERROR);
+  }
+
+  if (USE_DEMO_DATA) {
+    const b = demoBusinesses.find((x) => x.id === businessId);
+    if (!b) {
+      throw new Error("Business not found");
+    }
+    const nextId = demoReviews.length
+      ? Math.max(...demoReviews.map((r) => r.id)) + 1
+      : 1;
+    const created: Review = {
+      id: nextId,
+      businessId,
+      rating: body.rating,
+      comment: body.comment,
+      authorName: body.authorName,
+      submitterFingerprint: fingerprint,
+      createdAt: new Date(),
+    };
+    demoReviews.push(created);
+    return toPublicReview(created);
+  }
+
+  const [row] = await db
+    .insert(reviews)
+    .values({
+      businessId,
+      rating: body.rating,
+      comment: body.comment,
+      authorName: body.authorName,
+      submitterFingerprint: fingerprint,
+    })
+    .returning();
+  return toPublicReview(row);
 }

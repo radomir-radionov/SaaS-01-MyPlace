@@ -32,5 +32,31 @@
   "toast": {
     "linkCopied": "Link copied to clipboard",
     "copyFailed": "Could not copy link"
+  },
+  "reviews": {
+    "title": "Reviews",
+    "subtitle": "What visitors say about this business.",
+    "pageSubtitle": "Reviews and ratings",
+    "backToProfile": "Back to profile",
+    "discussionCta": "Start a discussion!",
+    "sortLabel": "Sort reviews",
+    "sortNewest": "Newest first",
+    "sortHighest": "Highest rating",
+    "writeTitle": "Write a review",
+    "yourName": "Your name (optional)",
+    "anonymousHint": "Leave blank to post anonymously",
+    "comment": "Your review",
+    "commentPlaceholder": "Share your experience…",
+    "ratingLabel": "Rating",
+    "submit": "Submit review",
+    "submitting": "Submitting…",
+    "loading": "Loading…",
+    "empty": "No reviews yet. Be the first to share your experience.",
+    "loadMore": "Load more",
+    "anonymous": "Anonymous",
+    "toastSubmitted": "Thanks! Your review was posted.",
+    "toastDuplicate": "You already submitted a review recently. Try again later.",
+    "toastError": "Could not submit your review. Please try again.",
+    "validationComment": "Please write a short comment."
   }
 }

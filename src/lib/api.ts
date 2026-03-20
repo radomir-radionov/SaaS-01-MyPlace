@@ -1,5 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
-import type { Business, Service, Good } from "@shared/schema";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import type { Business, Service, Good, ReviewPublic, CreateReviewBody } from "@shared/schema";
+import type { ReviewSort } from "@shared/schema";
 
 const API_BASE = "/api";
 
@@ -49,6 +50,43 @@ export function useGoodsByBusinessId(businessId: number | undefined) {
     queryKey: ["goods", businessId],
     queryFn: () => fetchAPI<Good[]>(`/goods?businessId=${businessId}`),
     enabled: !!businessId,
+  });
+}
+
+export type BusinessReviewsPayload = {
+  averageRating: number | null;
+  totalCount: number;
+  reviews: ReviewPublic[];
+};
+
+export function useBusinessReviews(
+  businessId: number | undefined,
+  options: { sort: ReviewSort; limit: number; offset: number },
+) {
+  const { sort, limit, offset } = options;
+  return useQuery({
+    queryKey: ["reviews", businessId, sort, limit, offset],
+    queryFn: () =>
+      fetchAPI<BusinessReviewsPayload>(
+        `/businesses/${businessId}/reviews?sort=${sort}&limit=${limit}&offset=${offset}`,
+      ),
+    enabled: !!businessId,
+  });
+}
+
+export function useSubmitBusinessReview(businessId: number | undefined, slug: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: CreateReviewBody) =>
+      fetchAPI<ReviewPublic>(`/businesses/${businessId}/reviews`, {
+        method: "POST",
+        body: JSON.stringify(body),
+      }),
+    onSuccess: () => {
+      if (businessId == null) return;
+      void queryClient.invalidateQueries({ queryKey: ["reviews", businessId] });
+      void queryClient.invalidateQueries({ queryKey: ["business", slug] });
+    },
   });
 }
 

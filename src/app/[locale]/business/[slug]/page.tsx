@@ -7,7 +7,6 @@ import {useTranslations} from "next-intl";
 import {
   MapPin,
   Share2,
-  ArrowLeft,
   Phone,
   Mail,
   Clock,
@@ -26,6 +25,8 @@ import {
   useServicesByBusinessId,
   useGoodsByBusinessId,
 } from "@/lib/api";
+import { BusinessBannerHeader } from "@/features/business/ui/business-banner-header";
+import { BusinessRatingSummary } from "@/features/business/ui/business-reviews-section";
 import type {Service, Good} from "@shared/schema";
 
 /** Internal bucket for items without a category (display via `otherCategory` message). */
@@ -130,7 +131,7 @@ export default function BusinessPublicPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-20 flex flex-col">
+    <div className="min-h-screen bg-slate-50 pb-20 flex flex-col font-sans">
       {isLoading ? (
         <div className="flex-1 flex items-center justify-center">
           <p className="text-muted-foreground">{t("loading")}</p>
@@ -146,29 +147,12 @@ export default function BusinessPublicPage() {
         </div>
       ) : (
         <>
-          <div className="h-48 md:h-64 w-full bg-slate-900 relative overflow-hidden">
-            {business.banner ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={business.banner}
-                alt={business.name}
-                className="w-full h-full object-cover opacity-80"
-              />
-            ) : (
-              <div className="w-full h-full bg-gradient-to-br from-primary/30 to-accent/30" />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 to-transparent" />
-            <Link href="/">
-              <Button
-                variant="secondary"
-                size="sm"
-                className="absolute top-4 left-4 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow-sm"
-              >
-                <ArrowLeft className="mr-2 size-4" />
-                {t("poweredBy")}
-              </Button>
-            </Link>
-          </div>
+          <BusinessBannerHeader
+            businessName={business.name}
+            bannerUrl={business.banner}
+            backHref="/"
+            backLabel={t("poweredBy")}
+          />
 
           <div className="container mx-auto px-4 max-w-4xl -mt-16 relative z-10">
             <div className="flex flex-col md:flex-row gap-8 items-start">
@@ -191,6 +175,10 @@ export default function BusinessPublicPage() {
                   <h1 className="text-2xl font-bold tracking-tight mb-1 text-slate-900">
                     {business.name}
                   </h1>
+                  <BusinessRatingSummary
+                    businessId={business.id}
+                    slug={slug}
+                  />
                   <Badge
                     variant="secondary"
                     className="mb-4 bg-slate-100 text-slate-700"
