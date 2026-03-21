@@ -11,8 +11,8 @@ This rewrite was guided by **Context7** for up-to-date Next.js 16 documentation 
 | Framework   | Next.js 16 (App Router)    |
 | Frontend    | React 19, TypeScript       |
 | Backend     | Next.js Route Handlers     |
-| Database    | PostgreSQL, Drizzle ORM    |
-| Validation  | Zod (drizzle-zod)          |
+| Database    | PostgreSQL, Prisma ORM     |
+| Validation  | Zod                        |
 | UI          | Radix UI, Tailwind CSS     |
 | Data client | TanStack Query             |
 
@@ -43,12 +43,14 @@ Page-Builder/
 │   │   └── ui/
 │   └── lib/
 │       ├── api.ts                  # TanStack Query hooks
-│       ├── db.ts
+│       ├── prisma.ts               # Prisma Client singleton
 │       ├── storage.ts
 │       └── utils.ts
+├── prisma/
+│   ├── schema.prisma
+│   └── migrations/
 ├── shared/
-│   └── schema.ts                   # Drizzle tables + Zod schemas
-├── drizzle.config.ts
+│   └── schema.ts                   # Zod schemas + shared types
 ├── next.config.ts
 ├── tailwind.config.ts
 └── package.json
@@ -74,10 +76,10 @@ Request/response bodies are validated with Zod via shared insert schemas. In Nex
 
 ## Running the App
 
-**Prerequisites:** Node.js 20.9+, PostgreSQL. Set `DATABASE_URL` for the server.
+**Prerequisites:** Node.js 20.9+. For a real database, PostgreSQL and `DATABASE_URL`. If `DATABASE_URL` is unset, the app uses in-memory demo data (e.g. slug `luxe-salon`).
 
 ```bash
-cd Page-Builder-Next
+cd Page-Builder
 npm install
 ```
 
@@ -96,9 +98,17 @@ npm run start
 
 **Database**
 
+Set `DATABASE_URL` to a PostgreSQL connection string, then either:
+
 ```bash
-npm run db:push    # Push schema to DB
+npm run db:migrate   # Create/apply migrations (development)
+# or
+npm run db:push      # Push schema without migration files (prototyping only)
 ```
+
+For a **new** database, `db:migrate` applies `prisma/migrations`. If you already have tables from Drizzle and the schema matches, mark migrations as applied or use `prisma migrate diff` against your URL before changing production.
+
+`postinstall` runs `prisma generate` so the client is available after `npm install`.
 
 ## Configuration
 

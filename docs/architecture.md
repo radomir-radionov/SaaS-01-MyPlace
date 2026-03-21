@@ -63,12 +63,15 @@ src/
 
 lib/
   api.ts                      # Data‑fetching hooks (TanStack Query)
-  db.ts                       # Drizzle client
+  prisma.ts                   # Prisma Client singleton (Next.js dev HMR safe)
   storage.ts
   utils.ts
 
+prisma/
+  schema.prisma               # Data model + migrations
+
 shared/
-  schema.ts                   # Drizzle tables + Zod schemas (`@shared/schema`)
+  schema.ts                   # Zod insert schemas + shared types (`@shared/schema`)
 ```
 
 ### Responsibilities

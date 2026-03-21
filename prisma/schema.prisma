@@ -1,0 +1,73 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Business {
+  id             Int       @id @default(autoincrement())
+  slug           String    @unique
+  name           String
+  email          String    @unique
+  password       String
+  description    String
+  category       String
+  address        String
+  phone          String
+  businessHours  String?   @map("business_hours")
+  logo           String?
+  banner         String?
+  instagram      String?
+  telegram       String?
+  socialLinks    Json?     @map("social_links")
+  services       Service[]
+  goods          Good[]
+  reviews        Review[]
+
+  @@map("businesses")
+}
+
+model Service {
+  id          Int      @id @default(autoincrement())
+  businessId  Int      @map("business_id")
+  name        String
+  description String
+  duration    Int
+  price       Decimal  @db.Decimal(10, 2)
+  category    String?
+  image       String?
+  active      Boolean  @default(true)
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("services")
+}
+
+model Good {
+  id          Int      @id @default(autoincrement())
+  businessId  Int      @map("business_id")
+  name        String
+  description String
+  price       Decimal  @db.Decimal(10, 2)
+  category    String?
+  image       String?
+  active      Boolean  @default(true)
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("goods")
+}
+
+model Review {
+  id                     Int      @id @default(autoincrement())
+  businessId             Int      @map("business_id")
+  rating                 Int
+  comment                String
+  authorName             String?  @map("author_name")
+  submitterFingerprint   String   @map("submitter_fingerprint")
+  createdAt              DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  business               Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+
+  @@map("reviews")
+}

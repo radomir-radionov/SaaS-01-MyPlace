@@ -1,3 +1,9 @@
+import { Prisma } from "@prisma/client";
+import type {
+  Business as PrismaBusiness,
+  Good as PrismaGood,
+  Service as PrismaService,
+} from "@prisma/client";
 import {
   type Business,
   type InsertBusiness,
@@ -10,15 +16,44 @@ import {
   type ReviewPublic,
   type CreateReviewBody,
   type ReviewSort,
-  businesses,
-  services,
-  goods,
-  reviews,
 } from "@shared/schema";
-import { db } from "@/lib/db";
-import { and, avg, count, desc, eq, gte } from "drizzle-orm";
+import { prisma } from "@/lib/prisma";
 
 const USE_DEMO_DATA = !process.env.DATABASE_URL;
+
+function parseSocialLinks(v: unknown): SocialLink[] | null {
+  if (v == null) return null;
+  if (!Array.isArray(v)) return null;
+  const out: SocialLink[] = [];
+  for (const item of v) {
+    if (item && typeof item === "object" && "name" in item && "url" in item) {
+      out.push({ name: String(item.name), url: String(item.url) });
+    }
+  }
+  return out.length ? out : null;
+}
+
+function mapBusiness(row: PrismaBusiness): Business {
+  return {
+    ...row,
+    socialLinks: parseSocialLinks(row.socialLinks),
+  };
+}
+
+function mapService(row: PrismaService): Service {
+  return { ...row, price: row.price.toString() };
+}
+
+function mapGood(row: PrismaGood): Good {
+  return { ...row, price: row.price.toString() };
+}
+
+function priceToDecimalInput(
+  v: string | number | undefined,
+): string | undefined {
+  if (v === undefined) return undefined;
+  return typeof v === "string" ? v : String(v);
+}
 
 const demoBusinesses: Business[] = [];
 
@@ -170,17 +205,28 @@ export async function createBusiness(
     demoBusinesses.push(created);
     return created;
   }
-  const insertData = {
-    ...business,
-    socialLinks:
-      business.socialLinks == null
-        ? undefined
-        : ((Array.isArray(business.socialLinks)
-            ? [...business.socialLinks]
-            : undefined) as SocialLink[] | undefined),
-  };
-  const [row] = await db.insert(businesses).values(insertData).returning();
-  return row;
+  const row = await prisma.business.create({
+    data: {
+      slug: business.slug,
+      name: business.name,
+      email: business.email,
+      password: business.password,
+      description: business.description,
+      category: business.category,
+      address: business.address,
+      phone: business.phone,
+      businessHours: business.businessHours ?? undefined,
+      logo: business.logo ?? undefined,
+      banner: business.banner ?? undefined,
+      instagram: business.instagram ?? undefined,
+      telegram: business.telegram ?? undefined,
+      socialLinks:
+        business.socialLinks == null
+          ? undefined
+          : [...business.socialLinks],
+    },
+  });
+  return mapBusiness(row);
 }
 
 export async function getBusinessBySlug(
@@ -189,11 +235,8 @@ export async function getBusinessBySlug(
   if (USE_DEMO_DATA) {
     return demoBusinesses.find((b) => b.slug === slug);
   }
-  const [row] = await db
-    .select()
-    .from(businesses)
-    .where(eq(businesses.slug, slug));
-  return row;
+  const row = await prisma.business.findUnique({ where: { slug } });
+  return row ? mapBusiness(row) : undefined;
 }
 
 export async function getBusinessById(
@@ -202,8 +245,8 @@ export async function getBusinessById(
   if (USE_DEMO_DATA) {
     return demoBusinesses.find((b) => b.id === id);
   }
-  const [row] = await db.select().from(businesses).where(eq(businesses.id, id));
-  return row;
+  const row = await prisma.business.findUnique({ where: { id } });
+  return row ? mapBusiness(row) : undefined;
 }
 
 function normalizeSocialLinks(v: unknown): SocialLink[] | null | undefined {
@@ -241,21 +284,22 @@ export async function updateBusiness(
     return demoBusinesses[index]!;
   }
   const { socialLinks: rawLinks, ...rest } = updates;
-  const setValues = {
-    ...rest,
-    ...(rawLinks !== undefined && {
-      socialLinks: normalizeSocialLinks(rawLinks),
-    }),
-  };
-  type SetValues = Partial<Omit<InsertBusiness, "socialLinks">> & {
-    socialLinks?: SocialLink[] | null;
-  };
-  const [row] = await db
-    .update(businesses)
-    .set(setValues as SetValues)
-    .where(eq(businesses.id, id))
-    .returning();
-  return row;
+  const data: Prisma.BusinessUpdateInput = { ...rest };
+  if (rawLinks !== undefined) {
+    if (rawLinks === null) {
+      data.socialLinks = Prisma.JsonNull;
+    } else {
+      const n = normalizeSocialLinks(rawLinks);
+      if (n !== undefined) {
+        data.socialLinks = n === null ? Prisma.JsonNull : n;
+      }
+    }
+  }
+  const row = await prisma.business.update({
+    where: { id },
+    data,
+  });
+  return mapBusiness(row);
 }
 
 export async function createService(service: InsertService): Promise<Service> {
@@ -263,13 +307,17 @@ export async function createService(service: InsertService): Promise<Service> {
     const nextId = demoServices.length
       ? demoServices[demoServices.length - 1]!.id + 1
       : 1;
+    const priceStr =
+      typeof service.price === "number"
+        ? String(service.price)
+        : service.price;
     const created: Service = {
       id: nextId,
       businessId: service.businessId,
       name: service.name,
       description: service.description,
       duration: service.duration,
-      price: service.price,
+      price: priceStr,
       category: service.category ?? null,
       image: service.image ?? null,
       active: service.active ?? true,
@@ -277,8 +325,19 @@ export async function createService(service: InsertService): Promise<Service> {
     demoServices.push(created);
     return created;
   }
-  const [row] = await db.insert(services).values(service).returning();
-  return row;
+  const row = await prisma.service.create({
+    data: {
+      businessId: service.businessId,
+      name: service.name,
+      description: service.description,
+      duration: service.duration,
+      price: priceToDecimalInput(service.price)!,
+      category: service.category ?? undefined,
+      image: service.image ?? undefined,
+      active: service.active ?? true,
+    },
+  });
+  return mapService(row);
 }
 
 export async function getServicesByBusinessId(
@@ -287,15 +346,18 @@ export async function getServicesByBusinessId(
   if (USE_DEMO_DATA) {
     return demoServices.filter((s) => s.businessId === businessId && s.active);
   }
-  return db.select().from(services).where(eq(services.businessId, businessId));
+  const rows = await prisma.service.findMany({
+    where: { businessId },
+  });
+  return rows.map(mapService);
 }
 
 export async function getServiceById(id: number): Promise<Service | undefined> {
   if (USE_DEMO_DATA) {
     return demoServices.find((s) => s.id === id);
   }
-  const [row] = await db.select().from(services).where(eq(services.id, id));
-  return row;
+  const row = await prisma.service.findUnique({ where: { id } });
+  return row ? mapService(row) : undefined;
 }
 
 export async function updateService(
@@ -307,15 +369,32 @@ export async function updateService(
     if (index === -1) {
       throw new Error("Service not found");
     }
-    demoServices[index] = { ...demoServices[index]!, ...updates };
-    return demoServices[index]!;
+    const prev = demoServices[index]!;
+    const { price: nextPrice, ...restUpd } = updates;
+    const merged: Service = {
+      ...prev,
+      ...restUpd,
+      price:
+        nextPrice !== undefined
+          ? typeof nextPrice === "number"
+            ? String(nextPrice)
+            : nextPrice
+          : prev.price,
+    };
+    demoServices[index] = merged;
+    return merged;
   }
-  const [row] = await db
-    .update(services)
-    .set(updates)
-    .where(eq(services.id, id))
-    .returning();
-  return row;
+  const { price, ...rest } = updates;
+  const row = await prisma.service.update({
+    where: { id },
+    data: {
+      ...rest,
+      ...(price !== undefined && {
+        price: priceToDecimalInput(price),
+      }),
+    },
+  });
+  return mapService(row);
 }
 
 export async function deleteService(id: number): Promise<void> {
@@ -326,7 +405,7 @@ export async function deleteService(id: number): Promise<void> {
     }
     return;
   }
-  await db.delete(services).where(eq(services.id, id));
+  await prisma.service.delete({ where: { id } });
 }
 
 export async function createGood(good: InsertGood): Promise<Good> {
@@ -334,12 +413,14 @@ export async function createGood(good: InsertGood): Promise<Good> {
     const nextId = demoGoods.length
       ? demoGoods[demoGoods.length - 1]!.id + 1
       : 1;
+    const priceStr =
+      typeof good.price === "number" ? String(good.price) : good.price;
     const created: Good = {
       id: nextId,
       businessId: good.businessId,
       name: good.name,
       description: good.description,
-      price: good.price,
+      price: priceStr,
       category: good.category ?? null,
       image: good.image ?? null,
       active: good.active ?? true,
@@ -347,8 +428,18 @@ export async function createGood(good: InsertGood): Promise<Good> {
     demoGoods.push(created);
     return created;
   }
-  const [row] = await db.insert(goods).values(good).returning();
-  return row;
+  const row = await prisma.good.create({
+    data: {
+      businessId: good.businessId,
+      name: good.name,
+      description: good.description,
+      price: priceToDecimalInput(good.price)!,
+      category: good.category ?? undefined,
+      image: good.image ?? undefined,
+      active: good.active ?? true,
+    },
+  });
+  return mapGood(row);
 }
 
 export async function getGoodsByBusinessId(
@@ -357,7 +448,10 @@ export async function getGoodsByBusinessId(
   if (USE_DEMO_DATA) {
     return demoGoods.filter((g) => g.businessId === businessId && g.active);
   }
-  return db.select().from(goods).where(eq(goods.businessId, businessId));
+  const rows = await prisma.good.findMany({
+    where: { businessId },
+  });
+  return rows.map(mapGood);
 }
 
 const DUPLICATE_REVIEW_ERROR = "DUPLICATE_REVIEW_WITHIN_WINDOW";
@@ -370,7 +464,10 @@ function toPublicReview(row: Review): ReviewPublic {
 function sortDemoReviews(list: Review[], sort: ReviewSort): Review[] {
   const copy = [...list];
   if (sort === "highest") {
-    copy.sort((a, b) => b.rating - a.rating || b.createdAt.getTime() - a.createdAt.getTime());
+    copy.sort(
+      (a, b) =>
+        b.rating - a.rating || b.createdAt.getTime() - a.createdAt.getTime(),
+    );
   } else {
     copy.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
@@ -391,15 +488,13 @@ export async function getReviewStats(
       totalCount: list.length,
     };
   }
-  const [row] = await db
-    .select({
-      avgRating: avg(reviews.rating),
-      totalCount: count(),
-    })
-    .from(reviews)
-    .where(eq(reviews.businessId, businessId));
-  const avgVal = row?.avgRating;
-  const total = Number(row?.totalCount ?? 0);
+  const agg = await prisma.review.aggregate({
+    where: { businessId },
+    _avg: { rating: true },
+    _count: true,
+  });
+  const total = agg._count;
+  const avgVal = agg._avg.rating;
   return {
     averageRating:
       avgVal != null && total > 0 ? Number(avgVal) : null,
@@ -415,21 +510,18 @@ export async function getReviewsForBusiness(
   if (USE_DEMO_DATA) {
     const list = demoReviews.filter((r) => r.businessId === businessId);
     const sorted = sortDemoReviews(list, sort);
-    return sorted
-      .slice(offset, offset + limit)
-      .map(toPublicReview);
+    return sorted.slice(offset, offset + limit).map(toPublicReview);
   }
-  const order =
+  const orderBy =
     sort === "highest"
-      ? [desc(reviews.rating), desc(reviews.createdAt)]
-      : [desc(reviews.createdAt)];
-  const rows = await db
-    .select()
-    .from(reviews)
-    .where(eq(reviews.businessId, businessId))
-    .orderBy(...order)
-    .limit(limit)
-    .offset(offset);
+      ? [{ rating: "desc" as const }, { createdAt: "desc" as const }]
+      : [{ createdAt: "desc" as const }];
+  const rows = await prisma.review.findMany({
+    where: { businessId },
+    orderBy,
+    take: limit,
+    skip: offset,
+  });
   return rows.map(toPublicReview);
 }
 
@@ -447,17 +539,14 @@ async function hasRecentReviewFromFingerprint(
         r.createdAt >= since,
     );
   }
-  const [row] = await db
-    .select({ id: reviews.id })
-    .from(reviews)
-    .where(
-      and(
-        eq(reviews.businessId, businessId),
-        eq(reviews.submitterFingerprint, fingerprint),
-        gte(reviews.createdAt, since),
-      ),
-    )
-    .limit(1);
+  const row = await prisma.review.findFirst({
+    where: {
+      businessId,
+      submitterFingerprint: fingerprint,
+      createdAt: { gte: since },
+    },
+    select: { id: true },
+  });
   return row != null;
 }
 
@@ -494,15 +583,14 @@ export async function createReviewForBusiness(
     return toPublicReview(created);
   }
 
-  const [row] = await db
-    .insert(reviews)
-    .values({
+  const row = await prisma.review.create({
+    data: {
       businessId,
       rating: body.rating,
       comment: body.comment,
       authorName: body.authorName,
       submitterFingerprint: fingerprint,
-    })
-    .returning();
+    },
+  });
   return toPublicReview(row);
 }
