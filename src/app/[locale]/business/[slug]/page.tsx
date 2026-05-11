@@ -1,6 +1,6 @@
 "use client";
 
-import {Link} from "@/i18n/navigation";
+import {Link} from "@/shared/i18n/navigation";
 import {useParams} from "next/navigation";
 import {useState, useCallback, useMemo} from "react";
 import {useTranslations} from "next-intl";
@@ -17,17 +17,17 @@ import {
   Minus,
 } from "lucide-react";
 import {toast} from "sonner";
-import {Button} from "@/shared/ui/button";
-import {Card} from "@/shared/ui/card";
-import {Badge} from "@/shared/ui/badge";
+import {Button} from "@/shared/components/ui/button";
+import {Card} from "@/shared/components/ui/card";
+import {Badge} from "@/shared/components/ui/badge";
 import {
   useBusinessBySlug,
   useServicesByBusinessId,
   useGoodsByBusinessId,
-} from "@/lib/api";
-import { BusinessBannerHeader } from "@/features/business/ui/business-banner-header";
-import { BusinessRatingSummary } from "@/features/business/ui/business-reviews-section";
-import type {Service, Good} from "@shared/schema";
+} from "@/domains/business/queries";
+import { BusinessBannerHeader } from "@/domains/business/components/business-banner-header";
+import { BusinessRatingSummary } from "@/domains/business/components/business-reviews-section";
+import type { Service, Good } from "@/domains/business/schemas";
 
 /** Internal bucket for items without a category (display via `otherCategory` message). */
 const UNCATEGORIZED = "__uncategorized__";

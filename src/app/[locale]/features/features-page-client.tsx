@@ -1,9 +1,9 @@
 "use client";
 
-import {Navbar} from "@/features/marketing/ui/navbar";
-import {Button} from "@/shared/ui/button";
-import {Badge} from "@/shared/ui/badge";
-import {Link} from "@/i18n/navigation";
+import {Navbar} from "@/domains/marketing/components/navbar";
+import {Button} from "@/shared/components/ui/button";
+import {Badge} from "@/shared/components/ui/badge";
+import {Link} from "@/shared/i18n/navigation";
 import {
   Check,
   Zap,

@@ -1,0 +1,125 @@
+import { z } from "zod";
+
+export type SocialLink = { name: string; url: string };
+
+/** Row shape exposed by the API (camelCase). */
+export type Business = {
+  id: number;
+  slug: string;
+  name: string;
+  email: string;
+  password: string;
+  description: string;
+  category: string;
+  address: string;
+  phone: string;
+  businessHours: string | null;
+  logo: string | null;
+  banner: string | null;
+  instagram: string | null;
+  telegram: string | null;
+  socialLinks: SocialLink[] | null;
+};
+
+export type Service = {
+  id: number;
+  businessId: number;
+  name: string;
+  description: string;
+  duration: number;
+  price: string;
+  category: string | null;
+  image: string | null;
+  active: boolean;
+};
+
+export type Good = {
+  id: number;
+  businessId: number;
+  name: string;
+  description: string;
+  price: string;
+  category: string | null;
+  image: string | null;
+  active: boolean;
+};
+
+export type Review = {
+  id: number;
+  businessId: number;
+  rating: number;
+  comment: string;
+  authorName: string | null;
+  submitterFingerprint: string;
+  createdAt: Date;
+};
+
+export const insertBusinessSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  email: z.string().email(),
+  password: z.string(),
+  description: z.string(),
+  category: z.string(),
+  address: z.string(),
+  phone: z.string(),
+  businessHours: z.string().optional().nullable(),
+  logo: z.string().optional().nullable(),
+  banner: z.string().optional().nullable(),
+  instagram: z.string().optional().nullable(),
+  telegram: z.string().optional().nullable(),
+  socialLinks: z
+    .array(z.object({ name: z.string(), url: z.string() }))
+    .optional()
+    .nullable(),
+});
+
+export type InsertBusiness = z.infer<typeof insertBusinessSchema>;
+
+const priceField = z.union([z.string(), z.number()]);
+
+export const insertServiceSchema = z.object({
+  businessId: z.number().int(),
+  name: z.string(),
+  description: z.string(),
+  duration: z.number().int(),
+  price: priceField,
+  category: z.string().optional().nullable(),
+  image: z.string().optional().nullable(),
+  active: z.boolean().optional(),
+});
+
+export type InsertService = z.infer<typeof insertServiceSchema>;
+
+export const insertGoodSchema = z.object({
+  businessId: z.number().int(),
+  name: z.string(),
+  description: z.string(),
+  price: priceField,
+  category: z.string().optional().nullable(),
+  image: z.string().optional().nullable(),
+  active: z.boolean().optional(),
+});
+
+export type InsertGood = z.infer<typeof insertGoodSchema>;
+
+/** Client/API payload for creating a review (fingerprint is set server-side). */
+export const createReviewBodySchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().trim().min(1).max(2000),
+  authorName: z
+    .union([z.string().max(120), z.null()])
+    .optional()
+    .transform((v) => {
+      if (v == null || v === undefined) return null;
+      const t = v.trim();
+      return t.length ? t : null;
+    }),
+});
+
+export type CreateReviewBody = z.infer<typeof createReviewBodySchema>;
+
+export type ReviewPublic = Omit<Review, "submitterFingerprint">;
+
+export const reviewSortValues = ["newest", "highest"] as const;
+export type ReviewSort = (typeof reviewSortValues)[number];

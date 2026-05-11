@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
-import { insertServiceSchema } from "@shared/schema";
-import { createService, getServicesByBusinessId } from "@/lib/storage";
+import { insertServiceSchema } from "@/domains/business/schemas";
+import { createService, getServicesByBusinessId } from "@/domains/business/server";
 import { z } from "zod";
 
 export async function GET(request: NextRequest) {

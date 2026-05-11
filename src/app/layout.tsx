@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Inter, Outfit } from "next/font/google";
-import { QueryProvider } from "@/shared/providers/query-provider";
-import { Toaster } from "@/shared/ui/sonner";
+import { QueryProvider } from "@/shared/lib/query/query-provider";
+import { Toaster } from "@/shared/components/ui/sonner";
 import {getLocale} from "next-intl/server";
-import {getSiteUrl} from "@/lib/site-url";
+import {getSiteUrl} from "@/shared/lib/site-url";
 import "./globals.css";
 
 const inter = Inter({

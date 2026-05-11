@@ -1,16 +1,16 @@
 import type {Metadata} from "next";
-import {Navbar} from "@/features/marketing/ui/navbar";
-import {Button} from "@/shared/ui/button";
-import {getPathname, Link} from "@/i18n/navigation";
+import {Navbar} from "@/domains/marketing/components/navbar";
+import {Button} from "@/shared/components/ui/button";
+import {getPathname, Link} from "@/shared/i18n/navigation";
 import {getTranslations, setRequestLocale} from "next-intl/server";
-import {routing} from "@/i18n/routing";
+import {routing} from "@/shared/i18n/routing";
 import {Check} from "lucide-react";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
-} from "@/shared/ui/accordion";
+} from "@/shared/components/ui/accordion";
 import {
   Dialog,
   DialogContent,
@@ -18,9 +18,9 @@ import {
   DialogHeader,
   DialogTitle,
   DialogTrigger,
-} from "@/shared/ui/dialog";
-import {Input} from "@/shared/ui/input";
-import {Label} from "@/shared/ui/label";
+} from "@/shared/components/ui/dialog";
+import {Input} from "@/shared/components/ui/input";
+import {Label} from "@/shared/components/ui/label";
 
 type PageProps = Readonly<{
   params: Promise<{locale: string}>;

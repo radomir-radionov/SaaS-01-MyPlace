@@ -2,11 +2,11 @@
 
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
-import { Button } from "@/shared/ui/button";
-import { useBusinessBySlug } from "@/lib/api";
-import { BusinessBannerHeader } from "@/features/business/ui/business-banner-header";
-import { BusinessReviewsSection } from "@/features/business/ui/business-reviews-section";
+import { Link } from "@/shared/i18n/navigation";
+import { Button } from "@/shared/components/ui/button";
+import { useBusinessBySlug } from "@/domains/business/queries";
+import { BusinessBannerHeader } from "@/domains/business/components/business-banner-header";
+import { BusinessReviewsSection } from "@/domains/business/components/business-reviews-section";
 
 export default function BusinessReviewsPage() {
   const t = useTranslations("business");

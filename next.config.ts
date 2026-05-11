@@ -6,5 +6,5 @@ const nextConfig: NextConfig = {
   transpilePackages: [],
 };
 
-const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+const withNextIntl = createNextIntlPlugin("./src/shared/i18n/request.ts");
 export default withNextIntl(nextConfig);

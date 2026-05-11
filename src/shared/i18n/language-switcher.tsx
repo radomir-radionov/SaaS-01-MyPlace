@@ -1,11 +1,11 @@
 "use client";
 
 import {useLocale, useTranslations} from "next-intl";
-import {usePathname, useRouter} from "@/i18n/navigation";
+import {usePathname, useRouter} from "@/shared/i18n/navigation";
 import {useSearchParams} from "next/navigation";
-import {cn} from "@/lib/utils";
+import {cn} from "@/shared/lib/utils";
 
-import {routing} from "@/i18n/routing";
+import {routing} from "@/shared/i18n/routing";
 
 type AppLocale = (typeof routing.locales)[number];
 

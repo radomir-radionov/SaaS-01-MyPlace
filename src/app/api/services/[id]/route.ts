@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
-import { insertServiceSchema } from "@shared/schema";
-import { getServiceById, updateService, deleteService } from "@/lib/storage";
+import { insertServiceSchema } from "@/domains/business/schemas";
+import { getServiceById, updateService, deleteService } from "@/domains/business/server";
 import { z } from "zod";
 
 type RouteContext = { params: Promise<{ id: string }> };

@@ -1,4 +1,4 @@
-import { RatingDisplay } from "@/shared/ui/rating-display";
+import { RatingDisplay } from "@/shared/components/ui/rating-display";
 
 /**
  * Demo: `/{locale}/examples/rating-display` (App Router + next-intl).

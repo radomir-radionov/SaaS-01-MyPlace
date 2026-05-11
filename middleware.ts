@@ -1,7 +1,7 @@
 import createMiddleware from "next-intl/middleware";
 import type {NextRequest} from "next/server";
-import {routing} from "./src/i18n/routing";
-import {withStrictAcceptLanguage} from "./src/i18n/locale-detection";
+import {routing} from "./src/shared/i18n/routing";
+import {withStrictAcceptLanguage} from "./src/shared/i18n/locale-detection";
 
 const handleI18n = createMiddleware(routing);
 

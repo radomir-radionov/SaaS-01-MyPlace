@@ -1,7 +1,7 @@
 import {getTranslations} from "next-intl/server";
-import {Link} from "@/i18n/navigation";
-import {Card, CardContent} from "@/shared/ui/card";
-import {Button} from "@/shared/ui/button";
+import {Link} from "@/shared/i18n/navigation";
+import {Card, CardContent} from "@/shared/components/ui/card";
+import {Button} from "@/shared/components/ui/button";
 import {AlertCircle} from "lucide-react";
 
 export default async function NotFound() {

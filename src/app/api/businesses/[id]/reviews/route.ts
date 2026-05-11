@@ -1,13 +1,16 @@
 import { NextRequest } from "next/server";
-import { createReviewBodySchema, reviewSortValues } from "@shared/schema";
-import type { ReviewSort } from "@shared/schema";
+import {
+  createReviewBodySchema,
+  reviewSortValues,
+  type ReviewSort,
+} from "@/domains/business/schemas";
 import {
   createReviewForBusiness,
   DUPLICATE_REVIEW_ERROR,
   getBusinessById,
   getReviewStats,
   getReviewsForBusiness,
-} from "@/lib/storage";
+} from "@/domains/business/server";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 

@@ -1,16 +1,16 @@
 "use client";
 
-import {Button} from "@/shared/ui/button";
+import {Button} from "@/shared/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
-} from "@/shared/ui/card";
+} from "@/shared/components/ui/card";
 import {Plus, Users, DollarSign, Clock, Settings, Upload} from "lucide-react";
-import {Input} from "@/shared/ui/input";
-import {Label} from "@/shared/ui/label";
+import {Input} from "@/shared/components/ui/input";
+import {Label} from "@/shared/components/ui/label";
 import {
   Dialog,
   DialogContent,
@@ -19,10 +19,10 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogFooter,
-} from "@/shared/ui/dialog";
-import {Textarea} from "@/shared/ui/textarea";
-import {useBusinessBySlug, useServicesByBusinessId} from "@/lib/api";
-import {Link} from "@/i18n/navigation";
+} from "@/shared/components/ui/dialog";
+import {Textarea} from "@/shared/components/ui/textarea";
+import {useBusinessBySlug, useServicesByBusinessId} from "@/domains/business/queries";
+import {Link} from "@/shared/i18n/navigation";
 import {useTranslations} from "next-intl";
 
 export default function DashboardPage() {

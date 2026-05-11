@@ -1,8 +1,8 @@
 import type {Metadata} from "next";
 import {getTranslations, setRequestLocale} from "next-intl/server";
-import {getPathname} from "@/i18n/navigation";
-import {routing} from "@/i18n/routing";
-import {DashboardLayout} from "@/features/dashboard/ui/dashboard-layout";
+import {getPathname} from "@/shared/i18n/navigation";
+import {routing} from "@/shared/i18n/routing";
+import {DashboardLayout} from "@/domains/business/components/dashboard-layout";
 
 type Props = Readonly<{
   children: React.ReactNode;

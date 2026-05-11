@@ -1,6 +1,6 @@
 import {cookies, headers} from "next/headers";
 import {redirect} from "next/navigation";
-import {getStrictLocaleFromAcceptLanguage} from "@/i18n/locale-detection";
+import {getStrictLocaleFromAcceptLanguage} from "@/shared/i18n/locale-detection";
 /**
  * `http://localhost:3000/` has no `[locale]` segment. This route ensures `/` always
  * forwards to `/{locale}` so the home page at `[locale]/page.tsx` loads (same rules as

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { RatingInlineSummary } from "@/shared/ui/rating-inline-summary";
+import { RatingInlineSummary } from "@/shared/components/ui/rating-inline-summary";
 
 /**
  * Demo route: /[locale]/examples/rating-inline

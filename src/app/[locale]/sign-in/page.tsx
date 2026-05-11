@@ -1,12 +1,12 @@
 "use client";
 
 import * as React from "react";
-import {Link} from "@/i18n/navigation";
+import {Link} from "@/shared/i18n/navigation";
 import {Calendar} from "lucide-react";
-import {Button} from "@/shared/ui/button";
-import {Card} from "@/shared/ui/card";
-import {Input} from "@/shared/ui/input";
-import {Label} from "@/shared/ui/label";
+import {Button} from "@/shared/components/ui/button";
+import {Card} from "@/shared/components/ui/card";
+import {Input} from "@/shared/components/ui/input";
+import {Label} from "@/shared/components/ui/label";
 import {useTranslations} from "next-intl";
 
 export default function SignInPage() {

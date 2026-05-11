@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
-import { insertBusinessSchema } from "@shared/schema";
-import { createBusiness } from "@/lib/storage";
+import { insertBusinessSchema } from "@/domains/business/schemas";
+import { createBusiness } from "@/domains/business/server";
 import { z } from "zod";
 
 export async function POST(request: NextRequest) {

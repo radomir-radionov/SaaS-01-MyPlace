@@ -1,4 +1,4 @@
-import { getBusinessBySlug } from "@/lib/storage";
+import { getBusinessBySlug } from "@/domains/business/server";
 
 type RouteContext = { params: Promise<{ slug: string }> };
 

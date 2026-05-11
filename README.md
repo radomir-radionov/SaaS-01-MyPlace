@@ -6,15 +6,16 @@ This rewrite was guided by **Context7** for up-to-date Next.js 16 documentation 
 
 ## Tech Stack
 
-| Layer       | Technology                 |
-| ----------- | -------------------------- |
-| Framework   | Next.js 16 (App Router)    |
-| Frontend    | React 19, TypeScript       |
-| Backend     | Next.js Route Handlers     |
-| Database    | PostgreSQL, Prisma ORM     |
-| Validation  | Zod                        |
-| UI          | Radix UI, Tailwind CSS     |
-| Data client | TanStack Query             |
+| Layer       | Technology                          |
+| ----------- | ----------------------------------- |
+| Framework   | Next.js 16 (App Router)             |
+| Frontend    | React 19, TypeScript                |
+| Backend     | Next.js Route Handlers              |
+| Database    | PostgreSQL (Supabase)               |
+| Data access | `@supabase/supabase-js` (server)   |
+| Validation  | Zod                                 |
+| UI          | Radix UI, Tailwind CSS              |
+| Data client | TanStack Query                      |
 
 ## Project Structure
 
@@ -22,45 +23,46 @@ This rewrite was guided by **Context7** for up-to-date Next.js 16 documentation 
 Page-Builder/
 ├── src/
 │   ├── app/
-│   │   ├── api/                    # Route Handlers (API)
+│   │   ├── api/                    # Route Handlers → /api/* (thin; call domains)
 │   │   │   ├── businesses/
 │   │   │   ├── services/
-│   │   │   └── bookings/
-│   │   ├── business/[slug]/        # Public business page
-│   │   ├── dashboard/              # Dashboard layout + overview
-│   │   ├── features/
-│   │   ├── pricing/
-│   │   ├── login/
-│   │   ├── register/
-│   │   ├── layout.tsx
-│   │   ├── page.tsx
-│   │   ├── not-found.tsx
-│   │   └── globals.css
-│   ├── components/
-│   │   ├── layout/
-│   │   ├── booking/
-│   │   ├── providers/
-│   │   └── ui/
-│   └── lib/
-│       ├── api.ts                  # TanStack Query hooks
-│       ├── prisma.ts               # Prisma Client singleton
-│       ├── storage.ts
-│       └── utils.ts
-├── prisma/
-│   ├── schema.prisma
-│   └── migrations/
-├── shared/
-│   └── schema.ts                   # Zod schemas + shared types
+│   │   │   └── goods/
+│   │   └── [locale]/               # Localized routes (marketing, business, dashboard, …)
+│   ├── domains/                    # Domain-driven modules (see Architecture)
+│   │   ├── business/
+│   │   │   ├── server/             # Supabase persistence (server-only)
+│   │   │   ├── schemas/            # Zod + DTO types for this domain
+│   │   │   ├── components/         # Business UI (public page, reviews, dashboard shell)
+│   │   │   ├── queries/            # TanStack Query + fetch to /api
+│   │   │   └── mutations/
+│   │   └── marketing/
+│   │       └── components/         # Site chrome (e.g. navbar)
+│   ├── shared/
+│   │   ├── assets/                 # Static assets (optional)
+│   │   ├── components/ui/          # Design system (shadcn-style)
+│   │   ├── lib/                    # Shared utilities (add files/folders as needed; not a fixed template)
+│   │   ├── i18n/                   # next-intl routing, request, navigation; language switcher
+│   │   └── messages/               # Translation JSON (en, ru, …)
+├── supabase/
+│   └── migrations/                 # SQL migrations (Supabase CLI)
 ├── next.config.ts
 ├── tailwind.config.ts
 └── package.json
 ```
 
+## Architecture
+
+- **Domains** under `src/domains/<name>/` own UI (`components/`), client data access (`queries/`, `mutations/`), and server persistence (`server/`). Route Handlers under `src/app/api/` stay the **only** HTTP API surface; they validate input (Zod) and delegate to `server/` modules. **Supabase** (service-role server client from `src/shared/lib/supabase/`) is used **only** inside domain `server/` and Route Handlers—never in Client Components.
+- **Why not `src/app/domains/.../route.ts`?** Nesting Route Handlers under arbitrary `app/` paths would change URL structure. Keeping `api/` at `src/app/api/` preserves stable `/api/*` URLs while domains stay as plain TypeScript folders.
+- **Shared UI** lives in `src/shared/components/ui`; **shared utilities** in `src/shared/lib` (including Supabase admin client and TanStack root provider). **Business** Zod schemas and DTO types live in `src/domains/business/schemas/`.
+- Full rule set: [.cursor/rules/architecture.mdc](.cursor/rules/architecture.mdc).
+
 ## Data Model
 
-- **Businesses** — slug, name, email, password, description, category, address, phone, logo, banner.
-- **Services** — businessId, name, description, duration, price, active.
-- **Bookings** — businessId, serviceId, customer name/email/phone, date, time, status.
+- **Businesses** — slug, name, email, password, description, category, address, phone, hours, logo, banner, social links.
+- **Services** — businessId, name, description, duration, price, category, image, active.
+- **Goods** — businessId, name, description, price, category, image, active.
+- **Reviews** — businessId, rating, comment, authorName, submitter fingerprint, createdAt.
 
 ## API (Route Handlers)
 
@@ -70,13 +72,16 @@ Base path: `/api`.
 | ---------- | ------- | ----- |
 | Businesses | POST, GET by id or `slug/:slug`, PUT by id | |
 | Services   | POST, GET `?businessId=`, GET by id, PUT, DELETE | |
-| Bookings   | POST, GET `?businessId=`, PUT `/:id/status` | |
+| Goods      | POST, GET `?businessId=` | |
+| Reviews    | GET/POST `businesses/:id/reviews` (query: sort, limit, offset) | |
 
 Request/response bodies are validated with Zod via shared insert schemas. In Next.js 16, dynamic route `params` in Route Handlers are **Promises** and must be awaited.
 
 ## Running the App
 
-**Prerequisites:** Node.js 20.9+. For a real database, PostgreSQL and `DATABASE_URL`. If `DATABASE_URL` is unset, the app uses in-memory demo data (e.g. slug `luxe-salon`).
+**Prerequisites:** Node.js 20.9+.
+
+Without `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (or the legacy equivalents), the app serves **in-memory demo data** (e.g. slug `luxe-salon`). To use a real database, create a Supabase project, apply migrations, then set env vars below.
 
 ```bash
 cd Page-Builder
@@ -96,24 +101,27 @@ npm run build
 npm run start
 ```
 
-**Database**
+## Supabase
 
-Set `DATABASE_URL` to a PostgreSQL connection string, then either:
+1. Create a project at [https://supabase.com](https://supabase.com).
+2. Install the [Supabase CLI](https://supabase.com/docs/guides/cli) and link the repo, or run SQL from `supabase/migrations/` in the Supabase SQL editor to create tables.
+3. Set environment variables (e.g. in `.env.local`):
 
-```bash
-npm run db:migrate   # Create/apply migrations (development)
-# or
-npm run db:push      # Push schema without migration files (prototyping only)
-```
+| Variable | Where |
+| -------- | ----- |
+| `SUPABASE_URL` | Project URL (**server**; used by admin client in Route Handlers) |
+| `SUPABASE_SECRET_KEY` | **Server only** — service role JWT; powers Route Handler / `server/` access |
 
-For a **new** database, `db:migrate` applies `prisma/migrations`. If you already have tables from Drizzle and the schema matches, mark migrations as applied or use `prisma migrate diff` against your URL before changing production.
+Legacy fallbacks (still supported): `NEXT_PUBLIC_SUPABASE_URL` for URL, `SUPABASE_SERVICE_ROLE_KEY` for the secret.
 
-`postinstall` runs `prisma generate` so the client is available after `npm install`.
+Never expose `SUPABASE_SECRET_KEY` to the client or `NEXT_PUBLIC_*`.
+
+Optional for future browser Auth/Realtime: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (not read by current code).
 
 ## Configuration
 
 - **Port:** `PORT` (default 3000).
-- **Database:** `DATABASE_URL` (PostgreSQL connection string).
+- **Supabase:** `SUPABASE_URL` and `SUPABASE_SECRET_KEY` for live data (or the legacy names above); omit URL + secret to use demo mode.
 
 ## Routes
 

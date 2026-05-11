@@ -1,7 +1,7 @@
 import type {Metadata} from "next";
 import {getTranslations, setRequestLocale} from "next-intl/server";
-import {getPathname} from "@/i18n/navigation";
-import {routing} from "@/i18n/routing";
+import {getPathname} from "@/shared/i18n/navigation";
+import {routing} from "@/shared/i18n/routing";
 import HomePageClient from "./home-page-client";
 
 type Props = Readonly<{
