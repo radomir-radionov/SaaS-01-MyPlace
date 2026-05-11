@@ -136,3 +136,5 @@ Optional for future browser Auth/Realtime: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 ## License
 
 MIT
+
+_(2026-05-11: no-op README bump to verify Vercel + GitHub integration.)_
