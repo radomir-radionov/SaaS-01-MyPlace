@@ -1,17 +1,75 @@
 "use client";
 
 import * as React from "react";
-import {Link} from "@/shared/i18n/navigation";
-import {Calendar} from "lucide-react";
-import {Button} from "@/shared/components/ui/button";
-import {Card} from "@/shared/components/ui/card";
-import {Input} from "@/shared/components/ui/input";
-import {Label} from "@/shared/components/ui/label";
-import {useTranslations} from "next-intl";
+import { Link, useRouter } from "@/shared/i18n/navigation";
+import { Calendar } from "lucide-react";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
+import { useLocale, useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
+import { toast } from "sonner";
+import { createClient } from "@/utils/supabase/client";
 
 export default function SignInPage() {
   const [showPassword, setShowPassword] = React.useState(false);
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [isGoogleLoading, setIsGoogleLoading] = React.useState(false);
   const t = useTranslations("Auth");
+  const locale = useLocale();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const authErrorToastShown = React.useRef(false);
+
+  React.useEffect(() => {
+    if (searchParams.get("error") !== "auth") return;
+    if (authErrorToastShown.current) return;
+    authErrorToastShown.current = true;
+    toast.error(t("authErrorGeneric"));
+    router.replace("/sign-in");
+  }, [searchParams, router, t]);
+
+  async function handleEmailSignIn(e: React.FormEvent) {
+    e.preventDefault();
+    setIsSubmitting(true);
+    try {
+      const supabase = createClient();
+      const { error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) {
+        toast.error(error.message || t("authErrorGeneric"));
+        return;
+      }
+      router.replace("/dashboard");
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleGoogleSignIn() {
+    setIsGoogleLoading(true);
+    try {
+      const supabase = createClient();
+      const redirectTo = `${window.location.origin}/${locale}/auth/callback`;
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo,
+          queryParams: { prompt: "select_account" },
+        },
+      });
+      if (error) {
+        toast.error(error.message || t("authErrorGeneric"));
+      }
+    } finally {
+      setIsGoogleLoading(false);
+    }
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-muted/40">
@@ -35,14 +93,16 @@ export default function SignInPage() {
               <p className="text-sm text-muted-foreground">{t("signInSubtitle")}</p>
             </div>
 
-            <form className="space-y-4">
+            <form className="space-y-4" onSubmit={handleEmailSignIn}>
               <div>
-                <Label htmlFor="identifier">{t("emailOrPhone")}</Label>
+                <Label htmlFor="email">{t("email")}</Label>
                 <Input
-                  id="identifier"
-                  type="text"
+                  id="email"
+                  type="email"
                   autoComplete="email"
-                  placeholder={t("identifierPlaceholder")}
+                  placeholder={t("emailPlaceholder")}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
                   required
                 />
               </div>
@@ -53,6 +113,8 @@ export default function SignInPage() {
                     id="password"
                     type={showPassword ? "text" : "password"}
                     autoComplete="current-password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                     required
                   />
                 </div>
@@ -71,8 +133,8 @@ export default function SignInPage() {
                   </Link>
                 </div>
               </div>
-              <Button type="submit" className="w-full">
-                {t("signIn")}
+              <Button type="submit" className="w-full" disabled={isSubmitting}>
+                {isSubmitting ? t("signingIn") : t("signIn")}
               </Button>
             </form>
 
@@ -90,9 +152,11 @@ export default function SignInPage() {
                 type="button"
                 variant="outline"
                 className="w-full flex items-center justify-center gap-2"
+                onClick={handleGoogleSignIn}
+                disabled={isGoogleLoading || isSubmitting}
               >
                 <span className="text-lg">G</span>
-                <span>{t("continueWithGoogle")}</span>
+                <span>{isGoogleLoading ? t("oauthRedirecting") : t("continueWithGoogle")}</span>
               </Button>
             </div>
 

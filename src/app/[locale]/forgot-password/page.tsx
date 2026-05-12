@@ -1,15 +1,42 @@
 "use client";
 
-import {Link} from "@/shared/i18n/navigation";
-import {Calendar} from "lucide-react";
-import {Button} from "@/shared/components/ui/button";
-import {Card} from "@/shared/components/ui/card";
-import {Input} from "@/shared/components/ui/input";
-import {Label} from "@/shared/components/ui/label";
-import {useTranslations} from "next-intl";
+import * as React from "react";
+import { Link } from "@/shared/i18n/navigation";
+import { Calendar } from "lucide-react";
+import { Button } from "@/shared/components/ui/button";
+import { Card } from "@/shared/components/ui/card";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
+import { useLocale, useTranslations } from "next-intl";
+import { toast } from "sonner";
+import { createClient } from "@/utils/supabase/client";
 
 export default function ForgotPasswordPage() {
+  const [email, setEmail] = React.useState("");
+  const [isSubmitting, setIsSubmitting] = React.useState(false);
+  const [sent, setSent] = React.useState(false);
   const t = useTranslations("Auth");
+  const locale = useLocale();
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setIsSubmitting(true);
+    try {
+      const supabase = createClient();
+      const redirectTo = `${window.location.origin}/${locale}/auth/reset-password`;
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo,
+      });
+      if (error) {
+        toast.error(error.message || t("authErrorGeneric"));
+        return;
+      }
+      setSent(true);
+      toast.success(t("resetSent"));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-muted/40">
@@ -34,21 +61,27 @@ export default function ForgotPasswordPage() {
               <p className="text-sm text-muted-foreground">{t("forgotSubtitle")}</p>
             </div>
 
-            <form className="space-y-4">
-              <div>
-                <Label htmlFor="identifier">{t("emailOrPhone")}</Label>
-                <Input
-                  id="identifier"
-                  type="text"
-                  autoComplete="email"
-                  placeholder={t("identifierPlaceholder")}
-                  required
-                />
-              </div>
-              <Button type="submit" className="w-full">
-                {t("sendReset")}
-              </Button>
-            </form>
+            {sent ? (
+              <p className="text-sm text-center text-muted-foreground">{t("resetSentDetail")}</p>
+            ) : (
+              <form className="space-y-4" onSubmit={handleSubmit}>
+                <div>
+                  <Label htmlFor="email">{t("email")}</Label>
+                  <Input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder={t("emailPlaceholder")}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                </div>
+                <Button type="submit" className="w-full" disabled={isSubmitting}>
+                  {isSubmitting ? t("sendingReset") : t("sendReset")}
+                </Button>
+              </form>
+            )}
 
             <p className="mt-4 text-sm text-center text-muted-foreground">
               {t("rememberPassword")}{" "}
