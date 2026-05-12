@@ -1,17 +1,12 @@
 "use client";
 
-import {Link, usePathname} from "@/shared/i18n/navigation";
-import {Button} from "@/shared/components/ui/button";
-import {
-  Calendar,
-  LayoutDashboard,
-  Settings,
-  Users,
-  LogOut,
-  Briefcase,
-} from "lucide-react";
-import {cn} from "@/shared/lib/utils";
-import {useTranslations} from "next-intl";
+import type { ReactNode } from "react";
+import { Link, usePathname } from "@/shared/i18n/navigation";
+import { Button } from "@/shared/components/ui/button";
+import { DashboardSignOutButton } from "@/domains/business/components/dashboard-sign-out-button";
+import { cn } from "@/shared/lib/utils";
+import { useTranslations } from "next-intl";
+import { Briefcase, Calendar, LayoutDashboard, Settings, Users } from "lucide-react";
 
 function MenuIcon({className}: {className?: string}) {
   return (
@@ -34,7 +29,7 @@ function MenuIcon({className}: {className?: string}) {
   );
 }
 
-export function DashboardLayout({children}: {children: React.ReactNode}) {
+export function DashboardLayout({children}: {children: ReactNode}) {
   const pathname = usePathname();
   const t = useTranslations("dashboard");
 
@@ -81,15 +76,7 @@ export function DashboardLayout({children}: {children: React.ReactNode}) {
           })}
         </div>
         <div className="p-4 border-t">
-          <Link href="/">
-            <Button
-              variant="ghost"
-              className="w-full justify-start text-destructive hover:bg-destructive/10"
-            >
-              <LogOut className="mr-3 size-5" />
-              {t("layout.logOut")}
-            </Button>
-          </Link>
+          <DashboardSignOutButton className="w-full justify-start text-destructive hover:bg-destructive/10" />
         </div>
       </aside>
 

@@ -1,24 +1,14 @@
-import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
-import { createClient as createSupabaseServerClient } from "@/utils/supabase/server";
-import { routing } from "@/shared/i18n/routing";
 import { hasLocale } from "next-intl";
+import { NextResponse } from "next/server";
 
-function postAuthRedirectPath(locale: string, nextParam: string | null): string {
-  if (
-    !nextParam ||
-    !nextParam.startsWith("/") ||
-    nextParam.startsWith("//") ||
-    nextParam.includes("://")
-  ) {
-    return `/${locale}/dashboard`;
-  }
-  if (nextParam.startsWith(`/${locale}/`)) {
-    return nextParam;
-  }
-  return `/${locale}${nextParam.startsWith("/") ? nextParam : `/${nextParam}`}`;
-}
+import { routing } from "@/shared/i18n/routing";
+import { createClient } from "@/utils/supabase/server";
 
+/**
+ * Legacy `/auth/callback` entry: OAuth PKCE exchange runs in middleware.
+ * This route only routes users to dashboard or sign-in based on session.
+ */
 export async function GET(
   request: Request,
   context: { params: Promise<{ locale: string }> },
@@ -30,27 +20,15 @@ export async function GET(
     );
   }
 
-  const url = new URL(request.url);
-  const code = url.searchParams.get("code");
-  const next = url.searchParams.get("next");
-  const origin = url.origin;
-
-  if (!code) {
-    return NextResponse.redirect(
-      new URL(`/${locale}/sign-in?error=auth`, request.url),
-    );
-  }
-
   const cookieStore = await cookies();
-  const supabase = createSupabaseServerClient(cookieStore);
-  const { error } = await supabase.auth.exchangeCodeForSession(code);
+  const supabase = createClient(cookieStore);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  if (error) {
-    return NextResponse.redirect(
-      new URL(`/${locale}/sign-in?error=auth`, request.url),
-    );
+  if (user) {
+    return NextResponse.redirect(new URL(`/${locale}/dashboard`, request.url));
   }
 
-  const path = postAuthRedirectPath(locale, next);
-  return NextResponse.redirect(new URL(path, origin));
+  return NextResponse.redirect(new URL(`/${locale}/sign-in`, request.url));
 }

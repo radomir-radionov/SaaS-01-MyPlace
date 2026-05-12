@@ -7,36 +7,34 @@ import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { useForgotPassword } from "@/domains/auth/mutations/use-forgot-password";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { createClient } from "@/utils/supabase/client";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = React.useState("");
-  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [sent, setSent] = React.useState(false);
   const t = useTranslations("Auth");
   const locale = useLocale();
+  const forgotMutation = useForgotPassword();
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setIsSubmitting(true);
-    try {
-      const supabase = createClient();
-      const redirectTo = `${window.location.origin}/${locale}/auth/reset-password`;
-      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo,
-      });
-      if (error) {
-        toast.error(error.message || t("authErrorGeneric"));
-        return;
-      }
-      setSent(true);
-      toast.success(t("resetSent"));
-    } finally {
-      setIsSubmitting(false);
-    }
+    forgotMutation.mutate(
+      { email: email.trim(), locale },
+      {
+        onSuccess: () => {
+          setSent(true);
+          toast.success(t("resetSent"));
+        },
+        onError: (err) => {
+          toast.error(err instanceof Error ? err.message : t("authErrorGeneric"));
+        },
+      },
+    );
   }
+
+  const isSubmitting = forgotMutation.isPending;
 
   return (
     <div className="min-h-screen flex flex-col bg-muted/40">

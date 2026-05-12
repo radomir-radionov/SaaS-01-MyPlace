@@ -7,69 +7,57 @@ import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { useSignInWithGoogle } from "@/domains/auth/mutations/use-sign-in-with-google";
+import { useSignUp } from "@/domains/auth/mutations/use-sign-up";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { createClient } from "@/utils/supabase/client";
 
 export default function SignUpPage() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
-  const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = React.useState(false);
   const t = useTranslations("Auth");
   const locale = useLocale();
   const router = useRouter();
+  const signUpMutation = useSignUp();
+  const googleMutation = useSignInWithGoogle();
 
-  async function handleEmailSignUp(e: React.FormEvent) {
+  function handleEmailSignUp(e: React.FormEvent) {
     e.preventDefault();
     if (password !== confirmPassword) {
       toast.error(t("passwordMismatch"));
       return;
     }
-    setIsSubmitting(true);
-    try {
-      const supabase = createClient();
-      const origin = window.location.origin;
-      const emailRedirectTo = `${origin}/${locale}/dashboard`;
-      const { data, error } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: { emailRedirectTo },
-      });
-      if (error) {
-        toast.error(error.message || t("authErrorGeneric"));
-        return;
-      }
-      if (data.session) {
-        router.replace("/dashboard");
-        return;
-      }
-      toast.success(t("checkEmailToConfirm"));
-    } finally {
-      setIsSubmitting(false);
-    }
+    signUpMutation.mutate(
+      { email: email.trim(), password, locale },
+      {
+        onSuccess: (hasSession) => {
+          if (hasSession) {
+            router.replace("/dashboard");
+            return;
+          }
+          toast.success(t("checkEmailToConfirm"));
+        },
+        onError: (err) => {
+          toast.error(err instanceof Error ? err.message : t("authErrorGeneric"));
+        },
+      },
+    );
   }
 
-  async function handleGoogleSignUp() {
-    setIsGoogleLoading(true);
-    try {
-      const supabase = createClient();
-      const redirectTo = `${window.location.origin}/${locale}/auth/callback`;
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo,
-          queryParams: { prompt: "select_account" },
+  function handleGoogleSignUp() {
+    googleMutation.mutate(
+      { locale },
+      {
+        onError: (err) => {
+          toast.error(err instanceof Error ? err.message : t("authErrorGeneric"));
         },
-      });
-      if (error) {
-        toast.error(error.message || t("authErrorGeneric"));
-      }
-    } finally {
-      setIsGoogleLoading(false);
-    }
+      },
+    );
   }
+
+  const isSubmitting = signUpMutation.isPending;
+  const isGoogleLoading = googleMutation.isPending;
 
   return (
     <div className="min-h-screen flex flex-col bg-muted/40">
@@ -115,7 +103,7 @@ export default function SignUpPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   required
-                  minLength={6}
+                  minLength={8}
                 />
                 <p className="mt-1 text-xs text-muted-foreground">{t("passwordHint")}</p>
               </div>
@@ -128,7 +116,7 @@ export default function SignUpPage() {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
-                  minLength={6}
+                  minLength={8}
                 />
               </div>
 

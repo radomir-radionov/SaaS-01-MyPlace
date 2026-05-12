@@ -7,22 +7,27 @@ import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import {
+  nextParamToAppHref,
+  sanitizeNextPath,
+} from "@/shared/lib/i18n/auth-paths";
+import { useSignInWithGoogle } from "@/domains/auth/mutations/use-sign-in-with-google";
+import { useSignInWithPassword } from "@/domains/auth/mutations/use-sign-in-with-password";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { createClient } from "@/utils/supabase/client";
 
 export default function SignInPage() {
   const [showPassword, setShowPassword] = React.useState(false);
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
-  const [isSubmitting, setIsSubmitting] = React.useState(false);
-  const [isGoogleLoading, setIsGoogleLoading] = React.useState(false);
   const t = useTranslations("Auth");
   const locale = useLocale();
   const router = useRouter();
   const searchParams = useSearchParams();
   const authErrorToastShown = React.useRef(false);
+  const signInMutation = useSignInWithPassword();
+  const googleMutation = useSignInWithGoogle();
 
   React.useEffect(() => {
     if (searchParams.get("error") !== "auth") return;
@@ -32,44 +37,41 @@ export default function SignInPage() {
     router.replace("/sign-in");
   }, [searchParams, router, t]);
 
-  async function handleEmailSignIn(e: React.FormEvent) {
-    e.preventDefault();
-    setIsSubmitting(true);
-    try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-      if (error) {
-        toast.error(error.message || t("authErrorGeneric"));
-        return;
-      }
-      router.replace("/dashboard");
-    } finally {
-      setIsSubmitting(false);
-    }
+  function postSignInHref(): string {
+    const raw = searchParams.get("next");
+    const safe = raw ? sanitizeNextPath(raw, locale) : null;
+    if (safe) return nextParamToAppHref(safe);
+    return "/dashboard";
   }
 
-  async function handleGoogleSignIn() {
-    setIsGoogleLoading(true);
-    try {
-      const supabase = createClient();
-      const redirectTo = `${window.location.origin}/${locale}/auth/callback`;
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: "google",
-        options: {
-          redirectTo,
-          queryParams: { prompt: "select_account" },
+  function handleEmailSignIn(e: React.FormEvent) {
+    e.preventDefault();
+    signInMutation.mutate(
+      { email: email.trim(), password },
+      {
+        onSuccess: () => {
+          router.replace(postSignInHref());
         },
-      });
-      if (error) {
-        toast.error(error.message || t("authErrorGeneric"));
-      }
-    } finally {
-      setIsGoogleLoading(false);
-    }
+        onError: (err) => {
+          toast.error(err instanceof Error ? err.message : t("authErrorGeneric"));
+        },
+      },
+    );
   }
+
+  function handleGoogleSignIn() {
+    googleMutation.mutate(
+      { locale },
+      {
+        onError: (err) => {
+          toast.error(err instanceof Error ? err.message : t("authErrorGeneric"));
+        },
+      },
+    );
+  }
+
+  const isSubmitting = signInMutation.isPending;
+  const isGoogleLoading = googleMutation.isPending;
 
   return (
     <div className="min-h-screen flex flex-col bg-muted/40">

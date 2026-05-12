@@ -81,7 +81,7 @@ Request/response bodies are validated with Zod via shared insert schemas. In Nex
 
 **Prerequisites:** Node.js 20.9+.
 
-Without `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (or the legacy equivalents), the app serves **in-memory demo data** (e.g. slug `luxe-salon`). To use a real database, create a Supabase project, apply migrations, then set env vars below.
+Without `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (or the legacy equivalents), the app serves **in-memory demo data** (e.g. slug `demo-cafe`). To use a real database, create a Supabase project, apply migrations, then set env vars below.
 
 ```bash
 cd Page-Builder
@@ -110,7 +110,7 @@ npm run start
 | Variable | Where |
 | -------- | ----- |
 | `SUPABASE_URL` | Project URL (**server**; used by admin client in Route Handlers) |
-| `SUPABASE_SECRET_KEY` | **Server only** — service role JWT; powers Route Handler / `server/` access |
+| `SUPABASE_SECRET_KEY` | **Server only** — must be the **service_role** JWT from **Project Settings → API** (not the anon or publishable key). Wrong keys are rejected by `getSupabaseAdmin()` with a console warning and the app falls back to in-memory demo data so local `/api/*` calls do not return `permission denied for table …`. |
 
 Legacy fallbacks (still supported): `NEXT_PUBLIC_SUPABASE_URL` for URL, `SUPABASE_SERVICE_ROLE_KEY` for the secret.
 
@@ -121,14 +121,14 @@ Optional for future browser Auth/Realtime: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
 ## Configuration
 
 - **Port:** `PORT` (default 3000).
-- **Supabase:** `SUPABASE_URL` and `SUPABASE_SECRET_KEY` for live data (or the legacy names above); omit URL + secret to use demo mode.
+- **Supabase:** `SUPABASE_URL` and `SUPABASE_SECRET_KEY` for live data (or the legacy names above); omit URL + secret to use demo mode. The server secret must be the **service_role** key; other JWT roles are ignored for the admin client (see Supabase table in this file).
 
 ## Routes
 
 - `/` — Home (landing)
 - `/features` — Features
 - `/pricing` — Pricing
-- `/dashboard` — Business dashboard (uses API; demo slug: `luxe-salon`)
+- `/dashboard` — Business dashboard (uses API; demo slug: `demo-cafe`)
 - `/dashboard/*` — Dashboard sub-routes (Overview, Services, Bookings, etc.)
 - `/business/[slug]` — Public business page + booking
 - `/login`, `/register` — Redirect to dashboard (demo)

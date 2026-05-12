@@ -27,7 +27,7 @@ import {useTranslations} from "next-intl";
 
 export default function DashboardPage() {
   const t = useTranslations("dashboard");
-  const {data: business, isLoading: businessLoading} = useBusinessBySlug("luxe-salon");
+  const {data: business, isLoading: businessLoading} = useBusinessBySlug("demo-cafe");
   const {data: services = []} = useServicesByBusinessId(business?.id);
 
   if (businessLoading || !business) {

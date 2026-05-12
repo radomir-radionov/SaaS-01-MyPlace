@@ -151,7 +151,7 @@ export default function FeaturesPageClient() {
                     </span>
                     <span className="text-[11px] text-slate-500">{t("mockReviews")}</span>
                     <Link
-                      href="/business/luxe-salon"
+                      href="/business/demo-cafe"
                       className="text-[11px] text-blue-600 font-semibold hover:text-blue-700"
                     >
                       {t("mockDemoLink")}

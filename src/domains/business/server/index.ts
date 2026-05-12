@@ -158,22 +158,22 @@ const demoBusinesses: Business[] = [];
 
 demoBusinesses.push({
   id: 1,
-  slug: "luxe-salon",
-  name: "Luxe Hair & Beauty",
-  email: "contact@luxesalon.com",
+  slug: "demo-cafe",
+  name: "Demo Cafe",
+  email: "cafe@example.test",
   password: "demo-password",
   description:
-    "Premium hair styling and beauty services in the heart of the city. We specialize in modern cuts and coloring, from low‑maintenance looks to bold transformations. Our team focuses on healthy hair first, using high‑quality products and techniques that protect your strands. Whether you are coming in for a quick refresh or a full new style, we take time to understand your hair goals and daily routine. The salon is designed to feel calm and welcoming so you can relax while we work. Many of our clients have been with us for years, and we love building long‑term relationships based on trust, consistency, and honest advice.",
-  category: "Beauty & Hair",
-  address: "123 Fashion Ave, New York, NY",
-  phone: "(555) 123-4567",
-  businessHours: "Mon–Fri: 9am – 7pm\nSat: 10am – 4pm\nSun: Closed",
-  logo: "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&q=80&w=200&h=200",
+    "Neighborhood cafe for local listings and reviews. Espresso, light lunch, and a calm spot to work or meet friends.",
+  category: "Food",
+  address: "123 Main St",
+  phone: "+1 555-0100",
+  businessHours: "Mon–Fri 7:00–18:00",
+  logo: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&q=80&w=200&h=200",
   banner: null,
-  instagram: "luxesalon",
-  telegram: "luxesalon",
+  instagram: "democafe",
+  telegram: null,
   socialLinks: [
-    { name: "WhatsApp", url: "https://wa.me/15551234567" },
+    { name: "WhatsApp", url: "https://wa.me/15550100100" },
   ] satisfies SocialLink[],
 } as Business);
 
@@ -181,38 +181,25 @@ const demoServices: Service[] = [
   {
     id: 1,
     businessId: 1,
-    name: "Women's Haircut",
-    description:
-      "Wash, cut, and blow-dry style tailored to your face shape and hair texture. We start with a relaxing shampoo and scalp cleanse to prep your hair. Your stylist then consults with you on length, layers, and styling preferences before cutting. We use salon-grade products to protect and smooth your hair during the blow-dry. Styling is included, so you leave with a finished look you can show as a reference next time. Perfect for a fresh everyday cut or a small transformation without going too short.",
-    duration: 60,
-    price: "85.00",
-    category: "Hair",
+    name: "Espresso drink",
+    description: "Your choice of milk.",
+    duration: 10,
+    price: "4.50",
+    category: "Beverages",
     image:
-      "https://images.unsplash.com/photo-1517832606299-7ae9b720a186?auto=format&fit=crop&q=80&w=400&h=300",
+      "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&q=80&w=400&h=300",
     active: true,
   },
   {
     id: 2,
     businessId: 1,
-    name: "Balayage Coloring",
-    description: "Hand-painted highlights for a natural look.",
-    duration: 180,
-    price: "220.00",
-    category: "Hair",
+    name: "Lunch combo",
+    description: "Soup, sandwich, and drink.",
+    duration: 30,
+    price: "14.00",
+    category: "Food",
     image:
-      "https://images.unsplash.com/photo-1560066984-138dadb4c035?auto=format&fit=crop&q=80&w=400&h=300",
-    active: true,
-  },
-  {
-    id: 3,
-    businessId: 1,
-    name: "Manicure",
-    description: "Classic manicure with gel polish.",
-    duration: 45,
-    price: "40.00",
-    category: "Nails",
-    image:
-      "https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&q=80&w=400&h=300",
+      "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=400&h=300",
     active: true,
   },
 ];
@@ -253,26 +240,32 @@ const demoGoods: Good[] = [
   {
     id: 1,
     businessId: 1,
-    name: "Hair Care Set",
-    description: "Shampoo, conditioner, and mask for at-home care.",
-    price: "35.00",
-    category: "Hair Care",
+    name: "House blend beans",
+    description: "500g bag, medium roast.",
+    price: "14.99",
+    category: "Retail",
     image:
-      "https://images.unsplash.com/photo-1559599101-f09722fb4948?auto=format&fit=crop&q=80&w=400&h=300",
-    active: true,
-  },
-  {
-    id: 2,
-    businessId: 1,
-    name: "Nail Polish Bundle",
-    description: "Set of 3 seasonal shades.",
-    price: "28.00",
-    category: "Nails",
-    image:
-      "https://images.unsplash.com/photo-1604654894610-df63bc536371?auto=format&fit=crop&q=80&w=400&h=300",
+      "https://images.unsplash.com/photo-1447933601408-2464680a671e?auto=format&fit=crop&q=80&w=400&h=300",
     active: true,
   },
 ];
+
+let loggedCatalogGrantMissing = false;
+
+function warnCatalogGrantMissingOnce(): void {
+  if (loggedCatalogGrantMissing) return;
+  loggedCatalogGrantMissing = true;
+  console.warn(
+    "[business] Supabase permission denied on catalog tables. " +
+      "Run `supabase db push` or execute " +
+      "supabase/migrations/20260512130000_grant_api_public_business_catalog.sql " +
+      "in the SQL editor. Using in-memory demo until then.",
+  );
+}
+
+function isCatalogTablePermissionDenied(message: string): boolean {
+  return message.includes("permission denied for table");
+}
 
 export async function createBusiness(
   business: InsertBusiness,
@@ -341,7 +334,13 @@ export async function getBusinessBySlug(
     .select("*")
     .eq("slug", slug)
     .maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (isCatalogTablePermissionDenied(error.message)) {
+      warnCatalogGrantMissingOnce();
+      return demoBusinesses.find((b) => b.slug === slug);
+    }
+    throw new Error(error.message);
+  }
   return data ? mapBusiness(data as BusinessRow) : undefined;
 }
 
@@ -357,7 +356,13 @@ export async function getBusinessById(
     .select("*")
     .eq("id", id)
     .maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (isCatalogTablePermissionDenied(error.message)) {
+      warnCatalogGrantMissingOnce();
+      return demoBusinesses.find((b) => b.id === id);
+    }
+    throw new Error(error.message);
+  }
   return data ? mapBusiness(data as BusinessRow) : undefined;
 }
 
@@ -471,7 +476,15 @@ export async function getServicesByBusinessId(
     .from("services")
     .select("*")
     .eq("business_id", businessId);
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (isCatalogTablePermissionDenied(error.message)) {
+      warnCatalogGrantMissingOnce();
+      return demoServices.filter(
+        (s) => s.businessId === businessId && s.active,
+      );
+    }
+    throw new Error(error.message);
+  }
   return (data as ServiceRow[]).map(mapService);
 }
 
@@ -485,7 +498,13 @@ export async function getServiceById(id: number): Promise<Service | undefined> {
     .select("*")
     .eq("id", id)
     .maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (isCatalogTablePermissionDenied(error.message)) {
+      warnCatalogGrantMissingOnce();
+      return demoServices.find((s) => s.id === id);
+    }
+    throw new Error(error.message);
+  }
   return data ? mapService(data as ServiceRow) : undefined;
 }
 
@@ -597,7 +616,13 @@ export async function getGoodsByBusinessId(
     .from("goods")
     .select("*")
     .eq("business_id", businessId);
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (isCatalogTablePermissionDenied(error.message)) {
+      warnCatalogGrantMissingOnce();
+      return demoGoods.filter((g) => g.businessId === businessId && g.active);
+    }
+    throw new Error(error.message);
+  }
   return (data as GoodRow[]).map(mapGood);
 }
 
@@ -640,7 +665,21 @@ export async function getReviewStats(
     .from("reviews")
     .select("rating", { count: "exact" })
     .eq("business_id", businessId);
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (isCatalogTablePermissionDenied(error.message)) {
+      warnCatalogGrantMissingOnce();
+      const list = demoReviews.filter((r) => r.businessId === businessId);
+      if (list.length === 0) {
+        return { averageRating: null, totalCount: 0 };
+      }
+      const sum = list.reduce((acc, r) => acc + r.rating, 0);
+      return {
+        averageRating: sum / list.length,
+        totalCount: list.length,
+      };
+    }
+    throw new Error(error.message);
+  }
   const total = count ?? 0;
   if (!data?.length || total === 0) {
     return { averageRating: null, totalCount: total };
@@ -672,7 +711,15 @@ export async function getReviewsForBusiness(
     q = q.order("created_at", { ascending: false });
   }
   const { data, error } = await q.range(offset, offset + limit - 1);
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (isCatalogTablePermissionDenied(error.message)) {
+      warnCatalogGrantMissingOnce();
+      const list = demoReviews.filter((r) => r.businessId === businessId);
+      const sorted = sortDemoReviews(list, sort);
+      return sorted.slice(offset, offset + limit).map(toPublicReview);
+    }
+    throw new Error(error.message);
+  }
   return ((data as ReviewRow[]) ?? []).map((r) => toPublicReview(mapReview(r)));
 }
 
@@ -699,7 +746,18 @@ async function hasRecentReviewFromFingerprint(
     .gte("created_at", since.toISOString())
     .limit(1)
     .maybeSingle();
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (isCatalogTablePermissionDenied(error.message)) {
+      warnCatalogGrantMissingOnce();
+      return demoReviews.some(
+        (r) =>
+          r.businessId === businessId &&
+          r.submitterFingerprint === fingerprint &&
+          r.createdAt >= since,
+      );
+    }
+    throw new Error(error.message);
+  }
   return data != null;
 }
 
@@ -748,6 +806,29 @@ export async function createReviewForBusiness(
     })
     .select()
     .single();
-  if (error) throw new Error(error.message);
+  if (error) {
+    if (isCatalogTablePermissionDenied(error.message)) {
+      warnCatalogGrantMissingOnce();
+      const b = demoBusinesses.find((x) => x.id === businessId);
+      if (!b) {
+        throw new Error("Business not found");
+      }
+      const nextId = demoReviews.length
+        ? Math.max(...demoReviews.map((r) => r.id)) + 1
+        : 1;
+      const created: Review = {
+        id: nextId,
+        businessId,
+        rating: body.rating,
+        comment: body.comment,
+        authorName: body.authorName,
+        submitterFingerprint: fingerprint,
+        createdAt: new Date(),
+      };
+      demoReviews.push(created);
+      return toPublicReview(created);
+    }
+    throw new Error(error.message);
+  }
   return toPublicReview(mapReview(data as ReviewRow));
 }

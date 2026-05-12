@@ -1,0 +1,53 @@
+import { cookies } from "next/headers";
+
+import { signInGoogleSchema } from "@/domains/auth/schemas";
+import { createClient } from "@/utils/supabase/server";
+
+export const runtime = "nodejs";
+
+function requestOrigin(request: Request): string {
+  const origin = request.headers.get("origin");
+  if (origin) return origin;
+  return new URL(request.url).origin;
+}
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "Invalid JSON body" }, { status: 400 });
+  }
+
+  const parsed = signInGoogleSchema.safeParse(body);
+  if (!parsed.success) {
+    return Response.json(
+      { error: parsed.error.issues[0]?.message ?? "Invalid request" },
+      { status: 400 },
+    );
+  }
+
+  const { locale } = parsed.data;
+  const origin = requestOrigin(request);
+  const redirectTo = `${origin}/${locale}/dashboard`;
+
+  const cookieStore = await cookies();
+  const supabase = createClient(cookieStore);
+
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo,
+      queryParams: { prompt: "select_account" },
+    },
+  });
+
+  if (error || !data.url) {
+    return Response.json(
+      { error: error?.message || "Could not start Google sign-in" },
+      { status: 400 },
+    );
+  }
+
+  return Response.json({ url: data.url });
+}

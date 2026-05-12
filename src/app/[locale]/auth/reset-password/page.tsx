@@ -7,10 +7,16 @@ import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { useSignOut } from "@/domains/auth/mutations/use-sign-out";
+import { useUpdatePassword } from "@/domains/auth/mutations/use-update-password";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { createClient } from "@/utils/supabase/client";
 
+/**
+ * Recovery tokens are delivered in the URL hash; only this page uses the
+ * browser Supabase client so the session can be established from the hash.
+ */
 function hashHasRecoveryType(): boolean {
   if (typeof window === "undefined") return false;
   const hash = window.location.hash.replace(/^#/, "");
@@ -22,9 +28,10 @@ export default function ResetPasswordPage() {
   const [confirmPassword, setConfirmPassword] = React.useState("");
   const [canReset, setCanReset] = React.useState(false);
   const [deadlinePassed, setDeadlinePassed] = React.useState(false);
-  const [isSubmitting, setIsSubmitting] = React.useState(false);
   const t = useTranslations("Auth");
   const router = useRouter();
+  const updatePassword = useUpdatePassword();
+  const signOut = useSignOut();
 
   React.useEffect(() => {
     if (hashHasRecoveryType()) {
@@ -53,28 +60,34 @@ export default function ResetPasswordPage() {
     };
   }, []);
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (password !== confirmPassword) {
       toast.error(t("passwordMismatch"));
       return;
     }
-    setIsSubmitting(true);
-    try {
-      const supabase = createClient();
-      const { error } = await supabase.auth.updateUser({ password });
-      if (error) {
-        toast.error(error.message || t("authErrorGeneric"));
-        return;
-      }
-      toast.success(t("passwordUpdated"));
-      await supabase.auth.signOut();
-      router.replace("/sign-in");
-    } finally {
-      setIsSubmitting(false);
-    }
+    updatePassword.mutate(
+      { password },
+      {
+        onSuccess: () => {
+          toast.success(t("passwordUpdated"));
+          signOut.mutate(undefined, {
+            onSuccess: () => {
+              router.replace("/sign-in");
+            },
+            onError: () => {
+              router.replace("/sign-in");
+            },
+          });
+        },
+        onError: (err) => {
+          toast.error(err instanceof Error ? err.message : t("authErrorGeneric"));
+        },
+      },
+    );
   }
 
+  const isSubmitting = updatePassword.isPending || signOut.isPending;
   const showInvalid = deadlinePassed && !canReset;
 
   return (
@@ -127,7 +140,7 @@ export default function ResetPasswordPage() {
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
-                      minLength={6}
+                      minLength={8}
                       disabled={!canReset}
                     />
                   </div>
@@ -140,7 +153,7 @@ export default function ResetPasswordPage() {
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       required
-                      minLength={6}
+                      minLength={8}
                       disabled={!canReset}
                     />
                   </div>

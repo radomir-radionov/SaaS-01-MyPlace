@@ -3,7 +3,7 @@
 import {Link, usePathname} from "@/shared/i18n/navigation";
 import {Button} from "@/shared/components/ui/button";
 import {Calendar, LayoutDashboard, Menu} from "lucide-react";
-import {useState} from "react";
+import {useEffect, useState} from "react";
 import {Sheet, SheetContent, SheetTrigger} from "@/shared/components/ui/sheet";
 import {LanguageSwitcher} from "@/shared/i18n/language-switcher";
 import {useTranslations} from "next-intl";
@@ -11,7 +11,12 @@ import {useTranslations} from "next-intl";
 export function Navbar() {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
+  const [isMobileSheetMounted, setIsMobileSheetMounted] = useState(false);
   const t = useTranslations("common");
+
+  useEffect(() => {
+    setIsMobileSheetMounted(true);
+  }, []);
 
   const isLoggedIn = pathname.includes("/dashboard");
 
@@ -54,7 +59,7 @@ export function Navbar() {
               {t("nav.pricing")}
             </span>
           </Link>
-          <Link href="/business/luxe-salon">
+          <Link href="/business/demo-cafe">
             <span
               className={`text-sm font-medium cursor-pointer transition-colors ${
                 pathname.startsWith("/business")
@@ -92,81 +97,83 @@ export function Navbar() {
           </div>
         </div>
 
-        <div className="hidden">
-          <Sheet open={isOpen} onOpenChange={setIsOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon">
-                <Menu className="size-5" />
-              </Button>
-            </SheetTrigger>
-            <SheetContent className="w-[300px] sm:w-[400px]" aria-label="Main navigation menu">
-              <div className="flex flex-col gap-6 mt-8">
-                <Link href="/">
-                  <span
-                    onClick={() => setIsOpen(false)}
-                    className="text-lg font-medium cursor-pointer hover:text-primary"
-                  >
-                    {t("nav.home")}
-                  </span>
-                </Link>
-                <Link href="/features">
-                  <span
-                    onClick={() => setIsOpen(false)}
-                    className={`text-lg font-medium cursor-pointer ${
-                      pathname.startsWith("/features")
-                        ? "text-primary"
-                        : "hover:text-primary"
-                    }`}
-                  >
-                    {t("nav.features")}
-                  </span>
-                </Link>
-                <Link href="/pricing">
-                  <span
-                    onClick={() => setIsOpen(false)}
-                    className={`text-lg font-medium cursor-pointer ${
-                      pathname.startsWith("/pricing")
-                        ? "text-primary"
-                        : "hover:text-primary"
-                    }`}
-                  >
-                    {t("nav.pricing")}
-                  </span>
-                </Link>
-                <Link href="/business/luxe-salon">
-                  <span
-                    onClick={() => setIsOpen(false)}
-                    className={`text-lg font-medium cursor-pointer ${
-                      pathname.startsWith("/business")
-                        ? "text-primary"
-                        : "hover:text-primary"
-                    }`}
-                  >
-                    {t("nav.demoPage")}
-                  </span>
-                </Link>
-                <div className="h-px bg-border my-2" />
-                <Link href="/sign-in">
-                  <Button
-                    onClick={() => setIsOpen(false)}
-                    variant="ghost"
-                    className="w-full justify-start"
-                  >
-                    {t("nav.logIn")}
-                  </Button>
-                </Link>
-                <Link href="/sign-up">
-                  <Button
-                    onClick={() => setIsOpen(false)}
-                    className="w-full bg-primary text-white hover:bg-primary/90"
-                  >
-                    {t("nav.getStarted")}
-                  </Button>
-                </Link>
-              </div>
-            </SheetContent>
-          </Sheet>
-        </div>
+        {isMobileSheetMounted ? (
+          <div className="hidden">
+            <Sheet open={isOpen} onOpenChange={setIsOpen}>
+              <SheetTrigger asChild>
+                <Button variant="ghost" size="icon">
+                  <Menu className="size-5" />
+                </Button>
+              </SheetTrigger>
+              <SheetContent className="w-[300px] sm:w-[400px]" aria-label="Main navigation menu">
+                <div className="flex flex-col gap-6 mt-8">
+                  <Link href="/">
+                    <span
+                      onClick={() => setIsOpen(false)}
+                      className="text-lg font-medium cursor-pointer hover:text-primary"
+                    >
+                      {t("nav.home")}
+                    </span>
+                  </Link>
+                  <Link href="/features">
+                    <span
+                      onClick={() => setIsOpen(false)}
+                      className={`text-lg font-medium cursor-pointer ${
+                        pathname.startsWith("/features")
+                          ? "text-primary"
+                          : "hover:text-primary"
+                      }`}
+                    >
+                      {t("nav.features")}
+                    </span>
+                  </Link>
+                  <Link href="/pricing">
+                    <span
+                      onClick={() => setIsOpen(false)}
+                      className={`text-lg font-medium cursor-pointer ${
+                        pathname.startsWith("/pricing")
+                          ? "text-primary"
+                          : "hover:text-primary"
+                      }`}
+                    >
+                      {t("nav.pricing")}
+                    </span>
+                  </Link>
+                  <Link href="/business/demo-cafe">
+                    <span
+                      onClick={() => setIsOpen(false)}
+                      className={`text-lg font-medium cursor-pointer ${
+                        pathname.startsWith("/business")
+                          ? "text-primary"
+                          : "hover:text-primary"
+                      }`}
+                    >
+                      {t("nav.demoPage")}
+                    </span>
+                  </Link>
+                  <div className="h-px bg-border my-2" />
+                  <Link href="/sign-in">
+                    <Button
+                      onClick={() => setIsOpen(false)}
+                      variant="ghost"
+                      className="w-full justify-start"
+                    >
+                      {t("nav.logIn")}
+                    </Button>
+                  </Link>
+                  <Link href="/sign-up">
+                    <Button
+                      onClick={() => setIsOpen(false)}
+                      className="w-full bg-primary text-white hover:bg-primary/90"
+                    >
+                      {t("nav.getStarted")}
+                    </Button>
+                  </Link>
+                </div>
+              </SheetContent>
+            </Sheet>
+          </div>
+        ) : null}
       </div>
     </nav>
   );

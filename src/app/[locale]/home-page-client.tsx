@@ -55,7 +55,7 @@ export default function HomePageClient() {
                     <ArrowRight className="ml-2 size-5" />
                   </Button>
                 </Link>
-                <Link href="/business/luxe-salon">
+                <Link href="/business/demo-cafe">
                   <Button
                     size="lg"
                     variant="outline"
