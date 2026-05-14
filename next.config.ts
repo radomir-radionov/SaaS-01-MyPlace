@@ -4,6 +4,23 @@ import createNextIntlPlugin from "next-intl/plugin";
 const nextConfig: NextConfig = {
   // Next.js 16: Turbopack is default; optional top-level config
   transpilePackages: [],
+  experimental: {
+    // Tree-shake heavy barrel packages → smaller dev graphs / faster compiles.
+    optimizePackageImports: [
+      "lucide-react",
+      "framer-motion",
+      "@radix-ui/react-accordion",
+      "@radix-ui/react-alert-dialog",
+      "@radix-ui/react-dialog",
+      "@radix-ui/react-dropdown-menu",
+      "@radix-ui/react-label",
+      "@radix-ui/react-select",
+      "@radix-ui/react-separator",
+      "@radix-ui/react-slot",
+      "@radix-ui/react-tabs",
+      "@radix-ui/react-toast",
+    ],
+  },
   // Inline publishable Supabase config for the browser bundle without `NEXT_PUBLIC_*` in `.env` files.
   // Never add service-role or DB password here.
   env: {

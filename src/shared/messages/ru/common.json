@@ -5,11 +5,13 @@
     "ru": "Русский"
   },
   "nav": {
+    "menu": "Открыть меню",
     "home": "Главная",
     "features": "Возможности",
     "pricing": "Тарифы",
     "demoPage": "Демо",
     "dashboard": "Кабинет",
+    "logOut": "Выйти",
     "logIn": "Войти",
     "getStarted": "Начать"
   },

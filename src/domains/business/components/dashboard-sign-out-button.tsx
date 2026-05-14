@@ -11,12 +11,15 @@ type DashboardSignOutButtonProps = Readonly<{
   className?: string;
   variant?: ComponentProps<typeof Button>["variant"];
   size?: ComponentProps<typeof Button>["size"];
+  /** Runs after sign-out succeeds, before redirect (e.g. close mobile menu). */
+  onAfterSignOut?: () => void;
 }>;
 
 export function DashboardSignOutButton({
   className,
   variant = "ghost",
   size,
+  onAfterSignOut,
 }: DashboardSignOutButtonProps) {
   const t = useTranslations("dashboard");
   const router = useRouter();
@@ -32,6 +35,7 @@ export function DashboardSignOutButton({
       onClick={() =>
         signOut.mutate(undefined, {
           onSuccess: () => {
+            onAfterSignOut?.();
             router.replace("/");
             router.refresh();
           },

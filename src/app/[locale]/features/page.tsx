@@ -4,6 +4,8 @@ import {getPathname} from "@/shared/i18n/navigation";
 import {routing} from "@/shared/i18n/routing";
 import FeaturesPageClient from "./features-page-client";
 
+export const dynamic = "force-static";
+
 type Props = Readonly<{
   params: Promise<{locale: string}>;
 }>;

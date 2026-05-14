@@ -6,6 +6,8 @@ const localeEnum = z.enum(
   routing.locales as unknown as [string, ...string[]],
 );
 
+const defaultBusinessMemberRoleEnum = z.enum(["editor", "viewer"]);
+
 export const signInPasswordSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
@@ -15,6 +17,8 @@ export const signUpSchema = z.object({
   email: z.string().email(),
   password: z.string().min(8),
   locale: localeEnum,
+  /** Used when someone adds this account to a business (editor vs viewer). */
+  defaultBusinessMemberRole: defaultBusinessMemberRoleEnum,
 });
 
 export const signInGoogleSchema = z.object({

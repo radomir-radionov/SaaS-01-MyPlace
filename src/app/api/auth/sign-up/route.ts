@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 
 import { signUpSchema } from "@/domains/auth/schemas";
+import { DEFAULT_BUSINESS_MEMBER_ROLE_USER_METADATA_KEY } from "@/domains/auth/server/invite-member-role";
+import { withLocalePrefix } from "@/shared/i18n/auth-paths";
 import { createClient } from "@/utils/supabase/server";
 
 export const runtime = "nodejs";
@@ -27,9 +29,12 @@ export async function POST(request: Request) {
     );
   }
 
-  const { email, password, locale } = parsed.data;
+  const { email, password, locale, defaultBusinessMemberRole } = parsed.data;
   const origin = requestOrigin(request);
-  const emailRedirectTo = `${origin}/${locale}/dashboard`;
+  const emailRedirectTo = new URL(
+    withLocalePrefix(locale, "/dashboard"),
+    origin,
+  ).toString();
 
   const cookieStore = await cookies();
   const supabase = createClient(cookieStore);
@@ -37,7 +42,13 @@ export async function POST(request: Request) {
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
-    options: { emailRedirectTo },
+    options: {
+      emailRedirectTo,
+      data: {
+        [DEFAULT_BUSINESS_MEMBER_ROLE_USER_METADATA_KEY]:
+          defaultBusinessMemberRole,
+      },
+    },
   });
 
   if (error) {

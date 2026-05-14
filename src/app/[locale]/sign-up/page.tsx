@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Link, useRouter } from "@/shared/i18n/navigation";
-import { Calendar } from "lucide-react";
+import { AuthChromeHeader } from "@/domains/auth/components/auth-chrome-header";
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
@@ -11,11 +11,15 @@ import { useSignInWithGoogle } from "@/domains/auth/mutations/use-sign-in-with-g
 import { useSignUp } from "@/domains/auth/mutations/use-sign-up";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { cn } from "@/shared/lib/utils";
 
 export default function SignUpPage() {
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [confirmPassword, setConfirmPassword] = React.useState("");
+  const [defaultBusinessMemberRole, setDefaultBusinessMemberRole] = React.useState<
+    "editor" | "viewer"
+  >("editor");
   const t = useTranslations("Auth");
   const locale = useLocale();
   const router = useRouter();
@@ -29,7 +33,7 @@ export default function SignUpPage() {
       return;
     }
     signUpMutation.mutate(
-      { email: email.trim(), password, locale },
+      { email: email.trim(), password, locale, defaultBusinessMemberRole },
       {
         onSuccess: (hasSession) => {
           if (hasSession) {
@@ -61,18 +65,7 @@ export default function SignUpPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-muted/40">
-      <header className="border-b border-slate-100 bg-white/80 backdrop-blur-md">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <Link href="/">
-            <div className="flex items-center gap-2 cursor-pointer">
-              <div className="size-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm shadow-indigo-200">
-                <Calendar className="size-5" />
-              </div>
-              <span className="font-heading font-bold text-xl tracking-tight">MyPlace</span>
-            </div>
-          </Link>
-        </div>
-      </header>
+      <AuthChromeHeader />
       <div className="flex-1 flex items-center justify-center">
         <div className="w-full max-w-md px-4 py-10">
           <Card className="p-8 shadow-lg border border-border">
@@ -118,6 +111,50 @@ export default function SignUpPage() {
                   required
                   minLength={8}
                 />
+              </div>
+
+              <div className="space-y-2 rounded-md border border-border p-3">
+                <div className="space-y-1">
+                  <Label htmlFor="defaultBusinessMemberRole" className="text-sm font-medium">
+                    {t("defaultMemberRoleLegend")}
+                  </Label>
+                  <p id="default-member-role-hint" className="text-xs text-muted-foreground">
+                    {t("defaultMemberRoleHint")}
+                  </p>
+                </div>
+                <select
+                  id="defaultBusinessMemberRole"
+                  name="defaultBusinessMemberRole"
+                  value={defaultBusinessMemberRole}
+                  onChange={(e) =>
+                    setDefaultBusinessMemberRole(e.target.value as "editor" | "viewer")
+                  }
+                  aria-describedby="default-member-role-hint default-member-role-detail"
+                  className={cn(
+                    "mt-2 flex h-11 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm",
+                    "ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  )}
+                >
+                  <option value="editor">{t("defaultMemberRoleEditorOptionLabel")}</option>
+                  <option value="viewer">{t("defaultMemberRoleViewerOptionLabel")}</option>
+                </select>
+                <div
+                  id="default-member-role-detail"
+                  className="mt-3 rounded-md bg-muted/60 px-3 py-2.5 text-sm space-y-1 border border-border/60"
+                  role="region"
+                  aria-live="polite"
+                >
+                  <p className="font-medium text-foreground">
+                    {defaultBusinessMemberRole === "editor"
+                      ? t("defaultMemberRoleEditorTitle")
+                      : t("defaultMemberRoleViewerTitle")}
+                  </p>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
+                    {defaultBusinessMemberRole === "editor"
+                      ? t("defaultMemberRoleEditorDescription")
+                      : t("defaultMemberRoleViewerDescription")}
+                  </p>
+                </div>
               </div>
 
               <Button type="submit" className="w-full" disabled={isSubmitting || isGoogleLoading}>

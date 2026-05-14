@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { Link, useRouter } from "@/shared/i18n/navigation";
-import { Calendar } from "lucide-react";
+import { AuthChromeHeader } from "@/domains/auth/components/auth-chrome-header";
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
@@ -92,18 +92,7 @@ export default function ResetPasswordPage() {
 
   return (
     <div className="min-h-screen flex flex-col bg-muted/40">
-      <header className="border-b border-slate-100 bg-white/80 backdrop-blur-md">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <Link href="/">
-            <div className="flex items-center gap-2 cursor-pointer">
-              <div className="size-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white shadow-sm shadow-indigo-200">
-                <Calendar className="size-5" />
-              </div>
-              <span className="font-heading font-bold text-xl tracking-tight">MyPlace</span>
-            </div>
-          </Link>
-        </div>
-      </header>
+      <AuthChromeHeader />
 
       <div className="flex-1 flex items-center justify-center">
         <div className="w-full max-w-md px-4 py-10">

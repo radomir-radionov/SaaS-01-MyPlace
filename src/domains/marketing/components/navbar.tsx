@@ -1,107 +1,138 @@
 "use client";
 
-import {Link, usePathname} from "@/shared/i18n/navigation";
+import {Link, usePathname, useRouter} from "@/shared/i18n/navigation";
 import {Button} from "@/shared/components/ui/button";
-import {Calendar, LayoutDashboard, Menu} from "lucide-react";
-import {useEffect, useState} from "react";
+import {Calendar, LayoutDashboard, LogOut, Menu} from "lucide-react";
+import {useState} from "react";
 import {Sheet, SheetContent, SheetTrigger} from "@/shared/components/ui/sheet";
 import {LanguageSwitcher} from "@/shared/i18n/language-switcher";
 import {useTranslations} from "next-intl";
+import {useCurrentUser} from "@/domains/auth/queries/use-current-user";
+import {useSignOut} from "@/domains/auth/mutations/use-sign-out";
+import type {ServerAuthSnapshot} from "@/domains/auth/types/server-auth-snapshot";
 
-export function Navbar() {
+export type NavbarProps = Readonly<{
+  /** From RSC: hydrates the client session query and avoids a redundant `/api/auth/me` on mount. */
+  serverSession?: ServerAuthSnapshot;
+}>;
+
+export function Navbar({serverSession}: NavbarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const signOut = useSignOut();
   const [isOpen, setIsOpen] = useState(false);
-  const [isMobileSheetMounted, setIsMobileSheetMounted] = useState(false);
   const t = useTranslations("common");
+  const {data, isError} = useCurrentUser(serverSession);
+  const authUser = isError ? null : data;
 
-  useEffect(() => {
-    setIsMobileSheetMounted(true);
-  }, []);
-
-  const isLoggedIn = pathname.includes("/dashboard");
+  const isLoggedIn = authUser != null;
 
   return (
     <nav className="border-b border-slate-100 bg-white/80 backdrop-blur-md sticky top-0 z-50">
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-        <Link href="/">
+      <div className="mx-auto flex h-16 w-full max-w-full items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+        <Link href="/" className="min-w-0 shrink">
           <div className="flex items-center gap-2 cursor-pointer group">
-            <div className="size-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white group-hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-200">
+            <div className="size-8 shrink-0 rounded-lg bg-indigo-600 flex items-center justify-center text-white group-hover:bg-indigo-700 transition-colors shadow-sm shadow-indigo-200">
               <Calendar className="size-5" />
             </div>
-            <span className="font-heading font-bold text-xl tracking-tight text-slate-900">
+            <span className="font-heading font-bold text-xl tracking-tight text-slate-900 truncate">
               MyPlace
             </span>
           </div>
         </Link>
 
-        <div className="flex items-center gap-8">
-          <Link href="/features">
-            <span
-              className={`text-sm font-medium cursor-pointer transition-colors ${
-                pathname.startsWith("/features")
-                  ? "text-primary"
-                  : "text-slate-500 hover:text-primary"
-              }`}
-              aria-current={pathname.startsWith("/features") ? "page" : undefined}
-            >
-              {t("nav.features")}
-            </span>
-          </Link>
-          <Link href="/pricing">
-            <span
-              className={`text-sm font-medium cursor-pointer transition-colors ${
-                pathname.startsWith("/pricing")
-                  ? "text-primary"
-                  : "text-slate-500 hover:text-primary"
-              }`}
-              aria-current={pathname.startsWith("/pricing") ? "page" : undefined}
-            >
-              {t("nav.pricing")}
-            </span>
-          </Link>
-          <Link href="/business/demo-cafe">
-            <span
-              className={`text-sm font-medium cursor-pointer transition-colors ${
-                pathname.startsWith("/business")
-                  ? "text-primary"
-                  : "text-slate-500 hover:text-primary"
-              }`}
-              aria-current={pathname.startsWith("/business") ? "page" : undefined}
-            >
-              {t("nav.demoPage")}
-            </span>
-          </Link>
+        <div className="flex min-w-0 flex-1 items-center justify-end">
+          <div className="hidden lg:flex items-center gap-8">
+            <Link href="/features">
+              <span
+                className={`text-sm font-medium cursor-pointer transition-colors ${
+                  pathname.startsWith("/features")
+                    ? "text-primary"
+                    : "text-slate-500 hover:text-primary"
+                }`}
+                aria-current={pathname.startsWith("/features") ? "page" : undefined}
+              >
+                {t("nav.features")}
+              </span>
+            </Link>
+            <Link href="/pricing">
+              <span
+                className={`text-sm font-medium cursor-pointer transition-colors ${
+                  pathname.startsWith("/pricing")
+                    ? "text-primary"
+                    : "text-slate-500 hover:text-primary"
+                }`}
+                aria-current={pathname.startsWith("/pricing") ? "page" : undefined}
+              >
+                {t("nav.pricing")}
+              </span>
+            </Link>
+            <Link href="/business/demo-cafe" prefetch={true}>
+              <span
+                className={`text-sm font-medium cursor-pointer transition-colors ${
+                  pathname.startsWith("/business")
+                    ? "text-primary"
+                    : "text-slate-500 hover:text-primary"
+                }`}
+                aria-current={pathname.startsWith("/business") ? "page" : undefined}
+              >
+                {t("nav.demoPage")}
+              </span>
+            </Link>
 
-          <div className="flex items-center gap-3 ml-4">
-            {isLoggedIn ? (
-              <Link href="/dashboard">
-                <Button className="bg-primary text-primary-foreground border-none shadow-sm">
-                  <LayoutDashboard className="mr-2 size-4" />
-                  {t("nav.dashboard")}
-                </Button>
-              </Link>
-            ) : (
-              <>
-                <Link href="/sign-in">
-                  <Button variant="ghost">{t("nav.logIn")}</Button>
-                </Link>
-
-                <Link href="/sign-up">
-                  <Button className="bg-slate-900 hover:bg-slate-800 text-white border-none shadow-sm">
-                    {t("nav.getStarted")}
+            <div className="flex items-center gap-3 ml-4">
+              {isLoggedIn ? (
+                <>
+                  <Link href="/dashboard" prefetch={true}>
+                    <Button className="bg-primary text-primary-foreground border-none shadow-sm">
+                      <LayoutDashboard className="mr-2 size-4" />
+                      {t("nav.dashboard")}
+                    </Button>
+                  </Link>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="border-slate-200 text-slate-700 shadow-sm"
+                    disabled={signOut.isPending}
+                    onClick={() =>
+                      signOut.mutate(undefined, {
+                        onSuccess: () => {
+                          router.replace("/");
+                          router.refresh();
+                        },
+                      })
+                    }
+                  >
+                    <LogOut className="mr-2 size-4" />
+                    {t("nav.logOut")}
                   </Button>
-                </Link>
-              </>
-            )}
-            <LanguageSwitcher />
-          </div>
-        </div>
+                </>
+              ) : (
+                <>
+                  <Link href="/sign-in">
+                    <Button variant="ghost">{t("nav.logIn")}</Button>
+                  </Link>
 
-        {isMobileSheetMounted ? (
-          <div className="hidden">
+                  <Link href="/sign-up">
+                    <Button className="bg-slate-900 hover:bg-slate-800 text-white border-none shadow-sm">
+                      {t("nav.getStarted")}
+                    </Button>
+                  </Link>
+                </>
+              )}
+              <LanguageSwitcher />
+            </div>
+          </div>
+
+          <div className="flex lg:hidden items-center">
             <Sheet open={isOpen} onOpenChange={setIsOpen}>
               <SheetTrigger asChild>
-                <Button variant="ghost" size="icon">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("nav.menu")}
+                >
                   <Menu className="size-5" />
                 </Button>
               </SheetTrigger>
@@ -139,7 +170,7 @@ export function Navbar() {
                       {t("nav.pricing")}
                     </span>
                   </Link>
-                  <Link href="/business/demo-cafe">
+                  <Link href="/business/demo-cafe" prefetch={true}>
                     <span
                       onClick={() => setIsOpen(false)}
                       className={`text-lg font-medium cursor-pointer ${
@@ -152,28 +183,64 @@ export function Navbar() {
                     </span>
                   </Link>
                   <div className="h-px bg-border my-2" />
-                  <Link href="/sign-in">
-                    <Button
-                      onClick={() => setIsOpen(false)}
-                      variant="ghost"
-                      className="w-full justify-start"
-                    >
-                      {t("nav.logIn")}
-                    </Button>
-                  </Link>
-                  <Link href="/sign-up">
-                    <Button
-                      onClick={() => setIsOpen(false)}
-                      className="w-full bg-primary text-white hover:bg-primary/90"
-                    >
-                      {t("nav.getStarted")}
-                    </Button>
-                  </Link>
+                  {isLoggedIn ? (
+                    <>
+                      <Link href="/dashboard" prefetch={true}>
+                        <Button
+                          onClick={() => setIsOpen(false)}
+                          className="w-full bg-primary text-primary-foreground hover:bg-primary/90"
+                        >
+                          <LayoutDashboard className="mr-2 size-4" />
+                          {t("nav.dashboard")}
+                        </Button>
+                      </Link>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="w-full border-slate-200"
+                        disabled={signOut.isPending}
+                        onClick={() =>
+                          signOut.mutate(undefined, {
+                            onSuccess: () => {
+                              setIsOpen(false);
+                              router.replace("/");
+                              router.refresh();
+                            },
+                          })
+                        }
+                      >
+                        <LogOut className="mr-2 size-4" />
+                        {t("nav.logOut")}
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Link href="/sign-in">
+                        <Button
+                          onClick={() => setIsOpen(false)}
+                          variant="ghost"
+                          className="w-full justify-start"
+                        >
+                          {t("nav.logIn")}
+                        </Button>
+                      </Link>
+                      <Link href="/sign-up">
+                        <Button
+                          onClick={() => setIsOpen(false)}
+                          className="w-full bg-primary text-white hover:bg-primary/90"
+                        >
+                          {t("nav.getStarted")}
+                        </Button>
+                      </Link>
+                    </>
+                  )}
+                  <div className="h-px bg-border my-2" />
+                  <LanguageSwitcher className="w-full max-w-full" />
                 </div>
               </SheetContent>
             </Sheet>
           </div>
-        ) : null}
+        </div>
       </div>
     </nav>
   );

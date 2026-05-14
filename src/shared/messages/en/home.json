@@ -29,5 +29,16 @@
   },
   "ctaBandTitle": "Ready for your own page?",
   "ctaBandSubtitle": "Make it easy for buyers to find your services and goods in one clean page.",
-  "ctaBandButton": "Create your page free"
+  "ctaBandButton": "Create your page free",
+  "member": {
+    "goToDashboard": "Go to dashboard",
+    "pill": "Your MyPlace account",
+    "heroTitleBefore": "Pick up where you",
+    "heroTitleHighlight": "left off",
+    "heroTitleAfter": "",
+    "heroSubtitle": "Update your page, check activity, or explore the demo—all from one place.",
+    "ctaBandTitle": "Head to your dashboard",
+    "ctaBandSubtitle": "Review your page, listings, and anything new since your last visit.",
+    "ctaBandButton": "Open dashboard"
+  }
 }

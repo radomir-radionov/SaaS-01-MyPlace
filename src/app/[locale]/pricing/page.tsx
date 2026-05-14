@@ -22,6 +22,8 @@ import {
 import {Input} from "@/shared/components/ui/input";
 import {Label} from "@/shared/components/ui/label";
 
+export const dynamic = "force-static";
+
 type PageProps = Readonly<{
   params: Promise<{locale: string}>;
 }>;

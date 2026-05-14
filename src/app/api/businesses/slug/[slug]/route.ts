@@ -1,3 +1,4 @@
+import { toBusinessPublic } from "@/domains/business/schemas";
 import { getBusinessBySlug } from "@/domains/business/server";
 
 type RouteContext = { params: Promise<{ slug: string }> };
@@ -9,7 +10,7 @@ export async function GET(_request: Request, context: RouteContext) {
     if (!business) {
       return Response.json({ error: "Business not found" }, { status: 404 });
     }
-    return Response.json(business);
+    return Response.json(toBusinessPublic(business));
   } catch (error) {
     console.error(`[api/businesses/slug/${slug}] GET failed:`, error);
     return Response.json(

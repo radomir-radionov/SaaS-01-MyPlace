@@ -5,11 +5,13 @@
     "ru": "Русский"
   },
   "nav": {
+    "menu": "Open menu",
     "home": "Home",
     "features": "Features",
     "pricing": "Pricing",
     "demoPage": "Demo Page",
     "dashboard": "Dashboard",
+    "logOut": "Log out",
     "logIn": "Log in",
     "getStarted": "Get Started"
   },

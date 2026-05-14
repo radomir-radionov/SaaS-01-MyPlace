@@ -10,22 +10,47 @@ const namespaces = [
   "Auth",
   "features",
   "notFound",
+  "errorPage",
   "business",
 ] as const;
 
 /**
  * Load English messages (source of truth). Other locales merge on top so missing keys fall back to English.
+ * Imports run in parallel so dev cold-compile and locale switches stay responsive.
  */
 async function loadEnMessages() {
+  const [
+    common,
+    home,
+    pricing,
+    dashboard,
+    Auth,
+    features,
+    notFound,
+    errorPage,
+    business,
+  ] = await Promise.all([
+    import("../messages/en/common.json").then((m) => m.default),
+    import("../messages/en/home.json").then((m) => m.default),
+    import("../messages/en/pricing.json").then((m) => m.default),
+    import("../messages/en/dashboard.json").then((m) => m.default),
+    import("../messages/en/auth.json").then((m) => m.default),
+    import("../messages/en/features.json").then((m) => m.default),
+    import("../messages/en/notFound.json").then((m) => m.default),
+    import("../messages/en/errorPage.json").then((m) => m.default),
+    import("../messages/en/business.json").then((m) => m.default),
+  ]);
+
   return {
-    common: (await import("../messages/en/common.json")).default,
-    home: (await import("../messages/en/home.json")).default,
-    pricing: (await import("../messages/en/pricing.json")).default,
-    dashboard: (await import("../messages/en/dashboard.json")).default,
-    Auth: (await import("../messages/en/auth.json")).default,
-    features: (await import("../messages/en/features.json")).default,
-    notFound: (await import("../messages/en/notFound.json")).default,
-    business: (await import("../messages/en/business.json")).default,
+    common,
+    home,
+    pricing,
+    dashboard,
+    Auth,
+    features,
+    notFound,
+    errorPage,
+    business,
   };
 }
 
@@ -33,18 +58,44 @@ type EnMessages = Awaited<ReturnType<typeof loadEnMessages>>;
 type SupportedLocale = (typeof routing.locales)[number];
 
 async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages> {
-  const en = await loadEnMessages();
-  if (locale === "en") return en;
+  if (locale === "en") {
+    return loadEnMessages();
+  }
+
+  const [
+    en,
+    common,
+    home,
+    pricing,
+    dashboard,
+    Auth,
+    features,
+    notFound,
+    errorPage,
+    business,
+  ] = await Promise.all([
+    loadEnMessages(),
+    import("../messages/ru/common.json").then((m) => m.default),
+    import("../messages/ru/home.json").then((m) => m.default),
+    import("../messages/ru/pricing.json").then((m) => m.default),
+    import("../messages/ru/dashboard.json").then((m) => m.default),
+    import("../messages/ru/auth.json").then((m) => m.default),
+    import("../messages/ru/features.json").then((m) => m.default),
+    import("../messages/ru/notFound.json").then((m) => m.default),
+    import("../messages/ru/errorPage.json").then((m) => m.default),
+    import("../messages/ru/business.json").then((m) => m.default),
+  ]);
 
   const ruRaw = {
-    common: (await import("../messages/ru/common.json")).default,
-    home: (await import("../messages/ru/home.json")).default,
-    pricing: (await import("../messages/ru/pricing.json")).default,
-    dashboard: (await import("../messages/ru/dashboard.json")).default,
-    Auth: (await import("../messages/ru/auth.json")).default,
-    features: (await import("../messages/ru/features.json")).default,
-    notFound: (await import("../messages/ru/notFound.json")).default,
-    business: (await import("../messages/ru/business.json")).default,
+    common,
+    home,
+    pricing,
+    dashboard,
+    Auth,
+    features,
+    notFound,
+    errorPage,
+    business,
   };
 
   return {
@@ -55,6 +106,7 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
     Auth: mergeMessages(en.Auth as Record<string, unknown>, ruRaw.Auth),
     features: mergeMessages(en.features as Record<string, unknown>, ruRaw.features),
     notFound: mergeMessages(en.notFound as Record<string, unknown>, ruRaw.notFound),
+    errorPage: mergeMessages(en.errorPage as Record<string, unknown>, ruRaw.errorPage),
     business: mergeMessages(en.business as Record<string, unknown>, ruRaw.business),
   } as EnMessages;
 }

@@ -109,19 +109,20 @@ npm run start
 
 | Variable | Where |
 | -------- | ----- |
-| `SUPABASE_URL` | Project URL (**server**; used by admin client in Route Handlers) |
+| `SUPABASE_URL` | Project URL (**server**; used by admin client in Route Handlers and auth middleware) |
+| `SUPABASE_PUBLISHABLE_KEY` | **Server** anon/publishable key from **Project Settings → API** — required with `SUPABASE_URL` for `@supabase/ssr` cookie sessions, Google OAuth, and middleware protection of `/dashboard`. If either is unset, middleware does not gate `/dashboard`. |
 | `SUPABASE_SECRET_KEY` | **Server only** — must be the **service_role** JWT from **Project Settings → API** (not the anon or publishable key). Wrong keys are rejected by `getSupabaseAdmin()` with a console warning and the app falls back to in-memory demo data so local `/api/*` calls do not return `permission denied for table …`. |
 
 Legacy fallbacks (still supported): `NEXT_PUBLIC_SUPABASE_URL` for URL, `SUPABASE_SERVICE_ROLE_KEY` for the secret.
 
 Never expose `SUPABASE_SECRET_KEY` to the client or `NEXT_PUBLIC_*`.
 
-Optional for future browser Auth/Realtime: `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (not read by current code).
+Google OAuth: add your site URLs under Supabase **Authentication → URL configuration → Redirect URLs**, including `http://localhost:3000/auth/callback` (default locale) and `http://localhost:3000/ru/auth/callback` (and production equivalents). The app builds the OAuth return path with `withLocalePrefix` so English has no URL prefix (`localePrefix: "as-needed"`).
 
 ## Configuration
 
 - **Port:** `PORT` (default 3000).
-- **Supabase:** `SUPABASE_URL` and `SUPABASE_SECRET_KEY` for live data (or the legacy names above); omit URL + secret to use demo mode. The server secret must be the **service_role** key; other JWT roles are ignored for the admin client (see Supabase table in this file).
+- **Supabase:** `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` for live auth + data (or the legacy names above); omit URL + publishable to skip middleware auth gating; omit URL + service secret to use demo API data. The server secret must be the **service_role** key; other JWT roles are ignored for the admin client (see Supabase table in this file).
 
 ## Routes
 

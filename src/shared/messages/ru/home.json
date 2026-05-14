@@ -29,5 +29,16 @@
   },
   "ctaBandTitle": "Готовы к своей странице?",
   "ctaBandSubtitle": "Пусть покупателям будет проще найти ваши услуги и товары на одной странице.",
-  "ctaBandButton": "Создать страницу бесплатно"
+  "ctaBandButton": "Создать страницу бесплатно",
+  "member": {
+    "goToDashboard": "В кабинет",
+    "pill": "Ваш аккаунт MyPlace",
+    "heroTitleBefore": "Добро пожаловать в",
+    "heroTitleHighlight": "кабинет",
+    "heroTitleAfter": "MyPlace",
+    "heroSubtitle": "Обновите страницу, посмотрите активность или откройте демо — всё в одном месте.",
+    "ctaBandTitle": "В личный кабинет",
+    "ctaBandSubtitle": "Проверьте страницу, объявления и всё новое с прошлого визита.",
+    "ctaBandButton": "Открыть кабинет"
+  }
 }

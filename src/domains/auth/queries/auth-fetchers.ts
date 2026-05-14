@@ -5,10 +5,9 @@ export async function fetchAuthMe(): Promise<PublicUser | null> {
     credentials: "include",
     cache: "no-store",
   });
-  if (res.status === 401) return null;
   if (!res.ok) {
     throw new Error("Failed to load session");
   }
-  const data = (await res.json()) as { user: PublicUser };
+  const data = (await res.json()) as { user: PublicUser | null };
   return data.user;
 }

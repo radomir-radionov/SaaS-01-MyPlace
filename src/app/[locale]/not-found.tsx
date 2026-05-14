@@ -16,9 +16,9 @@ export default async function NotFound() {
             <h1 className="text-2xl font-bold text-foreground">{t("title")}</h1>
           </div>
           <p className="mt-4 text-sm text-muted-foreground mb-6">{t("description")}</p>
-          <Link href="/">
-            <Button>{t("backHome")}</Button>
-          </Link>
+          <Button asChild>
+            <Link href="/">{t("backHome")}</Link>
+          </Button>
         </CardContent>
       </Card>
     </div>

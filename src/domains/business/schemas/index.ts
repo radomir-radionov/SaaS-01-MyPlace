@@ -21,6 +21,13 @@ export type Business = {
   socialLinks: SocialLink[] | null;
 };
 
+export type BusinessPublic = Omit<Business, "password">;
+
+export function toBusinessPublic(business: Business): BusinessPublic {
+  const { password: _omit, ...rest } = business;
+  return rest;
+}
+
 export type Service = {
   id: number;
   businessId: number;
@@ -123,3 +130,5 @@ export type ReviewPublic = Omit<Review, "submitterFingerprint">;
 
 export const reviewSortValues = ["newest", "highest"] as const;
 export type ReviewSort = (typeof reviewSortValues)[number];
+
+export * from "./membership";

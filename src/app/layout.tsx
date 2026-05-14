@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import { Inter, Outfit } from "next/font/google";
 import { QueryProvider } from "@/shared/lib/query/query-provider";
 import { Toaster } from "@/shared/components/ui/sonner";
-import {getLocale} from "next-intl/server";
-import {getSiteUrl} from "@/shared/lib/site-url";
+import { getLocale } from "next-intl/server";
+import { getSiteUrl } from "@/shared/lib/site-url";
 import "./globals.css";
 
 const inter = Inter({
   subsets: ["latin", "cyrillic"],
   variable: "--font-inter",
 });
-const outfit = Outfit({subsets: ["latin"], variable: "--font-outfit"});
+const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
@@ -35,7 +35,9 @@ export default async function RootLayout({
     <html lang={locale} className={`${inter.variable} ${outfit.variable}`}>
       <body>
         <QueryProvider>
-          {children}
+          <div className="mx-auto w-full min-h-screen max-w-[1920px]">
+            {children}
+          </div>
           <Toaster />
         </QueryProvider>
       </body>

@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
-import { insertBusinessSchema } from "@/domains/business/schemas";
+import { insertBusinessSchema, toBusinessPublic } from "@/domains/business/schemas";
 import { getBusinessById, updateBusiness } from "@/domains/business/server";
+import { requireBusinessMember } from "@/app/api/_lib/business-member-auth";
 import { z } from "zod";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -16,7 +17,7 @@ export async function GET(_request: Request, context: RouteContext) {
     if (!business) {
       return Response.json({ error: "Business not found" }, { status: 404 });
     }
-    return Response.json(business);
+    return Response.json(toBusinessPublic(business));
   } catch {
     return Response.json({ error: "Failed to fetch business" }, { status: 500 });
   }
@@ -29,10 +30,13 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     if (Number.isNaN(numId)) {
       return Response.json({ error: "Invalid business ID" }, { status: 400 });
     }
+    const authz = await requireBusinessMember(numId, "admin");
+    if (!authz.ok) return authz.response;
+
     const body = await request.json();
     const updates = insertBusinessSchema.partial().parse(body);
     const business = await updateBusiness(numId, updates);
-    return Response.json(business);
+    return Response.json(toBusinessPublic(business));
   } catch (error) {
     if (error instanceof z.ZodError) {
       return Response.json(

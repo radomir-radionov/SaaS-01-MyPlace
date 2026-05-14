@@ -11,6 +11,7 @@ export function useSignUp() {
       email: string;
       password: string;
       locale: string;
+      defaultBusinessMemberRole: "editor" | "viewer";
     }) => {
       const res = await fetch("/api/auth/sign-up", {
         method: "POST",

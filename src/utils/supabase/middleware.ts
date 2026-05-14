@@ -2,25 +2,44 @@ import { createServerClient } from "@supabase/ssr";
 import { type NextRequest, NextResponse } from "next/server";
 
 import {
+  hasSupabaseAuthCookies,
   isProtectedPath,
   parseLocalePathname,
   sanitizeNextPath,
   signedInShouldLeaveAuthSurface,
-} from "@/shared/lib/i18n/auth-paths";
+  withLocalePrefix,
+} from "@/shared/i18n/auth-paths";
 
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY;
 
-function copyCookies(from: NextResponse, to: NextResponse) {
-  from.cookies.getAll().forEach((cookie) => {
-    to.cookies.set(cookie.name, cookie.value);
-  });
+/**
+ * Copies `Set-Cookie` headers from one response onto another so cookie
+ * options (`HttpOnly`, `Path`, `SameSite`, `Secure`, expiry) are preserved on
+ * redirects. `response.cookies.set(name, value)` would drop those options.
+ */
+function copySetCookieHeaders(from: NextResponse, to: NextResponse) {
+  const cookies = from.headers.getSetCookie?.() ?? [];
+  if (cookies.length === 0) {
+    const legacy = from.headers.get("set-cookie");
+    if (legacy) {
+      to.headers.append("set-cookie", legacy);
+    }
+    return;
+  }
+  for (const cookie of cookies) {
+    to.headers.append("set-cookie", cookie);
+  }
 }
 
 /**
- * Refreshes the session, exchanges OAuth code when present, applies auth redirects,
- * and writes auth cookies onto the response (or redirect) so Set-Cookie is preserved.
- * Call after building the intl `NextResponse` from next-intl.
+ * Refreshes the session, applies auth redirects (sign-in gate for `/dashboard`,
+ * signed-in users away from auth surfaces), and writes auth cookies onto the
+ * response (or redirect) so Set-Cookie is preserved.
+ *
+ * The OAuth `code` is **not** exchanged here — that happens in
+ * `/[locale]/auth/callback/route.ts` so the single-use code is consumed
+ * exactly once with full error visibility.
  */
 export async function updateSession(
   request: NextRequest,
@@ -30,61 +49,68 @@ export async function updateSession(
     return response;
   }
 
+  const pathname = request.nextUrl.pathname;
+  const parsed = parseLocalePathname(pathname);
+  const { locale, pathWithoutLocale } = parsed;
+
+  // The OAuth callback handler owns the post-exchange redirect; don't intercept.
+  if (pathWithoutLocale === "/auth/callback") {
+    return response;
+  }
+
+  const authCookies = hasSupabaseAuthCookies(request);
+  const onProtected = isProtectedPath(pathWithoutLocale);
+
+  // No Supabase session cookies: cannot be signed in; skip getUser entirely.
+  if (!authCookies) {
+    if (onProtected) {
+      const next = `${pathname}${request.nextUrl.search}`;
+      const safe = sanitizeNextPath(next, locale);
+      const url = request.nextUrl.clone();
+      url.pathname = withLocalePrefix(locale, "/sign-in");
+      url.search = safe ? `next=${encodeURIComponent(safe)}` : "";
+      const redirect = NextResponse.redirect(url);
+      copySetCookieHeaders(response, redirect);
+      return redirect;
+    }
+    return response;
+  }
+
   const supabase = createServerClient(supabaseUrl, supabaseKey, {
     cookies: {
       getAll() {
         return request.cookies.getAll();
       },
       setAll(cookiesToSet) {
-        cookiesToSet.forEach(({ name, value, options }) =>
-          response.cookies.set(name, value, options),
-        );
+        cookiesToSet.forEach(({ name, value, options }) => {
+          request.cookies.set(name, value);
+          response.cookies.set(name, value, options);
+        });
       },
     },
   });
-
-  const code = request.nextUrl.searchParams.get("code");
-  if (code) {
-    await supabase.auth.exchangeCodeForSession(code);
-  }
 
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const pathname = request.nextUrl.pathname;
-  const parsed = parseLocalePathname(pathname);
-  if (!parsed) {
-    return response;
-  }
-
-  const { locale, pathWithoutLocale } = parsed;
-
   if (user) {
     if (signedInShouldLeaveAuthSurface(pathWithoutLocale)) {
       const url = request.nextUrl.clone();
-      url.pathname = `/${locale}/dashboard`;
+      url.pathname = withLocalePrefix(locale, "/dashboard");
       url.search = "";
       const redirect = NextResponse.redirect(url);
-      copyCookies(response, redirect);
+      copySetCookieHeaders(response, redirect);
       return redirect;
     }
-    if (code) {
-      const url = request.nextUrl.clone();
-      url.searchParams.delete("code");
-      url.searchParams.delete("state");
-      const redirect = NextResponse.redirect(url);
-      copyCookies(response, redirect);
-      return redirect;
-    }
-  } else if (isProtectedPath(pathWithoutLocale)) {
+  } else if (onProtected) {
     const next = `${pathname}${request.nextUrl.search}`;
     const safe = sanitizeNextPath(next, locale);
     const url = request.nextUrl.clone();
-    url.pathname = `/${locale}/sign-in`;
+    url.pathname = withLocalePrefix(locale, "/sign-in");
     url.search = safe ? `next=${encodeURIComponent(safe)}` : "";
     const redirect = NextResponse.redirect(url);
-    copyCookies(response, redirect);
+    copySetCookieHeaders(response, redirect);
     return redirect;
   }
 

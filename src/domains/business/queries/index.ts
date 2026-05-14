@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import type {
-  Business,
-  Service,
+  BusinessPublic,
   Good,
+  MyBusinessRow,
+  Service,
   ReviewPublic,
   ReviewSort,
 } from "@/domains/business/schemas";
@@ -11,7 +12,7 @@ import { fetchAPI } from "./api-client";
 export function useBusinessBySlug(slug: string | undefined) {
   return useQuery({
     queryKey: ["business", slug],
-    queryFn: () => fetchAPI<Business>(`/businesses/slug/${slug}`),
+    queryFn: () => fetchAPI<BusinessPublic>(`/businesses/slug/${slug}`),
     enabled: !!slug,
   });
 }
@@ -19,7 +20,7 @@ export function useBusinessBySlug(slug: string | undefined) {
 export function useBusinessById(id: number | undefined) {
   return useQuery({
     queryKey: ["business", id],
-    queryFn: () => fetchAPI<Business>(`/businesses/${id}`),
+    queryFn: () => fetchAPI<BusinessPublic>(`/businesses/${id}`),
     enabled: !!id,
   });
 }
@@ -58,5 +59,14 @@ export function useBusinessReviews(
         `/businesses/${businessId}/reviews?sort=${sort}&limit=${limit}&offset=${offset}`,
       ),
     enabled: !!businessId,
+  });
+}
+
+export type MyBusinessesResponse = { businesses: MyBusinessRow[] };
+
+export function useMyBusinesses() {
+  return useQuery({
+    queryKey: ["my-businesses"],
+    queryFn: () => fetchAPI<MyBusinessesResponse>("/businesses/mine"),
   });
 }

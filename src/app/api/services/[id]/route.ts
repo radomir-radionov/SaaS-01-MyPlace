@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { insertServiceSchema } from "@/domains/business/schemas";
 import { getServiceById, updateService, deleteService } from "@/domains/business/server";
+import { requireBusinessMember } from "@/app/api/_lib/business-member-auth";
 import { z } from "zod";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -29,6 +30,13 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     if (Number.isNaN(numId)) {
       return Response.json({ error: "Invalid service ID" }, { status: 400 });
     }
+    const existing = await getServiceById(numId);
+    if (!existing) {
+      return Response.json({ error: "Service not found" }, { status: 404 });
+    }
+    const authz = await requireBusinessMember(existing.businessId, "editor");
+    if (!authz.ok) return authz.response;
+
     const body = await request.json();
     const updates = insertServiceSchema.partial().parse(body);
     const service = await updateService(numId, updates);
@@ -51,6 +59,13 @@ export async function DELETE(_request: Request, context: RouteContext) {
     if (Number.isNaN(numId)) {
       return Response.json({ error: "Invalid service ID" }, { status: 400 });
     }
+    const existing = await getServiceById(numId);
+    if (!existing) {
+      return Response.json({ error: "Service not found" }, { status: 404 });
+    }
+    const authz = await requireBusinessMember(existing.businessId, "editor");
+    if (!authz.ok) return authz.response;
+
     await deleteService(numId);
     return Response.json({ success: true });
   } catch {
