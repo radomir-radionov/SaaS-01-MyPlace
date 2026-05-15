@@ -2,10 +2,11 @@
 
 import * as React from "react";
 import { Link, useRouter } from "@/shared/i18n/navigation";
-import { AuthChromeHeader } from "@/domains/auth/components/auth-chrome-header";
+import { AuthFormBackButton } from "@/domains/auth/components/auth-form-back-button";
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
-import { Input } from "@/shared/components/ui/input";
+import { PasswordInput } from "@/domains/auth/components/password-input";
+import { PasswordSuggestButton } from "@/domains/auth/components/password-suggestions";
 import { Label } from "@/shared/components/ui/label";
 import { useSignOut } from "@/domains/auth/mutations/use-sign-out";
 import { useUpdatePassword } from "@/domains/auth/mutations/use-update-password";
@@ -34,9 +35,11 @@ export default function ResetPasswordPage() {
   const signOut = useSignOut();
 
   React.useEffect(() => {
-    if (hashHasRecoveryType()) {
-      setCanReset(true);
-    }
+    queueMicrotask(() => {
+      if (hashHasRecoveryType()) {
+        setCanReset(true);
+      }
+    });
 
     const supabase = createClient();
     const {
@@ -91,14 +94,12 @@ export default function ResetPasswordPage() {
   const showInvalid = deadlinePassed && !canReset;
 
   return (
-    <div className="min-h-screen flex flex-col bg-muted/40">
-      <AuthChromeHeader />
-
-      <div className="flex-1 flex items-center justify-center">
-        <div className="w-full max-w-md px-4 py-10">
-          <Card className="p-8 shadow-lg border border-border">
-            {showInvalid ? (
-              <div className="space-y-4 text-center">
+    <div className="min-h-screen flex items-center justify-center bg-muted/40">
+      <div className="w-full max-w-md px-4 py-8">
+        <Card className="p-6 shadow-lg border border-border">
+          <AuthFormBackButton />
+          {showInvalid ? (
+              <div className="space-y-3 text-center">
                 <h1 className="text-2xl font-heading font-bold tracking-tight">
                   {t("resetLinkInvalidTitle")}
                 </h1>
@@ -112,20 +113,27 @@ export default function ResetPasswordPage() {
               </div>
             ) : (
               <>
-                <div className="mb-6 text-center space-y-1">
+                <div className="mb-5 text-center">
                   <h1 className="text-2xl font-heading font-bold tracking-tight">
                     {t("resetPasswordTitle")}
                   </h1>
-                  <p className="text-sm text-muted-foreground">{t("resetPasswordSubtitle")}</p>
                 </div>
 
-                <form className="space-y-4" onSubmit={handleSubmit}>
-                  <div>
-                    <Label htmlFor="new-password">{t("newPassword")}</Label>
-                    <Input
+                <form className="space-y-3" onSubmit={handleSubmit}>
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <Label htmlFor="new-password">{t("newPassword")}</Label>
+                      <PasswordSuggestButton
+                        onPasswordGenerated={(value) => {
+                          setPassword(value);
+                          setConfirmPassword(value);
+                        }}
+                      />
+                    </div>
+                    <PasswordInput
                       id="new-password"
-                      type="password"
                       autoComplete="new-password"
+                      placeholder={t("passwordPlaceholder")}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       required
@@ -135,10 +143,10 @@ export default function ResetPasswordPage() {
                   </div>
                   <div>
                     <Label htmlFor="confirm-new-password">{t("confirmPassword")}</Label>
-                    <Input
+                    <PasswordInput
                       id="confirm-new-password"
-                      type="password"
                       autoComplete="new-password"
+                      placeholder={t("confirmPasswordPlaceholder")}
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       required
@@ -152,8 +160,7 @@ export default function ResetPasswordPage() {
                 </form>
               </>
             )}
-          </Card>
-        </div>
+        </Card>
       </div>
     </div>
   );

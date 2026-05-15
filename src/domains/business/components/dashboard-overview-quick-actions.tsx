@@ -14,7 +14,7 @@ import { useDashboardWorkspace } from "@/domains/business/components/dashboard-w
 
 export function DashboardOverviewQuickActions() {
   const t = useTranslations("dashboard");
-  const { canEditCatalogSomewhere } = useDashboardWorkspace();
+  const { canEditCatalog } = useDashboardWorkspace();
 
   return (
     <Card>
@@ -26,9 +26,9 @@ export function DashboardOverviewQuickActions() {
         <Button
           variant="outline"
           className="justify-start"
-          disabled={!canEditCatalogSomewhere}
+          disabled={!canEditCatalog}
           title={
-            canEditCatalogSomewhere
+            canEditCatalog
               ? undefined
               : t("overview.actionEditDisabledHint")
           }
@@ -36,7 +36,7 @@ export function DashboardOverviewQuickActions() {
           {t("overview.actionPlaceholder")}
         </Button>
         <Button variant="default" className="justify-start" asChild>
-          <Link href="/dashboard/settings">{t("overview.actionSettings")}</Link>
+          <Link href="/settings">{t("overview.actionSettings")}</Link>
         </Button>
       </CardContent>
     </Card>

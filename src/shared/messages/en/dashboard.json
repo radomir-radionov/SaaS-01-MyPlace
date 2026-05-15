@@ -3,16 +3,33 @@
   "metaDescription": "Manage your seller page and presence.",
   "layout": {
     "overview": "Overview",
+    "profile": "Profile",
     "settings": "Settings",
-    "backToSite": "Back to site",
+    "back": "Back",
+    "ownerPublicPage": "Your page",
+    "myPage": "My page",
+    "pages": "Pages",
+    "createPage": "Create new page",
     "logOut": "Log out",
+    "signIn": "Sign in",
+    "signUp": "Sign up",
+    "collapseSidebar": "Collapse sidebar",
+    "expandSidebar": "Expand sidebar",
     "openMenu": "Open menu",
     "menuSheetLabel": "Dashboard navigation",
     "yourBusinesses": "Your businesses",
     "role": {
+      "owner": "Owner",
       "admin": "Admin",
-      "editor": "Editor",
-      "viewer": "Viewer"
+      "client": "Client"
+    },
+    "userMenu": {
+      "openMenu": "Account menu"
+    },
+    "subscription": {
+      "free": "Free",
+      "pro": "Pro",
+      "pro_plus": "Pro+"
     }
   },
   "title": "Dashboard",
@@ -36,6 +53,10 @@
   "copy": "Copy",
   "embedHint": "Or embed on your site:",
   "overview": {
+    "guestBannerTitle": "Sign in to manage your businesses",
+    "guestBannerDescription": "Create a seller page and manage your listing from here.",
+    "guestBannerSignIn": "Sign in",
+    "guestBannerSignUp": "Create account",
     "exampleBadge": "Example data",
     "exampleIntro": "Static placeholders below show the kinds of fields you will load later (metrics from analytics, activity from audit log or webhooks, shortcuts to deep links).",
     "kpisTitle": "Key metrics",
@@ -52,10 +73,10 @@
     "quickActionsTitle": "Quick actions",
     "actionSettings": "Open settings",
     "actionPlaceholder": "Edit public page (route TBD)",
-    "actionEditDisabledHint": "Editor or admin role on at least one business is required.",
+    "actionEditDisabledHint": "Admin or owner role on at least one business is required.",
     "deltaHint": "example change vs prior period",
     "activityFeedHint": "Each entry: title, meta line, plus id and occurredAt from your API.",
-    "actionsHint": "Primary CTAs you will wire to the editor, billing, or integrations.",
+    "actionsHint": "Primary CTAs you will wire to catalog tools, billing, or integrations.",
     "activityRowShape": "id: activity-{index} · occurredAt (ISO-8601)"
   },
   "settings": {
@@ -87,28 +108,53 @@
     "saveDisabled": "Save (example only)",
     "saveHint": "Wire this button to a PATCH route when settings are real."
   },
+  "pages": {
+    "metaTitle": "Pages — MyPlace",
+    "metaDescription": "Manage your seller pages.",
+    "title": "Pages",
+    "intro": "Select a page to manage or create a new one."
+  },
+  "profile": {
+    "metaTitle": "Profile — MyPlace",
+    "metaDescription": "Update your name and profile photo.",
+    "title": "Profile",
+    "intro": "Your name and photo are stored with your account and shown where the app uses your identity.",
+    "loading": "Loading profile…",
+    "loadError": "Could not load profile",
+    "loadErrorGeneric": "Something went wrong.",
+    "retry": "Try again",
+    "notSignedIn": "You are not signed in.",
+    "avatarTitle": "Photo",
+    "avatarDescription": "Upload a square image for best results. JPEG, PNG, or WebP, up to 2 MB.",
+    "avatarUploadLabel": "Choose image",
+    "avatarHint": "Images are stored in your private folder in Supabase Storage.",
+    "avatarUploading": "Uploading…",
+    "avatarUploadSuccess": "Photo updated",
+    "avatarUploadError": "Could not upload photo",
+    "namesTitle": "Name",
+    "namesDescription": "Shown in the sidebar and across the app.",
+    "nameLabel": "Name",
+    "emailLabel": "Email",
+    "emailHint": "Email is managed by your sign-in provider and cannot be changed here.",
+    "accountKindTitle": "Account type",
+    "accountKindDescription": "Choose how you use MyPlace. You can change this anytime; it updates what you can do in the app.",
+    "saveAccountKind": "Save account type",
+    "savingAccountKind": "Saving…",
+    "accountKindSaveSuccess": "Account type updated",
+    "accountKindClientLabel": "Client",
+    "accountKindOwnerLabel": "Owner",
+    "accountKindClientDescription": "Browse listings, buy or book services and goods, and message business owners.",
+    "accountKindOwnerDescription": "Publish and manage your business page: services, goods, and client contact.",
+    "roleAdminLabel": "Admin",
+    "roleAdminDescription": "Staff access to edit catalog on any business listing.",
+    "subscriptionLabel": "Subscription",
+    "saveNames": "Save name",
+    "saving": "Saving…",
+    "saveSuccess": "Profile saved",
+    "saveError": "Could not save profile"
+  },
   "workspace": {
     "noBusinessesTitle": "No businesses linked yet",
-    "noBusinessesDescription": "Create a business via POST /api/businesses while signed in to become the admin, or ask an owner to add you as a member.",
-    "viewerTitle": "View-only access",
-    "viewerDescription": "You can browse the dashboard, but catalog and business settings changes require editor or admin access on a business."
-  },
-  "team": {
-    "title": "Team members",
-    "description": "Manage access to “{name}”. You are the admin as the owner. Add teammates by Supabase user UUID — their editor vs viewer access matches what they chose at sign-up.",
-    "userIdLabel": "User ID (UUID)",
-    "inviteUsesSignupChoice": "Editor or viewer is taken from each person’s sign-up choice (defaults to editor if they signed up with Google or have no preference).",
-    "addMember": "Add member",
-    "membersHeading": "Current members",
-    "remove": "Remove",
-    "confirmRemove": "Remove this member from the business?",
-    "loadFailed": "Could not load members.",
-    "addFailed": "Could not add member.",
-    "removeFailed": "Could not remove member.",
-    "roles": {
-      "admin": "Admin",
-      "editor": "Editor",
-      "viewer": "Viewer"
-    }
+    "noBusinessesDescription": "Create a business listing while signed in as an owner to manage your page here."
   }
 }

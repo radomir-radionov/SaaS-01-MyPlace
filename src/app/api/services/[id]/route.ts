@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { insertServiceSchema } from "@/domains/business/schemas";
 import { getServiceById, updateService, deleteService } from "@/domains/business/server";
-import { requireBusinessMember } from "@/app/api/_lib/business-member-auth";
+import { requireBusinessAccess } from "@/app/api/_lib/business-access-auth";
 import { z } from "zod";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -34,7 +34,10 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     if (!existing) {
       return Response.json({ error: "Service not found" }, { status: 404 });
     }
-    const authz = await requireBusinessMember(existing.businessId, "editor");
+    const authz = await requireBusinessAccess(
+      existing.businessId,
+      "mutate_catalog",
+    );
     if (!authz.ok) return authz.response;
 
     const body = await request.json();
@@ -63,7 +66,10 @@ export async function DELETE(_request: Request, context: RouteContext) {
     if (!existing) {
       return Response.json({ error: "Service not found" }, { status: 404 });
     }
-    const authz = await requireBusinessMember(existing.businessId, "editor");
+    const authz = await requireBusinessAccess(
+      existing.businessId,
+      "mutate_catalog",
+    );
     if (!authz.ok) return authz.response;
 
     await deleteService(numId);

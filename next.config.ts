@@ -27,6 +27,17 @@ const nextConfig: NextConfig = {
     SUPABASE_URL: process.env.SUPABASE_URL ?? "",
     SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY ?? "",
   },
+  webpack: (config) => {
+    config.watchOptions ??= {};
+    const ignored = config.watchOptions.ignored;
+    const ignoredList = Array.isArray(ignored)
+      ? ignored
+      : ignored
+        ? [ignored]
+        : [];
+    config.watchOptions.ignored = [...ignoredList, "**/tsconfig.tsbuildinfo"];
+    return config;
+  },
 };
 
 const withNextIntl = createNextIntlPlugin("./src/shared/i18n/request.ts");

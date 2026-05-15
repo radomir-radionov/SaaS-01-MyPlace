@@ -131,4 +131,5 @@ export type ReviewPublic = Omit<Review, "submitterFingerprint">;
 export const reviewSortValues = ["newest", "highest"] as const;
 export type ReviewSort = (typeof reviewSortValues)[number];
 
-export * from "./membership";
+export * from "./owned-business";
+export * from "./catalog-search";

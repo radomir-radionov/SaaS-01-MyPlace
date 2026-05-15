@@ -7,6 +7,7 @@ export type BusinessBannerHeaderProps = {
   bannerUrl?: string | null;
   backHref: string;
   backLabel: string;
+  showBack?: boolean;
 };
 
 /**
@@ -18,6 +19,7 @@ export function BusinessBannerHeader({
   bannerUrl,
   backHref,
   backLabel,
+  showBack = true,
 }: BusinessBannerHeaderProps) {
   return (
     <div className="h-48 md:h-64 w-full bg-slate-900 relative overflow-hidden">
@@ -32,16 +34,18 @@ export function BusinessBannerHeader({
         <div className="w-full h-full bg-gradient-to-br from-primary/30 to-accent/30" />
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-slate-900/80 to-transparent" />
-      <Link href={backHref}>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="absolute top-4 left-4 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow-sm"
-        >
-          <ArrowLeft className="mr-2 size-4" />
-          {backLabel}
-        </Button>
-      </Link>
+      {showBack ? (
+        <Link href={backHref}>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="absolute top-4 left-4 rounded-full bg-white/90 hover:bg-white text-slate-900 shadow-sm"
+          >
+            <ArrowLeft className="mr-2 size-4" />
+            {backLabel}
+          </Button>
+        </Link>
+      ) : null}
     </div>
   );
 }

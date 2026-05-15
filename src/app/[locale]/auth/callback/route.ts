@@ -59,7 +59,7 @@ export async function GET(
 
   const nextParam = url.searchParams.get("next");
   const safeNext = nextParam ? sanitizeNextPath(nextParam, locale) : null;
-  const destination = safeNext ?? withLocalePrefix(locale, "/dashboard");
+  const destination = safeNext ?? withLocalePrefix(locale, "/");
 
   return NextResponse.redirect(new URL(destination, origin));
 }

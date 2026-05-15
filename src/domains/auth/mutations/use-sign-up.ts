@@ -4,15 +4,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { authKeys } from "@/domains/auth/queries/keys";
 
+import type { SignUpRequestBody } from "@/domains/auth/schemas";
+
 export function useSignUp() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: {
-      email: string;
-      password: string;
-      locale: string;
-      defaultBusinessMemberRole: "editor" | "viewer";
-    }) => {
+    mutationFn: async (input: SignUpRequestBody) => {
       const res = await fetch("/api/auth/sign-up", {
         method: "POST",
         credentials: "include",

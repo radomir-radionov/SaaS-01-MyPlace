@@ -6,7 +6,9 @@ import type {
   Service,
   ReviewPublic,
   ReviewSort,
+  CatalogSearchResponse,
 } from "@/domains/business/schemas";
+import { CATALOG_SEARCH_QUERY_MIN } from "@/domains/business/schemas";
 import { fetchAPI } from "./api-client";
 
 export function useBusinessBySlug(slug: string | undefined) {
@@ -64,9 +66,22 @@ export function useBusinessReviews(
 
 export type MyBusinessesResponse = { businesses: MyBusinessRow[] };
 
-export function useMyBusinesses() {
+export function useMyBusinesses(enabled = true) {
   return useQuery({
     queryKey: ["my-businesses"],
     queryFn: () => fetchAPI<MyBusinessesResponse>("/businesses/mine"),
+    enabled,
+  });
+}
+
+export function useCatalogSearch(query: string) {
+  const trimmed = query.trim();
+  return useQuery({
+    queryKey: ["catalog-search", trimmed],
+    queryFn: () =>
+      fetchAPI<CatalogSearchResponse>(
+        `/catalog/search?q=${encodeURIComponent(trimmed)}`,
+      ),
+    enabled: trimmed.length >= CATALOG_SEARCH_QUERY_MIN,
   });
 }

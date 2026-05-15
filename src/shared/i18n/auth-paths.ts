@@ -13,7 +13,7 @@ export type ParsedLocalePath = {
 
 /**
  * Resolves locale + app path from the request pathname.
- * With `localePrefix: "as-needed"`, default locale routes have no prefix (`/dashboard`);
+ * With `localePrefix: "as-needed"`, default locale routes have no prefix (`/`, `/about`, …);
  * Russian keeps `/ru/...`. Explicit `/en/...` is still parsed as English.
  */
 export function parseLocalePathname(pathname: string): ParsedLocalePath {
@@ -56,11 +56,23 @@ export function withLocalePrefix(
   return `/${locale}${normalized}`;
 }
 
-export function isProtectedPath(pathWithoutLocale: string): boolean {
-  return (
-    pathWithoutLocale === "/dashboard" ||
-    pathWithoutLocale.startsWith("/dashboard/")
-  );
+/** App routes gated at the proxy layer. App shell is public; APIs enforce auth. */
+export function isProtectedPath(_pathWithoutLocale: string): boolean {
+  return false;
+}
+
+/** Old `/dashboard/*` paths from before the `(shell)` route group. */
+const LEGACY_SHELL_PATH_REDIRECTS: Readonly<Record<string, string>> = {
+  "/dashboard": "/",
+  "/dashboard/settings": "/settings",
+};
+
+/**
+ * Maps legacy dashboard URLs to their `(shell)` equivalents.
+ * Returns `pathWithoutLocale` unchanged when no redirect applies.
+ */
+export function legacyShellRedirectPath(pathWithoutLocale: string): string {
+  return LEGACY_SHELL_PATH_REDIRECTS[pathWithoutLocale] ?? pathWithoutLocale;
 }
 
 /**
@@ -74,10 +86,10 @@ export function hasSupabaseAuthCookies(request: {
 }
 
 /**
- * Auth surfaces where a signed-in user is redirected to the dashboard
+ * Auth surfaces where a signed-in user is redirected to home (`/`)
  * (`/auth/reset-password` stays reachable).
  */
-const SIGNED_IN_LEAVE_TO_DASHBOARD = new Set([
+const SIGNED_IN_LEAVE_AUTH_SURFACES = new Set([
   "/sign-in",
   "/sign-up",
   "/forgot-password",
@@ -87,7 +99,7 @@ const SIGNED_IN_LEAVE_TO_DASHBOARD = new Set([
 export function signedInShouldLeaveAuthSurface(
   pathWithoutLocale: string,
 ): boolean {
-  return SIGNED_IN_LEAVE_TO_DASHBOARD.has(pathWithoutLocale);
+  return SIGNED_IN_LEAVE_AUTH_SURFACES.has(pathWithoutLocale);
 }
 
 /** Removes OAuth PKCE params so `next` after sign-in does not preserve one-time codes. */
@@ -105,6 +117,10 @@ export function stripOAuthParamsFromRelativePath(next: string): string {
 /**
  * Safe `next` for post-login redirect: same-site path only, locale prefix per routing config.
  */
+function normalizeAppPath(pathWithoutLocale: string): string {
+  return pathWithoutLocale === "/" ? "/" : pathWithoutLocale;
+}
+
 export function sanitizeNextPath(
   next: string | null,
   locale: string,
@@ -113,12 +129,12 @@ export function sanitizeNextPath(
   if (next.includes("://")) return null;
   const cleaned = stripOAuthParamsFromRelativePath(next);
   const parsed = parseLocalePathname(cleaned);
-  return withLocalePrefix(locale, parsed.pathWithoutLocale);
+  return withLocalePrefix(locale, normalizeAppPath(parsed.pathWithoutLocale));
 }
 
 /** Path for `next-intl` router (no locale prefix), from a stored `next` URL segment. */
 export function nextParamToAppHref(nextPath: string): string {
   const cleaned = stripOAuthParamsFromRelativePath(nextPath);
   const parsed = parseLocalePathname(cleaned);
-  return parsed.pathWithoutLocale === "/" ? "/" : parsed.pathWithoutLocale;
+  return normalizeAppPath(parsed.pathWithoutLocale);
 }

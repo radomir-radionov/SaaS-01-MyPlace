@@ -1,44 +1,21 @@
 {
-  "metaTitle": "MyPlace — Your page for services and goods",
-  "metaDescription": "Creators, freelancers, and local businesses: one clean page to list services and goods. Share a link anywhere.",
-  "pill": "One simple place for every seller",
-  "heroTitleBefore": "Your own",
-  "heroTitleHighlight": "page",
-  "heroTitleAfter": "for services and goods.",
-  "heroSubtitle": "Creators, freelancers, local businesses—show who you are and what you offer in one clean page. Share a link anywhere. No website or coding needed.",
-  "ctaStart": "Start for Free",
-  "ctaDemo": "See demo page",
-  "trustNoCard": "No credit card required",
-  "trustCancel": "Cancel anytime",
-  "previewCaption": "Your seller page · services & goods",
-  "section2Title": "One page with everything buyers need",
-  "section2Subtitle": "Create your seller page in minutes. List services and goods, add your info and address, share one link.",
-  "features": {
-    "sellerPage": {
-      "title": "Your seller page",
-      "description": "A clean page with your name, photo, short description, and address. Buyers see who you are at a glance."
-    },
-    "servicesGoods": {
-      "title": "Services & goods",
-      "description": "List what you offer with prices. Buyers can book services or order goods—all from one place."
-    },
-    "share": {
-      "title": "Share & manage",
-      "description": "One link to share in bio, DMs, or anywhere. Manage your page and orders from a simple dashboard."
-    }
+  "metaTitle": "MyPlace — Search sellers, services, and goods",
+  "metaDescription": "Find local pages, services, and products in one search. Open a seller page to see details, prices, and reviews.",
+  "title": "Find sellers, services, and goods",
+  "subtitle": "Search public pages on MyPlace. Open a result to see the full seller page.",
+  "searchLabel": "Search",
+  "searchPlaceholder": "Try “cafe”, “espresso”, or a business name…",
+  "searchHint": "Enter at least 2 characters to search.",
+  "loading": "Searching…",
+  "error": "Something went wrong. Try again.",
+  "empty": "No matches yet. Try another word.",
+  "sections": {
+    "owners": "Seller pages",
+    "services": "Services",
+    "goods": "Goods"
   },
-  "ctaBandTitle": "Ready for your own page?",
-  "ctaBandSubtitle": "Make it easy for buyers to find your services and goods in one clean page.",
-  "ctaBandButton": "Create your page free",
-  "member": {
-    "goToDashboard": "Go to dashboard",
-    "pill": "Your MyPlace account",
-    "heroTitleBefore": "Pick up where you",
-    "heroTitleHighlight": "left off",
-    "heroTitleAfter": "",
-    "heroSubtitle": "Update your page, check activity, or explore the demo—all from one place.",
-    "ctaBandTitle": "Head to your dashboard",
-    "ctaBandSubtitle": "Review your page, listings, and anything new since your last visit.",
-    "ctaBandButton": "Open dashboard"
-  }
+  "viewPage": "View page",
+  "fromSeller": "From {name}",
+  "price": "Price: {price}",
+  "duration": "{minutes} min"
 }

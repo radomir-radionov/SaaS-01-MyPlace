@@ -4,6 +4,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import {
   hasSupabaseAuthCookies,
   isProtectedPath,
+  legacyShellRedirectPath,
   parseLocalePathname,
   sanitizeNextPath,
   signedInShouldLeaveAuthSurface,
@@ -33,7 +34,7 @@ function copySetCookieHeaders(from: NextResponse, to: NextResponse) {
 }
 
 /**
- * Refreshes the session, applies auth redirects (sign-in gate for `/dashboard`,
+ * Refreshes the session, applies auth redirects (protected routes when configured,
  * signed-in users away from auth surfaces), and writes auth cookies onto the
  * response (or redirect) so Set-Cookie is preserved.
  *
@@ -56,6 +57,15 @@ export async function updateSession(
   // The OAuth callback handler owns the post-exchange redirect; don't intercept.
   if (pathWithoutLocale === "/auth/callback") {
     return response;
+  }
+
+  const shellRedirect = legacyShellRedirectPath(pathWithoutLocale);
+  if (shellRedirect !== pathWithoutLocale) {
+    const url = request.nextUrl.clone();
+    url.pathname = withLocalePrefix(locale, shellRedirect);
+    const redirect = NextResponse.redirect(url);
+    copySetCookieHeaders(response, redirect);
+    return redirect;
   }
 
   const authCookies = hasSupabaseAuthCookies(request);
@@ -97,7 +107,7 @@ export async function updateSession(
   if (user) {
     if (signedInShouldLeaveAuthSurface(pathWithoutLocale)) {
       const url = request.nextUrl.clone();
-      url.pathname = withLocalePrefix(locale, "/dashboard");
+      url.pathname = withLocalePrefix(locale, "/");
       url.search = "";
       const redirect = NextResponse.redirect(url);
       copySetCookieHeaders(response, redirect);
