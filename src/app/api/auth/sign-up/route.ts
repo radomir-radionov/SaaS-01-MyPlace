@@ -1,7 +1,10 @@
 import { cookies } from "next/headers";
 
 import { signUpSchema } from "@/domains/auth/schemas";
-import { DEFAULT_BUSINESS_MEMBER_ROLE_USER_METADATA_KEY } from "@/domains/auth/server/invite-member-role";
+import { accountKindToUserRole } from "@/domains/auth/schemas/user-profile";
+import { USER_METADATA_DISPLAY_NAME } from "@/domains/auth/profile-metadata-keys";
+import { ACCOUNT_KIND_USER_METADATA_KEY } from "@/domains/auth/server/user-profile-keys";
+import { upsertUserProfile } from "@/domains/auth/server/user-profile";
 import { withLocalePrefix } from "@/shared/i18n/auth-paths";
 import { createClient } from "@/utils/supabase/server";
 
@@ -29,25 +32,27 @@ export async function POST(request: Request) {
     );
   }
 
-  const { email, password, locale, defaultBusinessMemberRole } = parsed.data;
+  const { name, email, password, locale } = parsed.data;
   const origin = requestOrigin(request);
   const emailRedirectTo = new URL(
-    withLocalePrefix(locale, "/dashboard"),
+    withLocalePrefix(locale, "/"),
     origin,
   ).toString();
 
   const cookieStore = await cookies();
   const supabase = createClient(cookieStore);
 
+  const userMetadata: Record<string, string> = {
+    [USER_METADATA_DISPLAY_NAME]: name,
+    [ACCOUNT_KIND_USER_METADATA_KEY]: parsed.data.accountKind,
+  };
+
   const { data, error } = await supabase.auth.signUp({
     email,
     password,
     options: {
       emailRedirectTo,
-      data: {
-        [DEFAULT_BUSINESS_MEMBER_ROLE_USER_METADATA_KEY]:
-          defaultBusinessMemberRole,
-      },
+      data: userMetadata,
     },
   });
 
@@ -56,6 +61,15 @@ export async function POST(request: Request) {
       { error: error.message || "Sign-up failed" },
       { status: 400 },
     );
+  }
+
+  if (data.user) {
+    const role = accountKindToUserRole(parsed.data.accountKind);
+    try {
+      await upsertUserProfile(data.user.id, role);
+    } catch (profileError) {
+      console.error("[sign-up] Failed to create profile:", profileError);
+    }
   }
 
   return Response.json({ ok: true, hasSession: Boolean(data.session) });

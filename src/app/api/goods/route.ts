@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { insertGoodSchema } from "@/domains/business/schemas";
 import { createGood, getGoodsByBusinessId } from "@/domains/business/server";
-import { requireBusinessMember } from "@/app/api/_lib/business-member-auth";
+import { requireBusinessAccess } from "@/app/api/_lib/business-access-auth";
 import { z } from "zod";
 
 export async function GET(request: NextRequest) {
@@ -21,7 +21,10 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const validatedData = insertGoodSchema.parse(body);
-    const authz = await requireBusinessMember(validatedData.businessId, "editor");
+    const authz = await requireBusinessAccess(
+      validatedData.businessId,
+      "mutate_catalog",
+    );
     if (!authz.ok) return authz.response;
 
     const good = await createGood(validatedData);

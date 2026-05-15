@@ -110,7 +110,7 @@ npm run start
 | Variable | Where |
 | -------- | ----- |
 | `SUPABASE_URL` | Project URL (**server**; used by admin client in Route Handlers and auth middleware) |
-| `SUPABASE_PUBLISHABLE_KEY` | **Server** anon/publishable key from **Project Settings → API** — required with `SUPABASE_URL` for `@supabase/ssr` cookie sessions, Google OAuth, and middleware protection of `/dashboard`. If either is unset, middleware does not gate `/dashboard`. |
+| `SUPABASE_PUBLISHABLE_KEY` | **Server** anon/publishable key from **Project Settings → API** — required with `SUPABASE_URL` for `@supabase/ssr` cookie sessions and Google OAuth. If either is unset, middleware skips session refresh and auth redirects. |
 | `SUPABASE_SECRET_KEY` | **Server only** — must be the **service_role** JWT from **Project Settings → API** (not the anon or publishable key). Wrong keys are rejected by `getSupabaseAdmin()` with a console warning and the app falls back to in-memory demo data so local `/api/*` calls do not return `permission denied for table …`. |
 
 Legacy fallbacks (still supported): `NEXT_PUBLIC_SUPABASE_URL` for URL, `SUPABASE_SERVICE_ROLE_KEY` for the secret.
@@ -126,13 +126,14 @@ Google OAuth: add your site URLs under Supabase **Authentication → URL configu
 
 ## Routes
 
-- `/` — Home (landing)
-- `/features` — Features
-- `/pricing` — Pricing
-- `/dashboard` — Business dashboard (uses API; demo slug: `demo-cafe`)
-- `/dashboard/*` — Dashboard sub-routes (Overview, Services, Bookings, etc.)
+- `/` — Home (catalog search for guests/clients; owner overview when signed in)
+- `/about` — About (client/owner audience picker; product features under owner view)
+- `/pricing` — Pricing (owners)
+- `/settings` — Language preferences
+- `/profile` — Profile (owners)
+- `/your-page` — Owner public page preview
 - `/business/[slug]` — Public business page + booking
-- `/login`, `/register` — Redirect to dashboard (demo)
+- `/sign-in`, `/sign-up` — Auth
 
 ## License
 

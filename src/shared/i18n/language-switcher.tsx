@@ -20,9 +20,11 @@ function buildQuery(searchParams: URLSearchParams): Record<string, string> {
 type LanguageSwitcherProps = {
   /** Optional wrapper classes (e.g. positioning) without changing the select styling. */
   className?: string;
+  /** Optional id for the select, e.g. to pair with an external <Label htmlFor="…">. */
+  selectId?: string;
 };
 
-export function LanguageSwitcher({className}: LanguageSwitcherProps) {
+export function LanguageSwitcher({className, selectId}: LanguageSwitcherProps) {
   const locale = useLocale();
   const t = useTranslations("common");
   const pathname = usePathname();
@@ -36,6 +38,8 @@ export function LanguageSwitcher({className}: LanguageSwitcherProps) {
     >
       <span className="sr-only">{t("languageSwitcher.label")}</span>
       <select
+        id={selectId}
+        name="locale"
         value={locale}
         onChange={(e) => {
           const nextLocale = e.target.value as AppLocale;

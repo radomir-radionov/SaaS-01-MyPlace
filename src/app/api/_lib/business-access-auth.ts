@@ -1,0 +1,98 @@
+import { getSessionUser } from "@/domains/auth/server/get-session-user";
+import {
+  getOrCreateUserProfile,
+  readRoleFromUserMetadata,
+} from "@/domains/auth/server/user-profile";
+import type { UserRole } from "@/domains/auth/schemas/user-profile";
+import { isBusinessOwnedByUser } from "@/domains/business/server/ownership";
+import { NextResponse } from "next/server";
+
+export type BusinessAccessAction = "update_business" | "mutate_catalog";
+
+export async function requireSessionUser(): Promise<
+  | { ok: true; userId: string }
+  | { ok: false; response: NextResponse }
+> {
+  const user = await getSessionUser();
+  if (!user) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Unauthorized" }, { status: 401 }),
+    };
+  }
+  return { ok: true, userId: user.id };
+}
+
+async function resolveUserRole(userId: string): Promise<UserRole> {
+  const sessionUser = await getSessionUser();
+  const fromMeta =
+    sessionUser?.id === userId
+      ? readRoleFromUserMetadata(sessionUser.user_metadata)
+      : null;
+  const profile = await getOrCreateUserProfile(
+    userId,
+    fromMeta ?? "client",
+  );
+  return profile.role;
+}
+
+export async function requireBusinessAccess(
+  businessId: number,
+  action: BusinessAccessAction,
+): Promise<
+  | { ok: true; userId: string; role: UserRole }
+  | { ok: false; response: NextResponse }
+> {
+  const session = await requireSessionUser();
+  if (!session.ok) return session;
+
+  const role = await resolveUserRole(session.userId);
+
+  if (action === "mutate_catalog") {
+    if (role === "admin") {
+      return { ok: true, userId: session.userId, role };
+    }
+    if (role === "owner") {
+      const owns = await isBusinessOwnedByUser(businessId, session.userId);
+      if (owns) {
+        return { ok: true, userId: session.userId, role };
+      }
+    }
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
+    };
+  }
+
+  // update_business: owner of this listing only
+  if (role !== "owner") {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
+    };
+  }
+  const owns = await isBusinessOwnedByUser(businessId, session.userId);
+  if (!owns) {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
+    };
+  }
+  return { ok: true, userId: session.userId, role };
+}
+
+export async function requireOwnerRole(): Promise<
+  | { ok: true; userId: string; role: UserRole }
+  | { ok: false; response: NextResponse }
+> {
+  const session = await requireSessionUser();
+  if (!session.ok) return session;
+  const role = await resolveUserRole(session.userId);
+  if (role !== "owner" && role !== "admin") {
+    return {
+      ok: false,
+      response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
+    };
+  }
+  return { ok: true, userId: session.userId, role };
+}

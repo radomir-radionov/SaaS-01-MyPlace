@@ -5,6 +5,7 @@ import {mergeMessages} from "./merge-messages";
 const namespaces = [
   "common",
   "home",
+  "about",
   "pricing",
   "dashboard",
   "Auth",
@@ -22,6 +23,7 @@ async function loadEnMessages() {
   const [
     common,
     home,
+    about,
     pricing,
     dashboard,
     Auth,
@@ -32,6 +34,7 @@ async function loadEnMessages() {
   ] = await Promise.all([
     import("../messages/en/common.json").then((m) => m.default),
     import("../messages/en/home.json").then((m) => m.default),
+    import("../messages/en/about.json").then((m) => m.default),
     import("../messages/en/pricing.json").then((m) => m.default),
     import("../messages/en/dashboard.json").then((m) => m.default),
     import("../messages/en/auth.json").then((m) => m.default),
@@ -44,6 +47,7 @@ async function loadEnMessages() {
   return {
     common,
     home,
+    about,
     pricing,
     dashboard,
     Auth,
@@ -66,6 +70,7 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
     en,
     common,
     home,
+    about,
     pricing,
     dashboard,
     Auth,
@@ -77,6 +82,7 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
     loadEnMessages(),
     import("../messages/ru/common.json").then((m) => m.default),
     import("../messages/ru/home.json").then((m) => m.default),
+    import("../messages/ru/about.json").then((m) => m.default),
     import("../messages/ru/pricing.json").then((m) => m.default),
     import("../messages/ru/dashboard.json").then((m) => m.default),
     import("../messages/ru/auth.json").then((m) => m.default),
@@ -89,6 +95,7 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
   const ruRaw = {
     common,
     home,
+    about,
     pricing,
     dashboard,
     Auth,
@@ -101,6 +108,7 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
   return {
     common: mergeMessages(en.common as Record<string, unknown>, ruRaw.common),
     home: mergeMessages(en.home as Record<string, unknown>, ruRaw.home),
+    about: mergeMessages(en.about as Record<string, unknown>, ruRaw.about),
     pricing: mergeMessages(en.pricing as Record<string, unknown>, ruRaw.pricing),
     dashboard: mergeMessages(en.dashboard as Record<string, unknown>, ruRaw.dashboard),
     Auth: mergeMessages(en.Auth as Record<string, unknown>, ruRaw.Auth),

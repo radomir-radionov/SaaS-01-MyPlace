@@ -2,9 +2,8 @@
 
 import * as React from "react";
 import { Link } from "@/shared/i18n/navigation";
-import { AuthChromeHeader } from "@/domains/auth/components/auth-chrome-header";
+import { AuthFormShell } from "@/domains/auth/components/auth-form-shell";
 import { Button } from "@/shared/components/ui/button";
-import { Card } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { useForgotPassword } from "@/domains/auth/mutations/use-forgot-password";
@@ -37,48 +36,41 @@ export default function ForgotPasswordPage() {
   const isSubmitting = forgotMutation.isPending;
 
   return (
-    <div className="min-h-screen flex flex-col bg-muted/40">
-      <AuthChromeHeader />
-
-      <div className="flex-1 flex items-center justify-center">
-        <div className="w-full max-w-md px-4 py-10">
-          <Card className="p-8 shadow-lg border border-border">
-            <div className="mb-6 text-center space-y-1">
-              <h1 className="text-2xl font-heading font-bold tracking-tight">{t("forgotTitle")}</h1>
-              <p className="text-sm text-muted-foreground">{t("forgotSubtitle")}</p>
-            </div>
-
-            {sent ? (
-              <p className="text-sm text-center text-muted-foreground">{t("resetSentDetail")}</p>
-            ) : (
-              <form className="space-y-4" onSubmit={handleSubmit}>
-                <div>
-                  <Label htmlFor="email">{t("email")}</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    autoComplete="email"
-                    placeholder={t("emailPlaceholder")}
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                </div>
-                <Button type="submit" className="w-full" disabled={isSubmitting}>
-                  {isSubmitting ? t("sendingReset") : t("sendReset")}
-                </Button>
-              </form>
-            )}
-
-            <p className="mt-4 text-sm text-center text-muted-foreground">
-              {t("rememberPassword")}{" "}
-              <Link href="/sign-in" className="text-primary hover:underline">
-                {t("backToSignIn")}
-              </Link>
-            </p>
-          </Card>
-        </div>
-      </div>
-    </div>
+    <AuthFormShell
+      title={t("forgotTitle")}
+      subtitle={t("forgotSubtitle")}
+      footer={
+        <p className="text-center text-sm text-muted-foreground">
+          {t("rememberPassword")}{" "}
+          <Link href="/sign-in" className="font-medium text-primary hover:underline">
+            {t("backToSignIn")}
+          </Link>
+        </p>
+      }
+    >
+      {sent ? (
+        <p className="text-center text-sm leading-relaxed text-muted-foreground">
+          {t("resetSentDetail")}
+        </p>
+      ) : (
+        <form className="space-y-4" onSubmit={handleSubmit}>
+          <div className="space-y-2">
+            <Label htmlFor="email">{t("email")}</Label>
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              placeholder={t("emailPlaceholder")}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </div>
+          <Button type="submit" className="w-full" disabled={isSubmitting}>
+            {isSubmitting ? t("sendingReset") : t("sendReset")}
+          </Button>
+        </form>
+      )}
+    </AuthFormShell>
   );
 }

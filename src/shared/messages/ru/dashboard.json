@@ -3,16 +3,33 @@
   "metaDescription": "Управляйте страницей продавца и присутствием.",
   "layout": {
     "overview": "Обзор",
+    "profile": "Профиль",
     "settings": "Настройки",
-    "backToSite": "На сайт",
+    "back": "Назад",
+    "ownerPublicPage": "Ваша страница",
+    "myPage": "Моя страница",
+    "pages": "Страницы",
+    "createPage": "Создать страницу",
     "logOut": "Выйти",
+    "signIn": "Войти",
+    "signUp": "Регистрация",
+    "collapseSidebar": "Свернуть боковую панель",
+    "expandSidebar": "Развернуть боковую панель",
     "openMenu": "Открыть меню",
     "menuSheetLabel": "Навигация в кабинете",
     "yourBusinesses": "Ваши бизнесы",
     "role": {
+      "owner": "Владелец",
       "admin": "Админ",
-      "editor": "Редактор",
-      "viewer": "Наблюдатель"
+      "client": "Клиент"
+    },
+    "userMenu": {
+      "openMenu": "Меню аккаунта"
+    },
+    "subscription": {
+      "free": "Бесплатно",
+      "pro": "Pro",
+      "pro_plus": "Pro+"
     }
   },
   "title": "Кабинет",
@@ -36,6 +53,10 @@
   "copy": "Копировать",
   "embedHint": "Или вставьте на сайт:",
   "overview": {
+    "guestBannerTitle": "Войдите, чтобы управлять бизнесами",
+    "guestBannerDescription": "Создайте страницу продавца и управляйте ею здесь.",
+    "guestBannerSignIn": "Войти",
+    "guestBannerSignUp": "Создать аккаунт",
     "exampleBadge": "Пример данных",
     "exampleIntro": "Ниже — статичные заглушки: такие поля позже можно подставлять из API (метрики аналитики, лента событий, быстрые ссылки).",
     "kpisTitle": "Ключевые метрики",
@@ -52,10 +73,10 @@
     "quickActionsTitle": "Быстрые действия",
     "actionSettings": "Открыть настройки",
     "actionPlaceholder": "Редактировать страницу (маршрут позже)",
-    "actionEditDisabledHint": "Нужна роль редактора или админа хотя бы в одном бизнесе.",
+    "actionEditDisabledHint": "Нужна роль админа или владельца хотя бы в одном бизнесе.",
     "deltaHint": "пример изменения к прошлому периоду",
     "activityFeedHint": "Каждая запись: заголовок, подпись, плюс id и occurredAt из API.",
-    "actionsHint": "Основные действия: редактор, оплата, интеграции.",
+    "actionsHint": "Основные действия: каталог, оплата, интеграции.",
     "activityRowShape": "id: activity-{index} · occurredAt (ISO-8601)"
   },
   "settings": {
@@ -87,28 +108,53 @@
     "saveDisabled": "Сохранить (только пример)",
     "saveHint": "Подключите кнопку к PATCH, когда настройки станут настоящими."
   },
+  "pages": {
+    "metaTitle": "Страницы — MyPlace",
+    "metaDescription": "Управляйте страницами продавца.",
+    "title": "Страницы",
+    "intro": "Выберите страницу для управления или создайте новую."
+  },
+  "profile": {
+    "metaTitle": "Профиль — MyPlace",
+    "metaDescription": "Имя и фото профиля.",
+    "title": "Профиль",
+    "intro": "Имя и фото хранятся в аккаунте и используются там, где приложению нужна ваша идентичность.",
+    "loading": "Загрузка профиля…",
+    "loadError": "Не удалось загрузить профиль",
+    "loadErrorGeneric": "Что-то пошло не так.",
+    "retry": "Повторить",
+    "notSignedIn": "Вы не вошли в аккаунт.",
+    "avatarTitle": "Фото",
+    "avatarDescription": "Лучше квадратное изображение. JPEG, PNG или WebP, до 2 МБ.",
+    "avatarUploadLabel": "Выбрать файл",
+    "avatarHint": "Файлы хранятся в вашей папке в Supabase Storage.",
+    "avatarUploading": "Загрузка…",
+    "avatarUploadSuccess": "Фото обновлено",
+    "avatarUploadError": "Не удалось загрузить фото",
+    "namesTitle": "Имя",
+    "namesDescription": "Отображается в боковой панели и в приложении.",
+    "nameLabel": "Имя",
+    "emailLabel": "Почта",
+    "emailHint": "Почта задаётся провайдером входа и здесь не меняется.",
+    "accountKindTitle": "Тип аккаунта",
+    "accountKindDescription": "Выберите, как вы пользуетесь MyPlace. Можно изменить в любой момент — от этого зависят доступные возможности.",
+    "saveAccountKind": "Сохранить тип аккаунта",
+    "savingAccountKind": "Сохранение…",
+    "accountKindSaveSuccess": "Тип аккаунта обновлён",
+    "accountKindClientLabel": "Клиент",
+    "accountKindOwnerLabel": "Владелец",
+    "accountKindClientDescription": "Просмотр страниц, покупка или запись на услуги и товары, сообщения владельцам бизнеса.",
+    "accountKindOwnerDescription": "Публикация и ведение страницы бизнеса: услуги, товары и связь с клиентами.",
+    "roleAdminLabel": "Админ",
+    "roleAdminDescription": "Доступ сотрудника для редактирования каталога любого бизнеса.",
+    "subscriptionLabel": "Подписка",
+    "saveNames": "Сохранить имя",
+    "saving": "Сохранение…",
+    "saveSuccess": "Профиль сохранён",
+    "saveError": "Не удалось сохранить профиль"
+  },
   "workspace": {
     "noBusinessesTitle": "Пока нет привязанных бизнесов",
-    "noBusinessesDescription": "Создайте бизнес через POST /api/businesses под своей учётной записью, чтобы стать админом, или попросите владельца добавить вас участником.",
-    "viewerTitle": "Доступ только на просмотр",
-    "viewerDescription": "Вы можете просматривать кабинет, но изменение каталога и настроек бизнеса доступно ролям «Редактор» или «Админ»."
-  },
-  "team": {
-    "title": "Участники команды",
-    "description": "Доступ к «{name}». Вы — админ как владелец. Добавляйте по UUID пользователя Supabase — роль редактора или наблюдателя берётся из выбора при регистрации.",
-    "userIdLabel": "ID пользователя (UUID)",
-    "inviteUsesSignupChoice": "Редактор или наблюдатель задаётся при регистрации (если вход через Google или нет данных — по умолчанию редактор).",
-    "addMember": "Добавить",
-    "membersHeading": "Текущие участники",
-    "remove": "Удалить",
-    "confirmRemove": "Удалить этого участника из бизнеса?",
-    "loadFailed": "Не удалось загрузить список.",
-    "addFailed": "Не удалось добавить участника.",
-    "removeFailed": "Не удалось удалить участника.",
-    "roles": {
-      "admin": "Админ",
-      "editor": "Редактор",
-      "viewer": "Наблюдатель"
-    }
+    "noBusinessesDescription": "Создайте страницу бизнеса, войдя как владелец, чтобы управлять ею здесь."
   }
 }

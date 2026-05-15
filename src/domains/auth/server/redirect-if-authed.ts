@@ -6,9 +6,9 @@ import { createClient } from "@/utils/supabase/server";
 
 /**
  * Server-component guard for auth surfaces (sign-in, sign-up, forgot-password).
- * If the visitor already has a Supabase session, sends them to the dashboard
+ * If the visitor already has a Supabase session, sends them to home (`/`)
  * so signed-in users can't see the auth forms. Mirrors the inverse check in
- * `dashboard/layout.tsx`.
+ * middleware (`signedInShouldLeaveAuthSurface`).
  *
  * When Supabase env vars are absent (demo mode) this is a no-op.
  */
@@ -24,6 +24,6 @@ export async function redirectIfAuthed(locale: string): Promise<void> {
   } = await supabase.auth.getUser();
 
   if (user) {
-    redirect(withLocalePrefix(locale, "/dashboard"));
+    redirect(withLocalePrefix(locale, "/"));
   }
 }

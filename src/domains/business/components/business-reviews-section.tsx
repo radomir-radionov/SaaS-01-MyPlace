@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
@@ -57,10 +57,6 @@ export function BusinessReviewsSection({
   const locale = useLocale();
   const [sort, setSort] = useState<ReviewSort>("newest");
   const [loadedLimit, setLoadedLimit] = useState(PAGE_SIZE);
-
-  useEffect(() => {
-    setLoadedLimit(PAGE_SIZE);
-  }, [sort]);
 
   const { data, isLoading, isFetching } = useBusinessReviews(businessId, {
     sort,
@@ -132,8 +128,13 @@ export function BusinessReviewsSection({
           {t("sortLabel")}
         </label>
         <select
+          id="review-sort"
+          name="sort"
           value={sort}
-          onChange={(e) => setSort(e.target.value as ReviewSort)}
+          onChange={(e) => {
+            setSort(e.target.value as ReviewSort);
+            setLoadedLimit(PAGE_SIZE);
+          }}
           className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary/40 max-w-xs"
         >
           <option value="newest">{t("sortNewest")}</option>

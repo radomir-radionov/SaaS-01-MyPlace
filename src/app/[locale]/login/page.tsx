@@ -8,5 +8,5 @@ export default async function LoginPage({
   params: Promise<{locale: string}>;
 }>) {
   const {locale} = await params;
-  redirect(withLocalePrefix(locale, "/dashboard"));
+  redirect(withLocalePrefix(locale, "/"));
 }

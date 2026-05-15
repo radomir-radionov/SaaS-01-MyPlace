@@ -10,6 +10,10 @@ import {
   type ReviewPublic,
   type CreateReviewBody,
   type ReviewSort,
+  type CatalogSearchResponse,
+  type CatalogSearchServiceHit,
+  type CatalogSearchGoodHit,
+  toBusinessPublic,
 } from "@/domains/business/schemas";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
 
@@ -269,6 +273,7 @@ function isCatalogTablePermissionDenied(message: string): boolean {
 
 export async function createBusiness(
   business: InsertBusiness,
+  ownerUserId?: string,
 ): Promise<Business> {
   const sb = getSupabaseAdmin();
   if (!sb) {
@@ -296,6 +301,10 @@ export async function createBusiness(
           : null,
     };
     demoBusinesses.push(created);
+    if (ownerUserId) {
+      const { setDemoBusinessOwner } = await import("./ownership");
+      setDemoBusinessOwner(created.id, ownerUserId);
+    }
     return created;
   }
   const { data, error } = await sb
@@ -315,6 +324,7 @@ export async function createBusiness(
       instagram: business.instagram ?? null,
       telegram: business.telegram ?? null,
       social_links: business.socialLinks ?? null,
+      owner_user_id: ownerUserId ?? null,
     })
     .select()
     .single();
@@ -626,6 +636,206 @@ export async function getGoodsByBusinessId(
   return (data as GoodRow[]).map(mapGood);
 }
 
+const CATALOG_SEARCH_LIMIT = 20;
+
+function escapeIlikePattern(raw: string): string {
+  return raw.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
+}
+
+function searchPublicCatalogDemo(trimmedQuery: string): CatalogSearchResponse {
+  const q = trimmedQuery.toLowerCase();
+  const fieldMatch = (v: string | null | undefined) =>
+    (v ?? "").toLowerCase().includes(q);
+
+  const businesses = demoBusinesses
+    .filter(
+      (b) =>
+        fieldMatch(b.name) ||
+        fieldMatch(b.slug) ||
+        fieldMatch(b.description) ||
+        fieldMatch(b.category),
+    )
+    .slice(0, CATALOG_SEARCH_LIMIT)
+    .map((b) => toBusinessPublic(b));
+
+  const services: CatalogSearchServiceHit[] = [];
+  for (const s of demoServices) {
+    if (!s.active) continue;
+    if (
+      !fieldMatch(s.name) &&
+      !fieldMatch(s.description) &&
+      !fieldMatch(s.category)
+    ) {
+      continue;
+    }
+    const b = demoBusinesses.find((x) => x.id === s.businessId);
+    if (!b) continue;
+    services.push({
+      service: {
+        id: s.id,
+        name: s.name,
+        description: s.description,
+        duration: s.duration,
+        price: s.price,
+        category: s.category,
+        image: s.image,
+      },
+      business: { slug: b.slug, name: b.name, logo: b.logo },
+    });
+    if (services.length >= CATALOG_SEARCH_LIMIT) break;
+  }
+
+  const goods: CatalogSearchGoodHit[] = [];
+  for (const g of demoGoods) {
+    if (!g.active) continue;
+    if (
+      !fieldMatch(g.name) &&
+      !fieldMatch(g.description) &&
+      !fieldMatch(g.category)
+    ) {
+      continue;
+    }
+    const b = demoBusinesses.find((x) => x.id === g.businessId);
+    if (!b) continue;
+    goods.push({
+      good: {
+        id: g.id,
+        name: g.name,
+        description: g.description,
+        price: g.price,
+        category: g.category,
+        image: g.image,
+      },
+      business: { slug: b.slug, name: b.name, logo: b.logo },
+    });
+    if (goods.length >= CATALOG_SEARCH_LIMIT) break;
+  }
+
+  return { businesses, services, goods };
+}
+
+export async function searchPublicCatalog(
+  query: string,
+): Promise<CatalogSearchResponse> {
+  const trimmed = query.trim();
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    return searchPublicCatalogDemo(trimmed);
+  }
+
+  const pat = `%${escapeIlikePattern(trimmed)}%`;
+  const orBusiness = `name.ilike.${pat},slug.ilike.${pat},description.ilike.${pat},category.ilike.${pat}`;
+  const orItem = `name.ilike.${pat},description.ilike.${pat},category.ilike.${pat}`;
+
+  try {
+    const { data: bRows, error: bErr } = await sb
+      .from("businesses")
+      .select("*")
+      .or(orBusiness)
+      .limit(CATALOG_SEARCH_LIMIT);
+    if (bErr) throw new Error(bErr.message);
+    const businesses = (bRows as BusinessRow[] | null)?.map((row) =>
+      toBusinessPublic(mapBusiness(row)),
+    ) ?? [];
+
+    const { data: sRows, error: sErr } = await sb
+      .from("services")
+      .select(
+        "id, business_id, name, description, duration, price, category, image, active, businesses!inner(slug, name, logo)",
+      )
+      .eq("active", true)
+      .or(orItem)
+      .limit(CATALOG_SEARCH_LIMIT);
+    if (sErr) throw new Error(sErr.message);
+
+    type ServiceSearchRow = ServiceRow & {
+      businesses:
+        | { slug: string; name: string; logo: string | null }
+        | { slug: string; name: string; logo: string | null }[];
+    };
+
+    function embedBusiness(
+      v:
+        | { slug: string; name: string; logo: string | null }
+        | { slug: string; name: string; logo: string | null }[]
+        | null
+        | undefined,
+    ): { slug: string; name: string; logo: string | null } | undefined {
+      if (v == null) return undefined;
+      return Array.isArray(v) ? v[0] : v;
+    }
+
+    const services: CatalogSearchServiceHit[] = [];
+    for (const raw of (sRows as ServiceSearchRow[] | null) ?? []) {
+      const s = mapService(raw);
+      const biz = embedBusiness(raw.businesses);
+      if (!biz) continue;
+      services.push({
+        service: {
+          id: s.id,
+          name: s.name,
+          description: s.description,
+          duration: s.duration,
+          price: s.price,
+          category: s.category,
+          image: s.image,
+        },
+        business: {
+          slug: biz.slug,
+          name: biz.name,
+          logo: biz.logo,
+        },
+      });
+    }
+
+    const { data: gRows, error: gErr } = await sb
+      .from("goods")
+      .select(
+        "id, business_id, name, description, price, category, image, active, businesses!inner(slug, name, logo)",
+      )
+      .eq("active", true)
+      .or(orItem)
+      .limit(CATALOG_SEARCH_LIMIT);
+    if (gErr) throw new Error(gErr.message);
+
+    type GoodSearchRow = GoodRow & {
+      businesses:
+        | { slug: string; name: string; logo: string | null }
+        | { slug: string; name: string; logo: string | null }[];
+    };
+    const goods: CatalogSearchGoodHit[] = [];
+    for (const raw of (gRows as GoodSearchRow[] | null) ?? []) {
+      const g = mapGood(raw);
+      const biz = embedBusiness(raw.businesses);
+      if (!biz) continue;
+      goods.push({
+        good: {
+          id: g.id,
+          name: g.name,
+          description: g.description,
+          price: g.price,
+          category: g.category,
+          image: g.image,
+        },
+        business: {
+          slug: biz.slug,
+          name: biz.name,
+          logo: biz.logo,
+        },
+      });
+    }
+
+    return { businesses, services, goods };
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (isCatalogTablePermissionDenied(msg)) {
+      warnCatalogGrantMissingOnce();
+      return searchPublicCatalogDemo(trimmed);
+    }
+    throw e;
+  }
+}
+
 const DUPLICATE_REVIEW_ERROR = "DUPLICATE_REVIEW_WITHIN_WINDOW";
 
 function toPublicReview(row: Review): ReviewPublic {
@@ -833,4 +1043,4 @@ export async function createReviewForBusiness(
   return toPublicReview(mapReview(data as ReviewRow));
 }
 
-export * from "./membership";
+export * from "./ownership";

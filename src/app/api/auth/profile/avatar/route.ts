@@ -1,0 +1,104 @@
+import { cookies } from "next/headers";
+
+import { getSessionUser } from "@/domains/auth/server/get-session-user";
+import {
+  AVATAR_STORAGE_BUCKET,
+  USER_METADATA_AVATAR_URL,
+  updateAuthUserProfileMetadata,
+} from "@/domains/auth/server/profile-metadata";
+import { toPublicUser } from "@/domains/auth/server/public-user";
+import { createClient } from "@/utils/supabase/server";
+
+export const runtime = "nodejs";
+
+const MAX_BYTES = 2 * 1024 * 1024;
+
+const MIME_TO_EXT: Record<string, string> = {
+  "image/jpeg": ".jpg",
+  "image/jpg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+};
+
+function extForMime(mime: string): string | null {
+  const normalized = mime.split(";")[0]?.trim().toLowerCase() ?? "";
+  return MIME_TO_EXT[normalized] ?? null;
+}
+
+export async function POST(request: Request) {
+  const sessionUser = await getSessionUser();
+  if (!sessionUser) {
+    return Response.json({ error: "Not authenticated" }, { status: 401 });
+  }
+
+  let formData: FormData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return Response.json({ error: "Expected multipart form data" }, { status: 400 });
+  }
+
+  const file = formData.get("file");
+  if (!file || typeof file === "string" || !("arrayBuffer" in file)) {
+    return Response.json({ error: "Missing file field" }, { status: 400 });
+  }
+
+  const mime = file.type || "application/octet-stream";
+  const ext = extForMime(mime);
+  if (!ext) {
+    return Response.json(
+      { error: "Only JPEG, PNG, or WebP images are allowed" },
+      { status: 400 },
+    );
+  }
+
+  if (file.size > MAX_BYTES) {
+    return Response.json(
+      { error: "Image must be 2 MB or smaller" },
+      { status: 400 },
+    );
+  }
+
+  const cookieStore = await cookies();
+  const supabase = createClient(cookieStore);
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) {
+    return Response.json({ error: "Not authenticated" }, { status: 401 });
+  }
+
+  const objectPath = `${user.id}/avatar${ext}`;
+  const buffer = Buffer.from(await file.arrayBuffer());
+
+  const { error: uploadError } = await supabase.storage
+    .from(AVATAR_STORAGE_BUCKET)
+    .upload(objectPath, buffer, {
+      contentType: mime.split(";")[0]?.trim() || "application/octet-stream",
+      upsert: true,
+    });
+
+  if (uploadError) {
+    return Response.json(
+      { error: uploadError.message || "Could not upload image" },
+      { status: 400 },
+    );
+  }
+
+  const {
+    data: { publicUrl },
+  } = supabase.storage.from(AVATAR_STORAGE_BUCKET).getPublicUrl(objectPath);
+
+  const metaResult = await updateAuthUserProfileMetadata(supabase, user, {
+    [USER_METADATA_AVATAR_URL]: publicUrl,
+  });
+
+  if ("error" in metaResult) {
+    return Response.json({ error: metaResult.error }, { status: 400 });
+  }
+
+  return Response.json({
+    avatarUrl: publicUrl,
+    user: toPublicUser(metaResult.user),
+  });
+}

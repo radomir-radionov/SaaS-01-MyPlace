@@ -1,5 +1,5 @@
--- Per-business RBAC: admin, editor, viewer.
--- Existing businesses have no rows until backfilled (INSERT one admin per business_id as needed).
+-- Per-business RBAC: admin, editor, viewer (legacy labels).
+-- Deployments that applied this migration: run 20260515100000_rename_business_member_roles.sql to get owner, admin, client.
 
 CREATE TYPE public.business_member_role AS ENUM ('admin', 'editor', 'viewer');
 

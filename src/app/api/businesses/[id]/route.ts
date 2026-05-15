@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { insertBusinessSchema, toBusinessPublic } from "@/domains/business/schemas";
 import { getBusinessById, updateBusiness } from "@/domains/business/server";
-import { requireBusinessMember } from "@/app/api/_lib/business-member-auth";
+import { requireBusinessAccess } from "@/app/api/_lib/business-access-auth";
 import { z } from "zod";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -30,7 +30,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     if (Number.isNaN(numId)) {
       return Response.json({ error: "Invalid business ID" }, { status: 400 });
     }
-    const authz = await requireBusinessMember(numId, "admin");
+    const authz = await requireBusinessAccess(numId, "update_business");
     if (!authz.ok) return authz.response;
 
     const body = await request.json();
