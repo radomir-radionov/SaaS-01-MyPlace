@@ -10,6 +10,7 @@ import {
   AuthFormDivider,
   AuthFormShell,
 } from "@/domains/auth/components/auth-form-shell";
+import { GoogleSignInButton } from "@/domains/auth/components/google-sign-in-button";
 import { PasswordInput } from "@/domains/auth/components/password-input";
 import { PasswordSuggestButton } from "@/domains/auth/components/password-suggestions";
 import { Button } from "@/shared/components/ui/button";
@@ -81,7 +82,7 @@ export default function SignUpPage() {
       footer={
         <p className="text-center text-sm text-muted-foreground">
           {t("alreadyHaveAccount")}{" "}
-          <Link href="/sign-in" className="font-medium text-primary hover:underline">
+          <Link href="/sign-in" className="font-medium text-accent hover:underline">
             {t("signIn")}
           </Link>
         </p>
@@ -159,16 +160,12 @@ export default function SignUpPage() {
 
       <AuthFormDivider label={t("orContinueWith")} />
 
-      <Button
-        type="button"
-        variant="outline"
-        className="w-full"
+      <GoogleSignInButton
         onClick={handleGoogleSignUp}
         disabled={isGoogleLoading || isSubmitting}
       >
-        <span className="mr-2 text-base font-semibold text-[#4285F4]">G</span>
-        <span>{isGoogleLoading ? t("oauthRedirecting") : t("continueWithGoogle")}</span>
-      </Button>
+        {isGoogleLoading ? t("oauthRedirecting") : t("continueWithGoogle")}
+      </GoogleSignInButton>
       <p className="mt-2 text-center text-xs text-muted-foreground">
         {t("googleSignUpAccountKindNote")}
       </p>

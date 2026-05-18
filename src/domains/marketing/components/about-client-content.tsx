@@ -5,9 +5,11 @@ import {motion} from "framer-motion";
 import {useTranslations} from "next-intl";
 
 import {
+  AboutCtaBand,
   AboutFeatureCard,
   AboutFooter,
   AboutPreviewMockup,
+  MarketingHeroHighlight,
 } from "@/domains/marketing/components/about-shared";
 import {Button} from "@/shared/components/ui/button";
 import {Link} from "@/shared/i18n/navigation";
@@ -37,7 +39,7 @@ export function AboutClientContent({
                 animate={{opacity: 1, y: 0}}
                 transition={{duration: 0.5}}
               >
-                <div className="mb-6 inline-flex items-center rounded-full border border-primary/20 bg-primary/5 px-4 py-1.5 text-sm font-semibold text-primary">
+                <div className="mb-6 inline-flex items-center rounded-full border border-accent/20 bg-accent/5 px-4 py-1.5 text-sm font-semibold text-accent">
                   <Search className="mr-2 size-4" aria-hidden />
                   {isAuthenticated ? t("member.pill") : t("pill")}
                 </div>
@@ -45,9 +47,9 @@ export function AboutClientContent({
                   {isAuthenticated ? (
                     <>
                       {t("member.heroTitleBefore")}{" "}
-                      <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+                      <MarketingHeroHighlight>
                         {t("member.heroTitleHighlight")}
-                      </span>
+                      </MarketingHeroHighlight>
                       {t("member.heroTitleAfter")
                         ? ` ${t("member.heroTitleAfter")}`
                         : null}
@@ -55,9 +57,9 @@ export function AboutClientContent({
                   ) : (
                     <>
                       {t("heroTitleBefore")}{" "}
-                      <span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
+                      <MarketingHeroHighlight>
                         {t("heroTitleHighlight")}
-                      </span>{" "}
+                      </MarketingHeroHighlight>{" "}
                       {t("heroTitleAfter")}
                     </>
                   )}
@@ -88,7 +90,7 @@ export function AboutClientContent({
                     <Button
                       size="lg"
                       variant="outline"
-                      className="h-12 w-full rounded-full border-2 border-border px-8 text-lg hover:border-primary/40 hover:bg-primary/5 hover:text-primary sm:w-auto"
+                      className="h-12 w-full rounded-full border-2 border-border px-8 text-lg hover:border-accent/40 hover:bg-accent/5 hover:text-accent sm:w-auto"
                       asChild
                     >
                       <Link href={`/business/${DEMO_SLUG}`}>{t("ctaDemo")}</Link>
@@ -109,7 +111,7 @@ export function AboutClientContent({
                     <Button
                       size="lg"
                       variant="outline"
-                      className="h-12 rounded-full border-2 border-border px-8 text-lg hover:border-primary/40 hover:bg-primary/5 hover:text-primary"
+                      className="h-12 rounded-full border-2 border-border px-8 text-lg hover:border-accent/40 hover:bg-accent/5 hover:text-accent"
                       asChild
                     >
                       <Link href={`/business/${DEMO_SLUG}`}>{t("ctaDemo")}</Link>
@@ -126,11 +128,11 @@ export function AboutClientContent({
                   transition={{duration: 0.5, delay: 0.3}}
                 >
                   <div className="flex items-center gap-2">
-                    <Check className="size-4 text-primary" aria-hidden />
+                    <Check className="size-4 text-accent" aria-hidden />
                     {t("trustFree")}
                   </div>
                   <div className="flex items-center gap-2">
-                    <Check className="size-4 text-primary" aria-hidden />
+                    <Check className="size-4 text-accent" aria-hidden />
                     {t("trustNoAccount")}
                   </div>
                 </motion.div>
@@ -148,7 +150,7 @@ export function AboutClientContent({
                 primaryLine={t("features.search.title")}
                 secondaryLine={t("features.pages.title")}
               />
-              <div className="absolute -right-10 -top-10 -z-10 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
+              <div className="absolute -right-10 -top-10 -z-10 h-64 w-64 rounded-full bg-accent/10 blur-3xl" />
               <div className="absolute -bottom-10 -left-10 -z-10 h-72 w-72 rounded-full bg-accent/20 blur-3xl" />
             </motion.div>
           </div>
@@ -163,17 +165,17 @@ export function AboutClientContent({
           </div>
           <div className="grid gap-8 md:grid-cols-3">
             <AboutFeatureCard
-              icon={<Search className="size-8 text-primary" aria-hidden />}
+              icon={<Search className="size-8 text-accent" aria-hidden />}
               title={t("features.search.title")}
               description={t("features.search.description")}
             />
             <AboutFeatureCard
-              icon={<Store className="size-8 text-primary" aria-hidden />}
+              icon={<Store className="size-8 text-accent" aria-hidden />}
               title={t("features.pages.title")}
               description={t("features.pages.description")}
             />
             <AboutFeatureCard
-              icon={<Star className="size-8 text-primary" aria-hidden />}
+              icon={<Star className="size-8 text-accent" aria-hidden />}
               title={t("features.trust.title")}
               description={t("features.trust.description")}
             />
@@ -181,47 +183,17 @@ export function AboutClientContent({
         </div>
       </section>
 
-      <section
-        className={cn(
-          "relative overflow-hidden bg-slate-900 text-white",
-          compact ? "py-10" : "py-16",
-        )}
-      >
-        <div
-          className={cn(
-            "relative z-10 mx-auto text-center",
-            compact ? "px-0" : "container px-4",
-          )}
-        >
-          <h2 className="mb-8 text-3xl font-bold tracking-tight md:text-5xl">
-            {isAuthenticated ? t("member.ctaBandTitle") : t("ctaBandTitle")}
-          </h2>
-          <p className="mx-auto mb-10 max-w-2xl text-xl text-slate-300">
-            {isAuthenticated ? t("member.ctaBandSubtitle") : t("ctaBandSubtitle")}
-          </p>
-          {isAuthenticated ? (
-            <Button
-              size="lg"
-              className="h-14 rounded-full bg-white px-10 text-lg text-slate-900 hover:bg-slate-100"
-              asChild
-            >
-              <Link href="/">{t("member.ctaBandButton")}</Link>
-            </Button>
-          ) : (
-            <Button
-              size="lg"
-              className="h-14 rounded-full bg-white px-10 text-lg text-slate-900 hover:bg-slate-100"
-              asChild
-            >
-              <Link href="/">{t("ctaBandButton")}</Link>
-            </Button>
-          )}
-        </div>
-        <div className="pointer-events-none absolute inset-0 opacity-20">
-          <div className="absolute left-1/4 top-1/2 h-96 w-96 rounded-full bg-primary blur-[100px]" />
-          <div className="absolute bottom-0 right-1/4 h-64 w-64 rounded-full bg-accent blur-[100px]" />
-        </div>
-      </section>
+      <AboutCtaBand
+        compact={compact}
+        title={isAuthenticated ? t("member.ctaBandTitle") : t("ctaBandTitle")}
+        subtitle={
+          isAuthenticated ? t("member.ctaBandSubtitle") : t("ctaBandSubtitle")
+        }
+        buttonLabel={
+          isAuthenticated ? t("member.ctaBandButton") : t("ctaBandButton")
+        }
+        buttonHref="/"
+      />
 
       <AboutFooter />
     </>

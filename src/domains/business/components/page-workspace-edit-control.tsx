@@ -18,8 +18,9 @@ export function editableWorkspaceShellClasses(editable?: boolean) {
   if (!editable) return undefined;
 
   return cn(
-    "group cursor-pointer ring-offset-2 transition-shadow",
+    "group cursor-pointer outline-none ring-offset-2 transition-shadow",
     "hover:ring-2 hover:ring-brand-accent/40",
+    "focus-visible:ring-2 focus-visible:ring-brand-accent/40",
     editPulseOnCardHoverClass,
   );
 }
@@ -33,15 +34,17 @@ export function editableCatalogueItemShellClasses(
 
   if (isEditing) {
     return cn(
-      "ring-offset-2 transition-shadow",
+      "outline-none ring-offset-2 transition-shadow",
       "border-brand-accent ring-2 ring-brand-accent/40",
+      "focus-visible:ring-2 focus-visible:ring-brand-accent/40",
       editPulseAlwaysClass,
     );
   }
 
   return cn(
-    "ring-offset-2 transition-shadow",
+    "outline-none ring-offset-2 transition-shadow",
     "hover:border-brand-accent hover:ring-2 hover:ring-brand-accent/40",
+    "focus-visible:ring-2 focus-visible:ring-brand-accent/40",
     editPulseOnCardHoverClass,
   );
 }
@@ -62,8 +65,8 @@ function editControlClasses(
 
   return {
     className: cn(
-      "inline-flex items-center rounded-full border border-brand-accent/40 bg-white font-semibold text-brand-accent shadow-sm",
-      "ring-1 ring-brand-accent/15",
+      "inline-flex items-center rounded-full border border-brand-accent/35 bg-white font-semibold text-brand-accent shadow-sm",
+      "outline-none",
       sizeClass,
       pulse === "always" ? editPulseAlwaysClass : editPulseOnParentHoverClass,
     ),
@@ -141,7 +144,7 @@ export function PageWorkspaceEditButton({
       className={cn(
         controlClass,
         "cursor-pointer transition-colors hover:border-brand-accent hover:bg-white hover:shadow-md",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white",
         placement === "corner" && cornerPlacementClass,
         className,
       )}

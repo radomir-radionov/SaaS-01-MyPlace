@@ -26,8 +26,12 @@ export function DashboardPageWorkspaceContent({
   const tWs = useTranslations("dashboard.pages.workspace");
   const router = useRouter();
   const { data: user, isLoading: sessionLoading } = useCurrentUser();
-  const { ownedBusinesses, isLoading: workspaceLoading, refetch } =
-    useDashboardWorkspace();
+  const {
+    ownedBusinesses,
+    demoPageClaimStatus,
+    isLoading: workspaceLoading,
+    refetch,
+  } = useDashboardWorkspace();
   const { data: business, isLoading, error } = useBusinessBySlug(slug);
   const claimDemo = useClaimDemoBusiness(slug);
 
@@ -91,6 +95,35 @@ export function DashboardPageWorkspaceContent({
   }
 
   if (!ownsPage) {
+    if (isDemoSlug && demoPageClaimStatus === "taken") {
+      return (
+        <div className="mx-auto max-w-md space-y-6 py-12 text-center">
+          <div className="space-y-2">
+            <h1 className="text-xl font-heading font-bold">
+              {tWs("claimDemoTakenTitle")}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {tWs("claimDemoTakenDescription")}
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <Button asChild>
+              <Link href="/pages">{tWs("claimDemoCreatePage")}</Link>
+            </Button>
+            <Button variant="outline" asChild>
+              <Link
+                href={`/business/${slug}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {tWs("viewLivePage")}
+              </Link>
+            </Button>
+          </div>
+        </div>
+      );
+    }
+
     if (isDemoSlug) {
       return (
         <div className="mx-auto max-w-md space-y-6 py-12 text-center">

@@ -64,7 +64,7 @@ function PricingCard({
       }`}
     >
       {isPopular && (
-        <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-accent text-white px-4 py-1 rounded-full text-sm font-bold shadow-lg">
+        <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground px-4 py-1 rounded-full text-sm font-bold shadow-lg">
           {mostPopularLabel ?? ""}
         </div>
       )}
@@ -79,11 +79,13 @@ function PricingCard({
 
       <ul className="space-y-4 mb-8 flex-1">
         {features.map((feature, i) => (
-          <li key={i} className="flex items-center gap-3 text-sm">
-            <div className="size-5 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
-              <Check className="size-3 text-primary" />
-            </div>
-            {feature}
+          <li key={i} className="flex items-start gap-3 text-sm">
+            <Check
+              className="mt-0.5 size-4 shrink-0 text-primary"
+              strokeWidth={2.5}
+              aria-hidden
+            />
+            <span>{feature}</span>
           </li>
         ))}
       </ul>
@@ -119,7 +121,7 @@ function PricingCard({
                 />
               </div>
             </div>
-            <Button className="w-full bg-accent hover:bg-accent/90 text-white">
+            <Button className="w-full">
               {contactCopy?.send}
             </Button>
           </DialogContent>

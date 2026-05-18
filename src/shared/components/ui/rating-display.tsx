@@ -91,7 +91,7 @@ export function RatingDisplay({
       {discussionUrl ? (
         <Link
           href={discussionUrl}
-          className="shrink-0 font-normal text-muted-foreground transition-colors hover:text-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-1 rounded-sm"
+          className="shrink-0 font-normal text-muted-foreground transition-colors hover:text-accent/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 focus-visible:ring-offset-1 rounded-sm"
         >
           {discussionLabel}
         </Link>

@@ -38,8 +38,8 @@ type DashboardPageGridCardProps = Readonly<{
   imageUrl?: string | null;
   badge?: string;
   isExample?: boolean;
-  editHref: string;
-  editLabel: string;
+  editHref?: string;
+  editLabel?: string;
   viewHref: string;
   viewLabel: string;
   deleteLabel?: string;
@@ -67,7 +67,7 @@ export function DashboardPageGridCard({
     <Card
       className={cn(
         pageCardShellClass,
-        isExample && "ring-1 ring-primary/20",
+        isExample && "ring-1 ring-accent/20",
       )}
     >
       <div className="flex flex-1 flex-col gap-3 p-4">
@@ -84,7 +84,7 @@ export function DashboardPageGridCard({
                   className={cn(
                     "shrink-0 rounded-full px-2 text-[10px] font-medium",
                     isExample &&
-                      "border-primary/20 bg-primary/10 text-primary",
+                      "border-accent/20 bg-accent/10 text-accent",
                   )}
                 >
                   {badge}
@@ -135,7 +135,7 @@ export function DashboardPageCreateCard({
           "flex h-full min-h-[11rem] flex-col items-center justify-center gap-2 rounded-2xl p-4",
           "border border-dashed border-border/60 bg-muted/30 shadow-none",
           "transition-[transform,box-shadow,border-color,background-color] duration-300 ease-out",
-          "hover:-translate-y-0.5 hover:border-primary/25 hover:bg-primary/5",
+          "hover:-translate-y-0.5 hover:border-accent/25 hover:bg-accent/5",
           "hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.06)]",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         )}
@@ -144,7 +144,7 @@ export function DashboardPageCreateCard({
           className={cn(
             "flex size-12 items-center justify-center rounded-full",
             "bg-muted text-muted-foreground",
-            "transition-colors group-hover:bg-primary/10 group-hover:text-primary",
+            "transition-colors group-hover:bg-accent/10 group-hover:text-accent",
           )}
         >
           <Plus className="size-6" aria-hidden />
@@ -173,7 +173,7 @@ function PageAvatar({
       aria-hidden
       className={cn(
         "flex size-11 shrink-0 items-center justify-center rounded-full",
-        "bg-primary/10 text-sm font-semibold text-primary ring-2 ring-background",
+        "bg-accent/10 text-sm font-semibold text-accent ring-2 ring-background",
       )}
     >
       {initial}
@@ -190,25 +190,32 @@ function PageCardActions({
   onDelete,
   isDeleting,
 }: Readonly<{
-  editHref: string;
-  editLabel: string;
+  editHref?: string;
+  editLabel?: string;
   viewHref: string;
   viewLabel: string;
   deleteLabel?: string;
   onDelete?: () => void;
   isDeleting: boolean;
 }>) {
+  const primaryHref = editHref ?? viewHref;
+  const primaryLabel = editLabel ?? viewLabel;
+  const primaryOpensNewTab = editHref == null;
+
   return (
     <div className="mt-auto flex items-center justify-between gap-3 pt-1">
       <Link
-        href={editHref}
+        href={primaryHref}
+        {...(primaryOpensNewTab
+          ? { target: "_blank", rel: "noopener noreferrer" }
+          : {})}
         className={cn(
           "inline-flex min-w-0 items-center gap-0.5 text-sm font-medium text-foreground",
-          "transition-colors hover:text-primary",
+          "transition-colors hover:text-accent",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm",
         )}
       >
-        <span className="truncate">{editLabel}</span>
+        <span className="truncate">{primaryLabel}</span>
         <ChevronRight
           className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
           aria-hidden

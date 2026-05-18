@@ -24,7 +24,8 @@
       "client": "Клиент"
     },
     "userMenu": {
-      "openMenu": "Меню аккаунта"
+      "openMenu": "Меню аккаунта",
+      "unnamedAccount": "Ваш аккаунт"
     },
     "subscription": {
       "free": "Бесплатно",
@@ -120,6 +121,8 @@
     "exampleBadge": "Пример",
     "exampleCategory": "Еда и напитки",
     "exampleDescription": "Кафе с услугами, товарами и отзывами.",
+    "exampleTakenBadge": "Только просмотр",
+    "exampleTakenDescription": "Общее демо уже закреплено за другим аккаунтом. Откройте страницу или создайте свою.",
     "viewExample": "Открыть страницу",
     "editExample": "Редактировать",
     "editPage": "Редактировать",
@@ -162,6 +165,9 @@
       "claimDemoSuccess": "Демо-страница готова к редактированию",
       "claimDemoError": "Не удалось закрепить демо-страницу",
       "claimDemoTaken": "Демо уже закреплена за другим аккаунтом. Создайте свою страницу.",
+      "claimDemoTakenTitle": "Демо уже закреплена",
+      "claimDemoTakenDescription": "Этот общий пример редактирует другой аккаунт. Вы можете посмотреть страницу или создать свою в разделе «Страницы».",
+      "claimDemoCreatePage": "Создать свою страницу",
       "sectionBasics": "Основное",
       "sectionBrand": "Бренд",
       "sectionContact": "Контакты и часы",

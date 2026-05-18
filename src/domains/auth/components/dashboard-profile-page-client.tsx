@@ -20,11 +20,8 @@ import {
   accountKindFromPublicUser,
   resolveUserRoleFromPublicUser,
 } from "@/domains/auth/user-role";
-import {
-  getProfileAvatarUrl,
-  getProfileDisplayName,
-  getProfileInitials,
-} from "@/domains/auth/profile-display";
+import { ProfileAvatar } from "@/domains/auth/components/profile-avatar";
+import { getProfileDisplayName } from "@/domains/auth/profile-display";
 import type { PublicUser } from "@/domains/auth/types/public-user";
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -37,8 +34,6 @@ import {
 } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
-import { cn } from "@/shared/lib/utils";
-
 function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
   const t = useTranslations("dashboard.profile");
   const updateProfile = useUpdateProfile();
@@ -60,7 +55,6 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
     accountKindFromPublicUser(user),
   );
 
-  const avatarUrl = getProfileAvatarUrl(user);
   const accountKindDirty =
     canChangeAccountKind && accountKind !== accountKindFromPublicUser(user);
 
@@ -112,25 +106,12 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
           <CardDescription>{t("avatarDescription")}</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-6 sm:flex-row sm:items-center">
-          <div
-            className={cn(
-              "relative flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted",
-              avatarUrl && "border-transparent bg-transparent",
-            )}
-          >
-            {avatarUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- user-provided URL from Storage
-              <img
-                src={avatarUrl}
-                alt=""
-                className="size-full object-cover"
-              />
-            ) : (
-              <span className="text-lg font-heading font-semibold text-foreground">
-                {getProfileInitials(user, displayName)}
-              </span>
-            )}
-          </div>
+          <ProfileAvatar
+            user={user}
+            displayName={displayName}
+            className="size-24"
+            initialsClassName="text-lg font-heading font-semibold"
+          />
           <div className="space-y-3">
             <div>
               <Label htmlFor="profile-avatar-input" className="cursor-pointer">

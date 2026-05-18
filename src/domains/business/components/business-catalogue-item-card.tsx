@@ -56,7 +56,7 @@ export function BusinessCatalogueItemCard({
         }
       }}
       className={cn(
-        "business-card group relative flex cursor-pointer items-stretch gap-5 p-4 transition-colors",
+        "business-card group relative flex cursor-pointer items-stretch gap-5 p-4 transition-colors outline-none",
         editableCatalogueItemShellClasses(editable, isEditing),
         !editable && "hover:border-brand-accent",
       )}

@@ -27,8 +27,12 @@ export function DashboardPagesContent() {
   const tPages = useTranslations("dashboard.pages");
   const router = useRouter();
   const { data: user, isLoading: sessionLoading } = useCurrentUser();
-  const { ownedBusinesses, isLoading: workspaceLoading, refetch } =
-    useDashboardWorkspace();
+  const {
+    ownedBusinesses,
+    demoPageClaimStatus,
+    isLoading: workspaceLoading,
+    refetch,
+  } = useDashboardWorkspace();
   const [createOpen, setCreateOpen] = useState(false);
   const [pageToDelete, setPageToDelete] = useState<MyBusinessRow | null>(null);
   const [deletingBusinessId, setDeletingBusinessId] = useState<number | null>(
@@ -76,6 +80,8 @@ export function DashboardPagesContent() {
   const showsExamplePage = !ownedBusinesses.some(
     (page) => page.slug === EXAMPLE_DEMO_PAGE_SLUG,
   );
+  const demoClaimedByOther =
+    showsExamplePage && demoPageClaimStatus === "taken";
 
   return (
     <div className="space-y-6">
@@ -92,12 +98,26 @@ export function DashboardPagesContent() {
             name={EXAMPLE_DEMO_PAGE.name}
             slug={EXAMPLE_DEMO_PAGE.slug}
             subtitle={`${tPages("exampleCategory")} · ${EXAMPLE_DEMO_PAGE.slug}`}
-            description={tPages("exampleDescription")}
+            description={
+              demoClaimedByOther
+                ? tPages("exampleTakenDescription")
+                : tPages("exampleDescription")
+            }
             imageUrl={EXAMPLE_DEMO_PAGE.logo}
-            badge={tPages("exampleBadge")}
+            badge={
+              demoClaimedByOther
+                ? tPages("exampleTakenBadge")
+                : tPages("exampleBadge")
+            }
             isExample
-            editHref={`/pages/${EXAMPLE_DEMO_PAGE.slug}`}
-            editLabel={tPages("editExample")}
+            editHref={
+              demoClaimedByOther
+                ? undefined
+                : `/pages/${EXAMPLE_DEMO_PAGE.slug}`
+            }
+            editLabel={
+              demoClaimedByOther ? undefined : tPages("editExample")
+            }
             viewHref={`/business/${EXAMPLE_DEMO_PAGE.slug}`}
             viewLabel={tPages("viewExample")}
           />

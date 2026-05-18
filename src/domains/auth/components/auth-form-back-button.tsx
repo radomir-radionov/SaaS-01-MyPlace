@@ -3,6 +3,7 @@
 import { ArrowLeft } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { authGhostButtonClassName } from "@/domains/auth/components/auth-control-styles";
 import { Button } from "@/shared/components/ui/button";
 import { Link } from "@/shared/i18n/navigation";
 import { cn } from "@/shared/lib/utils";
@@ -20,7 +21,8 @@ export function AuthFormBackButton({ className }: AuthFormBackButtonProps) {
       variant="ghost"
       size="sm"
       className={cn(
-        "shrink-0 gap-1.5 text-muted-foreground hover:text-foreground",
+        "shrink-0 gap-1.5 rounded-full",
+        authGhostButtonClassName,
         className,
       )}
       asChild

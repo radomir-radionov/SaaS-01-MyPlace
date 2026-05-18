@@ -9,6 +9,19 @@
   "loading": "Searching…",
   "error": "Something went wrong. Try again.",
   "empty": "No matches yet. Try another word.",
+  "filters": {
+    "typeLabel": "Show",
+    "typeAll": "All results",
+    "typeBusinesses": "Seller pages",
+    "typeServices": "Services",
+    "typeProducts": "Products",
+    "categoryLabel": "Category",
+    "categoryAll": "All categories"
+  },
+  "card": {
+    "reviews": "{count, plural, one {# review} other {# reviews}}",
+    "noRating": "No reviews yet"
+  },
   "sections": {
     "owners": "Seller pages",
     "services": "Services",

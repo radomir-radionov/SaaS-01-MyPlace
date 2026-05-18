@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
 import {
+  catalogSearchCategoryParamSchema,
+  catalogSearchKindSchema,
   catalogSearchQueryParamSchema,
   catalogSearchResponseSchema,
 } from "@/domains/business/schemas";
@@ -12,9 +14,20 @@ export async function GET(request: NextRequest) {
     return Response.json({ error: "Missing query parameter `q`" }, { status: 400 });
   }
 
+  const rawKind = request.nextUrl.searchParams.get("kind");
+  const rawCategory = request.nextUrl.searchParams.get("category");
+
   try {
     const q = catalogSearchQueryParamSchema.parse(rawQ.replace(/,/g, " "));
-    const result = await searchPublicCatalog(q);
+    const kind = rawKind
+      ? catalogSearchKindSchema.parse(rawKind)
+      : "all";
+    const category =
+      rawCategory != null && rawCategory.trim() !== ""
+        ? catalogSearchCategoryParamSchema.parse(rawCategory)
+        : undefined;
+
+    const result = await searchPublicCatalog(q, { kind, category });
     const parsed = catalogSearchResponseSchema.parse(result);
     return Response.json(parsed);
   } catch (error) {

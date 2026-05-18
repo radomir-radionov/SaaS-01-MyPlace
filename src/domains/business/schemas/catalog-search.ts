@@ -3,6 +3,17 @@ import { z } from "zod";
 export const CATALOG_SEARCH_QUERY_MIN = 2;
 export const CATALOG_SEARCH_QUERY_MAX = 120;
 
+export const catalogSearchKindValues = [
+  "all",
+  "businesses",
+  "services",
+  "products",
+] as const;
+
+export type CatalogSearchKind = (typeof catalogSearchKindValues)[number];
+
+export const catalogSearchKindSchema = z.enum(catalogSearchKindValues);
+
 /** URL `q` after trim; enforced in Route Handler. */
 export const catalogSearchQueryParamSchema = z
   .string()
@@ -10,7 +21,19 @@ export const catalogSearchQueryParamSchema = z
   .min(CATALOG_SEARCH_QUERY_MIN, "Query too short")
   .max(CATALOG_SEARCH_QUERY_MAX, "Query too long");
 
-/** Public business row returned from catalog search (matches `BusinessPublic`). */
+/** Optional business industry category filter (exact match, case-insensitive on server). */
+export const catalogSearchCategoryParamSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(80);
+
+export type CatalogSearchOptions = {
+  kind?: CatalogSearchKind;
+  category?: string;
+};
+
+/** Public business row returned from catalog search (matches `BusinessPublic` + review stats). */
 export const catalogSearchBusinessHitSchema = z.object({
   id: z.number(),
   slug: z.string(),
@@ -28,6 +51,8 @@ export const catalogSearchBusinessHitSchema = z.object({
   socialLinks: z
     .array(z.object({ name: z.string(), url: z.string() }))
     .nullable(),
+  averageRating: z.number().nullable(),
+  reviewCount: z.number().int().min(0),
 });
 
 export const catalogSearchServiceHitSchema = z.object({
@@ -68,7 +93,18 @@ export const catalogSearchResponseSchema = z.object({
   products: z.array(catalogSearchProductHitSchema),
 });
 
-export type CatalogSearchBusinessHit = z.infer<typeof catalogSearchBusinessHitSchema>;
-export type CatalogSearchServiceHit = z.infer<typeof catalogSearchServiceHitSchema>;
-export type CatalogSearchProductHit = z.infer<typeof catalogSearchProductHitSchema>;
+export const catalogFacetsResponseSchema = z.object({
+  categories: z.array(z.string()),
+});
+
+export type CatalogSearchBusinessHit = z.infer<
+  typeof catalogSearchBusinessHitSchema
+>;
+export type CatalogSearchServiceHit = z.infer<
+  typeof catalogSearchServiceHitSchema
+>;
+export type CatalogSearchProductHit = z.infer<
+  typeof catalogSearchProductHitSchema
+>;
 export type CatalogSearchResponse = z.infer<typeof catalogSearchResponseSchema>;
+export type CatalogFacetsResponse = z.infer<typeof catalogFacetsResponseSchema>;

@@ -3,11 +3,8 @@
 import { LogOut, MoreHorizontal } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-import {
-  getProfileAvatarUrl,
-  getProfileDisplayName,
-  getProfileInitials,
-} from "@/domains/auth/profile-display";
+import { ProfileAvatar } from "@/domains/auth/components/profile-avatar";
+import { getProfileDisplayName } from "@/domains/auth/profile-display";
 import { useSignOut } from "@/domains/auth/mutations/use-sign-out";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import {
@@ -33,33 +30,6 @@ type DashboardSidebarUserMenuProps = Readonly<{
   onAfterSignOut?: () => void;
 }>;
 
-function ProfileAvatar({
-  user,
-  className,
-  title,
-}: Readonly<{ user: PublicUser; className?: string; title?: string }>) {
-  const avatarUrl = getProfileAvatarUrl(user);
-  const initials = getProfileInitials(user);
-
-  return (
-    <div
-      title={title}
-      className={cn(
-        "relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted",
-        avatarUrl && "border-transparent bg-transparent",
-        className,
-      )}
-    >
-      {avatarUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- user-provided URL from Storage
-        <img src={avatarUrl} alt="" className="size-full object-cover" />
-      ) : (
-        <span className="text-xs font-semibold text-foreground">{initials}</span>
-      )}
-    </div>
-  );
-}
-
 function UserMenuDropdown({
   user,
   collapsed,
@@ -73,7 +43,8 @@ function UserMenuDropdown({
   const router = useRouter();
   const signOut = useSignOut();
 
-  const displayName = getProfileDisplayName(user);
+  const displayName =
+    getProfileDisplayName(user) || t("userMenu.unnamedAccount");
 
   function handleSignOut() {
     signOut.mutate(undefined, {
@@ -144,7 +115,8 @@ export function DashboardSidebarUserMenu({
     return null;
   }
 
-  const displayName = getProfileDisplayName(user);
+  const displayName =
+    getProfileDisplayName(user) || t("userMenu.unnamedAccount");
   const tier = resolveSubscriptionTier(user);
   const tierLabel = formatSubscriptionTierLabel(tier, {
     free: t("subscription.free"),
@@ -177,7 +149,11 @@ export function DashboardSidebarUserMenu({
         <p className="truncate text-sm font-medium leading-tight">
           {displayName}
         </p>
-        <p className="truncate text-xs text-muted-foreground">{tierLabel}</p>
+        {user.email ? (
+          <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+        ) : (
+          <p className="truncate text-xs text-muted-foreground">{tierLabel}</p>
+        )}
       </div>
       <UserMenuDropdown user={user} onAfterSignOut={onAfterSignOut} />
     </div>

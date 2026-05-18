@@ -3,7 +3,16 @@
 import type {ReactNode} from "react";
 import {useTranslations} from "next-intl";
 
+import {Button} from "@/shared/components/ui/button";
 import {Link} from "@/shared/i18n/navigation";
+import {cn} from "@/shared/lib/utils";
+
+/** Single-color hero emphasis (teal). Do not use gradient text utilities here. */
+export function MarketingHeroHighlight({
+  children,
+}: Readonly<{children: ReactNode}>) {
+  return <span className="marketing-hero-highlight">{children}</span>;
+}
 
 export function AboutFeatureCard({
   icon,
@@ -16,14 +25,58 @@ export function AboutFeatureCard({
 }>) {
   return (
     <div className="group rounded-2xl border border-slate-100 bg-white p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-500/5">
-      <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-primary/5 transition-transform duration-300 group-hover:scale-110">
+      <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-accent/5 transition-transform duration-300 group-hover:scale-110">
         {icon}
       </div>
-      <h3 className="mb-3 text-xl font-bold text-slate-900 transition-colors group-hover:text-primary">
+      <h3 className="mb-3 text-xl font-bold text-slate-900 transition-colors group-hover:text-accent">
         {title}
       </h3>
       <p className="leading-relaxed text-slate-500">{description}</p>
     </div>
+  );
+}
+
+export function AboutCtaBand({
+  compact = false,
+  title,
+  subtitle,
+  buttonLabel,
+  buttonHref,
+}: Readonly<{
+  compact?: boolean;
+  title: string;
+  subtitle: string;
+  buttonLabel: string;
+  buttonHref: string;
+}>) {
+  return (
+    <section
+      className={cn(
+        "border-t border-accent/15 bg-gradient-to-b from-accent/[0.07] via-white to-secondary/30",
+        compact ? "py-10" : "py-16 md:py-20",
+      )}
+    >
+      <div
+        className={cn(
+          "mx-auto text-center",
+          compact ? "px-0" : "container px-4",
+        )}
+      >
+        <h2 className="mb-4 text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">
+          {title}
+        </h2>
+        <p className="mx-auto mb-8 max-w-2xl text-lg leading-relaxed text-slate-600 md:mb-10 md:text-xl">
+          {subtitle}
+        </p>
+        <Button
+          size="lg"
+          className="h-14 rounded-full bg-primary px-10 text-lg shadow-lg shadow-primary/20 hover:bg-primary/90"
+          asChild
+        >
+          <Link href={buttonHref}>{buttonLabel}</Link>
+        </Button>
+      </div>
+    </section>
   );
 }
 
@@ -63,8 +116,8 @@ export function AboutPreviewMockup({
   secondaryLine: string;
 }>) {
   return (
-    <div className="relative z-10 w-full rounded-[28px] border border-slate-200/80 bg-white/70 p-3 shadow-2xl shadow-primary/15 backdrop-blur-md sm:p-4">
-      <div className="relative flex min-h-[280px] w-full flex-col justify-between overflow-hidden rounded-[22px] bg-gradient-to-br from-slate-50 via-white to-primary/[0.08] ring-1 ring-inset ring-slate-900/[0.06] sm:min-h-[320px] min-[1600px]:min-h-[360px]">
+    <div className="relative z-10 w-full rounded-[28px] border border-slate-200/80 bg-white/70 p-3 shadow-2xl shadow-accent/15 backdrop-blur-md sm:p-4">
+      <div className="relative flex min-h-[280px] w-full flex-col justify-between overflow-hidden rounded-[22px] bg-gradient-to-br from-slate-50 via-white to-accent/[0.08] ring-1 ring-inset ring-slate-900/[0.06] sm:min-h-[320px] min-[1600px]:min-h-[360px]">
         <div className="flex items-center gap-2 border-b border-slate-200/80 bg-white/60 px-4 py-3 sm:px-5">
           <span className="size-2.5 rounded-full bg-red-400/90" aria-hidden />
           <span className="size-2.5 rounded-full bg-amber-400/90" aria-hidden />
@@ -83,7 +136,7 @@ export function AboutPreviewMockup({
           >
             ·
           </span>
-          <p className="text-balance text-xl font-semibold text-primary sm:text-2xl lg:text-3xl min-[1600px]:shrink-0">
+          <p className="marketing-hero-highlight text-balance text-xl font-semibold sm:text-2xl lg:text-3xl min-[1600px]:shrink-0">
             {secondaryLine}
           </p>
         </div>

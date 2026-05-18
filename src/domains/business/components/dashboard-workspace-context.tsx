@@ -9,10 +9,15 @@ import {
 import { canEditCatalog, hasOwnerNavAccess } from "@/domains/auth/user-role";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import type { MyBusinessRow } from "@/domains/business/schemas";
-import { useMyBusinesses } from "@/domains/business/queries";
+import {
+  type DemoPageClaimStatus,
+  useMyBusinesses,
+} from "@/domains/business/queries";
 
 export type DashboardWorkspaceContextValue = {
   ownedBusinesses: MyBusinessRow[];
+  /** Shared demo page claim state for the current user. */
+  demoPageClaimStatus: DemoPageClaimStatus;
   isLoading: boolean;
   error: Error | null;
   refetch: () => void;
@@ -34,6 +39,7 @@ export function DashboardWorkspaceProvider({ children }: { children: ReactNode }
     () => data?.businesses ?? [],
     [data],
   );
+  const demoPageClaimStatus = data?.demoPage.claimStatus ?? "available";
 
   const value = useMemo((): DashboardWorkspaceContextValue => {
     const canManageListings =
@@ -42,6 +48,7 @@ export function DashboardWorkspaceProvider({ children }: { children: ReactNode }
 
     return {
       ownedBusinesses,
+      demoPageClaimStatus,
       isLoading,
       error: error instanceof Error ? error : null,
       refetch,
@@ -49,7 +56,7 @@ export function DashboardWorkspaceProvider({ children }: { children: ReactNode }
       canManageListings,
       firstOwnedBusiness,
     };
-  }, [ownedBusinesses, isLoading, error, refetch, user]);
+  }, [ownedBusinesses, demoPageClaimStatus, isLoading, error, refetch, user]);
 
   return (
     <DashboardWorkspaceContext.Provider value={value}>

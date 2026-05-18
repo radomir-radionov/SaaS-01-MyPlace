@@ -359,7 +359,7 @@ function EditableSectionCard({
             onEdit();
           }
         }}
-        className={cn(shellClass, "relative text-left")}
+        className={cn(shellClass, "relative text-left outline-none")}
         aria-label={editLabel}
       >
         <PageWorkspaceEditBadge label={editLabel} placement="corner" size="md" />

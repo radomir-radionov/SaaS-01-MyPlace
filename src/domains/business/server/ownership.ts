@@ -56,6 +56,20 @@ export async function setBusinessOwner(
   if (error) throw new Error(error.message);
 }
 
+export type DemoPageClaimStatus = "available" | "owned_by_you" | "taken";
+
+export async function getDemoPageClaimStatus(
+  userId: string,
+): Promise<DemoPageClaimStatus> {
+  const { getBusinessBySlug } = await import("./index");
+  const business = await getBusinessBySlug(CLAIMABLE_DEMO_SLUG);
+  if (!business) return "available";
+  const ownerId = await getBusinessOwnerUserId(business.id);
+  if (ownerId == null) return "available";
+  if (ownerId === userId) return "owned_by_you";
+  return "taken";
+}
+
 export type ClaimDemoResult =
   | { ok: true; businessId: number; alreadyOwned: boolean }
   | { ok: false; reason: "not_found" | "not_claimable" | "already_owned" };

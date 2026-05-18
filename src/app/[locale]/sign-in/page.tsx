@@ -6,6 +6,7 @@ import {
   AuthFormDivider,
   AuthFormShell,
 } from "@/domains/auth/components/auth-form-shell";
+import { GoogleSignInButton } from "@/domains/auth/components/google-sign-in-button";
 import { PasswordInput } from "@/domains/auth/components/password-input";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -82,7 +83,7 @@ export default function SignInPage() {
       footer={
         <p className="text-center text-sm text-muted-foreground">
           {t("noAccount")}{" "}
-          <Link href="/sign-up" className="font-medium text-primary hover:underline">
+          <Link href="/sign-up" className="font-medium text-accent hover:underline">
             {t("signUp")}
           </Link>
         </p>
@@ -106,7 +107,7 @@ export default function SignInPage() {
             <Label htmlFor="password">{t("password")}</Label>
             <Link
               href="/forgot-password"
-              className="text-xs font-medium text-primary hover:underline"
+              className="text-xs font-medium text-accent hover:underline"
             >
               {t("forgotPassword")}
             </Link>
@@ -127,16 +128,12 @@ export default function SignInPage() {
 
       <AuthFormDivider label={t("orContinueWith")} />
 
-      <Button
-        type="button"
-        variant="outline"
-        className="w-full"
+      <GoogleSignInButton
         onClick={handleGoogleSignIn}
         disabled={isGoogleLoading || isSubmitting}
       >
-        <span className="mr-2 text-base font-semibold text-[#4285F4]">G</span>
-        <span>{isGoogleLoading ? t("oauthRedirecting") : t("continueWithGoogle")}</span>
-      </Button>
+        {isGoogleLoading ? t("oauthRedirecting") : t("continueWithGoogle")}
+      </GoogleSignInButton>
     </AuthFormShell>
   );
 }

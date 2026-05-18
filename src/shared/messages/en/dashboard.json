@@ -24,7 +24,8 @@
       "client": "Client"
     },
     "userMenu": {
-      "openMenu": "Account menu"
+      "openMenu": "Account menu",
+      "unnamedAccount": "Your account"
     },
     "subscription": {
       "free": "Free",
@@ -120,6 +121,8 @@
     "exampleBadge": "Example",
     "exampleCategory": "Food",
     "exampleDescription": "Neighborhood cafe with services, products, and reviews.",
+    "exampleTakenBadge": "View only",
+    "exampleTakenDescription": "Another account claimed this shared demo. View it live or create your own page.",
     "viewExample": "View live page",
     "editExample": "Edit page",
     "editPage": "Edit page",
@@ -162,6 +165,9 @@
       "claimDemoSuccess": "Demo page is ready to edit",
       "claimDemoError": "Could not claim demo page",
       "claimDemoTaken": "Another account already owns this demo page. Create your own page instead.",
+      "claimDemoTakenTitle": "Demo page already claimed",
+      "claimDemoTakenDescription": "Another account is editing this shared example. You can still view it live, or create your own page from the Pages list.",
+      "claimDemoCreatePage": "Create your own page",
       "sectionBasics": "Basics",
       "sectionBrand": "Brand",
       "sectionContact": "Contact & hours",

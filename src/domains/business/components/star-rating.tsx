@@ -48,7 +48,7 @@ export function StarRating({
           <button
             key={n}
             type="button"
-            className="p-0.5 rounded transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            className="p-0.5 rounded transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             onClick={() => onChange?.(n)}
             aria-label={`${n} of 5 stars`}
             aria-pressed={filled}

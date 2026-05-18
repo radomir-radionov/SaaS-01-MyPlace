@@ -2,6 +2,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { User } from "@supabase/supabase-js";
 
 import {
+  getOAuthNameFromMetadata,
+  isEmailLikeDisplayName,
+} from "@/domains/auth/profile-display";
+import {
   USER_METADATA_AVATAR_URL,
   USER_METADATA_DISPLAY_NAME,
   USER_METADATA_FIRST_NAME,
@@ -59,6 +63,35 @@ export async function updateAuthUserProfileMetadata(
     return { error: error?.message ?? "Could not update profile" };
   }
   return { user: data.user };
+}
+
+/** Copies OAuth `full_name` / `name` into `display_name` when missing or email-like. */
+export async function syncOAuthDisplayNameIfMissing(
+  supabase: SupabaseClient,
+  user: User,
+): Promise<void> {
+  const meta = user.user_metadata ?? {};
+  const existing =
+    typeof meta[USER_METADATA_DISPLAY_NAME] === "string"
+      ? meta[USER_METADATA_DISPLAY_NAME].trim()
+      : "";
+
+  const oauthName = getOAuthNameFromMetadata(meta);
+  if (!oauthName) return;
+
+  if (
+    existing &&
+    !isEmailLikeDisplayName(existing, user.email) &&
+    existing !== oauthName
+  ) {
+    return;
+  }
+
+  if (existing === oauthName) return;
+
+  await updateAuthUserProfileMetadata(supabase, user, {
+    [USER_METADATA_DISPLAY_NAME]: oauthName,
+  });
 }
 
 export async function updateAuthUserMetadata(
