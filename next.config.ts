@@ -28,14 +28,30 @@ const nextConfig: NextConfig = {
     SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY ?? "",
   },
   webpack: (config) => {
-    config.watchOptions ??= {};
-    const ignored = config.watchOptions.ignored;
-    const ignoredList = Array.isArray(ignored)
+    const ignored = config.watchOptions?.ignored;
+    const ignoredEntries = Array.isArray(ignored)
       ? ignored
-      : ignored
+      : ignored != null
         ? [ignored]
         : [];
-    config.watchOptions.ignored = [...ignoredList, "**/tsconfig.tsbuildinfo"];
+    const ignoredList = ignoredEntries.filter(
+      (item): item is string => typeof item === "string" && item.length > 0,
+    );
+    const extraIgnored = [
+      "**/tsconfig.tsbuildinfo",
+      "**/.next/**",
+      "**/.cursor/**",
+      "**/.vercel/**",
+      "**/supabase/.temp/**",
+      "**/image.png",
+      "**/niche---global-business-network/**",
+      "**/niche---global-business-network (1)/**",
+      "**/niche---global-business-network (2)/**",
+    ];
+    config.watchOptions = {
+      ...config.watchOptions,
+      ignored: [...ignoredList, ...extraIgnored],
+    };
     return config;
   },
 };

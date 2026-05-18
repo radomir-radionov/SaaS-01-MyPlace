@@ -9,4 +9,7 @@ vite.config.ts.*
 *.tar.gz
 .env
 .cursor/
+niche---global-business-network/
+niche---global-business-network (1)/
+niche---global-business-network (2)/
 .vercel

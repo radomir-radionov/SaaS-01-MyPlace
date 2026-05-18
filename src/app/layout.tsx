@@ -35,7 +35,7 @@ export default async function RootLayout({
     <html lang={locale} className={`${inter.variable} ${outfit.variable}`}>
       <body>
         <QueryProvider>
-          <div className="mx-auto w-full min-h-screen max-w-[1920px]">
+          <div className="mx-auto min-h-screen w-full max-w-app">
             {children}
           </div>
           <Toaster />
