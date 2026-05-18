@@ -18,6 +18,7 @@ import {
 } from "@/shared/components/ui/dialog";
 import {Input} from "@/shared/components/ui/input";
 import {Label} from "@/shared/components/ui/label";
+import {cn} from "@/shared/lib/utils";
 
 type ContactCopy = {
   title: string;
@@ -143,9 +144,13 @@ function PricingCard({
 
 type PricingPageContentProps = Readonly<{
   locale: string;
+  variant?: "shell" | "marketing";
 }>;
 
-export async function PricingPageContent({locale}: PricingPageContentProps) {
+export async function PricingPageContent({
+  locale,
+  variant = "shell",
+}: PricingPageContentProps) {
   const t = await getTranslations({locale, namespace: "pricing"});
 
   const freeFeatures = [
@@ -168,19 +173,41 @@ export async function PricingPageContent({locale}: PricingPageContentProps) {
     t("cards.pro.features.f7"),
   ];
 
+  const isShell = variant === "shell";
+
   return (
     <>
-      <section className="py-20 px-4">
-        <div className="container mx-auto text-center max-w-3xl">
-          <h1 className="text-4xl md:text-5xl font-bold mb-6 tracking-tight">
+      <section className={cn(isShell ? "py-8 md:py-10" : "px-4 py-20")}>
+        <div
+          className={cn(
+            "mx-auto max-w-3xl text-center",
+            !isShell && "container",
+          )}
+        >
+          <h1
+            className={cn(
+              "mb-6 font-bold tracking-tight",
+              isShell ? "text-3xl md:text-4xl" : "text-4xl md:text-5xl",
+            )}
+          >
             {t("title")}
           </h1>
-          <p className="text-xl text-muted-foreground mb-12">
+          <p
+            className={cn(
+              "text-muted-foreground",
+              isShell ? "mb-8 text-lg" : "mb-12 text-xl",
+            )}
+          >
             {t("subtitle")}
           </p>
         </div>
 
-        <div className="container mx-auto px-4 grid md:grid-cols-2 gap-8 max-w-4xl">
+        <div
+          className={cn(
+            "mx-auto grid max-w-4xl gap-8 md:grid-cols-2",
+            !isShell && "container px-4",
+          )}
+        >
           <PricingCard
             title={t("cards.free.title")}
             price={t("cards.free.price")}
@@ -203,8 +230,18 @@ export async function PricingPageContent({locale}: PricingPageContentProps) {
         </div>
       </section>
 
-      <section className="py-20 bg-muted/30">
-        <div className="container mx-auto px-4 max-w-3xl">
+      <section
+        className={cn(
+          "bg-muted/30",
+          isShell ? "py-8 md:py-10" : "px-4 py-20",
+        )}
+      >
+        <div
+          className={cn(
+            "mx-auto max-w-3xl",
+            !isShell && "container px-4",
+          )}
+        >
           <h2 className="text-3xl font-bold mb-10 text-center">
             {t("faqTitle")}
           </h2>

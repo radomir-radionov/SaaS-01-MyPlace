@@ -4,6 +4,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
+  formatCataloguePrice,
   getCatalogueItemCategory,
   UNCATEGORIZED,
   type CatalogueItem,
@@ -15,7 +16,6 @@ import {
   Dialog,
   DialogClose,
   DialogContent,
-  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -29,6 +29,8 @@ export type BusinessCatalogueItemDetailDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   formatCategory: (category: string) => string;
+  onEdit?: () => void;
+  editLabel?: string;
 };
 
 function CatalogueTagPill({
@@ -59,6 +61,8 @@ export function BusinessCatalogueItemDetailDialog({
   open,
   onOpenChange,
   formatCategory,
+  onEdit,
+  editLabel,
 }: BusinessCatalogueItemDetailDialogProps) {
   const t = useTranslations("business");
   const [imageFailed, setImageFailed] = useState(false);
@@ -79,8 +83,9 @@ export function BusinessCatalogueItemDetailDialog({
   const ctaLabel = isService ? t("catalogue.book") : t("catalogue.purchase");
   const typeLabel = isService
     ? t("catalogue.detail.typeService")
-    : t("catalogue.detail.typeGood");
+    : t("catalogue.detail.typeProduct");
   const showImage = Boolean(item.image) && !imageFailed;
+  const formattedPrice = formatCataloguePrice(item.price);
 
   const handleBuy = () => {
     console.log("[catalogue] buy", {
@@ -90,6 +95,11 @@ export function BusinessCatalogueItemDetailDialog({
       name: item.name,
       price: item.price,
     });
+  };
+
+  const handleEdit = () => {
+    onEdit?.();
+    onOpenChange(false);
   };
 
   return (
@@ -142,17 +152,12 @@ export function BusinessCatalogueItemDetailDialog({
                   <DialogTitle className="text-2xl font-bold tracking-tight text-brand-primary">
                     {item.name}
                   </DialogTitle>
-                  <span className="shrink-0 text-xl font-bold text-brand-accent">
-                    ${item.price}
-                  </span>
+                  {formattedPrice ? (
+                    <span className="shrink-0 text-xl font-bold text-brand-accent">
+                      {formattedPrice}
+                    </span>
+                  ) : null}
                 </div>
-                {isService ? (
-                  <DialogDescription asChild>
-                    <p className="text-sm text-brand-muted">
-                      {t("durationMins", { count: entry.item.duration })}
-                    </p>
-                  </DialogDescription>
-                ) : null}
                 <CatalogueItemRating
                   averageRating={item.averageRating}
                   reviewCount={item.reviewCount}
@@ -167,7 +172,12 @@ export function BusinessCatalogueItemDetailDialog({
                 </p>
               ) : null}
 
-              <DialogFooter className="mt-auto border-t border-brand-border pt-4 sm:justify-stretch">
+              <DialogFooter
+                className={cn(
+                  "mt-auto border-t border-brand-border pt-4 sm:justify-stretch",
+                  onEdit && "flex flex-col gap-2 sm:flex-col",
+                )}
+              >
                 <Button
                   type="button"
                   className="business-btn-primary h-11 w-full text-sm font-bold uppercase tracking-widest"
@@ -175,6 +185,16 @@ export function BusinessCatalogueItemDetailDialog({
                 >
                   {ctaLabel}
                 </Button>
+                {onEdit && editLabel ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 w-full text-sm font-bold uppercase tracking-widest"
+                    onClick={handleEdit}
+                  >
+                    {editLabel}
+                  </Button>
+                ) : null}
               </DialogFooter>
             </div>
           </div>

@@ -15,20 +15,33 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { cn } from "@/shared/lib/utils";
 
 export type AboutOwnerFeaturesSectionProps = Readonly<{
   ctaPricingHref?: string;
+  compact?: boolean;
 }>;
 
 export function AboutOwnerFeaturesSection({
   ctaPricingHref = "/pricing",
+  compact = false,
 }: AboutOwnerFeaturesSectionProps) {
   const t = useTranslations("features");
 
   return (
     <>
-      <section className="border-t bg-muted/30 px-4 py-20">
-        <div className="container mx-auto max-w-4xl text-center">
+      <section
+        className={cn(
+          "border-t bg-muted/30",
+          compact ? "px-0 py-10" : "px-4 py-20",
+        )}
+      >
+        <div
+          className={cn(
+            "mx-auto max-w-4xl text-center",
+            !compact && "container",
+          )}
+        >
           <Badge className="mb-6 rounded-full border-accent/20 bg-accent/10 px-4 py-1.5 text-sm font-semibold text-accent hover:bg-accent/20">
             {t("badge")}
           </Badge>

@@ -1,0 +1,167 @@
+"use client";
+
+import { useEffect } from "react";
+import { Copy, ExternalLink, Loader2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+
+import { hasOwnerNavAccess } from "@/domains/auth/user-role";
+import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
+import { BusinessPublicPageContent } from "@/domains/business/components/business-public-page-content";
+import { EXAMPLE_DEMO_PAGE_SLUG } from "@/domains/business/example-demo-page";
+import { useClaimDemoBusiness } from "@/domains/business/mutations";
+import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
+import { useBusinessBySlug } from "@/domains/business/queries";
+import { Button } from "@/shared/components/ui/button";
+import { Link, useRouter } from "@/shared/i18n/navigation";
+
+type DashboardPageWorkspaceContentProps = Readonly<{
+  slug: string;
+}>;
+
+export function DashboardPageWorkspaceContent({
+  slug,
+}: DashboardPageWorkspaceContentProps) {
+  const t = useTranslations("dashboard");
+  const tWs = useTranslations("dashboard.pages.workspace");
+  const router = useRouter();
+  const { data: user, isLoading: sessionLoading } = useCurrentUser();
+  const { ownedBusinesses, isLoading: workspaceLoading, refetch } =
+    useDashboardWorkspace();
+  const { data: business, isLoading, error } = useBusinessBySlug(slug);
+  const claimDemo = useClaimDemoBusiness(slug);
+
+  const canAccess = hasOwnerNavAccess(user);
+  const ownsPage = ownedBusinesses.some((b) => b.slug === slug);
+  const isDemoSlug = slug === EXAMPLE_DEMO_PAGE_SLUG;
+
+  useEffect(() => {
+    if (sessionLoading || workspaceLoading) return;
+    if (!user || !canAccess) {
+      router.replace("/");
+    }
+  }, [sessionLoading, workspaceLoading, user, canAccess, router]);
+
+  function handleCopyLink() {
+    if (typeof window === "undefined") return;
+    const url = `${window.location.origin}/business/${slug}`;
+    void navigator.clipboard.writeText(url).then(
+      () => toast.success(tWs("linkCopied")),
+      () => toast.error(tWs("copyFailed")),
+    );
+  }
+
+  if (sessionLoading || workspaceLoading || isLoading) {
+    return (
+      <p className="flex items-center justify-center gap-2 py-24 text-muted-foreground">
+        <Loader2 className="size-6 animate-spin" aria-hidden />
+        <span>{t("loading")}</span>
+      </p>
+    );
+  }
+
+  if (!user || !canAccess) {
+    return null;
+  }
+
+  if (error || !business) {
+    return (
+      <div className="space-y-4 py-12 text-center">
+        <p className="text-muted-foreground">{tWs("notFound")}</p>
+        <Button variant="outline" asChild>
+          <Link href="/pages">{tWs("backToPages")}</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  async function handleClaimDemo() {
+    try {
+      await claimDemo.mutateAsync();
+      await refetch();
+      toast.success(tWs("claimDemoSuccess"));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      if (message.includes("already_owned") || message.includes("409")) {
+        toast.error(tWs("claimDemoTaken"));
+      } else {
+        toast.error(tWs("claimDemoError"));
+      }
+    }
+  }
+
+  if (!ownsPage) {
+    if (isDemoSlug) {
+      return (
+        <div className="mx-auto max-w-md space-y-6 py-12 text-center">
+          <div className="space-y-2">
+            <h1 className="text-xl font-heading font-bold">{tWs("claimDemoTitle")}</h1>
+            <p className="text-sm text-muted-foreground">
+              {tWs("claimDemoDescription")}
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
+            <Button
+              type="button"
+              onClick={() => void handleClaimDemo()}
+              disabled={claimDemo.isPending}
+            >
+              {claimDemo.isPending ? tWs("claimDemoPending") : tWs("claimDemoAction")}
+            </Button>
+            <Button variant="outline" asChild>
+              <Link href="/pages">{tWs("backToPages")}</Link>
+            </Button>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="space-y-4 py-12 text-center">
+        <p className="text-muted-foreground">{tWs("notAuthorized")}</p>
+        <Button variant="outline" asChild>
+          <Link href="/pages">{tWs("backToPages")}</Link>
+        </Button>
+      </div>
+    );
+  }
+
+  const publicHref = `/business/${slug}`;
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col gap-3">
+      <header className="sticky top-16 z-20 -mx-3 flex min-h-20 shrink-0 items-center justify-between gap-3 border-b bg-muted/30 px-3 backdrop-blur-sm supports-[backdrop-filter]:bg-muted/80 md:top-0 md:-mx-5 md:px-5">
+        <div className="min-w-0">
+          <h1 className="truncate text-xl font-heading font-bold tracking-tight">
+            {business.name}
+          </h1>
+          <p className="truncate text-sm text-muted-foreground">@{slug}</p>
+        </div>
+        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleCopyLink}
+          >
+            <Copy className="mr-1 size-4" aria-hidden />
+            {tWs("copyLink")}
+          </Button>
+          <Button variant="default" size="sm" asChild>
+            <Link
+              href={publicHref}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {tWs("viewLivePage")}
+              <ExternalLink className="ml-1 size-4" aria-hidden />
+            </Link>
+          </Button>
+        </div>
+      </header>
+
+      <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border bg-muted/20">
+        <BusinessPublicPageContent slug={slug} embedded editable />
+      </div>
+    </div>
+  );
+}

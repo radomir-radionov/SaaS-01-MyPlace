@@ -6,20 +6,19 @@ import type { LucideIcon } from "lucide-react";
 import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
 import {
   hasOwnerNavAccess,
+  hasSellerOverviewAccess,
   isBrowseShellUser,
 } from "@/domains/auth/user-role";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { Button } from "@/shared/components/ui/button";
 import { DashboardSidebarAuth } from "@/domains/business/components/dashboard-sidebar-auth";
-import {
-  DashboardWorkspaceProvider,
-  useDashboardWorkspace,
-} from "@/domains/business/components/dashboard-workspace-context";
+import { DashboardWorkspaceProvider } from "@/domains/business/components/dashboard-workspace-context";
 import { AppLogo } from "@/shared/components/app-logo";
 import { cn } from "@/shared/lib/utils";
 import { useTranslations } from "next-intl";
 import {
   CreditCard,
+  Home,
   Info,
   LayoutDashboard,
   Menu,
@@ -41,20 +40,27 @@ const dashboardNavButtonClass = (isActive: boolean, extra?: string) =>
   cn(
     "transition-colors",
     extra,
-    isActive
-      ? [
-          "font-medium",
-          "bg-amber-100 text-neutral-900 hover:bg-amber-200 hover:text-neutral-900",
-          "dark:bg-amber-900/55 dark:text-amber-100 dark:hover:bg-amber-800/65 dark:hover:text-amber-50",
-        ]
-      : [
-          "text-muted-foreground hover:bg-amber-50 hover:text-neutral-900",
-          "dark:hover:bg-amber-950/45 dark:hover:text-amber-100",
-        ],
+    isActive ? "font-medium dashboard-nav-active" : "dashboard-nav-idle",
   );
 
-/** Seller-only routes; blocked in the client browse shell. */
-const SHELL_BROWSE_BLOCKED_PATHS = ["/your-page", "/pages"] as const;
+function isSellerOnlyPath(pathname: string): boolean {
+  return (
+    pathname === "/your-page" ||
+    pathname === "/pages" ||
+    pathname.startsWith("/pages/")
+  );
+}
+
+/** `/pages/[slug]` editor — sticky toolbar + preview scroll. */
+function isPageEditorWorkspace(pathname: string): boolean {
+  return pathname.startsWith("/pages/") && pathname.length > "/pages/".length;
+}
+
+function isDashboardNavActive(pathname: string, href: string): boolean {
+  if (pathname === href) return true;
+  if (href !== "/" && pathname.startsWith(`${href}/`)) return true;
+  return false;
+}
 
 /** Browse-shell routes that require a signed-in session. */
 const SHELL_BROWSE_AUTH_PATHS = ["/profile"] as const;
@@ -62,11 +68,23 @@ const SHELL_BROWSE_AUTH_PATHS = ["/profile"] as const;
 function browseShellNavItems(
   t: ReturnType<typeof useTranslations<"dashboard">>,
   tCommon: ReturnType<typeof useTranslations<"common">>,
-  options: Readonly<{ showProfile: boolean; showPages: boolean }>,
+  options: Readonly<{
+    showProfile: boolean;
+    showPages: boolean;
+    showOverview: boolean;
+  }>,
 ): { href: string; label: string; icon: LucideIcon }[] {
   const items: { href: string; label: string; icon: LucideIcon }[] = [
-    { href: "/", label: tCommon("nav.home"), icon: LayoutDashboard },
+    { href: "/", label: tCommon("nav.home"), icon: Home },
   ];
+
+  if (options.showOverview) {
+    items.push({
+      href: "/overview",
+      label: t("layout.overview"),
+      icon: LayoutDashboard,
+    });
+  }
 
   if (options.showPages) {
     items.push({
@@ -152,14 +170,10 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const t = useTranslations("dashboard");
   const tCommon = useTranslations("common");
   const { data: user, isLoading: sessionLoading } = useCurrentUser();
-  const { ownedBusinesses, isLoading: workspaceLoading } =
-    useDashboardWorkspace();
-  const workspaceReady = user == null || !workspaceLoading;
   const showOwnerMyPage = hasOwnerNavAccess(user);
+  const showSellerOverview = hasSellerOverviewAccess(user);
   const isBrowseShell =
-    sessionLoading || !workspaceReady
-      ? user == null || !hasOwnerNavAccess(user)
-      : isBrowseShellUser(user, ownedBusinesses.length);
+    user == null || isBrowseShellUser(user);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
@@ -167,7 +181,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
 
     if (isBrowseShell) {
       if (
-        (SHELL_BROWSE_BLOCKED_PATHS as readonly string[]).includes(pathname) &&
+        isSellerOnlyPath(pathname) &&
         !showOwnerMyPage
       ) {
         router.replace("/");
@@ -209,11 +223,13 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
       return browseShellNavItems(t, tCommon, {
         showProfile: user != null,
         showPages: showOwnerMyPage,
+        showOverview: showSellerOverview,
       });
     }
 
     const items: { href: string; label: string; icon: LucideIcon }[] = [
-      { href: "/", label: t("layout.overview"), icon: LayoutDashboard },
+      { href: "/", label: tCommon("nav.home"), icon: Home },
+      { href: "/overview", label: t("layout.overview"), icon: LayoutDashboard },
     ];
 
     if (showOwnerMyPage) {
@@ -244,7 +260,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     );
 
     return items;
-  }, [isBrowseShell, showOwnerMyPage, user, t, tCommon]);
+  }, [isBrowseShell, showOwnerMyPage, showSellerOverview, user, t, tCommon]);
 
   const closeMobileNav = () => setMobileNavOpen(false);
   const sidebarToggleLabel = sidebarCollapsed
@@ -309,7 +325,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
           )}
         >
           {navItems.map((item) => {
-            const isActive = pathname === item.href;
+            const isActive = isDashboardNavActive(pathname, item.href);
             return (
               <DashboardNavItem
                 key={item.href}
@@ -330,7 +346,14 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <main className="min-h-screen min-w-0 flex-1">
+      <main
+        className={cn(
+          "min-w-0 flex-1",
+          isPageEditorWorkspace(pathname)
+            ? "flex h-svh max-h-svh min-h-0 flex-col overflow-hidden"
+            : "min-h-screen",
+        )}
+      >
         <div className="h-16 bg-card border-b flex items-center justify-between gap-2 px-4 sm:px-6 md:hidden sticky top-0 z-30">
           <AppLogo labelClassName="hidden sm:block" />
           <div className="flex shrink-0 items-center gap-1">
@@ -351,7 +374,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
               >
                 <div className="flex flex-col gap-2 mt-8">
                   {navItems.map((item) => {
-                    const isActive = pathname === item.href;
+                    const isActive = isDashboardNavActive(pathname, item.href);
                     return (
                       <Button
                         key={item.href}
@@ -376,7 +399,16 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             </Sheet>
           </div>
         </div>
-        <div className="container mx-auto p-6 md:p-8 max-w-6xl">{children}</div>
+        <div
+          className={cn(
+            "mx-auto w-full max-w-none",
+            isPageEditorWorkspace(pathname)
+              ? "flex min-h-0 flex-1 flex-col px-3 pb-4 pt-0 md:px-5 md:pb-6 md:pt-0"
+              : "px-3 py-4 md:px-5 md:py-6",
+          )}
+        >
+          {children}
+        </div>
       </main>
     </div>
   );

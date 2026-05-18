@@ -3,8 +3,8 @@ import {
   type InsertBusiness,
   type Service,
   type InsertService,
-  type Good,
-  type InsertGood,
+  type Product,
+  type InsertProduct,
   type SocialLink,
   type Review,
   type ReviewPublic,
@@ -12,16 +12,17 @@ import {
   type ReviewSort,
   type CatalogSearchResponse,
   type CatalogSearchServiceHit,
-  type CatalogSearchGoodHit,
+  type CatalogSearchProductHit,
+  type CatalogCategories,
   toBusinessPublic,
 } from "@/domains/business/schemas";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
 import {
-  DEMO_CAFE_GOODS,
+  DEMO_CAFE_PRODUCTS,
   DEMO_CAFE_SERVICES,
 } from "@/domains/business/demo-cafe-catalog";
 import {
-  applyDemoCafeGoodImage,
+  applyDemoCafeProductImage,
   applyDemoCafeServiceImage,
   DEMO_CAFE_MEDIA,
 } from "@/domains/business/demo-cafe-media";
@@ -54,7 +55,30 @@ type BusinessRow = {
   instagram: string | null;
   telegram: string | null;
   social_links: unknown;
+  catalog_categories: unknown;
 };
+
+function parseCatalogCategories(v: unknown): CatalogCategories | null {
+  if (!v || typeof v !== "object") return null;
+  const record = v as Record<string, unknown>;
+  const services = Array.isArray(record.services)
+    ? record.services
+        .filter((item): item is string => typeof item === "string")
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : [];
+  const products = Array.isArray(record.products)
+    ? record.products
+        .filter((item): item is string => typeof item === "string")
+        .map((item) => item.trim())
+        .filter(Boolean)
+    : [];
+  if (services.length === 0 && products.length === 0) return null;
+  return {
+    services: [...new Set(services)],
+    products: [...new Set(products)],
+  };
+}
 
 function mapBusiness(row: BusinessRow): Business {
   return applyDemoSocialDefaults({
@@ -73,6 +97,7 @@ function mapBusiness(row: BusinessRow): Business {
     instagram: row.instagram,
     telegram: row.telegram,
     socialLinks: parseSocialLinks(row.social_links),
+    catalogCategories: parseCatalogCategories(row.catalog_categories),
   });
 }
 
@@ -112,11 +137,11 @@ type ServiceRow = {
   business_id: number;
   name: string;
   description: string;
-  duration: number;
   price: string | number;
   category: string | null;
   image: string | null;
   active: boolean;
+  sort_order?: number | null;
   average_rating?: string | number | null;
   review_count?: number | null;
 };
@@ -131,17 +156,17 @@ function mapService(row: ServiceRow): Service {
     businessId: row.business_id,
     name: row.name,
     description: row.description,
-    duration: row.duration,
     price: String(row.price),
     category: row.category,
     image: row.image,
     active: row.active,
+    sortOrder: row.sort_order ?? 0,
     averageRating,
     reviewCount,
   };
 }
 
-type GoodRow = {
+type ProductRow = {
   id: number;
   business_id: number;
   name: string;
@@ -150,11 +175,12 @@ type GoodRow = {
   category: string | null;
   image: string | null;
   active: boolean;
+  sort_order?: number | null;
   average_rating?: string | number | null;
   review_count?: number | null;
 };
 
-function mapGood(row: GoodRow): Good {
+function mapProduct(row: ProductRow): Product {
   const reviewCount = row.review_count ?? 0;
   const rawAvg = row.average_rating;
   const averageRating =
@@ -168,9 +194,153 @@ function mapGood(row: GoodRow): Good {
     category: row.category,
     image: row.image,
     active: row.active,
+    sortOrder: row.sort_order ?? 0,
     averageRating,
     reviewCount,
   };
+}
+
+function catalogCategoryKey(category: string | null | undefined): string {
+  return category?.trim() || "";
+}
+
+function matchesCatalogCategory(
+  itemCategory: string | null,
+  targetCategory: string | null,
+): boolean {
+  return catalogCategoryKey(itemCategory) === catalogCategoryKey(targetCategory);
+}
+
+function nextDemoSortOrder(
+  items: Array<{ category: string | null; sortOrder: number }>,
+  category: string | null,
+): number {
+  const key = catalogCategoryKey(category);
+  let max = -1;
+  for (const item of items) {
+    if (catalogCategoryKey(item.category) !== key) continue;
+    if (item.sortOrder > max) max = item.sortOrder;
+  }
+  return max + 1;
+}
+
+export type CatalogReorderKind = "service" | "product";
+
+export type ReorderCatalogItemsInput = {
+  businessId: number;
+  kind: CatalogReorderKind;
+  category: string | null;
+  orderedIds: number[];
+};
+
+export class CatalogReorderError extends Error {
+  constructor(
+    message: string,
+    readonly status: number = 400,
+  ) {
+    super(message);
+    this.name = "CatalogReorderError";
+  }
+}
+
+export async function reorderCatalogItems(
+  input: ReorderCatalogItemsInput,
+): Promise<void> {
+  const { businessId, kind, category, orderedIds } = input;
+  const sb = getSupabaseAdmin();
+
+  if (!sb) {
+    const list = kind === "service" ? demoServices : demoProducts;
+    const inCategory = list.filter(
+      (item) =>
+        item.businessId === businessId &&
+        matchesCatalogCategory(item.category, category),
+    );
+    const idSet = new Set(inCategory.map((item) => item.id));
+    if (orderedIds.length !== inCategory.length) {
+      throw new CatalogReorderError("Ordered ids must match category items");
+    }
+    for (const id of orderedIds) {
+      if (!idSet.has(id)) {
+        throw new CatalogReorderError("Invalid catalog item id");
+      }
+    }
+    const byId = new Map(inCategory.map((item) => [item.id, item]));
+    orderedIds.forEach((id, index) => {
+      const item = byId.get(id);
+      if (item) item.sortOrder = index;
+    });
+    list.sort((a, b) => {
+      if (a.businessId !== b.businessId) return a.businessId - b.businessId;
+      const cat = catalogCategoryKey(a.category).localeCompare(
+        catalogCategoryKey(b.category),
+      );
+      if (cat !== 0) return cat;
+      if (a.sortOrder !== b.sortOrder) return a.sortOrder - b.sortOrder;
+      return a.id - b.id;
+    });
+    return;
+  }
+
+  const table = kind === "service" ? "services" : "products";
+  let query = sb
+    .from(table)
+    .select("id, category")
+    .eq("business_id", businessId);
+  if (category === null || category.trim() === "") {
+    query = query.is("category", null);
+  } else {
+    query = query.eq("category", category);
+  }
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+
+  const rows = (data ?? []) as Array<{ id: number; category: string | null }>;
+  const idSet = new Set(rows.map((row) => row.id));
+  if (orderedIds.length !== rows.length) {
+    throw new CatalogReorderError("Ordered ids must match category items");
+  }
+  for (const id of orderedIds) {
+    if (!idSet.has(id)) {
+      throw new CatalogReorderError("Invalid catalog item id");
+    }
+  }
+
+  const results = await Promise.all(
+    orderedIds.map((id, sortOrder) =>
+      sb.from(table).update({ sort_order: sortOrder }).eq("id", id),
+    ),
+  );
+  const failed = results.find((result) => result.error);
+  if (failed?.error) throw new Error(failed.error.message);
+}
+
+async function nextCatalogSortOrder(
+  businessId: number,
+  category: string | null,
+  kind: CatalogReorderKind,
+): Promise<number> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const list = kind === "service" ? demoServices : demoProducts;
+    return nextDemoSortOrder(list, category);
+  }
+  const table = kind === "service" ? "services" : "products";
+  let query = sb
+    .from(table)
+    .select("sort_order")
+    .eq("business_id", businessId)
+    .order("sort_order", { ascending: false })
+    .limit(1);
+  if (category === null || category.trim() === "") {
+    query = query.is("category", null);
+  } else {
+    query = query.eq("category", category);
+  }
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  const top = (data?.[0] as { sort_order?: number } | undefined)?.sort_order;
+  return top != null ? top + 1 : 0;
 }
 
 type ReviewRow = {
@@ -233,23 +403,28 @@ demoBusinesses.push({
   instagram: DEMO_CAFE_MEDIA.instagram,
   telegram: DEMO_CAFE_MEDIA.telegram,
   socialLinks: [...DEMO_CAFE_MEDIA.socialLinks] satisfies SocialLink[],
+  catalogCategories: null,
 } as Business);
 
-const demoServices: Service[] = DEMO_CAFE_SERVICES.map((seed, index) =>
-  applyDemoCafeServiceImage("demo-cafe", {
+const demoServiceSortByCategory = new Map<string, number>();
+const demoServices: Service[] = DEMO_CAFE_SERVICES.map((seed, index) => {
+  const catKey = catalogCategoryKey(seed.category);
+  const sortOrder = demoServiceSortByCategory.get(catKey) ?? 0;
+  demoServiceSortByCategory.set(catKey, sortOrder + 1);
+  return applyDemoCafeServiceImage("demo-cafe", {
     id: index + 1,
     businessId: 1,
     name: seed.name,
     description: seed.description,
-    duration: seed.duration,
     price: seed.price,
     category: seed.category,
     image: null,
     active: true,
+    sortOrder,
     averageRating: seed.averageRating ?? null,
     reviewCount: seed.reviewCount ?? 0,
-  }),
-);
+  });
+});
 
 const demoReviews: Review[] = [
   {
@@ -283,8 +458,12 @@ const demoReviews: Review[] = [
   },
 ];
 
-const demoGoods: Good[] = DEMO_CAFE_GOODS.map((seed, index) =>
-  applyDemoCafeGoodImage("demo-cafe", {
+const demoProductSortByCategory = new Map<string, number>();
+const demoProducts: Product[] = DEMO_CAFE_PRODUCTS.map((seed, index) => {
+  const catKey = catalogCategoryKey(seed.category);
+  const sortOrder = demoProductSortByCategory.get(catKey) ?? 0;
+  demoProductSortByCategory.set(catKey, sortOrder + 1);
+  return applyDemoCafeProductImage("demo-cafe", {
     id: index + 1,
     businessId: 1,
     name: seed.name,
@@ -293,10 +472,11 @@ const demoGoods: Good[] = DEMO_CAFE_GOODS.map((seed, index) =>
     category: seed.category,
     image: null,
     active: true,
+    sortOrder,
     averageRating: seed.averageRating ?? null,
     reviewCount: seed.reviewCount ?? 0,
-  }),
-);
+  });
+});
 
 let loggedCatalogGrantMissing = false;
 
@@ -343,6 +523,7 @@ export async function createBusiness(
         business.socialLinks && Array.isArray(business.socialLinks)
           ? (business.socialLinks as SocialLink[]).slice()
           : null,
+      catalogCategories: business.catalogCategories ?? null,
     };
     demoBusinesses.push(created);
     if (ownerUserId) {
@@ -368,6 +549,7 @@ export async function createBusiness(
       instagram: business.instagram ?? null,
       telegram: business.telegram ?? null,
       social_links: business.socialLinks ?? null,
+      catalog_categories: business.catalogCategories ?? null,
       owner_user_id: ownerUserId ?? null,
     })
     .select()
@@ -467,6 +649,16 @@ export async function updateBusiness(
       if (n !== undefined) row.social_links = n;
     }
   }
+  if ("catalogCategories" in updates && updates.catalogCategories !== undefined) {
+    if (updates.catalogCategories === null) {
+      row.catalog_categories = null;
+    } else {
+      row.catalog_categories = {
+        services: updates.catalogCategories.services,
+        products: updates.catalogCategories.products,
+      };
+    }
+  }
   const { data, error } = await sb
     .from("businesses")
     .update(row)
@@ -475,6 +667,37 @@ export async function updateBusiness(
     .single();
   if (error) throw new Error(error.message);
   return mapBusiness(data as BusinessRow);
+}
+
+export async function deleteBusiness(id: number): Promise<void> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const index = demoBusinesses.findIndex((b) => b.id === id);
+    if (index === -1) {
+      throw new Error("Business not found");
+    }
+    demoBusinesses.splice(index, 1);
+    for (let i = demoServices.length - 1; i >= 0; i--) {
+      if (demoServices[i]!.businessId === id) {
+        demoServices.splice(i, 1);
+      }
+    }
+    for (let i = demoProducts.length - 1; i >= 0; i--) {
+      if (demoProducts[i]!.businessId === id) {
+        demoProducts.splice(i, 1);
+      }
+    }
+    for (let i = demoReviews.length - 1; i >= 0; i--) {
+      if (demoReviews[i]!.businessId === id) {
+        demoReviews.splice(i, 1);
+      }
+    }
+    const { removeDemoBusinessOwner } = await import("./ownership");
+    removeDemoBusinessOwner(id);
+    return;
+  }
+  const { error } = await sb.from("businesses").delete().eq("id", id);
+  if (error) throw new Error(error.message);
 }
 
 export async function createService(service: InsertService): Promise<Service> {
@@ -487,33 +710,43 @@ export async function createService(service: InsertService): Promise<Service> {
       typeof service.price === "number"
         ? String(service.price)
         : service.price;
+    const sortOrder =
+      service.sortOrder ??
+      nextDemoSortOrder(demoServices, service.category ?? null);
     const created: Service = {
       id: nextId,
       businessId: service.businessId,
       name: service.name,
       description: service.description,
-      duration: service.duration,
       price: priceStr,
       category: service.category ?? null,
       image: service.image ?? null,
       active: service.active ?? true,
+      sortOrder,
       averageRating: null,
       reviewCount: 0,
     };
     demoServices.push(created);
     return created;
   }
+  const sortOrder =
+    service.sortOrder ??
+    (await nextCatalogSortOrder(
+      service.businessId,
+      service.category ?? null,
+      "service",
+    ));
   const { data, error } = await sb
     .from("services")
     .insert({
       business_id: service.businessId,
       name: service.name,
       description: service.description,
-      duration: service.duration,
       price: priceToDecimalInput(service.price)!,
       category: service.category ?? null,
       image: service.image ?? null,
       active: service.active ?? true,
+      sort_order: sortOrder,
     })
     .select()
     .single();
@@ -526,18 +759,22 @@ export async function getServicesByBusinessId(
 ): Promise<Service[]> {
   const sb = getSupabaseAdmin();
   if (!sb) {
-    return demoServices.filter((s) => s.businessId === businessId && s.active);
+    return demoServices
+      .filter((s) => s.businessId === businessId && s.active)
+      .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
   }
   const { data, error } = await sb
     .from("services")
     .select("*")
-    .eq("business_id", businessId);
+    .eq("business_id", businessId)
+    .order("sort_order", { ascending: true })
+    .order("id", { ascending: true });
   if (error) {
     if (isCatalogTablePermissionDenied(error.message)) {
       warnCatalogGrantMissingOnce();
-      return demoServices.filter(
-        (s) => s.businessId === businessId && s.active,
-      );
+      return demoServices
+        .filter((s) => s.businessId === businessId && s.active)
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
     }
     throw new Error(error.message);
   }
@@ -596,7 +833,6 @@ export async function updateService(
   if (updates.businessId !== undefined) row.business_id = updates.businessId;
   if (updates.name !== undefined) row.name = updates.name;
   if (updates.description !== undefined) row.description = updates.description;
-  if (updates.duration !== undefined) row.duration = updates.duration;
   if (updates.price !== undefined) {
     row.price = priceToDecimalInput(updates.price);
   }
@@ -626,68 +862,164 @@ export async function deleteService(id: number): Promise<void> {
   if (error) throw new Error(error.message);
 }
 
-export async function createGood(good: InsertGood): Promise<Good> {
+export async function createProduct(product: InsertProduct): Promise<Product> {
   const sb = getSupabaseAdmin();
   if (!sb) {
-    const nextId = demoGoods.length
-      ? demoGoods[demoGoods.length - 1]!.id + 1
+    const nextId = demoProducts.length
+      ? demoProducts[demoProducts.length - 1]!.id + 1
       : 1;
     const priceStr =
-      typeof good.price === "number" ? String(good.price) : good.price;
-    const created: Good = {
+      typeof product.price === "number" ? String(product.price) : product.price;
+    const sortOrder =
+      product.sortOrder ??
+      nextDemoSortOrder(demoProducts, product.category ?? null);
+    const created: Product = {
       id: nextId,
-      businessId: good.businessId,
-      name: good.name,
-      description: good.description,
+      businessId: product.businessId,
+      name: product.name,
+      description: product.description,
       price: priceStr,
-      category: good.category ?? null,
-      image: good.image ?? null,
-      active: good.active ?? true,
+      category: product.category ?? null,
+      image: product.image ?? null,
+      active: product.active ?? true,
+      sortOrder,
       averageRating: null,
       reviewCount: 0,
     };
-    demoGoods.push(created);
+    demoProducts.push(created);
     return created;
   }
+  const sortOrder =
+    product.sortOrder ??
+    (await nextCatalogSortOrder(
+      product.businessId,
+      product.category ?? null,
+      "product",
+    ));
   const { data, error } = await sb
-    .from("goods")
+    .from("products")
     .insert({
-      business_id: good.businessId,
-      name: good.name,
-      description: good.description,
-      price: priceToDecimalInput(good.price)!,
-      category: good.category ?? null,
-      image: good.image ?? null,
-      active: good.active ?? true,
+      business_id: product.businessId,
+      name: product.name,
+      description: product.description,
+      price: priceToDecimalInput(product.price)!,
+      category: product.category ?? null,
+      image: product.image ?? null,
+      active: product.active ?? true,
+      sort_order: sortOrder,
     })
     .select()
     .single();
   if (error) throw new Error(error.message);
-  return mapGood(data as GoodRow);
+  return mapProduct(data as ProductRow);
 }
 
-export async function getGoodsByBusinessId(
-  businessId: number,
-): Promise<Good[]> {
+export async function getProductById(id: number): Promise<Product | undefined> {
   const sb = getSupabaseAdmin();
   if (!sb) {
-    return demoGoods.filter((g) => g.businessId === businessId && g.active);
+    return demoProducts.find((g) => g.id === id);
   }
   const { data, error } = await sb
-    .from("goods")
+    .from("products")
     .select("*")
-    .eq("business_id", businessId);
+    .eq("id", id)
+    .maybeSingle();
   if (error) {
     if (isCatalogTablePermissionDenied(error.message)) {
       warnCatalogGrantMissingOnce();
-      return demoGoods.filter((g) => g.businessId === businessId && g.active);
+      return demoProducts.find((g) => g.id === id);
+    }
+    throw new Error(error.message);
+  }
+  return data ? mapProduct(data as ProductRow) : undefined;
+}
+
+export async function updateProduct(
+  id: number,
+  updates: Partial<InsertProduct>,
+): Promise<Product> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const index = demoProducts.findIndex((g) => g.id === id);
+    if (index === -1) {
+      throw new Error("Product not found");
+    }
+    const prev = demoProducts[index]!;
+    const { price: nextPrice, ...restUpd } = updates;
+    const merged: Product = {
+      ...prev,
+      ...restUpd,
+      price:
+        nextPrice !== undefined
+          ? typeof nextPrice === "number"
+            ? String(nextPrice)
+            : nextPrice
+          : prev.price,
+    };
+    demoProducts[index] = merged;
+    return merged;
+  }
+  const row: Record<string, unknown> = {};
+  if (updates.businessId !== undefined) row.business_id = updates.businessId;
+  if (updates.name !== undefined) row.name = updates.name;
+  if (updates.description !== undefined) row.description = updates.description;
+  if (updates.price !== undefined) {
+    row.price = priceToDecimalInput(updates.price);
+  }
+  if (updates.category !== undefined) row.category = updates.category;
+  if (updates.image !== undefined) row.image = updates.image;
+  if (updates.active !== undefined) row.active = updates.active;
+  const { data, error } = await sb
+    .from("products")
+    .update(row)
+    .eq("id", id)
+    .select()
+    .single();
+  if (error) throw new Error(error.message);
+  return mapProduct(data as ProductRow);
+}
+
+export async function deleteProduct(id: number): Promise<void> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const index = demoProducts.findIndex((g) => g.id === id);
+    if (index !== -1) {
+      demoProducts.splice(index, 1);
+    }
+    return;
+  }
+  const { error } = await sb.from("products").delete().eq("id", id);
+  if (error) throw new Error(error.message);
+}
+
+export async function getProductsByBusinessId(
+  businessId: number,
+): Promise<Product[]> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    return demoProducts
+      .filter((g) => g.businessId === businessId && g.active)
+      .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
+  }
+  const { data, error } = await sb
+    .from("products")
+    .select("*")
+    .eq("business_id", businessId)
+    .order("sort_order", { ascending: true })
+    .order("id", { ascending: true });
+  if (error) {
+    if (isCatalogTablePermissionDenied(error.message)) {
+      warnCatalogGrantMissingOnce();
+      return demoProducts
+        .filter((g) => g.businessId === businessId && g.active)
+        .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
     }
     throw new Error(error.message);
   }
   const slug = await resolveBusinessSlug(businessId);
-  return (data as GoodRow[])
-    .map(mapGood)
-    .map((g) => applyDemoCafeGoodImage(slug, g));
+  return (data as ProductRow[])
+    .map(mapProduct)
+    .map((g) => applyDemoCafeProductImage(slug, g));
 }
 
 const CATALOG_SEARCH_LIMIT = 20;
@@ -729,7 +1061,6 @@ function searchPublicCatalogDemo(trimmedQuery: string): CatalogSearchResponse {
         id: s.id,
         name: s.name,
         description: s.description,
-        duration: s.duration,
         price: s.price,
         category: s.category,
         image: s.image,
@@ -739,8 +1070,8 @@ function searchPublicCatalogDemo(trimmedQuery: string): CatalogSearchResponse {
     if (services.length >= CATALOG_SEARCH_LIMIT) break;
   }
 
-  const goods: CatalogSearchGoodHit[] = [];
-  for (const g of demoGoods) {
+  const products: CatalogSearchProductHit[] = [];
+  for (const g of demoProducts) {
     if (!g.active) continue;
     if (
       !fieldMatch(g.name) &&
@@ -751,8 +1082,8 @@ function searchPublicCatalogDemo(trimmedQuery: string): CatalogSearchResponse {
     }
     const b = demoBusinesses.find((x) => x.id === g.businessId);
     if (!b) continue;
-    goods.push({
-      good: {
+    products.push({
+      product: {
         id: g.id,
         name: g.name,
         description: g.description,
@@ -762,10 +1093,10 @@ function searchPublicCatalogDemo(trimmedQuery: string): CatalogSearchResponse {
       },
       business: { slug: b.slug, name: b.name, logo: b.logo },
     });
-    if (goods.length >= CATALOG_SEARCH_LIMIT) break;
+    if (products.length >= CATALOG_SEARCH_LIMIT) break;
   }
 
-  return { businesses, services, goods };
+  return { businesses, services, products };
 }
 
 export async function searchPublicCatalog(
@@ -795,7 +1126,7 @@ export async function searchPublicCatalog(
     const { data: sRows, error: sErr } = await sb
       .from("services")
       .select(
-        "id, business_id, name, description, duration, price, category, image, active, businesses!inner(slug, name, logo)",
+        "id, business_id, name, description, price, category, image, active, businesses!inner(slug, name, logo)",
       )
       .eq("active", true)
       .or(orItem)
@@ -829,7 +1160,6 @@ export async function searchPublicCatalog(
           id: s.id,
           name: s.name,
           description: s.description,
-          duration: s.duration,
           price: s.price,
           category: s.category,
           image: s.image,
@@ -843,7 +1173,7 @@ export async function searchPublicCatalog(
     }
 
     const { data: gRows, error: gErr } = await sb
-      .from("goods")
+      .from("products")
       .select(
         "id, business_id, name, description, price, category, image, active, businesses!inner(slug, name, logo)",
       )
@@ -852,18 +1182,18 @@ export async function searchPublicCatalog(
       .limit(CATALOG_SEARCH_LIMIT);
     if (gErr) throw new Error(gErr.message);
 
-    type GoodSearchRow = GoodRow & {
+    type ProductSearchRow = ProductRow & {
       businesses:
         | { slug: string; name: string; logo: string | null }
         | { slug: string; name: string; logo: string | null }[];
     };
-    const goods: CatalogSearchGoodHit[] = [];
-    for (const raw of (gRows as GoodSearchRow[] | null) ?? []) {
-      const g = mapGood(raw);
+    const products: CatalogSearchProductHit[] = [];
+    for (const raw of (gRows as ProductSearchRow[] | null) ?? []) {
+      const g = mapProduct(raw);
       const biz = embedBusiness(raw.businesses);
       if (!biz) continue;
-      goods.push({
-        good: {
+      products.push({
+        product: {
           id: g.id,
           name: g.name,
           description: g.description,
@@ -879,7 +1209,7 @@ export async function searchPublicCatalog(
       });
     }
 
-    return { businesses, services, goods };
+    return { businesses, services, products };
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
     if (isCatalogTablePermissionDenied(msg)) {

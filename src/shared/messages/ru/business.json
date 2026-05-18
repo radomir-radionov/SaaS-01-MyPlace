@@ -6,6 +6,7 @@
   "share": "Поделиться",
   "instagram": "Instagram",
   "telegram": "Telegram",
+  "email": "Email",
   "comingSoon": "Скоро будет доступно",
   "profile": {
     "follow": "Подписаться",
@@ -32,7 +33,7 @@
     "subtitle": "Услуги и товары этого бизнеса",
     "tabs": {
       "services": "Услуги",
-      "goods": "Товары"
+      "products": "Товары"
     },
     "book": "Записаться",
     "purchase": "Купить",
@@ -50,9 +51,13 @@
       "next": "Далее",
       "pageOf": "Страница {current} из {total}"
     },
+    "dragHandle": "Перетащите для изменения порядка",
+    "dropOnPreviousPage": "Переместить на предыдущую страницу",
+    "dropOnNextPage": "Переместить на следующую страницу",
+    "reorderFailed": "Не удалось сохранить порядок. Попробуйте снова.",
     "detail": {
       "typeService": "Услуга",
-      "typeGood": "Товар",
+      "typeProduct": "Товар",
       "close": "Закрыть",
       "reviewsTitle": "Отзывы",
       "reviewsEmpty": "Пока нет отзывов.",

@@ -1,5 +1,5 @@
 /**
- * Demo Cafe catalog seed (~30 services, ~20 goods).
+ * Demo Cafe catalog seed (~30 services, ~20 products).
  * Kept in sync with supabase/migrations/20260517140000_seed_demo_cafe_catalog_expansion.sql
  * and 20260517150000_seed_demo_cafe_beverages_expansion.sql
  */
@@ -7,14 +7,13 @@
 export type DemoCafeServiceSeed = {
   name: string;
   description: string;
-  duration: number;
   price: string;
   category: string;
   averageRating?: number;
   reviewCount?: number;
 };
 
-export type DemoCafeGoodSeed = {
+export type DemoCafeProductSeed = {
   name: string;
   description: string;
   price: string;
@@ -27,7 +26,6 @@ export const DEMO_CAFE_SERVICES: DemoCafeServiceSeed[] = [
   {
     name: "Espresso drink",
     description: "Single or double shot with your choice of milk.",
-    duration: 10,
     price: "4.50",
     category: "Beverages",
     averageRating: 4.8,
@@ -36,7 +34,6 @@ export const DEMO_CAFE_SERVICES: DemoCafeServiceSeed[] = [
   {
     name: "Cortado",
     description: "Equal parts espresso and steamed milk.",
-    duration: 10,
     price: "4.75",
     category: "Beverages",
     averageRating: 4.5,
@@ -45,7 +42,6 @@ export const DEMO_CAFE_SERVICES: DemoCafeServiceSeed[] = [
   {
     name: "Cappuccino",
     description: "Espresso, steamed milk, and dense foam.",
-    duration: 12,
     price: "5.25",
     category: "Beverages",
     averageRating: 4.7,
@@ -54,7 +50,6 @@ export const DEMO_CAFE_SERVICES: DemoCafeServiceSeed[] = [
   {
     name: "Flat white",
     description: "Double ristretto with microfoam.",
-    duration: 12,
     price: "5.50",
     category: "Beverages",
     averageRating: 4.9,
@@ -63,7 +58,6 @@ export const DEMO_CAFE_SERVICES: DemoCafeServiceSeed[] = [
   {
     name: "Pour-over V60",
     description: "Single-origin filter coffee brewed to order.",
-    duration: 15,
     price: "6.00",
     category: "Beverages",
     averageRating: 4.85,
@@ -72,7 +66,6 @@ export const DEMO_CAFE_SERVICES: DemoCafeServiceSeed[] = [
   {
     name: "Cold brew",
     description: "18-hour steep, served over ice.",
-    duration: 5,
     price: "5.00",
     category: "Beverages",
     averageRating: 4.6,
@@ -81,14 +74,12 @@ export const DEMO_CAFE_SERVICES: DemoCafeServiceSeed[] = [
   {
     name: "Matcha latte",
     description: "Ceremonial grade matcha with oat or dairy milk.",
-    duration: 12,
     price: "5.75",
     category: "Beverages",
   },
   {
     name: "Chai latte",
     description: "House spice blend with steamed milk.",
-    duration: 12,
     price: "5.25",
     category: "Beverages",
     averageRating: 4.4,
@@ -97,21 +88,18 @@ export const DEMO_CAFE_SERVICES: DemoCafeServiceSeed[] = [
   {
     name: "Fresh orange juice",
     description: "Pressed to order, no added sugar.",
-    duration: 8,
     price: "4.00",
     category: "Beverages",
   },
   {
     name: "Seasonal signature drink",
     description: "Rotating creation from the bar team.",
-    duration: 12,
     price: "6.50",
     category: "Beverages",
   },
   {
     name: "Americano",
     description: "Espresso diluted with hot water.",
-    duration: 8,
     price: "4.00",
     category: "Beverages",
     averageRating: 4.3,
@@ -120,7 +108,6 @@ export const DEMO_CAFE_SERVICES: DemoCafeServiceSeed[] = [
   {
     name: "Mocha",
     description: "Espresso, chocolate, and steamed milk.",
-    duration: 12,
     price: "5.50",
     category: "Beverages",
     averageRating: 4.55,
@@ -129,7 +116,6 @@ export const DEMO_CAFE_SERVICES: DemoCafeServiceSeed[] = [
   {
     name: "Iced latte",
     description: "Double espresso over ice with cold milk.",
-    duration: 8,
     price: "5.75",
     category: "Beverages",
     averageRating: 4.65,
@@ -138,42 +124,36 @@ export const DEMO_CAFE_SERVICES: DemoCafeServiceSeed[] = [
   {
     name: "Hot chocolate",
     description: "Rich cocoa with steamed milk and whipped cream.",
-    duration: 10,
     price: "4.50",
     category: "Beverages",
   },
   {
     name: "Lemon iced tea",
     description: "Cold-brewed black tea with fresh lemon.",
-    duration: 5,
     price: "4.25",
     category: "Beverages",
   },
   {
     name: "Sparkling water",
     description: "Chilled still or sparkling, citrus optional.",
-    duration: 3,
     price: "3.00",
     category: "Beverages",
   },
   {
     name: "Turmeric golden milk",
     description: "Spiced turmeric latte with honey and oat milk.",
-    duration: 12,
     price: "5.50",
     category: "Beverages",
   },
   {
     name: "Hibiscus refresher",
     description: "Tart hibiscus tea over ice with mint.",
-    duration: 5,
     price: "4.75",
     category: "Beverages",
   },
   {
     name: "Nitro cold brew",
     description: "Nitrogen-infused cold brew, creamy finish.",
-    duration: 5,
     price: "6.25",
     category: "Beverages",
     averageRating: 4.75,
@@ -182,14 +162,12 @@ export const DEMO_CAFE_SERVICES: DemoCafeServiceSeed[] = [
   {
     name: "Rose latte",
     description: "Espresso with rose syrup and steamed milk.",
-    duration: 12,
     price: "6.00",
     category: "Beverages",
   },
   {
     name: "Lunch combo",
     description: "Soup, sandwich, and drink.",
-    duration: 30,
     price: "14.00",
     category: "Food",
     averageRating: 4.8,
@@ -198,7 +176,6 @@ export const DEMO_CAFE_SERVICES: DemoCafeServiceSeed[] = [
   {
     name: "Avocado toast",
     description: "Sourdough, smashed avo, chili flakes, lemon.",
-    duration: 15,
     price: "11.50",
     category: "Food",
     averageRating: 4.7,
@@ -207,28 +184,24 @@ export const DEMO_CAFE_SERVICES: DemoCafeServiceSeed[] = [
   {
     name: "Granola bowl",
     description: "House granola, yogurt, seasonal fruit, honey.",
-    duration: 10,
     price: "9.50",
     category: "Food",
   },
   {
     name: "Croissant & coffee",
     description: "Butter croissant with any espresso drink.",
-    duration: 15,
     price: "8.50",
     category: "Food",
   },
   {
     name: "Afternoon pastry plate",
     description: "Chef selection of two pastries to share.",
-    duration: 10,
     price: "12.00",
     category: "Food",
   },
   {
     name: "Brewing masterclass",
     description: "Private session with our head barista.",
-    duration: 90,
     price: "85.00",
     category: "Bookings",
     averageRating: 5,
@@ -237,34 +210,30 @@ export const DEMO_CAFE_SERVICES: DemoCafeServiceSeed[] = [
   {
     name: "Cafe setup consult",
     description: "Equipment layout and workflow for new cafes.",
-    duration: 120,
     price: "120.00",
     category: "Consulting",
   },
   {
     name: "Private cupping session",
     description: "Guided tasting of four seasonal lots.",
-    duration: 60,
     price: "45.00",
     category: "Bookings",
   },
   {
     name: "Latte art workshop",
     description: "Small group, milk texturing and pouring basics.",
-    duration: 75,
     price: "55.00",
     category: "Bookings",
   },
   {
     name: "Office catering tasting",
     description: "On-site sampling for teams of 8–20.",
-    duration: 90,
     price: "150.00",
     category: "Events",
   },
 ];
 
-export const DEMO_CAFE_GOODS: DemoCafeGoodSeed[] = [
+export const DEMO_CAFE_PRODUCTS: DemoCafeProductSeed[] = [
   {
     name: "House blend beans",
     description: "500g bag, medium roast, chocolate and hazelnut.",

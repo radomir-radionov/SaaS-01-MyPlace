@@ -1,11 +1,11 @@
 {
-  "metaTitle": "MyPlace — Your page for services and goods",
-  "metaDescription": "Creators, freelancers, and local businesses: one clean page to list services and goods. Share a link anywhere.",
+  "metaTitle": "MyPlace — Your page for services and products",
+  "metaDescription": "Creators, freelancers, and local businesses: one clean page to list services and products. Share a link anywhere.",
   "audience": {
     "legend": "Who is this page for?",
     "hint": "Choose your role to see how MyPlace works for you.",
     "owner": "Owner",
-    "ownerDescription": "You sell services or goods and want your own seller page and dashboard.",
+    "ownerDescription": "You sell services or products and want your own seller page and dashboard.",
     "client": "Client",
     "clientDescription": "You browse listings, compare offers, and buy or book from local sellers.",
     "switchLabel": "Viewing info for",
@@ -15,23 +15,23 @@
   "pill": "One simple place for every seller",
   "heroTitleBefore": "Your own",
   "heroTitleHighlight": "page",
-  "heroTitleAfter": "for services and goods.",
+  "heroTitleAfter": "for services and products.",
   "heroSubtitle": "Creators, freelancers, local businesses—show who you are and what you offer in one clean page. Share a link anywhere. No website or coding needed.",
   "ctaStart": "Start for Free",
   "ctaDemo": "See demo page",
   "trustNoCard": "No credit card required",
   "trustCancel": "Cancel anytime",
-  "previewCaption": "Your seller page · services & goods",
+  "previewCaption": "Your seller page · services & products",
   "section2Title": "One page with everything buyers need",
-  "section2Subtitle": "Create your seller page in minutes. List services and goods, add your info and address, share one link.",
+  "section2Subtitle": "Create your seller page in minutes. List services and products, add your info and address, share one link.",
   "features": {
     "sellerPage": {
       "title": "Your seller page",
       "description": "A clean page with your name, photo, short description, and address. Buyers see who you are at a glance."
     },
-    "servicesGoods": {
-      "title": "Services & goods",
-      "description": "List what you offer with prices. Buyers can book services or order goods—all from one place."
+    "servicesProducts": {
+      "title": "Services & products",
+      "description": "List what you offer with prices. Buyers can book services or order products—all from one place."
     },
     "share": {
       "title": "Share & manage",
@@ -39,7 +39,7 @@
     }
   },
   "ctaBandTitle": "Ready for your own page?",
-  "ctaBandSubtitle": "Make it easy for buyers to find your services and goods in one clean page.",
+  "ctaBandSubtitle": "Make it easy for buyers to find your services and products in one clean page.",
   "ctaBandButton": "Create your page free",
   "member": {
     "goToDashboard": "Go to dashboard",
@@ -55,20 +55,20 @@
   "client": {
     "pill": "Discover local sellers",
     "heroTitleBefore": "Find",
-    "heroTitleHighlight": "services & goods",
+    "heroTitleHighlight": "services & products",
     "heroTitleAfter": "in one search.",
     "heroSubtitle": "Search public seller pages on MyPlace. Open a listing to see prices, details, and reviews—no account needed to browse.",
     "ctaBrowse": "Start searching",
     "ctaDemo": "See demo page",
     "trustFree": "Free to browse",
     "trustNoAccount": "Sign up only when you need an account",
-    "previewCaption": "Search · seller pages · services & goods",
+    "previewCaption": "Search · seller pages · services & products",
     "section2Title": "Everything you need as a buyer",
-    "section2Subtitle": "Search the catalog, open seller pages, and compare services and goods before you buy or book.",
+    "section2Subtitle": "Search the catalog, open seller pages, and compare services and products before you buy or book.",
     "features": {
       "search": {
         "title": "Search the catalog",
-        "description": "Find businesses, services, and goods by name or keyword from the home search."
+        "description": "Find businesses, services, and products by name or keyword from the home search."
       },
       "pages": {
         "title": "Open seller pages",
@@ -80,7 +80,7 @@
       }
     },
     "ctaBandTitle": "Ready to explore?",
-    "ctaBandSubtitle": "Search sellers, services, and goods on MyPlace—start from the home page.",
+    "ctaBandSubtitle": "Search sellers, services, and products on MyPlace—start from the home page.",
     "ctaBandButton": "Go to search",
     "member": {
       "pill": "Welcome back",

@@ -12,14 +12,19 @@ import {
 } from "@/domains/marketing/components/about-shared";
 import {Button} from "@/shared/components/ui/button";
 import {Link} from "@/shared/i18n/navigation";
+import {cn} from "@/shared/lib/utils";
 
 const DEMO_SLUG = "demo-cafe";
 
 type AboutOwnerContentProps = Readonly<{
   isAuthenticated: boolean;
+  compact?: boolean;
 }>;
 
-export function AboutOwnerContent({isAuthenticated}: AboutOwnerContentProps) {
+export function AboutOwnerContent({
+  isAuthenticated,
+  compact = false,
+}: AboutOwnerContentProps) {
   const t = useTranslations("about");
 
   return (
@@ -142,7 +147,7 @@ export function AboutOwnerContent({isAuthenticated}: AboutOwnerContentProps) {
               <AboutPreviewMockup
                 caption={t("previewCaption")}
                 primaryLine={t("features.sellerPage.title")}
-                secondaryLine={t("features.servicesGoods.title")}
+                secondaryLine={t("features.servicesProducts.title")}
               />
               <div className="absolute -right-10 -top-10 -z-10 h-64 w-64 rounded-full bg-primary/10 blur-3xl" />
               <div className="absolute -bottom-10 -left-10 -z-10 h-72 w-72 rounded-full bg-accent/20 blur-3xl" />
@@ -151,7 +156,7 @@ export function AboutOwnerContent({isAuthenticated}: AboutOwnerContentProps) {
         </div>
       </section>
 
-      <section className="bg-white py-16">
+      <section className={cn("bg-white", compact ? "py-10" : "py-16")}>
         <div className="px-0 sm:px-2">
           <div className="mx-auto mb-16 max-w-3xl text-center">
             <h2 className="mb-4 text-3xl font-bold text-slate-900">{t("section2Title")}</h2>
@@ -165,8 +170,8 @@ export function AboutOwnerContent({isAuthenticated}: AboutOwnerContentProps) {
             />
             <AboutFeatureCard
               icon={<Calendar className="size-8 text-primary" aria-hidden />}
-              title={t("features.servicesGoods.title")}
-              description={t("features.servicesGoods.description")}
+              title={t("features.servicesProducts.title")}
+              description={t("features.servicesProducts.description")}
             />
             <AboutFeatureCard
               icon={<Shield className="size-8 text-primary" aria-hidden />}
@@ -177,8 +182,18 @@ export function AboutOwnerContent({isAuthenticated}: AboutOwnerContentProps) {
         </div>
       </section>
 
-      <section className="relative overflow-hidden bg-slate-900 py-16 text-white">
-        <div className="container relative z-10 mx-auto px-4 text-center">
+      <section
+        className={cn(
+          "relative overflow-hidden bg-slate-900 text-white",
+          compact ? "py-10" : "py-16",
+        )}
+      >
+        <div
+          className={cn(
+            "relative z-10 mx-auto text-center",
+            compact ? "px-0" : "container px-4",
+          )}
+        >
           <h2 className="mb-8 text-3xl font-bold tracking-tight md:text-5xl">
             {isAuthenticated ? t("member.ctaBandTitle") : t("ctaBandTitle")}
           </h2>
@@ -209,7 +224,7 @@ export function AboutOwnerContent({isAuthenticated}: AboutOwnerContentProps) {
         </div>
       </section>
 
-      <AboutOwnerFeaturesSection />
+      <AboutOwnerFeaturesSection compact={compact} />
 
       <AboutFooter />
     </>

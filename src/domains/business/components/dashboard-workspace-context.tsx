@@ -16,7 +16,7 @@ export type DashboardWorkspaceContextValue = {
   isLoading: boolean;
   error: Error | null;
   refetch: () => void;
-  /** True if the user can mutate catalog (services/goods). */
+  /** True if the user can mutate catalog (services/products). */
   canEditCatalog: boolean;
   /** True if the user is an owner (seller nav, manage listings). */
   canManageListings: boolean;

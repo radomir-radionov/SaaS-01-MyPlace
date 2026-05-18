@@ -1,6 +1,6 @@
 # Page-Builder (MyPlace) — Next.js 16
 
-A full-stack platform for small businesses and sellers, rewritten on **Next.js 16** with the App Router. Each seller gets a public page with their main info, services, and goods; customers can view and book or order from one place.
+A full-stack platform for small businesses and sellers, rewritten on **Next.js 16** with the App Router. Each seller gets a public page with their main info, services, and products; customers can view and book or order from one place.
 
 This rewrite was guided by **Context7** for up-to-date Next.js 16 documentation (App Router, root layout, Route Handlers with async `params`).
 
@@ -26,7 +26,7 @@ Page-Builder/
 │   │   ├── api/                    # Route Handlers → /api/* (thin; call domains)
 │   │   │   ├── businesses/
 │   │   │   ├── services/
-│   │   │   └── goods/
+│   │   │   └── products/
 │   │   └── [locale]/               # Localized routes (marketing, business, dashboard, …)
 │   ├── domains/                    # Domain-driven modules (see Architecture)
 │   │   ├── business/
@@ -61,7 +61,7 @@ Page-Builder/
 
 - **Businesses** — slug, name, email, password, description, category, address, phone, hours, logo, banner, social links.
 - **Services** — businessId, name, description, duration, price, category, image, active.
-- **Goods** — businessId, name, description, price, category, image, active.
+- **Products** — businessId, name, description, price, category, image, active.
 - **Reviews** — businessId, rating, comment, authorName, submitter fingerprint, createdAt.
 
 ## API (Route Handlers)
@@ -72,7 +72,7 @@ Base path: `/api`.
 | ---------- | ------- | ----- |
 | Businesses | POST, GET by id or `slug/:slug`, PUT by id | |
 | Services   | POST, GET `?businessId=`, GET by id, PUT, DELETE | |
-| Goods      | POST, GET `?businessId=` | |
+| Products   | POST, GET `?businessId=`, GET/PUT/DELETE by id | |
 | Reviews    | GET/POST `businesses/:id/reviews` (query: sort, limit, offset) | |
 
 Request/response bodies are validated with Zod via shared insert schemas. In Next.js 16, dynamic route `params` in Route Handlers are **Promises** and must be awaited.

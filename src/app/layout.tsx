@@ -14,13 +14,13 @@ const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
-  title: "MyPlace - Simple Pages for Services and Goods",
+  title: "MyPlace - Simple Pages for Services and Products",
   description:
-    "Give every seller one clean page with their main info, services, and goods—easy to share, easy to understand.",
+    "Give every seller one clean page with their main info, services, and products—easy to share, easy to understand.",
   openGraph: {
-    title: "MyPlace - Simple Pages for Services and Goods",
+    title: "MyPlace - Simple Pages for Services and Products",
     description:
-      "Give every seller one clean page with their main info, services, and goods—easy to share, easy to understand.",
+      "Give every seller one clean page with their main info, services, and products—easy to share, easy to understand.",
     type: "website",
   },
 };

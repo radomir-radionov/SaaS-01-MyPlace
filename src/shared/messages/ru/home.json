@@ -12,7 +12,7 @@
   "sections": {
     "owners": "Страницы продавцов",
     "services": "Услуги",
-    "goods": "Товары"
+    "products": "Товары"
   },
   "viewPage": "Открыть страницу",
   "fromSeller": "У {name}",

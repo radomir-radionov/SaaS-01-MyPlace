@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import type {
   BusinessPublic,
-  Good,
+  Product,
   MyBusinessRow,
   Service,
   ReviewPublic,
@@ -35,10 +35,10 @@ export function useServicesByBusinessId(businessId: number | undefined) {
   });
 }
 
-export function useGoodsByBusinessId(businessId: number | undefined) {
+export function useProductsByBusinessId(businessId: number | undefined) {
   return useQuery({
-    queryKey: ["goods", businessId],
-    queryFn: () => fetchAPI<Good[]>(`/goods?businessId=${businessId}`),
+    queryKey: ["products", businessId],
+    queryFn: () => fetchAPI<Product[]>(`/products?businessId=${businessId}`),
     enabled: !!businessId,
   });
 }

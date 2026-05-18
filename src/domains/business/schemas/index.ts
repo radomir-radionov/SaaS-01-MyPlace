@@ -2,6 +2,11 @@ import { z } from "zod";
 
 export type SocialLink = { name: string; url: string };
 
+export type CatalogCategories = {
+  services: string[];
+  products: string[];
+};
+
 /** Row shape exposed by the API (camelCase). */
 export type Business = {
   id: number;
@@ -19,6 +24,7 @@ export type Business = {
   instagram: string | null;
   telegram: string | null;
   socialLinks: SocialLink[] | null;
+  catalogCategories: CatalogCategories | null;
 };
 
 export type BusinessPublic = Omit<Business, "password">;
@@ -33,16 +39,16 @@ export type Service = {
   businessId: number;
   name: string;
   description: string;
-  duration: number;
   price: string;
   category: string | null;
   image: string | null;
   active: boolean;
+  sortOrder: number;
   averageRating: number | null;
   reviewCount: number;
 };
 
-export type Good = {
+export type Product = {
   id: number;
   businessId: number;
   name: string;
@@ -51,6 +57,7 @@ export type Good = {
   category: string | null;
   image: string | null;
   active: boolean;
+  sortOrder: number;
   averageRating: number | null;
   reviewCount: number;
 };
@@ -83,6 +90,13 @@ export const insertBusinessSchema = z.object({
     .array(z.object({ name: z.string(), url: z.string() }))
     .optional()
     .nullable(),
+  catalogCategories: z
+    .object({
+      services: z.array(z.string()),
+      products: z.array(z.string()),
+    })
+    .optional()
+    .nullable(),
 });
 
 export type InsertBusiness = z.infer<typeof insertBusinessSchema>;
@@ -93,16 +107,16 @@ export const insertServiceSchema = z.object({
   businessId: z.number().int(),
   name: z.string(),
   description: z.string(),
-  duration: z.number().int(),
   price: priceField,
   category: z.string().optional().nullable(),
   image: z.string().optional().nullable(),
   active: z.boolean().optional(),
+  sortOrder: z.number().int().min(0).optional(),
 });
 
 export type InsertService = z.infer<typeof insertServiceSchema>;
 
-export const insertGoodSchema = z.object({
+export const insertProductSchema = z.object({
   businessId: z.number().int(),
   name: z.string(),
   description: z.string(),
@@ -110,9 +124,18 @@ export const insertGoodSchema = z.object({
   category: z.string().optional().nullable(),
   image: z.string().optional().nullable(),
   active: z.boolean().optional(),
+  sortOrder: z.number().int().min(0).optional(),
 });
 
-export type InsertGood = z.infer<typeof insertGoodSchema>;
+export type InsertProduct = z.infer<typeof insertProductSchema>;
+
+export const catalogReorderBodySchema = z.object({
+  kind: z.enum(["service", "product"]),
+  category: z.string().nullable(),
+  orderedIds: z.array(z.number().int().positive()).min(1),
+});
+
+export type CatalogReorderBody = z.infer<typeof catalogReorderBodySchema>;
 
 /** Client/API payload for creating a review (fingerprint is set server-side). */
 export const createReviewBodySchema = z.object({

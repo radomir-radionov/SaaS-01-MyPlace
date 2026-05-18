@@ -33,14 +33,14 @@ export function HomeCatalogSearchContent() {
     data != null &&
     data.businesses.length === 0 &&
     data.services.length === 0 &&
-    data.goods.length === 0;
+    data.products.length === 0;
 
   const hasAnyResults = useMemo(() => {
     if (!data) return false;
     return (
       data.businesses.length > 0 ||
       data.services.length > 0 ||
-      data.goods.length > 0
+      data.products.length > 0
     );
   }, [data]);
 
@@ -153,9 +153,6 @@ export function HomeCatalogSearchContent() {
                         </p>
                         <p className="font-medium tabular-nums">
                           {t("price", {price: service.price})}
-                          {service.duration > 0
-                            ? ` · ${t("duration", {minutes: service.duration})}`
-                            : null}
                         </p>
                         <Link
                           href={`/business/${business.slug}`}
@@ -171,28 +168,28 @@ export function HomeCatalogSearchContent() {
             </section>
           ) : null}
 
-          {data.goods.length > 0 ? (
-            <section aria-labelledby="search-goods-heading">
+          {data.products.length > 0 ? (
+            <section aria-labelledby="search-products-heading">
               <h2
-                id="search-goods-heading"
+                id="search-products-heading"
                 className="mb-3 flex items-center gap-2 text-lg font-semibold"
               >
                 <Package className="size-5 text-primary" aria-hidden />
-                {t("sections.goods")}
+                {t("sections.products")}
               </h2>
               <ul className="grid gap-3 sm:grid-cols-2">
-                {data.goods.map(({good, business}) => (
-                  <li key={`${business.slug}-${good.id}`}>
+                {data.products.map(({product, business}) => (
+                  <li key={`${business.slug}-${product.id}`}>
                     <Card>
                       <CardHeader className="pb-2">
-                        <CardTitle className="text-base">{good.name}</CardTitle>
+                        <CardTitle className="text-base">{product.name}</CardTitle>
                       </CardHeader>
                       <CardContent className="space-y-1 text-sm">
                         <p className="text-muted-foreground">
                           {t("fromSeller", {name: business.name})}
                         </p>
                         <p className="font-medium tabular-nums">
-                          {t("price", {price: good.price})}
+                          {t("price", {price: product.price})}
                         </p>
                         <Link
                           href={`/business/${business.slug}`}

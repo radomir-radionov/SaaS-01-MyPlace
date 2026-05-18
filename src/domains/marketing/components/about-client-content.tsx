@@ -11,14 +11,19 @@ import {
 } from "@/domains/marketing/components/about-shared";
 import {Button} from "@/shared/components/ui/button";
 import {Link} from "@/shared/i18n/navigation";
+import {cn} from "@/shared/lib/utils";
 
 const DEMO_SLUG = "demo-cafe";
 
 type AboutClientContentProps = Readonly<{
   isAuthenticated: boolean;
+  compact?: boolean;
 }>;
 
-export function AboutClientContent({isAuthenticated}: AboutClientContentProps) {
+export function AboutClientContent({
+  isAuthenticated,
+  compact = false,
+}: AboutClientContentProps) {
   const t = useTranslations("about.client");
 
   return (
@@ -150,7 +155,7 @@ export function AboutClientContent({isAuthenticated}: AboutClientContentProps) {
         </div>
       </section>
 
-      <section className="bg-white py-16">
+      <section className={cn("bg-white", compact ? "py-10" : "py-16")}>
         <div className="px-0 sm:px-2">
           <div className="mx-auto mb-16 max-w-3xl text-center">
             <h2 className="mb-4 text-3xl font-bold text-slate-900">{t("section2Title")}</h2>
@@ -176,8 +181,18 @@ export function AboutClientContent({isAuthenticated}: AboutClientContentProps) {
         </div>
       </section>
 
-      <section className="relative overflow-hidden bg-slate-900 py-16 text-white">
-        <div className="container relative z-10 mx-auto px-4 text-center">
+      <section
+        className={cn(
+          "relative overflow-hidden bg-slate-900 text-white",
+          compact ? "py-10" : "py-16",
+        )}
+      >
+        <div
+          className={cn(
+            "relative z-10 mx-auto text-center",
+            compact ? "px-0" : "container px-4",
+          )}
+        >
           <h2 className="mb-8 text-3xl font-bold tracking-tight md:text-5xl">
             {isAuthenticated ? t("member.ctaBandTitle") : t("ctaBandTitle")}
           </h2>

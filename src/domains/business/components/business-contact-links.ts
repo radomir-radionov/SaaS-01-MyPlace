@@ -1,16 +1,18 @@
 import type { BusinessPublic } from "@/domains/business/schemas";
+import { isPortfolioSocialLink } from "@/domains/business/lib/portfolio-gallery";
 import { detectSocialBrand, type SocialBrand } from "@/domains/business/components/social-brand-icons";
 
 export type BusinessContactLink = {
   href: string;
   label: string;
   brand: SocialBrand | null;
-  kind: "instagram" | "telegram" | "twitter" | "website" | "phone" | "other";
+  kind: "instagram" | "telegram" | "twitter" | "website" | "phone" | "email" | "other";
 };
 
 export type BusinessContactLinkLabels = {
   instagram: string;
   telegram: string;
+  email: string;
 };
 
 function isMapsOnlyUrl(url: string): boolean {
@@ -28,6 +30,7 @@ function linkKind(
   brand: SocialBrand | null,
 ): BusinessContactLink["kind"] {
   if (href.startsWith("tel:")) return "phone";
+  if (href.startsWith("mailto:")) return "email";
   const value = `${href}`.toLowerCase();
   if (brand === "instagram") return "instagram";
   if (brand === "telegram") return "telegram";
@@ -74,6 +77,7 @@ export function buildBusinessContactLinks(
   }
 
   for (const link of business.socialLinks ?? []) {
+    if (isPortfolioSocialLink(link.name)) continue;
     if (isMapsOnlyUrl(link.url)) continue;
     const brand = detectSocialBrand(link.url, link.name);
     if (brand === "google" && isMapsOnlyUrl(link.url)) continue;
@@ -82,6 +86,16 @@ export function buildBusinessContactLinks(
       label: link.name,
       brand,
       kind: linkKind(link.url, brand),
+    });
+  }
+
+  const email = business.email?.trim();
+  if (email) {
+    links.push({
+      href: `mailto:${email}`,
+      label: labels.email,
+      brand: null,
+      kind: "email",
     });
   }
 

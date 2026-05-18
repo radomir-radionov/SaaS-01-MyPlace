@@ -1,18 +1,24 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { Good, Service } from "@/domains/business/schemas";
+import type { CatalogCategories, Product, Service } from "@/domains/business/schemas";
+import type { CatalogKind } from "@/domains/business/hooks/use-dashboard-page-catalog-edit";
 import {
   buildCatalogueItems,
+  catalogCategoriesForTab,
   filterCatalogueByCategory,
   filterCatalogueByTab,
   listCatalogueCategories,
   paginateCatalogueItems,
+  sortCatalogueItems,
+  UNCATEGORIZED,
   type CatalogueTab,
 } from "@/domains/business/components/business-catalogue-utils";
 import { BusinessCatalogueItemCard } from "@/domains/business/components/business-catalogue-item-card";
+import { BusinessCatalogueSortableGrid } from "@/domains/business/components/business-catalogue-sortable-grid";
+import { useCatalogReorder } from "@/domains/business/hooks/use-catalog-reorder";
 import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { Button } from "@/shared/components/ui/button";
@@ -22,16 +28,43 @@ export type BusinessCatalogueSectionProps = {
   businessId: number;
   slug: string;
   services: Service[];
-  goods: Good[];
+  products: Product[];
   formatCategory: (category: string) => string;
+  editable?: boolean;
+  onAddService?: (category?: string) => void;
+  onAddProduct?: (category?: string) => void;
+  onEditItem?: (entry: CatalogueItem) => void;
+  addServiceLabel?: string;
+  addProductLabel?: string;
+  editLabel?: string;
+  catalogCategories?: CatalogCategories | null;
+  onAddCategory?: (tab: CatalogueTab) => void;
+  addCategoryLabel?: string;
+  preferredCategory?: string | null;
+  onPreferredCategoryApplied?: () => void;
+  /** Item currently open in the catalog edit dialog (page editor only). */
+  activeCatalogEdit?: { kind: CatalogKind; id: number } | null;
 };
 
 export function BusinessCatalogueSection({
   businessId,
   slug,
   services,
-  goods,
+  products,
   formatCategory,
+  editable = false,
+  onAddService,
+  onAddProduct,
+  onEditItem,
+  addServiceLabel,
+  addProductLabel,
+  editLabel,
+  catalogCategories = null,
+  onAddCategory,
+  addCategoryLabel,
+  preferredCategory = null,
+  onPreferredCategoryApplied,
+  activeCatalogEdit = null,
 }: BusinessCatalogueSectionProps) {
   const t = useTranslations("business");
   const itemsGridRef = useRef<HTMLDivElement>(null);
@@ -43,18 +76,23 @@ export function BusinessCatalogueSection({
   const [detailOpen, setDetailOpen] = useState(false);
 
   const allItems = useMemo(
-    () => buildCatalogueItems(services, goods),
-    [services, goods],
+    () => buildCatalogueItems(services, products),
+    [services, products],
   );
 
   const tabFilteredItems = useMemo(
-    () => filterCatalogueByTab(allItems, activeTab),
+    () => sortCatalogueItems(filterCatalogueByTab(allItems, activeTab)),
     [allItems, activeTab],
   );
 
+  const customCategories = useMemo(
+    () => catalogCategoriesForTab(catalogCategories, activeTab),
+    [activeTab, catalogCategories],
+  );
+
   const categoryOptions = useMemo(
-    () => listCatalogueCategories(tabFilteredItems),
-    [tabFilteredItems],
+    () => listCatalogueCategories(tabFilteredItems, customCategories),
+    [customCategories, tabFilteredItems],
   );
 
   const effectiveCategory = useMemo(() => {
@@ -75,16 +113,31 @@ export function BusinessCatalogueSection({
     [visibleItems, currentPage],
   );
 
+  const { reorder } = useCatalogReorder({
+    businessId,
+    activeTab,
+    effectiveCategory,
+    visibleItems,
+  });
+
   useEffect(() => {
     const categories = listCatalogueCategories(
       filterCatalogueByTab(allItems, activeTab),
+      customCategories,
     );
     setActiveCategory(categories[0] ?? null);
-  }, [activeTab, allItems]);
+  }, [activeTab, allItems, customCategories]);
+
+  useEffect(() => {
+    if (!preferredCategory) return;
+    if (!categoryOptions.includes(preferredCategory)) return;
+    setActiveCategory(preferredCategory);
+    onPreferredCategoryApplied?.();
+  }, [categoryOptions, onPreferredCategoryApplied, preferredCategory]);
 
   useEffect(() => {
     setCurrentPage(1);
-  }, [activeTab, effectiveCategory, services, goods]);
+  }, [activeTab, effectiveCategory, services, products]);
 
   useEffect(() => {
     if (!scrollToItemsOnPageChange.current) return;
@@ -106,9 +159,33 @@ export function BusinessCatalogueSection({
     setDetailOpen(true);
   };
 
+  const handleEditItem = (entry: CatalogueItem) => {
+    onEditItem?.(entry);
+  };
+
+  const isEntryEditing = (entry: CatalogueItem) =>
+    activeCatalogEdit != null &&
+    entry.item.id === activeCatalogEdit.id &&
+    entry.kind === activeCatalogEdit.kind;
+
+  const handleAddActive = () => {
+    const category =
+      effectiveCategory && effectiveCategory !== UNCATEGORIZED
+        ? effectiveCategory
+        : undefined;
+    if (activeTab === "services") {
+      onAddService?.(category);
+    } else {
+      onAddProduct?.(category);
+    }
+  };
+
+  const addLabel =
+    activeTab === "services" ? addServiceLabel : addProductLabel;
+
   return (
     <>
-      <section className="mb-10 border-b border-brand-border pb-8">
+      <section className="mb-6 border-b border-brand-border pb-6">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0 space-y-1">
             <h2 className="font-mono text-xs font-black uppercase tracking-[0.12em] text-brand-text">
@@ -116,54 +193,98 @@ export function BusinessCatalogueSection({
             </h2>
             <p className="text-sm text-brand-muted">{t("catalogue.subtitle")}</p>
           </div>
-          <div
-            className="business-segmented-control shrink-0"
-            role="tablist"
-            aria-label={t("catalogue.title")}
-          >
-            <SegmentButton
-              active={activeTab === "services"}
-              onClick={() => setActiveTab("services")}
-              label={t("catalogue.tabs.services")}
-            />
-            <SegmentButton
-              active={activeTab === "shop"}
-              onClick={() => setActiveTab("shop")}
-              label={t("catalogue.tabs.goods")}
-            />
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <div
+              className="business-segmented-control"
+              role="tablist"
+              aria-label={t("catalogue.title")}
+            >
+              <SegmentButton
+                active={activeTab === "services"}
+                onClick={() => setActiveTab("services")}
+                label={t("catalogue.tabs.services")}
+              />
+              <SegmentButton
+                active={activeTab === "shop"}
+                onClick={() => setActiveTab("shop")}
+                label={t("catalogue.tabs.products")}
+              />
+            </div>
+            {editable && addLabel ? (
+              <Button
+                type="button"
+                size="sm"
+                className="shrink-0"
+                onClick={handleAddActive}
+              >
+                <Plus className="mr-1 size-4" aria-hidden />
+                {addLabel}
+              </Button>
+            ) : null}
           </div>
         </div>
 
-        {categoryOptions.length > 0 ? (
+        {categoryOptions.length > 0 || (editable && onAddCategory) ? (
           <div
-            className="business-filter-scroll mt-5"
+            className="mt-5 flex flex-wrap items-center gap-2"
             role="tablist"
             aria-label={t("catalogue.categoryFilter")}
           >
-            <div className="business-segmented-control">
-              {categoryOptions.map((category) => (
-                <SegmentButton
-                  key={category}
-                  compact
-                  active={effectiveCategory === category}
-                  label={formatCategory(category)}
-                  ariaLabel={t("catalogue.selectCategory", {
-                    category: formatCategory(category),
-                  })}
-                  onClick={() => setActiveCategory(category)}
-                />
-              ))}
-            </div>
+            {categoryOptions.length > 0 ? (
+              <div className="business-filter-scroll min-w-0 flex-1">
+                <div className="business-segmented-control">
+                  {categoryOptions.map((category) => (
+                    <SegmentButton
+                      key={category}
+                      compact
+                      active={effectiveCategory === category}
+                      label={formatCategory(category)}
+                      ariaLabel={t("catalogue.selectCategory", {
+                        category: formatCategory(category),
+                      })}
+                      onClick={() => setActiveCategory(category)}
+                    />
+                  ))}
+                </div>
+              </div>
+            ) : null}
+            {editable && onAddCategory && addCategoryLabel ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="shrink-0"
+                onClick={() => onAddCategory(activeTab)}
+              >
+                <Plus className="mr-1 size-4" aria-hidden />
+                {addCategoryLabel}
+              </Button>
+            ) : null}
           </div>
         ) : null}
       </section>
 
-      <div className="space-y-4">
+      <div className="space-y-3">
         {visibleItems.length > 0 ? (
+          editable ? (
+            <BusinessCatalogueSortableGrid
+              gridRef={itemsGridRef}
+              pageItems={pagination.pageItems}
+              visibleItems={visibleItems}
+              currentPage={pagination.page}
+              totalPages={pagination.totalPages}
+              onReorder={reorder}
+              onPageChange={goToPage}
+              onSelect={handleItemSelect}
+              onEdit={handleEditItem}
+              editLabel={editLabel}
+              isEntryEditing={isEntryEditing}
+            />
+          ) : (
           <>
             <div
               ref={itemsGridRef}
-              className="scroll-mt-20 grid grid-cols-1 gap-6 md:grid-cols-2"
+              className="scroll-mt-20 grid grid-cols-1 items-start gap-5 md:grid-cols-2"
             >
               {pagination.pageItems.map((entry) => (
                 <BusinessCatalogueItemCard
@@ -212,16 +333,29 @@ export function BusinessCatalogueSection({
               </nav>
             ) : null}
           </>
+          )
         ) : (
           <div className="business-card border-dashed py-20 text-center">
             <p className="italic text-brand-muted">{t("catalogue.empty")}</p>
-            <button
-              type="button"
-              onClick={resetView}
-              className="mt-4 text-xs font-bold uppercase tracking-widest text-brand-accent hover:underline"
-            >
-              {t("catalogue.reset")}
-            </button>
+            {editable && addLabel ? (
+              <Button
+                type="button"
+                variant="link"
+                className="mt-4"
+                onClick={handleAddActive}
+              >
+                <Plus className="mr-1 size-4" aria-hidden />
+                {addLabel}
+              </Button>
+            ) : (
+              <button
+                type="button"
+                onClick={resetView}
+                className="mt-4 text-xs font-bold uppercase tracking-widest text-brand-accent hover:underline"
+              >
+                {t("catalogue.reset")}
+              </button>
+            )}
           </div>
         )}
       </div>
@@ -233,6 +367,12 @@ export function BusinessCatalogueSection({
         open={detailOpen}
         onOpenChange={setDetailOpen}
         formatCategory={formatCategory}
+        onEdit={
+          editable && onEditItem && selectedEntry
+            ? () => onEditItem(selectedEntry)
+            : undefined
+        }
+        editLabel={editable ? editLabel : undefined}
       />
     </>
   );

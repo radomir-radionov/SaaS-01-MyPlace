@@ -44,6 +44,21 @@ const config: Config = {
       maxWidth: {
         app: "var(--app-max-width)",
       },
+      keyframes: {
+        "edit-pulse": {
+          "0%, 100%": {
+            boxShadow:
+              "0 0 0 0 rgba(0, 102, 255, 0.4), 0 0 0 1px rgba(0, 102, 255, 0.12), 0 1px 2px rgba(0, 0, 0, 0.06)",
+          },
+          "50%": {
+            boxShadow:
+              "0 0 0 8px rgba(0, 102, 255, 0), 0 0 0 1px rgba(0, 102, 255, 0.28), 0 4px 14px rgba(0, 102, 255, 0.12)",
+          },
+        },
+      },
+      animation: {
+        "edit-pulse": "edit-pulse 2.2s ease-in-out infinite",
+      },
     },
   },
   plugins: [require("tailwindcss-animate")],

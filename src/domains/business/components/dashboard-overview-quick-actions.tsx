@@ -10,11 +10,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
+import { EXAMPLE_DEMO_PAGE_SLUG } from "@/domains/business/example-demo-page";
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 
 export function DashboardOverviewQuickActions() {
   const t = useTranslations("dashboard");
-  const { canEditCatalog } = useDashboardWorkspace();
+  const { canEditCatalog, firstOwnedBusiness } = useDashboardWorkspace();
+
+  const editHref = firstOwnedBusiness
+    ? `/pages/${firstOwnedBusiness.slug}`
+    : `/pages/${EXAMPLE_DEMO_PAGE_SLUG}`;
 
   return (
     <Card>
@@ -32,8 +37,13 @@ export function DashboardOverviewQuickActions() {
               ? undefined
               : t("overview.actionEditDisabledHint")
           }
+          asChild={canEditCatalog}
         >
-          {t("overview.actionPlaceholder")}
+          {canEditCatalog ? (
+            <Link href={editHref}>{t("overview.actionEditPage")}</Link>
+          ) : (
+            <span>{t("overview.actionEditPage")}</span>
+          )}
         </Button>
         <Button variant="default" className="justify-start" asChild>
           <Link href="/settings">{t("overview.actionSettings")}</Link>

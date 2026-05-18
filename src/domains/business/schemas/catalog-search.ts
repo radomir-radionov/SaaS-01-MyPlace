@@ -35,7 +35,6 @@ export const catalogSearchServiceHitSchema = z.object({
     id: z.number(),
     name: z.string(),
     description: z.string(),
-    duration: z.number(),
     price: z.string(),
     category: z.string().nullable(),
     image: z.string().nullable(),
@@ -47,8 +46,8 @@ export const catalogSearchServiceHitSchema = z.object({
   }),
 });
 
-export const catalogSearchGoodHitSchema = z.object({
-  good: z.object({
+export const catalogSearchProductHitSchema = z.object({
+  product: z.object({
     id: z.number(),
     name: z.string(),
     description: z.string(),
@@ -66,10 +65,10 @@ export const catalogSearchGoodHitSchema = z.object({
 export const catalogSearchResponseSchema = z.object({
   businesses: z.array(catalogSearchBusinessHitSchema),
   services: z.array(catalogSearchServiceHitSchema),
-  goods: z.array(catalogSearchGoodHitSchema),
+  products: z.array(catalogSearchProductHitSchema),
 });
 
 export type CatalogSearchBusinessHit = z.infer<typeof catalogSearchBusinessHitSchema>;
 export type CatalogSearchServiceHit = z.infer<typeof catalogSearchServiceHitSchema>;
-export type CatalogSearchGoodHit = z.infer<typeof catalogSearchGoodHitSchema>;
+export type CatalogSearchProductHit = z.infer<typeof catalogSearchProductHitSchema>;
 export type CatalogSearchResponse = z.infer<typeof catalogSearchResponseSchema>;

@@ -1,0 +1,184 @@
+"use client";
+
+import { useCallback, useState } from "react";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+
+import type { Product, Service } from "@/domains/business/schemas";
+import {
+  useCreateProduct,
+  useCreateService,
+  useDeleteProduct,
+  useDeleteService,
+  useUpdateProduct,
+  useUpdateService,
+} from "@/domains/business/mutations";
+
+export type CatalogKind = "service" | "product";
+
+export type CatalogFormState = {
+  name: string;
+  description: string;
+  price: string;
+  category: string;
+  image: string;
+  active: boolean;
+};
+
+const emptyForm = (): CatalogFormState => ({
+  name: "",
+  description: "",
+  price: "",
+  category: "",
+  image: "",
+  active: true,
+});
+
+export function useDashboardPageCatalogEdit(businessId: number) {
+  const t = useTranslations("dashboard.pages.workspace");
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [kind, setKind] = useState<CatalogKind>("service");
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [form, setForm] = useState<CatalogFormState>(emptyForm);
+
+  const createService = useCreateService(businessId);
+  const updateService = useUpdateService(businessId);
+  const deleteService = useDeleteService(businessId);
+  const createProduct = useCreateProduct(businessId);
+  const updateProduct = useUpdateProduct(businessId);
+  const deleteProduct = useDeleteProduct(businessId);
+
+  const openCreate = useCallback(
+    (catalogKind: CatalogKind, options?: { category?: string }) => {
+      setKind(catalogKind);
+      setEditingId(null);
+      setForm({
+        ...emptyForm(),
+        category: options?.category?.trim() ?? "",
+      });
+      setDialogOpen(true);
+    },
+    [],
+  );
+
+  const openEdit = useCallback((catalogKind: CatalogKind, item: Service | Product) => {
+    setKind(catalogKind);
+    setEditingId(item.id);
+    setForm({
+      name: item.name,
+      description: item.description,
+      price: item.price,
+      category: item.category ?? "",
+      image: item.image ?? "",
+      active: item.active,
+    });
+    setDialogOpen(true);
+  }, []);
+
+  const handleSave = useCallback(
+    async (e: React.FormEvent) => {
+      e.preventDefault();
+      const price = form.price.trim();
+      if (!form.name.trim() || !price) return;
+
+      const isService = kind === "service";
+
+      try {
+        if (isService) {
+          const payload = {
+            businessId,
+            name: form.name.trim(),
+            description: form.description.trim(),
+            price,
+            category: form.category.trim() || null,
+            image: form.image.trim() || null,
+            active: form.active,
+          };
+          if (editingId != null) {
+            await updateService.mutateAsync({ id: editingId, ...payload });
+          } else {
+            await createService.mutateAsync(payload);
+          }
+        } else {
+          const payload = {
+            businessId,
+            name: form.name.trim(),
+            description: form.description.trim(),
+            price,
+            category: form.category.trim() || null,
+            image: form.image.trim() || null,
+            active: form.active,
+          };
+          if (editingId != null) {
+            await updateProduct.mutateAsync({ id: editingId, ...payload });
+          } else {
+            await createProduct.mutateAsync(payload);
+          }
+        }
+        toast.success(t("saveSuccess"));
+        setDialogOpen(false);
+      } catch {
+        toast.error(t("saveError"));
+      }
+    },
+    [
+      businessId,
+      createProduct,
+      createService,
+      editingId,
+      form,
+      kind,
+      t,
+      updateProduct,
+      updateService,
+    ],
+  );
+
+  const handleDelete = useCallback(
+    async (id: number, catalogKind: CatalogKind) => {
+      if (!window.confirm(t("deleteConfirm"))) return;
+      try {
+        if (catalogKind === "service") {
+          await deleteService.mutateAsync(id);
+        } else {
+          await deleteProduct.mutateAsync(id);
+        }
+        toast.success(t("saveSuccess"));
+        setDialogOpen(false);
+      } catch {
+        toast.error(t("saveError"));
+      }
+    },
+    [deleteProduct, deleteService, t],
+  );
+
+  const isPending =
+    createService.isPending ||
+    updateService.isPending ||
+    createProduct.isPending ||
+    updateProduct.isPending;
+
+  const dialogTitle =
+    editingId == null
+      ? kind === "service"
+        ? t("newServiceTitle")
+        : t("newProductTitle")
+      : kind === "service"
+        ? t("editServiceTitle")
+        : t("editProductTitle");
+
+  return {
+    dialogOpen,
+    setDialogOpen,
+    kind,
+    editingId,
+    form,
+    setForm,
+    openCreate,
+    openEdit,
+    handleSave,
+    handleDelete,
+    isPending,
+    dialogTitle,
+  };
+}

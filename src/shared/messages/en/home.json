@@ -1,7 +1,7 @@
 {
-  "metaTitle": "MyPlace — Search sellers, services, and goods",
+  "metaTitle": "MyPlace — Search sellers, services, and products",
   "metaDescription": "Find local pages, services, and products in one search. Open a seller page to see details, prices, and reviews.",
-  "title": "Find sellers, services, and goods",
+  "title": "Find sellers, services, and products",
   "subtitle": "Search public pages on MyPlace. Open a result to see the full seller page.",
   "searchLabel": "Search",
   "searchPlaceholder": "Try “cafe”, “espresso”, or a business name…",
@@ -12,7 +12,7 @@
   "sections": {
     "owners": "Seller pages",
     "services": "Services",
-    "goods": "Goods"
+    "products": "Products"
   },
   "viewPage": "View page",
   "fromSeller": "From {name}",
