@@ -6,6 +6,7 @@
   "share": "Share",
   "instagram": "Instagram",
   "telegram": "Telegram",
+  "email": "Email",
   "comingSoon": "Coming soon",
   "profile": {
     "follow": "Follow",
@@ -29,10 +30,10 @@
   },
   "catalogue": {
     "title": "Catalogue",
-    "subtitle": "Explore authorized goods and services",
+    "subtitle": "Explore authorized products and services",
     "tabs": {
       "services": "Services",
-      "goods": "Goods"
+      "products": "Products"
     },
     "book": "Book",
     "purchase": "Purchase",
@@ -50,9 +51,13 @@
       "next": "Next",
       "pageOf": "Page {current} of {total}"
     },
+    "dragHandle": "Drag to reorder",
+    "dropOnPreviousPage": "Move to previous page",
+    "dropOnNextPage": "Move to next page",
+    "reorderFailed": "Could not save the new order. Try again.",
     "detail": {
       "typeService": "Service",
-      "typeGood": "Good",
+      "typeProduct": "Product",
       "close": "Close",
       "reviewsTitle": "Reviews",
       "reviewsEmpty": "No reviews yet.",

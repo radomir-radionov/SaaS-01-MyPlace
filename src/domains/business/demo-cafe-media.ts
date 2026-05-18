@@ -44,7 +44,7 @@ export const DEMO_CAFE_MEDIA = {
     Events:
       "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?q=80&w=400&h=400&auto=format&fit=crop",
   },
-  goodCategoryImages: {
+  productCategoryImages: {
     Coffee:
       "https://images.unsplash.com/photo-1559056199-641a0ac8b55e?q=80&w=400&h=400&auto=format&fit=crop",
     Retail:
@@ -72,11 +72,11 @@ function serviceImageForCategory(category: string | null | undefined): string {
   );
 }
 
-function goodImageForCategory(category: string | null | undefined): string {
-  const key = category as keyof typeof DEMO_CAFE_MEDIA.goodCategoryImages;
+function productImageForCategory(category: string | null | undefined): string {
+  const key = category as keyof typeof DEMO_CAFE_MEDIA.productCategoryImages;
   return (
-    DEMO_CAFE_MEDIA.goodCategoryImages[key] ??
-    DEMO_CAFE_MEDIA.goodCategoryImages.Coffee
+    DEMO_CAFE_MEDIA.productCategoryImages[key] ??
+    DEMO_CAFE_MEDIA.productCategoryImages.Coffee
   );
 }
 
@@ -88,10 +88,10 @@ export function applyDemoCafeServiceImage<T extends DemoCafeCatalogItem>(
   return { ...item, image: serviceImageForCategory(item.category) };
 }
 
-export function applyDemoCafeGoodImage<T extends DemoCafeCatalogItem>(
+export function applyDemoCafeProductImage<T extends DemoCafeCatalogItem>(
   businessSlug: string | undefined,
   item: T,
 ): T {
   if (businessSlug !== "demo-cafe" || item.image) return item;
-  return { ...item, image: goodImageForCategory(item.category) };
+  return { ...item, image: productImageForCategory(item.category) };
 }

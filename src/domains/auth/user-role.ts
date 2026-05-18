@@ -27,23 +27,28 @@ export function hasOwnerNavAccess(
   return role === "owner";
 }
 
-/** True when the user can edit catalog (services/goods) somewhere. */
+/** True when the user can edit catalog (services/products) somewhere. */
 export function canEditCatalog(user: PublicUser | null | undefined): boolean {
   const role = resolveUserRoleFromPublicUser(user);
   return role === "owner" || role === "admin";
 }
 
+/** True when the seller overview dashboard is available. */
+export function hasSellerOverviewAccess(
+  user: PublicUser | null | undefined,
+): boolean {
+  const role = resolveUserRoleFromPublicUser(user);
+  return role === "owner" || role === "admin";
+}
+
 /**
- * Guests and signed-in client accounts share the browse shell (Home catalog, no overview).
- * Seller overview is shown for owners (and admins managing catalog).
+ * Guests, clients, and owners share the browse shell (catalog search home).
+ * Admins use the seller overview shell.
  */
 export function isBrowseShellUser(
   user: PublicUser | null | undefined,
-  ownedBusinessCount = 0,
 ): boolean {
   if (!user) return true;
   const role = resolveUserRoleFromPublicUser(user);
-  if (role === "client") return true;
-  if (role === "owner" && ownedBusinessCount === 0) return true;
-  return false;
+  return role === "client" || role === "owner";
 }

@@ -15,7 +15,7 @@ const signUpBase = z.object({
   locale: localeEnum,
 });
 
-/** `client` = buy/browse; `owner` = sell services & goods (listing owner). */
+/** `client` = buy/browse; `owner` = sell services & products (listing owner). */
 export const signUpSchema = signUpBase.extend({
   accountKind: z.enum(["client", "owner"]),
 });

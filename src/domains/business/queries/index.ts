@@ -1,12 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import type {
   BusinessPublic,
-  Good,
+  Product,
   MyBusinessRow,
   Service,
   ReviewPublic,
   ReviewSort,
   CatalogSearchResponse,
+  CatalogFacetsResponse,
+  CatalogSearchKind,
 } from "@/domains/business/schemas";
 import { CATALOG_SEARCH_QUERY_MIN } from "@/domains/business/schemas";
 import { fetchAPI } from "./api-client";
@@ -35,10 +37,10 @@ export function useServicesByBusinessId(businessId: number | undefined) {
   });
 }
 
-export function useGoodsByBusinessId(businessId: number | undefined) {
+export function useProductsByBusinessId(businessId: number | undefined) {
   return useQuery({
-    queryKey: ["goods", businessId],
-    queryFn: () => fetchAPI<Good[]>(`/goods?businessId=${businessId}`),
+    queryKey: ["products", businessId],
+    queryFn: () => fetchAPI<Product[]>(`/products?businessId=${businessId}`),
     enabled: !!businessId,
   });
 }
@@ -64,7 +66,15 @@ export function useBusinessReviews(
   });
 }
 
-export type MyBusinessesResponse = { businesses: MyBusinessRow[] };
+export type DemoPageClaimStatus = "available" | "owned_by_you" | "taken";
+
+export type MyBusinessesResponse = {
+  businesses: MyBusinessRow[];
+  demoPage: {
+    slug: string;
+    claimStatus: DemoPageClaimStatus;
+  };
+};
 
 export function useMyBusinesses(enabled = true) {
   return useQuery({
@@ -74,13 +84,44 @@ export function useMyBusinesses(enabled = true) {
   });
 }
 
-export function useCatalogSearch(query: string) {
-  const trimmed = query.trim();
+export type CatalogSearchParams = {
+  query: string;
+  kind?: CatalogSearchKind;
+  category?: string;
+};
+
+function buildCatalogSearchUrl({
+  query,
+  kind = "all",
+  category,
+}: CatalogSearchParams): string {
+  const params = new URLSearchParams();
+  params.set("q", query.trim());
+  if (kind !== "all") params.set("kind", kind);
+  if (category?.trim()) params.set("category", category.trim());
+  return `/catalog/search?${params.toString()}`;
+}
+
+export function useCatalogFacets() {
   return useQuery({
-    queryKey: ["catalog-search", trimmed],
+    queryKey: ["catalog-facets"],
+    queryFn: () => fetchAPI<CatalogFacetsResponse>("/catalog/facets"),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useCatalogSearch({
+  query,
+  kind = "all",
+  category,
+}: CatalogSearchParams) {
+  const trimmed = query.trim();
+  const categoryKey = category?.trim() || "";
+  return useQuery({
+    queryKey: ["catalog-search", trimmed, kind, categoryKey],
     queryFn: () =>
       fetchAPI<CatalogSearchResponse>(
-        `/catalog/search?q=${encodeURIComponent(trimmed)}`,
+        buildCatalogSearchUrl({ query: trimmed, kind, category: categoryKey }),
       ),
     enabled: trimmed.length >= CATALOG_SEARCH_QUERY_MIN,
   });

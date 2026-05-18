@@ -1,4 +1,8 @@
-import type { Good, Service } from "@/domains/business/schemas";
+import type {
+  CatalogCategories,
+  Product,
+  Service,
+} from "@/domains/business/schemas";
 
 export const UNCATEGORIZED = "__uncategorized__";
 
@@ -6,15 +10,37 @@ export type CatalogueTab = "services" | "shop";
 
 export type CatalogueItem =
   | { kind: "service"; item: Service }
-  | { kind: "good"; item: Good };
+  | { kind: "product"; item: Product };
 
 export function getCatalogueItemCategory(entry: CatalogueItem): string {
   return entry.item.category?.trim() || UNCATEGORIZED;
 }
 
-export function listCatalogueCategories(items: CatalogueItem[]): string[] {
-  return groupCatalogueByCategory(items).map(({ category }) => category);
+export function listCatalogueCategories(
+  items: CatalogueItem[],
+  extraCategories: string[] = [],
+): string[] {
+  const merged = new Set<string>();
+  for (const name of extraCategories) {
+    const trimmed = name.trim();
+    if (trimmed) merged.add(trimmed);
+  }
+  for (const { category } of groupCatalogueByCategory(items)) {
+    merged.add(category);
+  }
+  return [...merged].sort((a, b) =>
+    a === UNCATEGORIZED ? 1 : b === UNCATEGORIZED ? -1 : a.localeCompare(b),
+  );
 }
+
+export function catalogCategoriesForTab(
+  catalogCategories: CatalogCategories | null | undefined,
+  tab: CatalogueTab,
+): string[] {
+  if (!catalogCategories) return [];
+  return tab === "services" ? catalogCategories.services : catalogCategories.products;
+}
+
 
 export function filterCatalogueByCategory(
   items: CatalogueItem[],
@@ -40,11 +66,11 @@ export function groupCatalogueByCategory(
 
 export function buildCatalogueItems(
   services: Service[],
-  goods: Good[],
+  products: Product[],
 ): CatalogueItem[] {
   return [
     ...services.map((item) => ({ kind: "service" as const, item })),
-    ...goods.map((item) => ({ kind: "good" as const, item })),
+    ...products.map((item) => ({ kind: "product" as const, item })),
   ];
 }
 
@@ -55,7 +81,76 @@ export function filterCatalogueByTab(
   if (tab === "services") {
     return items.filter((entry) => entry.kind === "service");
   }
-  return items.filter((entry) => entry.kind === "good");
+  return items.filter((entry) => entry.kind === "product");
+}
+
+export function sortCatalogueItems(items: CatalogueItem[]): CatalogueItem[] {
+  return [...items].sort((a, b) => {
+    if (a.item.sortOrder !== b.item.sortOrder) {
+      return a.item.sortOrder - b.item.sortOrder;
+    }
+    return a.item.id - b.item.id;
+  });
+}
+
+/** Maps UI category key to API/DB category (null when uncategorized). */
+export function catalogueCategoryToApi(category: string): string | null {
+  if (category === UNCATEGORIZED) return null;
+  const trimmed = category.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+function catalogCategoryDbKey(category: string | null | undefined): string {
+  return category?.trim() || "";
+}
+
+export function catalogCategoryMatches(
+  itemCategory: string | null,
+  apiCategory: string | null,
+): boolean {
+  return catalogCategoryDbKey(itemCategory) === catalogCategoryDbKey(apiCategory);
+}
+
+type CatalogSortableRow = {
+  id: number;
+  category: string | null;
+  sortOrder: number;
+};
+
+/** Updates TanStack Query cache shape after a reorder (before the API responds). */
+export function applyOptimisticCatalogReorder<T extends CatalogSortableRow>(
+  items: T[],
+  orderedIds: number[],
+  category: string | null,
+): T[] {
+  const idToOrder = new Map(orderedIds.map((id, index) => [id, index]));
+  const updated = items.map((item) => {
+    if (!catalogCategoryMatches(item.category, category)) return item;
+    const nextOrder = idToOrder.get(item.id);
+    if (nextOrder === undefined) return item;
+    return { ...item, sortOrder: nextOrder };
+  });
+  return [...updated].sort(
+    (a, b) => a.sortOrder - b.sortOrder || a.id - b.id,
+  );
+}
+
+/** Display price for catalogue cards and detail views. */
+export function formatCataloguePrice(price: string): string | null {
+  const trimmed = price.trim();
+  if (!trimmed) return null;
+
+  const numeric = Number(trimmed.replace(/[^0-9.-]/g, ""));
+  if (Number.isFinite(numeric)) {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: "USD",
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }).format(numeric);
+  }
+
+  return trimmed.startsWith("$") ? trimmed : `$${trimmed}`;
 }
 
 export const CATALOGUE_PAGE_SIZE = 10;

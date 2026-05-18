@@ -32,7 +32,7 @@ export function AuthFormShell({
       />
       <div
         aria-hidden
-        className="pointer-events-none absolute -left-24 top-1/4 size-72 rounded-full bg-primary/5 blur-3xl"
+        className="pointer-events-none absolute -left-24 top-1/4 size-72 rounded-full bg-accent/5 blur-3xl"
       />
       <div
         aria-hidden

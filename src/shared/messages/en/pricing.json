@@ -6,11 +6,11 @@
     "free": {
       "title": "Free",
       "price": "$0",
-      "description": "Your own seller page to list services and goods. Perfect to get started.",
+      "description": "Your own seller page to list services and products. Perfect to get started.",
       "cta": "Start for Free",
       "features": {
         "f1": "One seller page with your main info",
-        "f2": "List services and/or goods with prices",
+        "f2": "List services and/or products with prices",
         "f3": "Shareable link (e.g. link in bio)",
         "f4": "Seller card: name, photo, description, address",
         "f5": "Basic contact / inquiry flow",

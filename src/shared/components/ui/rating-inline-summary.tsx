@@ -140,7 +140,7 @@ export function RatingInlineSummary({
     discussionHref != null ? (
       <Link
         href={discussionHref}
-        className="text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded"
+        className="text-sm font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded"
       >
         {discussionLabel}
       </Link>
@@ -148,7 +148,7 @@ export function RatingInlineSummary({
       <button
         type="button"
         onClick={onDiscussionClick}
-        className="text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 rounded"
+        className="text-sm font-medium text-accent underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/40 rounded"
       >
         {discussionLabel}
       </button>

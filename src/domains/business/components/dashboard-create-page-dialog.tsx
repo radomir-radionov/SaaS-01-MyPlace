@@ -1,0 +1,127 @@
+"use client";
+
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { toast } from "sonner";
+
+import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
+import { useCreateBusiness } from "@/domains/business/mutations";
+import { Button } from "@/shared/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
+
+function slugify(name: string): string {
+  const base = name
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+  return base || "my-page";
+}
+
+function uniqueSlug(base: string): string {
+  const suffix = Math.random().toString(36).slice(2, 7);
+  return `${base}-${suffix}`;
+}
+
+type DashboardCreatePageDialogProps = Readonly<{
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onCreated: (slug: string) => void;
+}>;
+
+export function DashboardCreatePageDialog({
+  open,
+  onOpenChange,
+  onCreated,
+}: DashboardCreatePageDialogProps) {
+  const t = useTranslations("dashboard.pages");
+  const { data: user } = useCurrentUser();
+  const createBusiness = useCreateBusiness();
+  const [name, setName] = useState("");
+
+  function handleOpenChange(next: boolean) {
+    if (!next) setName("");
+    onOpenChange(next);
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const trimmed = name.trim();
+    if (!trimmed) return;
+
+    const slug = uniqueSlug(slugify(trimmed));
+    const email = user?.email ?? `owner-${slug}@example.com`;
+
+    try {
+      const business = await createBusiness.mutateAsync({
+        slug,
+        name: trimmed,
+        email,
+        password: crypto.randomUUID(),
+        description: "",
+        category: "General",
+        address: "",
+        phone: "",
+        businessHours: null,
+        logo: null,
+        banner: null,
+        instagram: null,
+        telegram: null,
+        socialLinks: null,
+      });
+      toast.success(t("createSubmit"));
+      handleOpenChange(false);
+      onCreated(business.slug);
+    } catch {
+      toast.error(t("createError"));
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent>
+        <form onSubmit={handleSubmit}>
+          <DialogHeader>
+            <DialogTitle>{t("createDialogTitle")}</DialogTitle>
+            <DialogDescription>{t("createDialogDescription")}</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid gap-2">
+              <Label htmlFor="create-page-name">{t("createNameLabel")}</Label>
+              <Input
+                id="create-page-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t("createNamePlaceholder")}
+                autoFocus
+                required
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleOpenChange(false)}
+            >
+              {t("workspace.cancel")}
+            </Button>
+            <Button type="submit" disabled={createBusiness.isPending}>
+              {createBusiness.isPending ? t("creating") : t("createSubmit")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

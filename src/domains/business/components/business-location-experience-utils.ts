@@ -1,7 +1,8 @@
 import { DEMO_CAFE_MEDIA } from "@/domains/business/demo-cafe-media";
+import { portfolioImagesFromSocialLinks } from "@/domains/business/lib/portfolio-gallery";
 import type {
   BusinessPublic,
-  Good,
+  Product,
   Service,
   SocialLink,
 } from "@/domains/business/schemas";
@@ -72,8 +73,13 @@ export function resolveGalleryImages(
   business: BusinessPublic,
   slug: string,
   services: Service[] = [],
-  goods: Good[] = [],
+  products: Product[] = [],
 ): string[] {
+  const fromPortfolioLinks = portfolioImagesFromSocialLinks(business.socialLinks);
+  if (fromPortfolioLinks.length > 0) {
+    return fromPortfolioLinks;
+  }
+
   const demo = getDemoOverrides(slug);
   if (demo?.galleryImages) {
     return [...demo.galleryImages];
@@ -89,7 +95,7 @@ export function resolveGalleryImages(
     images.push(trimmed);
   };
 
-  for (const item of [...services, ...goods]) {
+  for (const item of [...services, ...products]) {
     if (item.active !== false) add(item.image);
     if (images.length >= 6) return images;
   }
@@ -102,8 +108,8 @@ export function resolveGalleryImages(
 
 export type ResolveLocationExperienceOptions = {
   services?: Service[];
-  goods?: Good[];
-  contactLabels: { instagram: string; telegram: string };
+  products?: Product[];
+  contactLabels: { instagram: string; telegram: string; email: string };
   hoursFallbackLabel: string;
 };
 
@@ -128,7 +134,7 @@ export function resolveLocationExperienceData(
     business,
     slug,
     options.services,
-    options.goods,
+    options.products,
   );
 
   const hasLocation = Boolean(address);

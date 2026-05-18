@@ -2,17 +2,31 @@
 
 import { Heart, MapPin, MessageSquare, MoreHorizontal } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
+import {
+  PageWorkspaceEditBadge,
+  PageWorkspaceEditButton,
+  editableWorkspaceShellClasses,
+} from "@/domains/business/components/page-workspace-edit-control";
 import { useTranslations } from "next-intl";
 import type { BusinessPublic } from "@/domains/business/schemas";
+import type { BusinessBasicsDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
 import { BusinessProfileRatingStat } from "@/domains/business/components/business-profile-rating-stat";
 
 export type BusinessProfileBannerProps = {
   banner: string | null;
+  editable?: boolean;
+  onEditBrand?: () => void;
+  editLabel?: string;
 };
 
-export function BusinessProfileBanner({ banner }: BusinessProfileBannerProps) {
-  return (
-    <div className="relative h-48 sm:h-64">
+export function BusinessProfileBanner({
+  banner,
+  editable = false,
+  onEditBrand,
+  editLabel,
+}: BusinessProfileBannerProps) {
+  const content = (
+    <>
       {banner ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -25,8 +39,31 @@ export function BusinessProfileBanner({ banner }: BusinessProfileBannerProps) {
         <div className="h-full w-full bg-gradient-to-br from-brand-accent/30 to-neutral-800/40" />
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
-    </div>
+      {editable ? (
+        <PageWorkspaceEditBadge
+          label={editLabel}
+          size="md"
+          placement="corner"
+          className="right-4 top-4"
+        />
+      ) : null}
+    </>
   );
+
+  if (editable && onEditBrand) {
+    return (
+      <button
+        type="button"
+        onClick={onEditBrand}
+        className="group relative block h-48 w-full cursor-pointer text-left sm:h-64"
+        aria-label={editLabel}
+      >
+        {content}
+      </button>
+    );
+  }
+
+  return <div className="relative h-48 sm:h-64">{content}</div>;
 }
 
 export type BusinessProfileCardProps = {
@@ -37,6 +74,12 @@ export type BusinessProfileCardProps = {
   onToggleFavorite: () => void;
   onMessage: () => void;
   onMore: () => void;
+  editable?: boolean;
+  basicsDraft?: BusinessBasicsDraft;
+  onEditBasics?: () => void;
+  logoUrl?: string | null;
+  onEditBrand?: () => void;
+  editLabel?: string;
 };
 
 export function BusinessProfileCard({
@@ -47,26 +90,61 @@ export function BusinessProfileCard({
   onToggleFavorite,
   onMessage,
   onMore,
+  editable = false,
+  basicsDraft,
+  onEditBasics,
+  logoUrl,
+  onEditBrand,
+  editLabel,
 }: BusinessProfileCardProps) {
   const t = useTranslations("business");
 
+  const name = editable && basicsDraft ? basicsDraft.name : business.name;
+  const category =
+    editable && basicsDraft ? basicsDraft.category : business.category;
+  const description =
+    editable && basicsDraft ? basicsDraft.description : business.description;
+  const address =
+    editable && basicsDraft ? basicsDraft.address : business.address;
+  const avatarLogo = logoUrl !== undefined ? logoUrl : business.logo;
+
   return (
-    <div className="business-card relative mb-8 overflow-hidden p-6 sm:px-10 sm:py-8">
+    <div
+      className={cn(
+        "business-card relative mb-8 overflow-hidden p-6 sm:px-10 sm:py-8",
+        editableWorkspaceShellClasses(editable),
+      )}
+    >
+      {editable && onEditBasics ? (
+        <PageWorkspaceEditButton
+          label={editLabel}
+          size="md"
+          onClick={onEditBasics}
+          aria-label={editLabel}
+        />
+      ) : null}
+
       <div className="flex flex-col items-start gap-8 md:flex-row">
-        <ProfileAvatar business={business} />
+        <ProfileAvatar
+          business={business}
+          logo={avatarLogo}
+          editable={editable}
+          onEditBrand={onEditBrand}
+          editLabel={editLabel}
+        />
         <div className="min-w-0 flex-grow space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="space-y-1">
+            <div className="min-w-0 flex-1 space-y-1">
               <h1 className="text-3xl font-bold tracking-tight text-brand-text">
-                {business.name}
+                {name}
               </h1>
               <div className="flex flex-wrap items-center gap-3 text-sm font-medium text-brand-muted">
                 <span>@{business.slug}</span>
                 <span aria-hidden>&bull;</span>
-                <span className="text-brand-accent">{business.category}</span>
+                <span className="text-brand-accent">{category}</span>
               </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={onFollow}
@@ -113,13 +191,13 @@ export function BusinessProfileCard({
           </div>
 
           <p className="max-w-2xl text-sm leading-relaxed text-brand-text/80">
-            {business.description}
+            {description}
           </p>
 
           <div className="flex flex-wrap items-center gap-6 pt-2">
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-brand-muted">
+            <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-semibold text-brand-muted">
               <MapPin className="h-4 w-4 shrink-0" />
-              {business.address}
+              {address}
             </div>
             <BusinessProfileRatingStat businessId={business.id} slug={slug} />
           </div>
@@ -129,24 +207,64 @@ export function BusinessProfileCard({
   );
 }
 
-function ProfileAvatar({ business }: { business: BusinessPublic }) {
-  return (
-    <div className="relative shrink-0">
-      <div className="h-32 w-32 overflow-hidden rounded-3xl border-4 border-white bg-white shadow-sm">
-        {business.logo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={business.logo}
-            alt={business.name}
-            referrerPolicy="no-referrer"
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-neutral-100 text-3xl font-bold text-brand-muted">
-            {business.name.charAt(0)}
-          </div>
-        )}
-      </div>
+function ProfileAvatar({
+  business,
+  logo,
+  editable,
+  onEditBrand,
+  editLabel,
+}: {
+  business: BusinessPublic;
+  logo: string | null;
+  editable?: boolean;
+  onEditBrand?: () => void;
+  editLabel?: string;
+}) {
+  const avatar = (
+    <div
+      className={cn(
+        "relative z-10 h-32 w-32 overflow-hidden rounded-3xl border-4 border-white bg-white shadow-sm",
+        editable && "group/avatar",
+      )}
+    >
+      {logo ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={logo}
+          alt={business.name}
+          referrerPolicy="no-referrer"
+          className="h-full w-full object-cover"
+        />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center bg-neutral-100 text-3xl font-bold text-brand-muted">
+          {business.name.charAt(0)}
+        </div>
+      )}
+      {editable ? (
+        <PageWorkspaceEditBadge
+          label={editLabel}
+          placement="corner"
+          className="right-1.5 top-1.5"
+        />
+      ) : null}
     </div>
   );
+
+  if (editable && onEditBrand) {
+    return (
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onEditBrand();
+        }}
+        className="relative z-10 shrink-0 cursor-pointer"
+        aria-label={editLabel}
+      >
+        {avatar}
+      </button>
+    );
+  }
+
+  return <div className="relative z-10 shrink-0">{avatar}</div>;
 }

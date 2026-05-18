@@ -3,26 +3,34 @@
 @tailwind utilities;
 
 :root {
+  /*
+   * Token roles:
+   * - primary — coral action (CTAs, filled buttons)
+   * - accent — teal brand (links, nav, icons, focus)
+   * - brand-* — public seller page shell (neutral + teal accent links)
+   * - amber — star ratings and macOS window chrome only; not dashboard
+   */
+
   /* Backgrounds & surfaces */
   --background: 0 0% 100%;          /* #FFFFFF */
   --foreground: 222 47% 11%;        /* #111827 */
-  --card: 0 0% 100%;                /* white cards */
+  --card: 0 0% 100%;
   --card-foreground: 222 47% 11%;
 
-  /* Primary blue (for main actions) */
-  --primary: 216 84% 54%;           /* ~#1A73E8 */
+  /* Platform action — coral #E85D4C (CTAs, Button default) */
+  --primary: 6 78% 57%;
   --primary-foreground: 0 0% 100%;
 
-  /* Soft blue backgrounds (hero, badges, subtle sections) */
-  --secondary: 210 40% 96%;         /* light blue/gray */
-  --secondary-foreground: 216 84% 35%; /* darker blue text */
+  /* Warm stone surfaces (hero, badges, subtle sections) */
+  --secondary: 40 25% 96%;
+  --secondary-foreground: 168 50% 28%;
 
-  /* Muted / subtle backgrounds and text */
-  --muted: 210 40% 96%;             /* same as secondary bg */
-  --muted-foreground: 215 16% 47%;  /* soft gray text */
+  /* Muted backgrounds and text */
+  --muted: 40 20% 96%;
+  --muted-foreground: 215 16% 47%;
 
-  /* Accent blue (links, highlights) */
-  --accent: 216 84% 54%;            /* reuse primary blue */
+  /* Teal brand — #0D7C66 (links, nav highlights, icons) */
+  --accent: 168 81% 27%;
   --accent-foreground: 0 0% 100%;
 
   /* Destructive / error */
@@ -30,16 +38,17 @@
   --destructive-foreground: 0 0% 98%;
 
   /* Borders, inputs, focus ring */
-  --border: 220 20% 90%;            /* light blue-gray border */
-  --input: 220 20% 90%;
-  --ring: 216 84% 54%;              /* match primary blue */
+  --border: 40 12% 90%;
+  --input: 40 12% 90%;
+  --ring: 168 81% 27%;
 
   --radius: 0.75rem;
 
-  /* Public business page (Niche-style) */
-  --brand-bg: #f8f9fa;
+  /* Public business page (neutral shell + teal accent) */
+  --brand-bg: #f7f6f4;
   --brand-primary: #000000;
-  --brand-accent: #0066ff;
+  --brand-accent: #0d7c66;
+  --brand-accent-rgb: 13 124 102;
   --brand-surface: #ffffff;
   --brand-border: #e9ecef;
   --brand-text: #212529;
@@ -61,6 +70,23 @@
 }
 
 @layer components {
+  /* Solid brand teal — never gradient clip (avoids muddy coral↔teal bands on hero words) */
+  .marketing-hero-highlight {
+    color: var(--brand-accent);
+    background-image: none;
+    -webkit-background-clip: border-box;
+    background-clip: border-box;
+    -webkit-text-fill-color: currentColor;
+  }
+
+  .dashboard-nav-active {
+    @apply bg-accent/10 text-foreground hover:bg-accent/15;
+  }
+
+  .dashboard-nav-idle {
+    @apply text-muted-foreground hover:bg-accent/5 hover:text-foreground;
+  }
+
   .business-card {
     @apply rounded-2xl border border-brand-border bg-brand-surface shadow-sm;
   }

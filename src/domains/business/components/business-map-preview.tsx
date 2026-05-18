@@ -16,12 +16,15 @@ export type BusinessMapPreviewProps = {
   address: string;
   mapCenter?: MapCenter | null;
   directionsUrl?: string | null;
+  /** When true, never render an outer link (e.g. inside an edit affordance). */
+  disableDirectionsLink?: boolean;
 };
 
 export function BusinessMapPreview({
   address,
   mapCenter = null,
   directionsUrl = null,
+  disableDirectionsLink = false,
 }: BusinessMapPreviewProps) {
   const t = useTranslations("business.locationExperience");
   const [imageUrl, setImageUrl] = useState<string | null>(() =>
@@ -112,7 +115,7 @@ export function BusinessMapPreview({
   const shellClassName =
     "relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-brand-border bg-[#e8eaed] shadow-inner transition-shadow group-hover:shadow-md";
 
-  if (directionsUrl && status === "ready") {
+  if (directionsUrl && status === "ready" && !disableDirectionsLink) {
     return (
       <a
         href={directionsUrl}

@@ -1,6 +1,10 @@
 import { NextRequest } from "next/server";
 import { insertBusinessSchema, toBusinessPublic } from "@/domains/business/schemas";
-import { getBusinessById, updateBusiness } from "@/domains/business/server";
+import {
+  deleteBusiness,
+  getBusinessById,
+  updateBusiness,
+} from "@/domains/business/server";
 import { requireBusinessAccess } from "@/app/api/_lib/business-access-auth";
 import { z } from "zod";
 
@@ -45,5 +49,26 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       );
     }
     return Response.json({ error: "Failed to update business" }, { status: 500 });
+  }
+}
+
+export async function DELETE(_request: Request, context: RouteContext) {
+  try {
+    const { id } = await context.params;
+    const numId = parseInt(id, 10);
+    if (Number.isNaN(numId)) {
+      return Response.json({ error: "Invalid business ID" }, { status: 400 });
+    }
+    const existing = await getBusinessById(numId);
+    if (!existing) {
+      return Response.json({ error: "Business not found" }, { status: 404 });
+    }
+    const authz = await requireBusinessAccess(numId, "update_business");
+    if (!authz.ok) return authz.response;
+
+    await deleteBusiness(numId);
+    return Response.json({ success: true });
+  } catch {
+    return Response.json({ error: "Failed to delete business" }, { status: 500 });
   }
 }

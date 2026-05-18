@@ -9,10 +9,23 @@
   "loading": "Ищем…",
   "error": "Не получилось выполнить поиск. Попробуйте ещё раз.",
   "empty": "Пока ничего не найдено. Попробуйте другой запрос.",
+  "filters": {
+    "typeLabel": "Показать",
+    "typeAll": "Все результаты",
+    "typeBusinesses": "Страницы продавцов",
+    "typeServices": "Услуги",
+    "typeProducts": "Товары",
+    "categoryLabel": "Категория",
+    "categoryAll": "Все категории"
+  },
+  "card": {
+    "reviews": "{count, plural, one {# отзыв} few {# отзыва} many {# отзывов} other {# отзыва}}",
+    "noRating": "Пока нет отзывов"
+  },
   "sections": {
     "owners": "Страницы продавцов",
     "services": "Услуги",
-    "goods": "Товары"
+    "products": "Товары"
   },
   "viewPage": "Открыть страницу",
   "fromSeller": "У {name}",

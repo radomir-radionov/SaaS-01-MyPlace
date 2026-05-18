@@ -62,9 +62,9 @@ export function AboutPageContent() {
   };
 
   return (
-    <div className="-mx-2 flex flex-col font-sans sm:-mx-4">
-      <section className="border-b bg-background/80 pb-6 pt-4 md:pt-6">
-        <div className="px-0 sm:px-2">
+    <div className="flex flex-col font-sans">
+      <section className="border-b bg-background/80 pb-4 pt-2 md:pb-5 md:pt-3">
+        <div>
           <AboutAudiencePicker value={audience} onChange={handleAudienceChange} />
         </div>
       </section>
@@ -78,9 +78,9 @@ export function AboutPageContent() {
           transition={{ duration: 0.25 }}
         >
           {audience === "owner" ? (
-            <AboutOwnerContent isAuthenticated={isAuthenticated} />
+            <AboutOwnerContent isAuthenticated={isAuthenticated} compact />
           ) : (
-            <AboutClientContent isAuthenticated={isAuthenticated} />
+            <AboutClientContent isAuthenticated={isAuthenticated} compact />
           )}
         </motion.div>
       </AnimatePresence>

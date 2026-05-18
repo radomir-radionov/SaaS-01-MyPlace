@@ -44,7 +44,7 @@
   "mockBody": "Each seller gets a compact card with their main details – name, what they do, where they are, and how other buyers rate them – so visitors can understand them in a second.",
   "mockList": {
     "l1": "Short profile with name and photo",
-    "l2": "Category or short description of services and goods",
+    "l2": "Category or short description of services and products",
     "l3": "Address or city for local buyers",
     "l4": "Rating, reviews, and a link to see all offers"
   },
@@ -55,6 +55,6 @@
   "mockReviews": "⭐ 4.9 · 120 reviews",
   "mockDemoLink": "Open demo page",
   "bottomTitle": "Ready to get started?",
-  "bottomSubtitle": "Make it easy for buyers to find your services and goods in one clean page.",
+  "bottomSubtitle": "Make it easy for buyers to find your services and products in one clean page.",
   "bottomCta": "Create Your Free Account"
 }

@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { hasLocale } from "next-intl";
 import { NextResponse } from "next/server";
 
+import { syncOAuthDisplayNameIfMissing } from "@/domains/auth/server/profile-metadata";
 import { sanitizeNextPath, withLocalePrefix } from "@/shared/i18n/auth-paths";
 import { routing } from "@/shared/i18n/routing";
 import { createClient } from "@/utils/supabase/server";
@@ -54,6 +55,17 @@ export async function GET(
       return NextResponse.redirect(
         new URL(withLocalePrefix(locale, "/sign-in"), origin),
       );
+    }
+  }
+
+  const {
+    data: { user: sessionUser },
+  } = await supabase.auth.getUser();
+  if (sessionUser) {
+    try {
+      await syncOAuthDisplayNameIfMissing(supabase, sessionUser);
+    } catch (syncError) {
+      console.error("[auth/callback] syncOAuthDisplayNameIfMissing failed:", syncError);
     }
   }
 
