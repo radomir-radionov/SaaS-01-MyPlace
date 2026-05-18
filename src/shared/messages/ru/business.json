@@ -2,36 +2,75 @@
   "loading": "Загрузка...",
   "notFound": "Бизнес не найден",
   "backHome": "На главную",
-  "poweredBy": "На платформе MyPlace",
-  "shareProfile": "Поделиться профилем",
-  "social": "Соцсети",
+  "back": "Назад",
+  "share": "Поделиться",
   "instagram": "Instagram",
   "telegram": "Telegram",
-  "about": "О нас",
-  "showMore": "Показать ещё",
-  "showLess": "Свернуть",
-  "search": {
-    "label": "Поиск услуг и товаров",
-    "placeholder": "По названию, категории или описанию..."
+  "comingSoon": "Скоро будет доступно",
+  "profile": {
+    "follow": "Подписаться",
+    "addToFavorites": "В избранное",
+    "removeFromFavorites": "Убрать из избранного",
+    "message": "Написать"
   },
-  "services": {
-    "title": "Услуги",
-    "subtitle": "Услуги с длительностью и ценой.",
-    "emptySearch": "Нет услуг по вашему запросу.",
-    "emptyDefault": "Пока нет услуг. Добавьте их в кабинете — они появятся здесь."
+  "locationExperience": {
+    "locationTitle": "Наше местоположение",
+    "openingHoursTitle": "Часы работы",
+    "connectTitle": "Связаться",
+    "galleryTitle": "Портфолио",
+    "viewFullGallery": "Смотреть всю галерею",
+    "galleryImageAlt": "Фото галереи {index}",
+    "hoursFallbackLabel": "Часы работы",
+    "closed": "Закрыто",
+    "mapAlt": "Превью карты",
+    "mapAttribution": "© OpenStreetMap · CARTO",
+    "openMapAria": "Открыть карту: {address}",
+    "mapUnavailable": "Карта недоступна"
   },
-  "goods": {
-    "title": "Товары",
-    "subtitle": "Товары, которые вы продаёте.",
-    "emptySearch": "Нет товаров по вашему запросу.",
-    "emptyDefault": "Пока нет товаров. Добавьте их в кабинете — они появятся здесь."
+  "catalogue": {
+    "title": "Каталог",
+    "subtitle": "Услуги и товары этого бизнеса",
+    "tabs": {
+      "services": "Услуги",
+      "goods": "Товары"
+    },
+    "book": "Записаться",
+    "purchase": "Купить",
+    "noRatingYet": "Пока нет оценки",
+    "ratingCount": "{count, plural, one {# отзыв} few {# отзыва} many {# отзывов} other {# отзыва}}",
+    "empty": "Нет позиций по выбранному фильтру.",
+    "reset": "Сбросить фильтр",
+    "categoryCount": "{count, plural, one {# позиция} few {# позиции} many {# позиций} other {# позиции}}",
+    "expandCategory": "Показать {category}",
+    "collapseCategory": "Скрыть {category}",
+    "categoryFilter": "Фильтр по категории",
+    "selectCategory": "Показать {category}",
+    "pagination": {
+      "previous": "Назад",
+      "next": "Далее",
+      "pageOf": "Страница {current} из {total}"
+    },
+    "detail": {
+      "typeService": "Услуга",
+      "typeGood": "Товар",
+      "close": "Закрыть",
+      "reviewsTitle": "Отзывы",
+      "reviewsEmpty": "Пока нет отзывов.",
+      "reviewsEmptyHint": "Начните обсуждение."
+    }
+  },
+  "selection": {
+    "items": "{count, plural, one {# позиция в выборе} few {# позиции в выборе} many {# позиций в выборе} other {# позиций в выборе}}",
+    "checkout": "Оформить"
   },
   "noPhotoYet": "Нет фото",
   "durationMins": "{count} мин",
   "otherCategory": "Другое",
   "toast": {
     "linkCopied": "Ссылка скопирована",
-    "copyFailed": "Не удалось скопировать ссылку"
+    "copyFailed": "Не удалось скопировать ссылку",
+    "favoriteAdded": "Добавлено в избранное",
+    "favoriteRemoved": "Удалено из избранного"
   },
   "reviews": {
     "title": "Отзывы",
@@ -42,6 +81,7 @@
     "sortLabel": "Сортировка отзывов",
     "sortNewest": "Сначала новые",
     "sortHighest": "Сначала с высокой оценкой",
+    "sortLowest": "Сначала с низкой оценкой",
     "writeTitle": "Написать отзыв",
     "yourName": "Ваше имя (необязательно)",
     "anonymousHint": "Оставьте пустым для анонимного отзыва",

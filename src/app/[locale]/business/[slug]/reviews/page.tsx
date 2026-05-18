@@ -1,11 +1,14 @@
 "use client";
 
+import { useCallback } from "react";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { Link } from "@/shared/i18n/navigation";
 import { Button } from "@/shared/components/ui/button";
 import { useBusinessBySlug } from "@/domains/business/queries";
-import { BusinessBannerHeader } from "@/domains/business/components/business-banner-header";
+import { BusinessPublicChrome } from "@/domains/business/components/business-public-chrome";
+import { BusinessProfileBanner } from "@/domains/business/components/business-profile-hero";
 import { BusinessReviewsSection } from "@/domains/business/components/business-reviews-section";
 
 export default function BusinessReviewsPage() {
@@ -16,19 +19,27 @@ export default function BusinessReviewsPage() {
 
   const { data: business, isLoading, error } = useBusinessBySlug(slug);
 
+  const handleShare = useCallback(() => {
+    if (typeof window === "undefined") return;
+    void navigator.clipboard.writeText(window.location.href).then(
+      () => toast.success(t("toast.linkCopied")),
+      () => toast.error(t("toast.copyFailed")),
+    );
+  }, [t]);
+
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <p className="text-muted-foreground">{t("loading")}</p>
+      <div className="flex min-h-screen items-center justify-center bg-brand-bg font-sans">
+        <p className="text-brand-muted">{t("loading")}</p>
       </div>
     );
   }
 
   if (error || !business) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center px-4">
+      <div className="flex min-h-screen items-center justify-center bg-brand-bg px-4 font-sans">
         <div className="text-center">
-          <p className="text-muted-foreground mb-4">{t("notFound")}</p>
+          <p className="mb-4 text-brand-muted">{t("notFound")}</p>
           <Link href="/">
             <Button>{t("backHome")}</Button>
           </Link>
@@ -37,27 +48,27 @@ export default function BusinessReviewsPage() {
     );
   }
 
+  const profileHref = `/business/${slug}`;
+
   return (
-    <div className="min-h-screen flex flex-col font-sans bg-slate-50">
-      <BusinessBannerHeader
-        businessName={business.name}
-        bannerUrl={business.banner}
-        backHref={`/business/${slug}`}
+    <div className="flex min-h-screen flex-col bg-brand-bg pb-20 font-sans">
+      <BusinessPublicChrome
+        onShare={handleShare}
+        showBack
+        backHref={profileHref}
         backLabel={tr("backToProfile")}
       />
-
-      <div className="container mx-auto px-4 max-w-4xl -mt-16 relative z-10 flex-1 pb-20">
-        <section className="py-20 lg:py-28 px-4 sm:px-6 overflow-hidden bg-gradient-to-b from-slate-50 to-white rounded-2xl border border-slate-100 shadow-sm">
-          <div className="text-center max-w-3xl mx-auto mb-12 lg:mb-16">
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-slate-900">
+      <div className="pt-16">
+        <BusinessProfileBanner banner={business.banner} />
+        <main className="relative mx-auto max-w-5xl -mt-12 px-6 pb-20 sm:-mt-16">
+          <div className="business-card mb-8 p-6 text-center sm:px-10 sm:py-8">
+            <h1 className="text-3xl font-bold tracking-tight text-brand-text">
               {business.name}
             </h1>
-            <p className="text-lg text-slate-500 mt-3 leading-relaxed">
-              {tr("pageSubtitle")}
-            </p>
+            <p className="mt-2 text-sm text-brand-muted">{tr("pageSubtitle")}</p>
           </div>
           <BusinessReviewsSection businessId={business.id} slug={slug} />
-        </section>
+        </main>
       </div>
     </div>
   );

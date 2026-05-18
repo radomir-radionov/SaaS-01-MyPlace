@@ -1,5 +1,5 @@
 import type { UserRole } from "@/domains/auth/schemas/user-profile";
-import { readRoleFromUserMetadata } from "@/domains/auth/server/user-profile";
+import { readRoleFromUserMetadata } from "@/domains/auth/read-role-from-user-metadata";
 import type { PublicUser } from "@/domains/auth/types/public-user";
 
 export type { UserRole };

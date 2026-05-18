@@ -15,10 +15,10 @@ import {
   DashboardWorkspaceProvider,
   useDashboardWorkspace,
 } from "@/domains/business/components/dashboard-workspace-context";
+import { AppLogo } from "@/shared/components/app-logo";
 import { cn } from "@/shared/lib/utils";
 import { useTranslations } from "next-intl";
 import {
-  Calendar,
   CreditCard,
   Info,
   LayoutDashboard,
@@ -36,6 +36,22 @@ import {
 } from "@/shared/components/ui/sheet";
 
 const SIDEBAR_STORAGE_KEY = "dashboard-sidebar-collapsed";
+
+const dashboardNavButtonClass = (isActive: boolean, extra?: string) =>
+  cn(
+    "transition-colors",
+    extra,
+    isActive
+      ? [
+          "font-medium",
+          "bg-amber-100 text-neutral-900 hover:bg-amber-200 hover:text-neutral-900",
+          "dark:bg-amber-900/55 dark:text-amber-100 dark:hover:bg-amber-800/65 dark:hover:text-amber-50",
+        ]
+      : [
+          "text-muted-foreground hover:bg-amber-50 hover:text-neutral-900",
+          "dark:hover:bg-amber-950/45 dark:hover:text-amber-100",
+        ],
+  );
 
 /** Seller-only routes; blocked in the client browse shell. */
 const SHELL_BROWSE_BLOCKED_PATHS = ["/your-page", "/pages"] as const;
@@ -103,23 +119,15 @@ function DashboardNavItem({
   if (collapsed) {
     return (
       <Button
-        variant={isActive ? "secondary" : "ghost"}
+        variant="ghost"
         size="icon"
-        className={cn(
-          "size-9 shrink-0",
-          isActive ? "text-primary font-medium" : "text-muted-foreground",
-        )}
+        className={dashboardNavButtonClass(isActive, "size-9 shrink-0")}
         asChild
         aria-label={item.label}
         title={item.label}
       >
         <Link href={item.href} prefetch={false} onClick={onNavigate}>
-          <Icon
-            className={cn(
-              "size-5",
-              isActive ? "text-primary" : "text-muted-foreground",
-            )}
-          />
+          <Icon className="size-5" aria-hidden />
         </Link>
       </Button>
     );
@@ -128,18 +136,10 @@ function DashboardNavItem({
   return (
     <Link href={item.href} prefetch={false} onClick={onNavigate}>
       <Button
-        variant={isActive ? "secondary" : "ghost"}
-        className={cn(
-          "w-full justify-start",
-          isActive ? "text-primary font-medium" : "text-muted-foreground",
-        )}
+        variant="ghost"
+        className={dashboardNavButtonClass(isActive, "w-full justify-start")}
       >
-        <Icon
-          className={cn(
-            "mr-3 size-5",
-            isActive ? "text-primary" : "text-muted-foreground",
-          )}
-        />
+        <Icon className="mr-3 size-5 shrink-0" aria-hidden />
         {item.label}
       </Button>
     </Link>
@@ -252,10 +252,10 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     : t("layout.collapseSidebar");
 
   return (
-    <div className="min-h-screen bg-muted/30 flex">
+    <div className="flex min-h-screen w-full bg-muted/30">
       <aside
         className={cn(
-          "bg-card border-r fixed inset-y-0 left-0 z-40 hidden md:flex flex-col transition-[width] duration-200",
+          "sticky top-0 z-40 hidden h-svh shrink-0 flex-col border-r bg-card transition-[width] duration-200 md:flex",
           sidebarCollapsed ? "w-16" : "w-64",
         )}
       >
@@ -265,23 +265,12 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             sidebarCollapsed ? "justify-center px-2" : "justify-between px-4",
           )}
         >
-          <Link
-            href="/"
+          <AppLogo
+            showLabel={!sidebarCollapsed}
             className={cn(
-              "flex items-center cursor-pointer min-w-0",
-              sidebarCollapsed ? "justify-center" : "gap-2",
+              sidebarCollapsed ? "justify-center gap-0" : undefined,
             )}
-            title="MyPlace"
-          >
-            <div className="size-8 shrink-0 rounded-lg bg-primary flex items-center justify-center text-primary-foreground">
-              <Calendar className="size-5" />
-            </div>
-            {!sidebarCollapsed ? (
-              <span className="truncate font-heading font-bold text-xl tracking-tight">
-                MyPlace
-              </span>
-            ) : null}
-          </Link>
+          />
           {!sidebarCollapsed ? (
             <Button
               type="button"
@@ -341,21 +330,9 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
         </div>
       </aside>
 
-      <main
-        className={cn(
-          "flex-1 min-h-screen transition-[margin] duration-200",
-          sidebarCollapsed ? "md:ml-16" : "md:ml-64",
-        )}
-      >
+      <main className="min-h-screen min-w-0 flex-1">
         <div className="h-16 bg-card border-b flex items-center justify-between gap-2 px-4 sm:px-6 md:hidden sticky top-0 z-30">
-          <Link href="/" className="flex min-w-0 items-center gap-2">
-            <div className="size-8 shrink-0 rounded-lg bg-primary flex items-center justify-center text-primary-foreground">
-              <Calendar className="size-5" />
-            </div>
-            <span className="font-heading font-bold text-xl tracking-tight truncate">
-              MyPlace
-            </span>
-          </Link>
+          <AppLogo labelClassName="hidden sm:block" />
           <div className="flex shrink-0 items-center gap-1">
             <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
               <SheetTrigger asChild>
@@ -378,24 +355,15 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
                     return (
                       <Button
                         key={item.href}
-                        variant={isActive ? "secondary" : "ghost"}
-                        className={cn(
+                        variant="ghost"
+                        className={dashboardNavButtonClass(
+                          isActive,
                           "w-full justify-start",
-                          isActive
-                            ? "text-primary font-medium"
-                            : "text-muted-foreground",
                         )}
                         asChild
                       >
                         <Link href={item.href} prefetch={false} onClick={closeMobileNav}>
-                          <item.icon
-                            className={cn(
-                              "mr-3 size-5",
-                              isActive
-                                ? "text-primary"
-                                : "text-muted-foreground",
-                            )}
-                          />
+                          <item.icon className="mr-3 size-5 shrink-0" aria-hidden />
                           {item.label}
                         </Link>
                       </Button>

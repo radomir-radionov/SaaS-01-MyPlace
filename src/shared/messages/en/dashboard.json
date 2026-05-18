@@ -112,7 +112,11 @@
     "metaTitle": "Pages — MyPlace",
     "metaDescription": "Manage your seller pages.",
     "title": "Pages",
-    "intro": "Select a page to manage or create a new one."
+    "intro": "Select a page to manage or create a new one.",
+    "exampleBadge": "Example",
+    "exampleCategory": "Food",
+    "exampleDescription": "Neighborhood cafe with services, goods, and reviews.",
+    "viewExample": "Open demo page"
   },
   "profile": {
     "metaTitle": "Profile — MyPlace",

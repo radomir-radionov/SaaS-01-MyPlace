@@ -16,6 +16,15 @@ import {
   toBusinessPublic,
 } from "@/domains/business/schemas";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
+import {
+  DEMO_CAFE_GOODS,
+  DEMO_CAFE_SERVICES,
+} from "@/domains/business/demo-cafe-catalog";
+import {
+  applyDemoCafeGoodImage,
+  applyDemoCafeServiceImage,
+  DEMO_CAFE_MEDIA,
+} from "@/domains/business/demo-cafe-media";
 
 function parseSocialLinks(v: unknown): SocialLink[] | null {
   if (v == null) return null;
@@ -48,7 +57,7 @@ type BusinessRow = {
 };
 
 function mapBusiness(row: BusinessRow): Business {
-  return {
+  return applyDemoSocialDefaults({
     id: row.id,
     slug: row.slug,
     name: row.name,
@@ -64,7 +73,38 @@ function mapBusiness(row: BusinessRow): Business {
     instagram: row.instagram,
     telegram: row.telegram,
     socialLinks: parseSocialLinks(row.social_links),
+  });
+}
+
+/** Fills missing profile/social media for demo-cafe when DB rows predate seeds. */
+function applyDemoSocialDefaults(business: Business): Business {
+  if (business.slug !== "demo-cafe") return business;
+  return {
+    ...business,
+    logo: business.logo ?? DEMO_CAFE_MEDIA.logo,
+    banner: business.banner ?? DEMO_CAFE_MEDIA.banner,
+    instagram: business.instagram ?? DEMO_CAFE_MEDIA.instagram,
+    telegram: business.telegram ?? DEMO_CAFE_MEDIA.telegram,
+    socialLinks: business.socialLinks?.length
+      ? business.socialLinks
+      : [...DEMO_CAFE_MEDIA.socialLinks],
   };
+}
+
+async function resolveBusinessSlug(
+  businessId: number,
+): Promise<string | undefined> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    return demoBusinesses.find((b) => b.id === businessId)?.slug;
+  }
+  const { data, error } = await sb
+    .from("businesses")
+    .select("slug")
+    .eq("id", businessId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return data?.slug as string | undefined;
 }
 
 type ServiceRow = {
@@ -77,9 +117,15 @@ type ServiceRow = {
   category: string | null;
   image: string | null;
   active: boolean;
+  average_rating?: string | number | null;
+  review_count?: number | null;
 };
 
 function mapService(row: ServiceRow): Service {
+  const reviewCount = row.review_count ?? 0;
+  const rawAvg = row.average_rating;
+  const averageRating =
+    rawAvg != null && reviewCount > 0 ? Number(rawAvg) : null;
   return {
     id: row.id,
     businessId: row.business_id,
@@ -90,6 +136,8 @@ function mapService(row: ServiceRow): Service {
     category: row.category,
     image: row.image,
     active: row.active,
+    averageRating,
+    reviewCount,
   };
 }
 
@@ -102,9 +150,15 @@ type GoodRow = {
   category: string | null;
   image: string | null;
   active: boolean;
+  average_rating?: string | number | null;
+  review_count?: number | null;
 };
 
 function mapGood(row: GoodRow): Good {
+  const reviewCount = row.review_count ?? 0;
+  const rawAvg = row.average_rating;
+  const averageRating =
+    rawAvg != null && reviewCount > 0 ? Number(rawAvg) : null;
   return {
     id: row.id,
     businessId: row.business_id,
@@ -114,6 +168,8 @@ function mapGood(row: GoodRow): Good {
     category: row.category,
     image: row.image,
     active: row.active,
+    averageRating,
+    reviewCount,
   };
 }
 
@@ -167,46 +223,33 @@ demoBusinesses.push({
   email: "cafe@example.test",
   password: "demo-password",
   description:
-    "Neighborhood cafe for local listings and reviews. Espresso, light lunch, and a calm spot to work or meet friends.",
-  category: "Food",
-  address: "123 Main St",
+    "Small-batch roasting with a focus on ethical sourcing and a calm neighborhood spot for espresso, lunch, and remote work.",
+  category: "Boutique Cafe",
+  address: "123 Main St, Artisan Lane",
   phone: "+1 555-0100",
   businessHours: "Mon–Fri 7:00–18:00",
-  logo: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&q=80&w=200&h=200",
-  banner: null,
-  instagram: "democafe",
-  telegram: null,
-  socialLinks: [
-    { name: "WhatsApp", url: "https://wa.me/15550100100" },
-  ] satisfies SocialLink[],
+  logo: DEMO_CAFE_MEDIA.logo,
+  banner: DEMO_CAFE_MEDIA.banner,
+  instagram: DEMO_CAFE_MEDIA.instagram,
+  telegram: DEMO_CAFE_MEDIA.telegram,
+  socialLinks: [...DEMO_CAFE_MEDIA.socialLinks] satisfies SocialLink[],
 } as Business);
 
-const demoServices: Service[] = [
-  {
-    id: 1,
+const demoServices: Service[] = DEMO_CAFE_SERVICES.map((seed, index) =>
+  applyDemoCafeServiceImage("demo-cafe", {
+    id: index + 1,
     businessId: 1,
-    name: "Espresso drink",
-    description: "Your choice of milk.",
-    duration: 10,
-    price: "4.50",
-    category: "Beverages",
-    image:
-      "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&q=80&w=400&h=300",
+    name: seed.name,
+    description: seed.description,
+    duration: seed.duration,
+    price: seed.price,
+    category: seed.category,
+    image: null,
     active: true,
-  },
-  {
-    id: 2,
-    businessId: 1,
-    name: "Lunch combo",
-    description: "Soup, sandwich, and drink.",
-    duration: 30,
-    price: "14.00",
-    category: "Food",
-    image:
-      "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&q=80&w=400&h=300",
-    active: true,
-  },
-];
+    averageRating: seed.averageRating ?? null,
+    reviewCount: seed.reviewCount ?? 0,
+  }),
+);
 
 const demoReviews: Review[] = [
   {
@@ -240,19 +283,20 @@ const demoReviews: Review[] = [
   },
 ];
 
-const demoGoods: Good[] = [
-  {
-    id: 1,
+const demoGoods: Good[] = DEMO_CAFE_GOODS.map((seed, index) =>
+  applyDemoCafeGoodImage("demo-cafe", {
+    id: index + 1,
     businessId: 1,
-    name: "House blend beans",
-    description: "500g bag, medium roast.",
-    price: "14.99",
-    category: "Retail",
-    image:
-      "https://images.unsplash.com/photo-1447933601408-2464680a671e?auto=format&fit=crop&q=80&w=400&h=300",
+    name: seed.name,
+    description: seed.description,
+    price: seed.price,
+    category: seed.category,
+    image: null,
     active: true,
-  },
-];
+    averageRating: seed.averageRating ?? null,
+    reviewCount: seed.reviewCount ?? 0,
+  }),
+);
 
 let loggedCatalogGrantMissing = false;
 
@@ -453,6 +497,8 @@ export async function createService(service: InsertService): Promise<Service> {
       category: service.category ?? null,
       image: service.image ?? null,
       active: service.active ?? true,
+      averageRating: null,
+      reviewCount: 0,
     };
     demoServices.push(created);
     return created;
@@ -495,7 +541,10 @@ export async function getServicesByBusinessId(
     }
     throw new Error(error.message);
   }
-  return (data as ServiceRow[]).map(mapService);
+  const slug = await resolveBusinessSlug(businessId);
+  return (data as ServiceRow[])
+    .map(mapService)
+    .map((s) => applyDemoCafeServiceImage(slug, s));
 }
 
 export async function getServiceById(id: number): Promise<Service | undefined> {
@@ -594,6 +643,8 @@ export async function createGood(good: InsertGood): Promise<Good> {
       category: good.category ?? null,
       image: good.image ?? null,
       active: good.active ?? true,
+      averageRating: null,
+      reviewCount: 0,
     };
     demoGoods.push(created);
     return created;
@@ -633,7 +684,10 @@ export async function getGoodsByBusinessId(
     }
     throw new Error(error.message);
   }
-  return (data as GoodRow[]).map(mapGood);
+  const slug = await resolveBusinessSlug(businessId);
+  return (data as GoodRow[])
+    .map(mapGood)
+    .map((g) => applyDemoCafeGoodImage(slug, g));
 }
 
 const CATALOG_SEARCH_LIMIT = 20;
@@ -850,6 +904,11 @@ function sortDemoReviews(list: Review[], sort: ReviewSort): Review[] {
       (a, b) =>
         b.rating - a.rating || b.createdAt.getTime() - a.createdAt.getTime(),
     );
+  } else if (sort === "lowest") {
+    copy.sort(
+      (a, b) =>
+        a.rating - b.rating || b.createdAt.getTime() - a.createdAt.getTime(),
+    );
   } else {
     copy.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   }
@@ -915,6 +974,10 @@ export async function getReviewsForBusiness(
   let q = sb.from("reviews").select("*").eq("business_id", businessId);
   if (sort === "highest") {
     q = q.order("rating", { ascending: false }).order("created_at", {
+      ascending: false,
+    });
+  } else if (sort === "lowest") {
+    q = q.order("rating", { ascending: true }).order("created_at", {
       ascending: false,
     });
   } else {

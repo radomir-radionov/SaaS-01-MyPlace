@@ -38,6 +38,8 @@ export type Service = {
   category: string | null;
   image: string | null;
   active: boolean;
+  averageRating: number | null;
+  reviewCount: number;
 };
 
 export type Good = {
@@ -49,6 +51,8 @@ export type Good = {
   category: string | null;
   image: string | null;
   active: boolean;
+  averageRating: number | null;
+  reviewCount: number;
 };
 
 export type Review = {
@@ -128,7 +132,7 @@ export type CreateReviewBody = z.infer<typeof createReviewBodySchema>;
 
 export type ReviewPublic = Omit<Review, "submitterFingerprint">;
 
-export const reviewSortValues = ["newest", "highest"] as const;
+export const reviewSortValues = ["newest", "highest", "lowest"] as const;
 export type ReviewSort = (typeof reviewSortValues)[number];
 
 export * from "./owned-business";

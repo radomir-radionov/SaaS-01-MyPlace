@@ -2,36 +2,75 @@
   "loading": "Loading...",
   "notFound": "Business not found",
   "backHome": "Back to Home",
-  "poweredBy": "Powered by MyPlace",
-  "shareProfile": "Share profile",
-  "social": "Social",
+  "back": "Back",
+  "share": "Share",
   "instagram": "Instagram",
   "telegram": "Telegram",
-  "about": "About",
-  "showMore": "Show more",
-  "showLess": "Show less",
-  "search": {
-    "label": "Search services & goods",
-    "placeholder": "Search by name, category, or description..."
+  "comingSoon": "Coming soon",
+  "profile": {
+    "follow": "Follow",
+    "addToFavorites": "Add to favorites",
+    "removeFromFavorites": "Remove from favorites",
+    "message": "Message"
   },
-  "services": {
-    "title": "Services",
-    "subtitle": "Services you offer with duration and price.",
-    "emptySearch": "No services match your search.",
-    "emptyDefault": "No services yet. Add services from your dashboard to show them here."
+  "locationExperience": {
+    "locationTitle": "Our Location",
+    "openingHoursTitle": "Opening Hours",
+    "connectTitle": "Connect",
+    "galleryTitle": "Portfolio",
+    "viewFullGallery": "View Full Gallery",
+    "galleryImageAlt": "Gallery photo {index}",
+    "hoursFallbackLabel": "Hours",
+    "closed": "Closed",
+    "mapAlt": "Map preview",
+    "mapAttribution": "© OpenStreetMap · CARTO",
+    "openMapAria": "Open map for {address}",
+    "mapUnavailable": "Map unavailable"
   },
-  "goods": {
-    "title": "Goods",
-    "subtitle": "Products or items you sell.",
-    "emptySearch": "No goods match your search.",
-    "emptyDefault": "No goods yet. Add goods from your dashboard to show them here."
+  "catalogue": {
+    "title": "Catalogue",
+    "subtitle": "Explore authorized goods and services",
+    "tabs": {
+      "services": "Services",
+      "goods": "Goods"
+    },
+    "book": "Book",
+    "purchase": "Purchase",
+    "noRatingYet": "No rating yet",
+    "ratingCount": "{count, plural, one {# review} other {# reviews}}",
+    "empty": "No items match the current filter.",
+    "reset": "Reset view",
+    "categoryCount": "{count, plural, one {# item} other {# items}}",
+    "expandCategory": "Show {category}",
+    "collapseCategory": "Hide {category}",
+    "categoryFilter": "Filter by category",
+    "selectCategory": "Show {category}",
+    "pagination": {
+      "previous": "Previous",
+      "next": "Next",
+      "pageOf": "Page {current} of {total}"
+    },
+    "detail": {
+      "typeService": "Service",
+      "typeGood": "Good",
+      "close": "Close",
+      "reviewsTitle": "Reviews",
+      "reviewsEmpty": "No reviews yet.",
+      "reviewsEmptyHint": "Start the conversation."
+    }
+  },
+  "selection": {
+    "items": "{count, plural, one {# item in selection} other {# items in selection}}",
+    "checkout": "Checkout"
   },
   "noPhotoYet": "No photo yet",
   "durationMins": "{count} mins",
   "otherCategory": "Other",
   "toast": {
     "linkCopied": "Link copied to clipboard",
-    "copyFailed": "Could not copy link"
+    "copyFailed": "Could not copy link",
+    "favoriteAdded": "Added to favorites",
+    "favoriteRemoved": "Removed from favorites"
   },
   "reviews": {
     "title": "Reviews",
@@ -42,6 +81,7 @@
     "sortLabel": "Sort reviews",
     "sortNewest": "Newest first",
     "sortHighest": "Highest rating",
+    "sortLowest": "Lowest rating",
     "writeTitle": "Write a review",
     "yourName": "Your name (optional)",
     "anonymousHint": "Leave blank to post anonymously",

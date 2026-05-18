@@ -1,15 +1,20 @@
 "use client";
 
-import { Loader2, Plus } from "lucide-react";
+import { ExternalLink, Loader2, Plus } from "lucide-react";
 import { useEffect } from "react";
 import { useTranslations } from "next-intl";
 
 import { hasOwnerNavAccess } from "@/domains/auth/user-role";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
+import {
+  EXAMPLE_DEMO_PAGE,
+  EXAMPLE_DEMO_PAGE_SLUG,
+} from "@/domains/business/example-demo-page";
+import { Badge } from "@/shared/components/ui/badge";
 import { Card } from "@/shared/components/ui/card";
 import { cn } from "@/shared/lib/utils";
-import { useRouter } from "@/shared/i18n/navigation";
+import { Link, useRouter } from "@/shared/i18n/navigation";
 
 export function DashboardPagesContent() {
   const t = useTranslations("dashboard");
@@ -41,6 +46,10 @@ export function DashboardPagesContent() {
     return null;
   }
 
+  const showsExamplePage = !ownedBusinesses.some(
+    (page) => page.slug === EXAMPLE_DEMO_PAGE_SLUG,
+  );
+
   return (
     <div className="space-y-6">
       <div>
@@ -51,6 +60,38 @@ export function DashboardPagesContent() {
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        {showsExamplePage ? (
+          <Link
+            href={`/business/${EXAMPLE_DEMO_PAGE.slug}`}
+            className="min-w-0 text-left"
+          >
+            <Card className="flex h-full min-h-[8.5rem] flex-col gap-3 p-4 shadow-sm transition-colors hover:bg-muted/50">
+              <div className="flex items-start justify-between gap-2">
+                <img
+                  src={EXAMPLE_DEMO_PAGE.logo}
+                  alt={EXAMPLE_DEMO_PAGE.name}
+                  className="size-10 shrink-0 rounded-full object-cover"
+                />
+                <Badge variant="secondary" className="shrink-0">
+                  {tPages("exampleBadge")}
+                </Badge>
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-medium">{EXAMPLE_DEMO_PAGE.name}</p>
+                <p className="mt-0.5 truncate text-sm text-muted-foreground">
+                  {tPages("exampleCategory")} · {EXAMPLE_DEMO_PAGE.slug}
+                </p>
+                <p className="mt-2 line-clamp-2 text-xs text-muted-foreground">
+                  {tPages("exampleDescription")}
+                </p>
+              </div>
+              <p className="flex items-center gap-1 text-xs font-medium text-primary">
+                {tPages("viewExample")}
+                <ExternalLink className="size-3.5" aria-hidden />
+              </p>
+            </Card>
+          </Link>
+        ) : null}
         {ownedBusinesses.map((page) => (
           <button
             key={page.businessId}

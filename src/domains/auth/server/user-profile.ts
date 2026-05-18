@@ -5,7 +5,9 @@ import type {
 } from "@/domains/auth/schemas/user-profile";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
 
-import { ACCOUNT_KIND_USER_METADATA_KEY } from "./user-profile-keys";
+import { readRoleFromUserMetadata } from "@/domains/auth/read-role-from-user-metadata";
+
+export { readRoleFromUserMetadata };
 
 type ProfileRowDb = {
   user_id: string;
@@ -25,15 +27,6 @@ function mapRow(row: ProfileRowDb): UserProfile {
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
-}
-
-export function readRoleFromUserMetadata(
-  userMetadata: Record<string, unknown> | undefined,
-): UserRole | null {
-  const raw = userMetadata?.[ACCOUNT_KIND_USER_METADATA_KEY];
-  if (raw === "client" || raw === "customer") return "client";
-  if (raw === "owner" || raw === "team_staff") return "owner";
-  return null;
 }
 
 export async function getUserProfile(

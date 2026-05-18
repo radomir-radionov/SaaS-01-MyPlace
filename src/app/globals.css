@@ -35,6 +35,17 @@
   --ring: 216 84% 54%;              /* match primary blue */
 
   --radius: 0.75rem;
+
+  /* Public business page (Niche-style) */
+  --brand-bg: #f8f9fa;
+  --brand-primary: #000000;
+  --brand-accent: #0066ff;
+  --brand-surface: #ffffff;
+  --brand-border: #e9ecef;
+  --brand-text: #212529;
+  --brand-muted: #6c757d;
+
+  --app-max-width: 1920px;
 }
 
 @layer base {
@@ -42,9 +53,64 @@
     @apply border-border;
   }
   body {
-    @apply font-sans antialiased bg-background text-foreground;
+    @apply overflow-x-hidden font-sans antialiased bg-background text-foreground;
   }
   h1, h2, h3, h4, h5, h6 {
     @apply font-heading tracking-tight;
+  }
+}
+
+@layer components {
+  .business-card {
+    @apply rounded-2xl border border-brand-border bg-brand-surface shadow-sm;
+  }
+
+  .business-btn-primary {
+    @apply rounded-lg bg-brand-primary px-6 py-2.5 text-sm font-semibold text-white transition-all hover:bg-neutral-800;
+  }
+
+  .business-btn-secondary {
+    @apply rounded-lg border border-brand-border bg-white px-6 py-2.5 text-sm font-semibold text-brand-text transition-all hover:bg-neutral-50;
+  }
+
+  .business-section-label {
+    @apply text-xs font-black uppercase tracking-[0.2em] text-brand-muted;
+  }
+
+  .business-segmented-control {
+    @apply inline-flex max-w-full items-center gap-0.5 rounded-full bg-neutral-100/90 p-1;
+  }
+
+  .business-segment-item {
+    @apply shrink-0 cursor-pointer whitespace-nowrap rounded-full px-5 py-2 text-sm font-semibold tracking-tight text-brand-muted transition-all;
+  }
+
+  .business-segment-item-active {
+    @apply bg-white text-brand-text shadow-sm ring-1 ring-black/[0.04];
+  }
+
+  .business-segment-item-inactive {
+    @apply hover:text-brand-text;
+  }
+
+  .business-segment-item-compact {
+    @apply px-4 py-1.5 text-[13px];
+  }
+
+  .business-filter-scroll {
+    @apply -mx-6 overflow-x-auto px-6 pb-0.5 sm:mx-0 sm:px-0;
+    scrollbar-width: none;
+  }
+
+  .business-filter-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .business-contact-link {
+    @apply inline-flex items-center rounded-full border border-brand-border bg-white transition-colors;
+  }
+
+  .business-contact-link-compact {
+    @apply flex size-8 items-center justify-center rounded-lg border border-brand-border bg-neutral-50 transition-all hover:border-brand-accent hover:bg-white hover:shadow-sm;
   }
 }

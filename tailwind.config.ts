@@ -26,11 +26,23 @@ const config: Config = {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
+        brand: {
+          bg: "var(--brand-bg)",
+          primary: "var(--brand-primary)",
+          accent: "var(--brand-accent)",
+          surface: "var(--brand-surface)",
+          border: "var(--brand-border)",
+          text: "var(--brand-text)",
+          muted: "var(--brand-muted)",
+        },
       },
       borderRadius: {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+      },
+      maxWidth: {
+        app: "var(--app-max-width)",
       },
     },
   },
