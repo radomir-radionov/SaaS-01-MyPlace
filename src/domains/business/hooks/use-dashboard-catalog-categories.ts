@@ -35,6 +35,7 @@ export function useDashboardCatalogCategories(
   slug: string,
   services: Service[],
   products: Product[],
+  previewOnly = false,
 ) {
   const t = useTranslations("dashboard.pages.workspace");
   const updateBusiness = useUpdateBusiness(business.id, slug);
@@ -66,6 +67,12 @@ export function useDashboardCatalogCategories(
         return;
       }
 
+      if (previewOnly) {
+        toast.info(t("previewSaveNotice"));
+        setDialogOpen(false);
+        return;
+      }
+
       try {
         await updateBusiness.mutateAsync({
           catalogCategories: {
@@ -80,7 +87,7 @@ export function useDashboardCatalogCategories(
         toast.error(t("saveError"));
       }
     },
-    [business.catalogCategories, pendingTab, products, services, t, updateBusiness],
+    [business.catalogCategories, pendingTab, previewOnly, products, services, t, updateBusiness],
   );
 
   const clearPreferredCategory = useCallback(() => {

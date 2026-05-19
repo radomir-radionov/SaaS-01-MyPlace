@@ -5,7 +5,6 @@
   "subtitle": "Search public pages on MyPlace. Open a result to see the full seller page.",
   "searchLabel": "Search",
   "searchPlaceholder": "Try “cafe”, “espresso”, or a business name…",
-  "searchHint": "Enter at least 2 characters to search.",
   "loading": "Searching…",
   "error": "Something went wrong. Try again.",
   "empty": "No matches yet. Try another word.",
@@ -16,11 +15,27 @@
     "typeServices": "Services",
     "typeProducts": "Products",
     "categoryLabel": "Category",
-    "categoryAll": "All categories"
+    "categoryAll": "All categories",
+    "categoryEmpty": "No categories match",
+    "categoryOther": "Other",
+    "categoryNotListed": "Can't find it? Type to search or pick Other below",
+    "locationLabel": "Location",
+    "locationAll": "All locations",
+    "locationUseCurrent": "Use my location",
+    "locationGeolocationDenied": "Location access was denied. Allow it in your browser settings or enter a place manually.",
+    "locationGeolocationFailed": "Could not detect your location. Try again or enter a place manually.",
+    "locationReverseGeocodeFailed": "Could not resolve your location. Enter a city or area manually."
   },
+  "browseTitle": "Seller pages",
+  "browseLoading": "Loading pages…",
+  "browseEmpty": "No seller pages match these filters yet.",
+  "browseEmptyAll": "No results match these filters yet.",
+  "browseEmptyServices": "No services match these filters yet.",
+  "browseEmptyProducts": "No products match these filters yet.",
   "card": {
     "reviews": "{count, plural, one {# review} other {# reviews}}",
-    "noRating": "No reviews yet"
+    "noRating": "No reviews yet",
+    "featured": "Featured"
   },
   "sections": {
     "owners": "Seller pages",
@@ -30,5 +45,10 @@
   "viewPage": "View page",
   "fromSeller": "From {name}",
   "price": "Price: {price}",
-  "duration": "{minutes} min"
+  "duration": "{minutes} min",
+  "pagination": {
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {current} of {total}"
+  }
 }

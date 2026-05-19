@@ -110,14 +110,8 @@ export function DashboardPagesContent() {
                 : tPages("exampleBadge")
             }
             isExample
-            editHref={
-              demoClaimedByOther
-                ? undefined
-                : `/pages/${EXAMPLE_DEMO_PAGE.slug}`
-            }
-            editLabel={
-              demoClaimedByOther ? undefined : tPages("editExample")
-            }
+            editHref={`/pages/${EXAMPLE_DEMO_PAGE.slug}`}
+            editLabel={tPages("editExample")}
             viewHref={`/business/${EXAMPLE_DEMO_PAGE.slug}`}
             viewLabel={tPages("viewExample")}
           />

@@ -78,19 +78,19 @@ function browseShellNavItems(
     { href: "/", label: tCommon("nav.home"), icon: Home },
   ];
 
-  if (options.showOverview) {
-    items.push({
-      href: "/overview",
-      label: t("layout.overview"),
-      icon: LayoutDashboard,
-    });
-  }
-
   if (options.showPages) {
     items.push({
       href: "/pages",
       label: t("layout.pages"),
       icon: Store,
+    });
+  }
+
+  if (options.showOverview) {
+    items.push({
+      href: "/overview",
+      label: t("layout.overview"),
+      icon: LayoutDashboard,
     });
   }
 
@@ -229,7 +229,6 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
 
     const items: { href: string; label: string; icon: LucideIcon }[] = [
       { href: "/", label: tCommon("nav.home"), icon: Home },
-      { href: "/overview", label: t("layout.overview"), icon: LayoutDashboard },
     ];
 
     if (showOwnerMyPage) {
@@ -239,6 +238,12 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
         icon: Store,
       });
     }
+
+    items.push({
+      href: "/overview",
+      label: t("layout.overview"),
+      icon: LayoutDashboard,
+    });
 
     items.push(
       {
@@ -404,7 +409,9 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             "mx-auto w-full max-w-none",
             isPageEditorWorkspace(pathname)
               ? "flex min-h-0 flex-1 flex-col px-3 pb-4 pt-0 md:px-5 md:pb-6 md:pt-0"
-              : "px-3 py-4 md:px-5 md:py-6",
+              : pathname === "/"
+                ? "px-3 py-4 md:px-5 md:py-5"
+                : "px-3 py-4 md:px-5 md:py-6",
           )}
         >
           {children}

@@ -16,6 +16,8 @@ type ProfileAvatarProps = Readonly<{
   initialsClassName?: string;
   title?: string;
   displayName?: string;
+  /** Local preview (e.g. object URL) shown instead of the saved avatar until upload completes. */
+  previewUrl?: string | null;
 }>;
 
 type AvatarLoadState = "failed" | "loaded" | "loading";
@@ -60,31 +62,39 @@ export function ProfileAvatar({
   initialsClassName,
   title,
   displayName,
+  previewUrl,
 }: ProfileAvatarProps) {
   const avatarUrl = getProfileAvatarUrl(user);
   const initials = getProfileInitials(user, displayName);
   const loadState = useAvatarLoadState(avatarUrl);
-  const showImage = loadState === "loaded";
+  const showRemoteImage = !previewUrl && loadState === "loaded";
 
   return (
     <div
       title={title}
       className={cn(
         "relative flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted",
-        showImage && "border-transparent bg-transparent",
+        (showRemoteImage || previewUrl) && "border-transparent bg-transparent",
         className,
       )}
     >
       <span
         className={cn(
           "text-xs font-semibold text-foreground",
-          showImage && "sr-only",
+          (showRemoteImage || previewUrl) && "sr-only",
           initialsClassName,
         )}
       >
         {initials}
       </span>
-      {showImage ? (
+      {previewUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element -- local object URL preview
+        <img
+          src={previewUrl}
+          alt=""
+          className="absolute inset-0 size-full object-cover"
+        />
+      ) : showRemoteImage ? (
         // eslint-disable-next-line @next/next/no-img-element -- user-provided URL (Storage or OAuth)
         <img
           src={avatarUrl}

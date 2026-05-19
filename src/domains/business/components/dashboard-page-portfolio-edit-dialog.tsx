@@ -27,6 +27,7 @@ type DashboardPagePortfolioEditDialogProps = Readonly<{
   business: BusinessPublic;
   slug: string;
   initialImages: string[];
+  previewOnly?: boolean;
 }>;
 
 export function DashboardPagePortfolioEditDialog({
@@ -35,6 +36,7 @@ export function DashboardPagePortfolioEditDialog({
   business,
   slug,
   initialImages,
+  previewOnly = false,
 }: DashboardPagePortfolioEditDialogProps) {
   const t = useTranslations("dashboard.pages.workspace");
   const updateBusiness = useUpdateBusiness(business.id, slug);
@@ -64,6 +66,11 @@ export function DashboardPagePortfolioEditDialog({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     const images = urls.map((url) => url.trim()).filter(Boolean).slice(0, MAX_IMAGES);
+    if (previewOnly) {
+      toast.info(t("previewSaveNotice"));
+      onOpenChange(false);
+      return;
+    }
     try {
       await updateBusiness.mutateAsync({
         socialLinks: mergeSocialLinksWithPortfolio(business.socialLinks, images),

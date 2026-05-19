@@ -70,7 +70,8 @@
   },
   "noPhotoYet": "No photo yet",
   "durationMins": "{count} mins",
-  "otherCategory": "Other",
+  "otherCategory": "Other — not listed above",
+  "categoryNotListed": "Can't find your category? Type it in the field",
   "toast": {
     "linkCopied": "Link copied to clipboard",
     "copyFailed": "Could not copy link",

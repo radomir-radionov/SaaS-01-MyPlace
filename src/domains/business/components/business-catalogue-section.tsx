@@ -44,6 +44,7 @@ export type BusinessCatalogueSectionProps = {
   onPreferredCategoryApplied?: () => void;
   /** Item currently open in the catalog edit dialog (page editor only). */
   activeCatalogEdit?: { kind: CatalogKind; id: number } | null;
+  previewOnly?: boolean;
 };
 
 export function BusinessCatalogueSection({
@@ -65,6 +66,7 @@ export function BusinessCatalogueSection({
   preferredCategory = null,
   onPreferredCategoryApplied,
   activeCatalogEdit = null,
+  previewOnly = false,
 }: BusinessCatalogueSectionProps) {
   const t = useTranslations("business");
   const itemsGridRef = useRef<HTMLDivElement>(null);
@@ -118,6 +120,7 @@ export function BusinessCatalogueSection({
     activeTab,
     effectiveCategory,
     visibleItems,
+    previewOnly,
   });
 
   useEffect(() => {

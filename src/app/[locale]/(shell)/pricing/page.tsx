@@ -4,7 +4,7 @@ import {getPathname} from "@/shared/i18n/navigation";
 import {getTranslations, setRequestLocale} from "next-intl/server";
 import {routing} from "@/shared/i18n/routing";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
 type PageProps = Readonly<{
   params: Promise<{locale: string}>;

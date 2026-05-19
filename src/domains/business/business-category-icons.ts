@@ -1,0 +1,183 @@
+import type { LucideIcon } from "lucide-react";
+import {
+  Activity,
+  Apple,
+  Baby,
+  Bed,
+  BookOpen,
+  Brain,
+  Briefcase,
+  Building2,
+  Calculator,
+  Calendar,
+  Camera,
+  Car,
+  ChefHat,
+  CircleDot,
+  Code,
+  Coffee,
+  Croissant,
+  Disc3,
+  Droplets,
+  Dumbbell,
+  Eye,
+  Flower2,
+  Gift,
+  GraduationCap,
+  Hammer,
+  Hand,
+  HardHat,
+  Heart,
+  Home,
+  Image,
+  Languages,
+  Laptop,
+  LayoutGrid,
+  Leaf,
+  Megaphone,
+  Monitor,
+  MoreHorizontal,
+  Music,
+  Package,
+  Paintbrush,
+  Palette,
+  PawPrint,
+  PenTool,
+  PersonStanding,
+  Pill,
+  Plane,
+  Scale,
+  Scissors,
+  Shield,
+  Shirt,
+  ShoppingBasket,
+  Smartphone,
+  Sofa,
+  Sparkles,
+  SprayCan,
+  Stethoscope,
+  Store,
+  Thermometer,
+  Trees,
+  Truck,
+  UtensilsCrossed,
+  Wine,
+  Wrench,
+  Zap,
+  Bug,
+  Gem,
+} from "lucide-react";
+
+import {
+  BUSINESS_CATEGORY_OTHER,
+  DEFAULT_BUSINESS_CATEGORY,
+} from "@/domains/business/business-categories";
+
+const CATEGORY_ICON_MAP: Record<string, LucideIcon> = {
+  [DEFAULT_BUSINESS_CATEGORY]: Store,
+  [BUSINESS_CATEGORY_OTHER]: MoreHorizontal,
+  "Beauty & Salon": Sparkles,
+  "Hair Salon": Scissors,
+  Barber: Scissors,
+  "Nails & Manicure": Hand,
+  "Makeup & Lashes": Eye,
+  "Spa & Wellness": Flower2,
+  "Massage Therapy": Activity,
+  "Tattoo & Piercing": PenTool,
+  Restaurant: UtensilsCrossed,
+  "Cafe & Coffee": Coffee,
+  "Bakery & Pastry": Croissant,
+  "Bar & Nightlife": Wine,
+  "Food Truck": Truck,
+  Catering: ChefHat,
+  "Grocery & Market": ShoppingBasket,
+  "Medical & Dental": Stethoscope,
+  Pharmacy: Pill,
+  "Fitness & Gym": Dumbbell,
+  "Yoga & Pilates": PersonStanding,
+  "Nutrition & Diet": Apple,
+  "Mental Health & Therapy": Brain,
+  "Veterinary & Pets": PawPrint,
+  "Home Cleaning": SprayCan,
+  Plumbing: Wrench,
+  Electrical: Zap,
+  HVAC: Thermometer,
+  "Landscaping & Lawn": Trees,
+  "Moving & Storage": Package,
+  Handyman: Hammer,
+  "Pest Control": Bug,
+  "Painting & Decorating": Paintbrush,
+  "Roofing & Construction": HardHat,
+  "Auto Repair": Car,
+  "Car Wash & Detailing": Droplets,
+  "Tire & Oil Change": CircleDot,
+  "Legal Services": Scale,
+  "Accounting & Tax": Calculator,
+  "Business Consulting": Briefcase,
+  "Marketing & Design": Megaphone,
+  "Photography & Video": Camera,
+  "Real Estate": Building2,
+  Insurance: Shield,
+  "Translation & Interpretation": Languages,
+  "Fashion & Apparel": Shirt,
+  Jewelry: Gem,
+  Electronics: Smartphone,
+  "Furniture & Home": Sofa,
+  "Gifts & Flowers": Gift,
+  "Handmade & Crafts": Palette,
+  "Art & Gallery": Image,
+  "Books & Stationery": BookOpen,
+  "Pet Supplies": PawPrint,
+  "Tutoring & Education": GraduationCap,
+  "Music Lessons": Music,
+  "Dance Studio": PersonStanding,
+  "Childcare & Kids Activities": Baby,
+  "Event Planning": Calendar,
+  "DJ & Entertainment": Disc3,
+  "Wedding Services": Heart,
+  "IT & Computer Repair": Laptop,
+  "Web & Software": Code,
+  "Hotel & Lodging": Bed,
+  "Travel Agency": Plane,
+};
+
+/** Keyword fallbacks for custom / legacy category strings. */
+const CATEGORY_KEYWORD_ICONS: ReadonlyArray<{
+  test: RegExp;
+  icon: LucideIcon;
+}> = [
+  { test: /beauty|salon|spa|nail|lash|makeup/i, icon: Sparkles },
+  { test: /food|restaurant|cafe|coffee|bakery|bar|cater|grocery|market/i, icon: UtensilsCrossed },
+  { test: /health|medical|dental|pharm|therapy|fitness|gym|yoga|nutrition/i, icon: Leaf },
+  { test: /auto|car|tire|wash|detailing/i, icon: Car },
+  { test: /home|clean|plumb|electric|hvac|landscape|moving|handyman|pest|paint|roof|construct/i, icon: Home },
+  { test: /legal|account|tax|consult|insurance|real estate/i, icon: Briefcase },
+  { test: /photo|video|market|design/i, icon: Camera },
+  { test: /fashion|jewelry|electronics|furniture|gift|craft|art|book|stationery/i, icon: Shirt },
+  { test: /pet|vet/i, icon: PawPrint },
+  { test: /tutor|education|music|dance|child|kid/i, icon: GraduationCap },
+  { test: /event|wedding|dj|entertain/i, icon: Calendar },
+  { test: /it|computer|web|software/i, icon: Monitor },
+  { test: /hotel|travel|lodg/i, icon: Plane },
+];
+
+export function getBusinessCategoryIcon(
+  category: string,
+  options?: Readonly<{ allValue?: string }>,
+): LucideIcon {
+  const trimmed = category.trim();
+  if (!trimmed) return Store;
+
+  if (options?.allValue !== undefined && trimmed === options.allValue) {
+    return LayoutGrid;
+  }
+
+  const exact = CATEGORY_ICON_MAP[trimmed];
+  if (exact) return exact;
+
+  for (const { test, icon } of CATEGORY_KEYWORD_ICONS) {
+    if (test.test(trimmed)) return icon;
+  }
+
+  return Store;
+}

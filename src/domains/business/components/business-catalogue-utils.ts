@@ -154,17 +154,20 @@ export function formatCataloguePrice(price: string): string | null {
 }
 
 export const CATALOGUE_PAGE_SIZE = 10;
+export const CATALOG_RESULT_PAGE_SIZE = 20;
 
-export function paginateCatalogueItems(
-  items: CatalogueItem[],
-  page: number,
-  pageSize = CATALOGUE_PAGE_SIZE,
-): {
-  pageItems: CatalogueItem[];
+export type PaginatedItems<T> = {
+  pageItems: T[];
   totalPages: number;
   totalCount: number;
   page: number;
-} {
+};
+
+export function paginateItems<T>(
+  items: T[],
+  page: number,
+  pageSize = CATALOG_RESULT_PAGE_SIZE,
+): PaginatedItems<T> {
   const totalCount = items.length;
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
   const clampedPage = Math.min(Math.max(1, page), totalPages);
@@ -172,4 +175,12 @@ export function paginateCatalogueItems(
   const pageItems = items.slice(start, start + pageSize);
 
   return { pageItems, totalPages, totalCount, page: clampedPage };
+}
+
+export function paginateCatalogueItems(
+  items: CatalogueItem[],
+  page: number,
+  pageSize = CATALOGUE_PAGE_SIZE,
+): PaginatedItems<CatalogueItem> {
+  return paginateItems(items, page, pageSize);
 }

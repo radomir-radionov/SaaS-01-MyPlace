@@ -70,7 +70,8 @@
   },
   "noPhotoYet": "Нет фото",
   "durationMins": "{count} мин",
-  "otherCategory": "Другое",
+  "otherCategory": "Другое — нет в списке",
+  "categoryNotListed": "Не нашли категорию? Введите свою",
   "toast": {
     "linkCopied": "Ссылка скопирована",
     "copyFailed": "Не удалось скопировать ссылку",

@@ -5,7 +5,6 @@
   "subtitle": "Ищите по публичным страницам MyPlace. Откройте результат, чтобы перейти на страницу продавца.",
   "searchLabel": "Поиск",
   "searchPlaceholder": "Например: «кафе», «эспрессо» или название…",
-  "searchHint": "Введите не менее 2 символов.",
   "loading": "Ищем…",
   "error": "Не получилось выполнить поиск. Попробуйте ещё раз.",
   "empty": "Пока ничего не найдено. Попробуйте другой запрос.",
@@ -16,11 +15,27 @@
     "typeServices": "Услуги",
     "typeProducts": "Товары",
     "categoryLabel": "Категория",
-    "categoryAll": "Все категории"
+    "categoryAll": "Все категории",
+    "categoryEmpty": "Нет подходящих категорий",
+    "categoryOther": "Другое",
+    "categoryNotListed": "Не нашли? Введите текст или выберите «Другое»",
+    "locationLabel": "Локация",
+    "locationAll": "Все локации",
+    "locationUseCurrent": "Моё местоположение",
+    "locationGeolocationDenied": "Доступ к геолокации запрещён. Разрешите его в настройках браузера или введите место вручную.",
+    "locationGeolocationFailed": "Не удалось определить местоположение. Попробуйте снова или введите место вручную.",
+    "locationReverseGeocodeFailed": "Не удалось определить город. Введите город или район вручную."
   },
+  "browseTitle": "Страницы продавцов",
+  "browseLoading": "Загружаем страницы…",
+  "browseEmpty": "Нет страниц продавцов по выбранным фильтрам.",
+  "browseEmptyAll": "Нет результатов по выбранным фильтрам.",
+  "browseEmptyServices": "Нет услуг по выбранным фильтрам.",
+  "browseEmptyProducts": "Нет товаров по выбранным фильтрам.",
   "card": {
     "reviews": "{count, plural, one {# отзыв} few {# отзыва} many {# отзывов} other {# отзыва}}",
-    "noRating": "Пока нет отзывов"
+    "noRating": "Пока нет отзывов",
+    "featured": "Избранное"
   },
   "sections": {
     "owners": "Страницы продавцов",
@@ -30,5 +45,10 @@
   "viewPage": "Открыть страницу",
   "fromSeller": "У {name}",
   "price": "Цена: {price}",
-  "duration": "{minutes} мин"
+  "duration": "{minutes} мин",
+  "pagination": {
+    "previous": "Назад",
+    "next": "Далее",
+    "pageOf": "Страница {current} из {total}"
+  }
 }

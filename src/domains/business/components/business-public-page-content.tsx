@@ -36,6 +36,8 @@ export type BusinessPublicPageContentProps = Readonly<{
   slug: string;
   embedded?: boolean;
   editable?: boolean;
+  /** Editor UI without persisting changes (shared demo preview). */
+  previewOnly?: boolean;
 }>;
 
 function pageMainClassName(embedded: boolean) {
@@ -48,6 +50,7 @@ export function BusinessPublicPageContent({
   slug,
   embedded = false,
   editable = false,
+  previewOnly = false,
 }: BusinessPublicPageContentProps) {
   const t = useTranslations("business");
   const { data: business, isLoading, error } = useBusinessBySlug(slug);
@@ -127,6 +130,7 @@ export function BusinessPublicPageContent({
           onFollow={notifyComingSoon}
           onMessage={notifyComingSoon}
           onMore={handleShare}
+          previewOnly={previewOnly}
         />
       ) : (
         <ReadOnlyBusinessPageBody
@@ -170,22 +174,25 @@ function EditableBusinessPageBody({
   onFollow,
   onMessage,
   onMore,
+  previewOnly = false,
 }: PageBodyProps & {
   isFavorite: boolean;
   onToggleFavorite: () => void;
   onFollow: () => void;
   onMessage: () => void;
   onMore: () => void;
+  previewOnly?: boolean;
 }) {
   const tEdit = useTranslations("dashboard.pages.workspace");
   const editLabel = tEdit("editLabel");
-  const draft = useDashboardPageBusinessDraft(business, slug);
-  const catalog = useDashboardPageCatalogEdit(business.id);
+  const draft = useDashboardPageBusinessDraft(business, slug, previewOnly);
+  const catalog = useDashboardPageCatalogEdit(business.id, previewOnly);
   const catalogCategories = useDashboardCatalogCategories(
     business,
     slug,
     services,
     productsList,
+    previewOnly,
   );
   const [brandDialogOpen, setBrandDialogOpen] = useState(false);
   const [basicsDialogOpen, setBasicsDialogOpen] = useState(false);
@@ -256,6 +263,7 @@ function EditableBusinessPageBody({
             addCategoryLabel={tEdit("addCategory")}
             preferredCategory={catalogCategories.preferredCategory}
             onPreferredCategoryApplied={catalogCategories.clearPreferredCategory}
+            previewOnly={previewOnly}
             activeCatalogEdit={
               catalog.dialogOpen && catalog.editingId != null
                 ? { kind: catalog.kind, id: catalog.editingId }
@@ -296,6 +304,7 @@ function EditableBusinessPageBody({
         business={business}
         slug={slug}
         initialImages={portfolioImages}
+        previewOnly={previewOnly}
       />
       <DashboardPageCatalogCategoryDialog
         open={catalogCategories.dialogOpen}

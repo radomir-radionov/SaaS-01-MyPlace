@@ -34,7 +34,10 @@ const emptyForm = (): CatalogFormState => ({
   active: true,
 });
 
-export function useDashboardPageCatalogEdit(businessId: number) {
+export function useDashboardPageCatalogEdit(
+  businessId: number,
+  previewOnly = false,
+) {
   const t = useTranslations("dashboard.pages.workspace");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [kind, setKind] = useState<CatalogKind>("service");
@@ -80,6 +83,12 @@ export function useDashboardPageCatalogEdit(businessId: number) {
       e.preventDefault();
       const price = form.price.trim();
       if (!form.name.trim() || !price) return;
+
+      if (previewOnly) {
+        toast.info(t("previewSaveNotice"));
+        setDialogOpen(false);
+        return;
+      }
 
       const isService = kind === "service";
 
@@ -128,6 +137,7 @@ export function useDashboardPageCatalogEdit(businessId: number) {
       editingId,
       form,
       kind,
+      previewOnly,
       t,
       updateProduct,
       updateService,
@@ -136,6 +146,10 @@ export function useDashboardPageCatalogEdit(businessId: number) {
 
   const handleDelete = useCallback(
     async (id: number, catalogKind: CatalogKind) => {
+      if (previewOnly) {
+        toast.info(t("previewSaveNotice"));
+        return;
+      }
       if (!window.confirm(t("deleteConfirm"))) return;
       try {
         if (catalogKind === "service") {
@@ -149,7 +163,7 @@ export function useDashboardPageCatalogEdit(businessId: number) {
         toast.error(t("saveError"));
       }
     },
-    [deleteProduct, deleteService, t],
+    [deleteProduct, deleteService, previewOnly, t],
   );
 
   const isPending =

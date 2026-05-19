@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import type { SubscriptionTier } from "@/domains/auth/schemas/user-profile";
 import type { PublicUser } from "@/domains/auth/types/public-user";
 import { authKeys } from "@/domains/auth/queries/keys";
 
@@ -12,6 +13,7 @@ export function useUpdateProfile() {
     mutationFn: async (input: {
       name?: string;
       accountKind?: "client" | "owner";
+      subscriptionTier?: SubscriptionTier;
     }) => {
       const res = await fetch("/api/auth/profile", {
         method: "PATCH",

@@ -25,7 +25,9 @@
     },
     "userMenu": {
       "openMenu": "Account menu",
-      "unnamedAccount": "Your account"
+      "unnamedAccount": "Your account",
+      "upgradeTo": "Upgrade to {plan}",
+      "changePlan": "Change plan"
     },
     "subscription": {
       "free": "Free",
@@ -122,7 +124,7 @@
     "exampleCategory": "Food",
     "exampleDescription": "Neighborhood cafe with services, products, and reviews.",
     "exampleTakenBadge": "View only",
-    "exampleTakenDescription": "Another account claimed this shared demo. View it live or create your own page.",
+    "exampleTakenDescription": "Another account claimed this shared demo. Try the editor (changes are not saved), view it live, or create your own page.",
     "viewExample": "View live page",
     "editExample": "Edit page",
     "editPage": "Edit page",
@@ -139,6 +141,8 @@
     "createDialogDescription": "Give your business a name. You can fill in the rest after.",
     "createNameLabel": "Business name",
     "createNamePlaceholder": "My Cafe",
+    "createCategoryLabel": "Business category",
+    "categoryPlaceholder": "Select a category",
     "createSubmit": "Create page",
     "creating": "Creating…",
     "createError": "Could not create page",
@@ -168,6 +172,8 @@
       "claimDemoTakenTitle": "Demo page already claimed",
       "claimDemoTakenDescription": "Another account is editing this shared example. You can still view it live, or create your own page from the Pages list.",
       "claimDemoCreatePage": "Create your own page",
+      "previewModeBanner": "Preview only — you can try the editor, but changes are not saved.",
+      "previewSaveNotice": "Preview only — nothing was saved.",
       "sectionBasics": "Basics",
       "sectionBrand": "Brand",
       "sectionContact": "Contact & hours",
@@ -177,6 +183,7 @@
       "slugLabel": "Page URL",
       "slugHint": "Public URL: /business/{slug}",
       "categoryLabel": "Category",
+      "categoryPlaceholder": "Select a category",
       "descriptionLabel": "Description",
       "logoLabel": "Logo image URL",
       "bannerLabel": "Banner image URL",
@@ -234,6 +241,10 @@
     "loadErrorGeneric": "Something went wrong.",
     "retry": "Try again",
     "notSignedIn": "You are not signed in.",
+    "singleSectionTitle": "Your account",
+    "singleSectionDescription": "Profile details, how you use MyPlace, and your subscription.",
+    "identityTitle": "Your profile",
+    "identityDescription": "Name, email, and photo shown in the sidebar and across the app.",
     "avatarTitle": "Photo",
     "avatarDescription": "Upload a square image for best results. JPEG, PNG, or WebP, up to 2 MB.",
     "avatarUploadLabel": "Choose image",
@@ -244,6 +255,7 @@
     "namesTitle": "Name",
     "namesDescription": "Shown in the sidebar and across the app.",
     "nameLabel": "Name",
+    "nameRequired": "Please enter your name.",
     "emailLabel": "Email",
     "emailHint": "Email is managed by your sign-in provider and cannot be changed here.",
     "accountKindTitle": "Account type",
@@ -258,7 +270,50 @@
     "roleAdminLabel": "Admin",
     "roleAdminDescription": "Staff access to edit catalog on any business listing.",
     "subscriptionLabel": "Subscription",
+    "subscriptionDescription": "Your plan controls publishing tools, discovery placement, and support level on MyPlace.",
+    "upgradeSubscription": "Upgrade plan",
+    "changeSubscription": "Change plan",
+    "plans": {
+      "dialogTitle": "Adjust your plan",
+      "dialogDescription": "Compare MyPlace plans and switch to the one that fits you.",
+      "currentPlan": "Your current plan",
+      "currentBadge": "Current",
+      "choosePlan": "Choose plan",
+      "downgrade": "Downgrade",
+      "saving": "Saving…",
+      "saveSuccess": "Subscription updated",
+      "footerNote": "Need more for your organization? Ask us about Enterprise options.",
+      "tiers": {
+        "free": {
+          "name": "Free",
+          "subtitle": "Get started",
+          "price": "$0 / mo",
+          "feature1": "Browse businesses and listings",
+          "feature2": "Save favorites and contact owners",
+          "feature3": "Switch plans anytime"
+        },
+        "pro": {
+          "name": "Pro",
+          "subtitle": "For business owners",
+          "price": "Custom",
+          "feature1": "Everything in Free",
+          "feature2": "Publish your page, services, and products",
+          "feature3": "Dashboard tools to manage your listing",
+          "feature4": "Standard support"
+        },
+        "pro_plus": {
+          "name": "Pro+",
+          "subtitle": "Scale up",
+          "price": "Custom",
+          "feature1": "Everything in Pro",
+          "feature2": "Room for more brands or locations",
+          "feature3": "Richer placement in discovery",
+          "feature4": "Priority support"
+        }
+      }
+    },
     "saveNames": "Save name",
+    "saveChanges": "Save changes",
     "saving": "Saving…",
     "saveSuccess": "Profile saved",
     "saveError": "Could not save profile"

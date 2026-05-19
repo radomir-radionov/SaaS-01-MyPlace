@@ -1,8 +1,13 @@
 import { cookies } from "next/headers";
 
-import { createClient } from "@/utils/supabase/server";
+import {
+  createClient,
+  isSupabaseAuthConfigured,
+} from "@/utils/supabase/server";
 
 export async function getSessionUser() {
+  if (!isSupabaseAuthConfigured()) return null;
+
   const cookieStore = await cookies();
   const supabase = createClient(cookieStore);
   const {
