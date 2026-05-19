@@ -43,6 +43,8 @@ type SearchableSelectProps = Readonly<{
   triggerFitContent?: boolean;
   /** Minimum width (px) for the dropdown panel. */
   listMinWidth?: number;
+  /** Align dropdown to the anchor’s trailing edge (opens toward the left). */
+  listAlign?: "start" | "end";
 }>;
 
 type ListPosition = Readonly<{
@@ -72,6 +74,8 @@ function resolveDisplayLabel(
 function useAnchoredPosition(
   open: boolean,
   anchorRef: React.RefObject<HTMLElement | null>,
+  listMinWidth: number | undefined,
+  listAlign: "start" | "end",
 ) {
   const [position, setPosition] = useState<ListPosition | null>(null);
 
@@ -82,10 +86,21 @@ function useAnchoredPosition(
       const anchor = anchorRef.current;
       if (!anchor) return;
       const rect = anchor.getBoundingClientRect();
+      const width =
+        listMinWidth != null
+          ? Math.max(rect.width, listMinWidth)
+          : rect.width;
+      const unclampedLeft =
+        listAlign === "end" ? rect.right - width : rect.left;
+      const margin = 8;
+      const left = Math.min(
+        Math.max(unclampedLeft, margin),
+        window.innerWidth - width - margin,
+      );
       setPosition({
         top: rect.bottom + 4,
-        left: rect.left,
-        width: rect.width,
+        left,
+        width,
       });
     };
 
@@ -96,7 +111,7 @@ function useAnchoredPosition(
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
-  }, [anchorRef, open]);
+  }, [anchorRef, listAlign, listMinWidth, open]);
 
   return open ? position : null;
 }
@@ -128,6 +143,7 @@ export function SearchableSelect({
   getOptionIcon,
   triggerFitContent = false,
   listMinWidth,
+  listAlign = "start",
 }: SearchableSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -136,7 +152,12 @@ export function SearchableSelect({
   const listRef = useRef<HTMLUListElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
-  const listPosition = useAnchoredPosition(open, containerRef);
+  const listPosition = useAnchoredPosition(
+    open,
+    containerRef,
+    listMinWidth,
+    listAlign,
+  );
 
   const displayLabel = resolveDisplayLabel(
     value,
@@ -337,10 +358,7 @@ export function SearchableSelect({
           position: "fixed",
           top: listPosition.top,
           left: listPosition.left,
-          width:
-            listMinWidth != null
-              ? Math.max(listPosition.width, listMinWidth)
-              : listPosition.width,
+          width: listPosition.width,
         }}
         className="z-[100] max-h-[min(24rem,70vh)] overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
       >

@@ -134,18 +134,14 @@ export function DashboardPageWorkspaceContent({
   const publicHref = `/business/${slug}`;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-2 pt-2">
       {isDemoPreview ? (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1" aria-hidden />
-          <p
-            role="status"
-            className="shrink-0 rounded-lg border border-amber-200/80 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-100"
-          >
-            {tWs("previewModeBanner")}
-          </p>
-          <div className="flex-1" aria-hidden />
-        </div>
+        <p
+          role="status"
+          className="shrink-0 rounded-lg border border-amber-200/80 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          {tWs("previewModeBanner")}
+        </p>
       ) : null}
       <header className="sticky top-16 z-20 -mx-3 flex min-h-20 shrink-0 items-center justify-between gap-3 border-b bg-muted/30 px-3 backdrop-blur-sm supports-[backdrop-filter]:bg-muted/80 md:top-0 md:-mx-5 md:px-5">
         <div className="min-w-0">

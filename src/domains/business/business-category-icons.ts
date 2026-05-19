@@ -32,7 +32,6 @@ import {
   Image,
   Languages,
   Laptop,
-  LayoutGrid,
   Leaf,
   Megaphone,
   Monitor,
@@ -164,12 +163,12 @@ const CATEGORY_KEYWORD_ICONS: ReadonlyArray<{
 export function getBusinessCategoryIcon(
   category: string,
   options?: Readonly<{ allValue?: string }>,
-): LucideIcon {
+): LucideIcon | undefined {
   const trimmed = category.trim();
   if (!trimmed) return Store;
 
   if (options?.allValue !== undefined && trimmed === options.allValue) {
-    return LayoutGrid;
+    return undefined;
   }
 
   const exact = CATEGORY_ICON_MAP[trimmed];
