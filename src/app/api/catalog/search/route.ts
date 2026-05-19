@@ -3,6 +3,7 @@ import { z } from "zod";
 import {
   catalogSearchCategoryParamSchema,
   catalogSearchKindSchema,
+  catalogSearchLocationParamSchema,
   catalogSearchQueryParamSchema,
   catalogSearchResponseSchema,
 } from "@/domains/business/schemas";
@@ -16,6 +17,7 @@ export async function GET(request: NextRequest) {
 
   const rawKind = request.nextUrl.searchParams.get("kind");
   const rawCategory = request.nextUrl.searchParams.get("category");
+  const rawLocation = request.nextUrl.searchParams.get("location");
 
   try {
     const q = catalogSearchQueryParamSchema.parse(rawQ.replace(/,/g, " "));
@@ -26,8 +28,12 @@ export async function GET(request: NextRequest) {
       rawCategory != null && rawCategory.trim() !== ""
         ? catalogSearchCategoryParamSchema.parse(rawCategory)
         : undefined;
+    const location =
+      rawLocation != null && rawLocation.trim() !== ""
+        ? catalogSearchLocationParamSchema.parse(rawLocation)
+        : undefined;
 
-    const result = await searchPublicCatalog(q, { kind, category });
+    const result = await searchPublicCatalog(q, { kind, category, location });
     const parsed = catalogSearchResponseSchema.parse(result);
     return Response.json(parsed);
   } catch (error) {

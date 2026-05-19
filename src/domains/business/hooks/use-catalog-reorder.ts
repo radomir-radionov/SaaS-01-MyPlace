@@ -16,6 +16,7 @@ type UseCatalogReorderOptions = {
   activeTab: CatalogueTab;
   effectiveCategory: string | null;
   visibleItems: CatalogueItem[];
+  previewOnly?: boolean;
 };
 
 export function useCatalogReorder({
@@ -23,8 +24,10 @@ export function useCatalogReorder({
   activeTab,
   effectiveCategory,
   visibleItems,
+  previewOnly = false,
 }: UseCatalogReorderOptions) {
   const t = useTranslations("business");
+  const tWs = useTranslations("dashboard.pages.workspace");
   const reorderMutation = useReorderCatalog(businessId);
 
   const reorder = useCallback(
@@ -45,6 +48,11 @@ export function useCatalogReorder({
       if (!moved) return;
       next.splice(toGlobalIndex, 0, moved);
 
+      if (previewOnly) {
+        toast.info(tWs("previewSaveNotice"));
+        return;
+      }
+
       const kind = activeTab === "services" ? "service" : "product";
       const orderedIds = next.map((entry) => entry.item.id);
 
@@ -61,7 +69,7 @@ export function useCatalogReorder({
         },
       );
     },
-    [activeTab, effectiveCategory, reorderMutation, t, visibleItems],
+    [activeTab, effectiveCategory, previewOnly, reorderMutation, t, tWs, visibleItems],
   );
 
   return { reorder };

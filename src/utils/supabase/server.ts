@@ -4,6 +4,10 @@ import type { cookies } from "next/headers";
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_PUBLISHABLE_KEY;
 
+export function isSupabaseAuthConfigured(): boolean {
+  return Boolean(supabaseUrl && supabaseKey);
+}
+
 export function createClient(cookieStore: Awaited<ReturnType<typeof cookies>>) {
   if (!supabaseUrl || !supabaseKey) {
     throw new Error(

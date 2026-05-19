@@ -25,7 +25,9 @@
     },
     "userMenu": {
       "openMenu": "Меню аккаунта",
-      "unnamedAccount": "Ваш аккаунт"
+      "unnamedAccount": "Ваш аккаунт",
+      "upgradeTo": "Перейти на {plan}",
+      "changePlan": "Изменить план"
     },
     "subscription": {
       "free": "Бесплатно",
@@ -122,7 +124,7 @@
     "exampleCategory": "Еда и напитки",
     "exampleDescription": "Кафе с услугами, товарами и отзывами.",
     "exampleTakenBadge": "Только просмотр",
-    "exampleTakenDescription": "Общее демо уже закреплено за другим аккаунтом. Откройте страницу или создайте свою.",
+    "exampleTakenDescription": "Общее демо уже закреплено за другим аккаунтом. Попробуйте редактор (без сохранения), откройте страницу или создайте свою.",
     "viewExample": "Открыть страницу",
     "editExample": "Редактировать",
     "editPage": "Редактировать",
@@ -139,6 +141,8 @@
     "createDialogDescription": "Укажите название бизнеса. Остальное можно заполнить позже.",
     "createNameLabel": "Название бизнеса",
     "createNamePlaceholder": "Моё кафе",
+    "createCategoryLabel": "Категория бизнеса",
+    "categoryPlaceholder": "Выберите категорию",
     "createSubmit": "Создать страницу",
     "creating": "Создание…",
     "createError": "Не удалось создать страницу",
@@ -168,6 +172,8 @@
       "claimDemoTakenTitle": "Демо уже закреплена",
       "claimDemoTakenDescription": "Этот общий пример редактирует другой аккаунт. Вы можете посмотреть страницу или создать свою в разделе «Страницы».",
       "claimDemoCreatePage": "Создать свою страницу",
+      "previewModeBanner": "Только просмотр — можно попробовать редактор, но изменения не сохраняются.",
+      "previewSaveNotice": "Только просмотр — ничего не сохранено.",
       "sectionBasics": "Основное",
       "sectionBrand": "Бренд",
       "sectionContact": "Контакты и часы",
@@ -177,6 +183,7 @@
       "slugLabel": "Адрес страницы",
       "slugHint": "Публичный URL: /business/{slug}",
       "categoryLabel": "Категория",
+      "categoryPlaceholder": "Выберите категорию",
       "descriptionLabel": "Описание",
       "logoLabel": "URL логотипа",
       "bannerLabel": "URL баннера",
@@ -234,6 +241,10 @@
     "loadErrorGeneric": "Что-то пошло не так.",
     "retry": "Повторить",
     "notSignedIn": "Вы не вошли в аккаунт.",
+    "singleSectionTitle": "Ваш аккаунт",
+    "singleSectionDescription": "Данные профиля, тип использования MyPlace и подписка.",
+    "identityTitle": "Ваш профиль",
+    "identityDescription": "Имя, почта и фото — отображаются в боковой панели и в приложении.",
     "avatarTitle": "Фото",
     "avatarDescription": "Лучше квадратное изображение. JPEG, PNG или WebP, до 2 МБ.",
     "avatarUploadLabel": "Выбрать файл",
@@ -244,6 +255,7 @@
     "namesTitle": "Имя",
     "namesDescription": "Отображается в боковой панели и в приложении.",
     "nameLabel": "Имя",
+    "nameRequired": "Укажите имя.",
     "emailLabel": "Почта",
     "emailHint": "Почта задаётся провайдером входа и здесь не меняется.",
     "accountKindTitle": "Тип аккаунта",
@@ -258,7 +270,50 @@
     "roleAdminLabel": "Админ",
     "roleAdminDescription": "Доступ сотрудника для редактирования каталога любого бизнеса.",
     "subscriptionLabel": "Подписка",
+    "subscriptionDescription": "Тариф определяет инструменты публикации, видимость в поиске и уровень поддержки в MyPlace.",
+    "upgradeSubscription": "Улучшить план",
+    "changeSubscription": "Сменить план",
+    "plans": {
+      "dialogTitle": "Выберите план",
+      "dialogDescription": "Сравните тарифы MyPlace и переключитесь на подходящий.",
+      "currentPlan": "Ваш текущий план",
+      "currentBadge": "Текущий",
+      "choosePlan": "Выбрать план",
+      "downgrade": "Понизить",
+      "saving": "Сохранение…",
+      "saveSuccess": "Подписка обновлена",
+      "footerNote": "Нужно больше для организации? Спросите про корпоративные условия.",
+      "tiers": {
+        "free": {
+          "name": "Free",
+          "subtitle": "Старт",
+          "price": "$0 / мес",
+          "feature1": "Просмотр бизнесов и витрин",
+          "feature2": "Избранное и связь с владельцами",
+          "feature3": "Смена плана в любой момент"
+        },
+        "pro": {
+          "name": "Pro",
+          "subtitle": "Для владельцев бизнеса",
+          "price": "По запросу",
+          "feature1": "Всё из Free",
+          "feature2": "Публикация страницы, услуг и товаров",
+          "feature3": "Инструменты кабинета для витрины",
+          "feature4": "Стандартная поддержка"
+        },
+        "pro_plus": {
+          "name": "Pro+",
+          "subtitle": "Масштаб",
+          "price": "По запросу",
+          "feature1": "Всё из Pro",
+          "feature2": "Несколько брендов или точек",
+          "feature3": "Лучшее место в выдаче",
+          "feature4": "Приоритетная поддержка"
+        }
+      }
+    },
     "saveNames": "Сохранить имя",
+    "saveChanges": "Сохранить изменения",
     "saving": "Сохранение…",
     "saveSuccess": "Профиль сохранён",
     "saveError": "Не удалось сохранить профиль"

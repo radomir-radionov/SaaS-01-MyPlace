@@ -8,6 +8,7 @@ import type {
   ReviewSort,
   CatalogSearchResponse,
   CatalogFacetsResponse,
+  CatalogPagesResponse,
   CatalogSearchKind,
 } from "@/domains/business/schemas";
 import { CATALOG_SEARCH_QUERY_MIN } from "@/domains/business/schemas";
@@ -88,18 +89,40 @@ export type CatalogSearchParams = {
   query: string;
   kind?: CatalogSearchKind;
   category?: string;
+  location?: string;
+};
+
+export type CatalogBrowseParams = {
+  kind?: CatalogSearchKind;
+  category?: string;
+  location?: string;
 };
 
 function buildCatalogSearchUrl({
   query,
   kind = "all",
   category,
+  location,
 }: CatalogSearchParams): string {
   const params = new URLSearchParams();
   params.set("q", query.trim());
   if (kind !== "all") params.set("kind", kind);
   if (category?.trim()) params.set("category", category.trim());
+  if (location?.trim()) params.set("location", location.trim());
   return `/catalog/search?${params.toString()}`;
+}
+
+function buildCatalogPagesUrl({
+  kind = "all",
+  category,
+  location,
+}: CatalogBrowseParams): string {
+  const params = new URLSearchParams();
+  if (kind !== "all") params.set("kind", kind);
+  if (category?.trim()) params.set("category", category.trim());
+  if (location?.trim()) params.set("location", location.trim());
+  const qs = params.toString();
+  return qs ? `/catalog/pages?${qs}` : "/catalog/pages";
 }
 
 export function useCatalogFacets() {
@@ -114,15 +137,43 @@ export function useCatalogSearch({
   query,
   kind = "all",
   category,
+  location,
 }: CatalogSearchParams) {
   const trimmed = query.trim();
   const categoryKey = category?.trim() || "";
+  const locationKey = location?.trim() || "";
   return useQuery({
-    queryKey: ["catalog-search", trimmed, kind, categoryKey],
+    queryKey: ["catalog-search", trimmed, kind, categoryKey, locationKey],
     queryFn: () =>
       fetchAPI<CatalogSearchResponse>(
-        buildCatalogSearchUrl({ query: trimmed, kind, category: categoryKey }),
+        buildCatalogSearchUrl({
+          query: trimmed,
+          kind,
+          category: categoryKey,
+          location: locationKey,
+        }),
       ),
     enabled: trimmed.length >= CATALOG_SEARCH_QUERY_MIN,
+  });
+}
+
+export function useCatalogPages({
+  kind = "all",
+  category,
+  location,
+}: CatalogBrowseParams = {}) {
+  const categoryKey = category?.trim() || "";
+  const locationKey = location?.trim() || "";
+  return useQuery({
+    queryKey: ["catalog-pages", kind, categoryKey, locationKey],
+    queryFn: () =>
+      fetchAPI<CatalogPagesResponse>(
+        buildCatalogPagesUrl({
+          kind,
+          category: categoryKey,
+          location: locationKey,
+        }),
+      ),
+    staleTime: 60 * 1000,
   });
 }

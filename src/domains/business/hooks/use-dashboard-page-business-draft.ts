@@ -56,6 +56,7 @@ function contactFromBusiness(business: BusinessPublic): BusinessContactDraft {
 export function useDashboardPageBusinessDraft(
   business: BusinessPublic,
   slug: string,
+  previewOnly = false,
 ) {
   const t = useTranslations("dashboard.pages.workspace");
   const updateBusiness = useUpdateBusiness(business.id, slug);
@@ -107,6 +108,10 @@ export function useDashboardPageBusinessDraft(
 
   const persistWithToast = useCallback(
     async (save: () => Promise<void>) => {
+      if (previewOnly) {
+        toast.info(t("previewSaveNotice"));
+        return;
+      }
       try {
         await save();
         toast.success(t("saveSuccess"));
@@ -114,7 +119,7 @@ export function useDashboardPageBusinessDraft(
         toast.error(t("saveError"));
       }
     },
-    [t],
+    [previewOnly, t],
   );
 
   const updateBasicsField = useCallback(

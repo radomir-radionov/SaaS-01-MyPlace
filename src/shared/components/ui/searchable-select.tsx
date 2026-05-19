@@ -1,0 +1,444 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
+import { Check, ChevronDown, type LucideIcon } from "lucide-react";
+
+import { cn } from "@/shared/lib/utils";
+
+type SearchableSelectProps = Readonly<{
+  value: string;
+  onValueChange: (value: string) => void;
+  options: readonly string[];
+  disabled?: boolean;
+  id?: string;
+  "aria-label"?: string;
+  placeholder?: string;
+  className?: string;
+  /** Sentinel value for “no specific choice” (e.g. all categories). */
+  allValue?: string;
+  allLabel?: string;
+  emptyMessage?: string;
+  /** Options always listed at the bottom (e.g. “Other”). */
+  pinnedOptions?: readonly { value: string; label: string }[];
+  /** When typing, offer “use this text” if it is not in the list. */
+  allowCustomValue?: boolean;
+  /** When the query is empty, show only these options (full `options` still used once the user types). */
+  suggestedOptions?: readonly string[];
+  /** Shown below options (e.g. “Can’t find your category?”). */
+  listFooter?: ReactNode;
+  /** Optional icon per option value (e.g. category industry glyphs). */
+  getOptionIcon?: (value: string, label: string) => LucideIcon | undefined;
+}>;
+
+type ListPosition = Readonly<{
+  top: number;
+  left: number;
+  width: number;
+}>;
+
+type ListEntry =
+  | { kind: "option"; value: string; label: string }
+  | { kind: "custom"; value: string; label: string }
+  | { kind: "pinned"; value: string; label: string };
+
+function resolveDisplayLabel(
+  value: string,
+  allValue: string | undefined,
+  allLabel: string | undefined,
+  placeholder: string | undefined,
+): string {
+  if (allValue !== undefined && value === allValue) {
+    return allLabel ?? placeholder ?? "";
+  }
+  if (value.trim()) return value;
+  return placeholder ?? "";
+}
+
+function useAnchoredPosition(
+  open: boolean,
+  anchorRef: React.RefObject<HTMLElement | null>,
+) {
+  const [position, setPosition] = useState<ListPosition | null>(null);
+
+  useEffect(() => {
+    if (!open) {
+      setPosition(null);
+      return;
+    }
+
+    const update = () => {
+      const anchor = anchorRef.current;
+      if (!anchor) return;
+      const rect = anchor.getBoundingClientRect();
+      setPosition({
+        top: rect.bottom + 4,
+        left: rect.left,
+        width: rect.width,
+      });
+    };
+
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+    };
+  }, [anchorRef, open]);
+
+  return position;
+}
+
+export function SearchableSelect({
+  value,
+  onValueChange,
+  options,
+  disabled = false,
+  id,
+  "aria-label": ariaLabel,
+  placeholder,
+  className,
+  allValue,
+  allLabel,
+  emptyMessage = "No matches",
+  pinnedOptions,
+  allowCustomValue = false,
+  suggestedOptions,
+  listFooter,
+  getOptionIcon,
+}: SearchableSelectProps) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const [highlightIndex, setHighlightIndex] = useState(0);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const listId = useId();
+  const listPosition = useAnchoredPosition(open, containerRef);
+
+  const displayLabel = resolveDisplayLabel(
+    value,
+    allValue,
+    allLabel,
+    placeholder,
+  );
+
+  const trimmedQuery = query.trim();
+  const isAllSelected =
+    allValue !== undefined && value === allValue;
+  const showAllLabelWhileOpen =
+    open &&
+    trimmedQuery === "" &&
+    isAllSelected &&
+    Boolean(allLabel);
+
+  const listEntries = useMemo((): ListEntry[] => {
+    const needle = trimmedQuery.toLowerCase();
+    const matches = (label: string) =>
+      !needle || label.toLowerCase().includes(needle);
+
+    const entries: ListEntry[] = [];
+
+    if (allValue !== undefined && allLabel && matches(allLabel)) {
+      entries.push({ kind: "option", value: allValue, label: allLabel });
+    }
+
+    const optionsToShow =
+      trimmedQuery.length > 0 || !suggestedOptions?.length
+        ? options
+        : suggestedOptions;
+
+    for (const option of optionsToShow) {
+      if (allValue !== undefined && option === allValue) continue;
+      if (matches(option)) {
+        entries.push({ kind: "option", value: option, label: option });
+      }
+    }
+
+    if (
+      trimmedQuery.length === 0 &&
+      suggestedOptions?.length &&
+      value !== allValue
+    ) {
+      const trimmedValue = value.trim();
+      if (
+        trimmedValue &&
+        options.includes(trimmedValue) &&
+        !entries.some((entry) => entry.value === trimmedValue)
+      ) {
+        entries.push({
+          kind: "option",
+          value: trimmedValue,
+          label: trimmedValue,
+        });
+      }
+    }
+
+    const hasExactMatch = entries.some(
+      (entry) => entry.label.toLowerCase() === trimmedQuery.toLowerCase(),
+    );
+
+    if (
+      allowCustomValue &&
+      trimmedQuery.length > 0 &&
+      !hasExactMatch
+    ) {
+      entries.push({
+        kind: "custom",
+        value: trimmedQuery,
+        label: trimmedQuery,
+      });
+    }
+
+    for (const pinned of pinnedOptions ?? []) {
+      if (
+        matches(pinned.label) &&
+        pinned.value !== allValue &&
+        !entries.some((entry) => entry.value === pinned.value)
+      ) {
+        entries.push({
+          kind: "pinned",
+          value: pinned.value,
+          label: pinned.label,
+        });
+      }
+    }
+
+    return entries;
+  }, [
+    allLabel,
+    allValue,
+    allowCustomValue,
+    options,
+    pinnedOptions,
+    suggestedOptions,
+    trimmedQuery,
+    value,
+  ]);
+
+  const close = useCallback(() => {
+    setOpen(false);
+    setQuery("");
+    setHighlightIndex(0);
+  }, []);
+
+  const selectEntry = useCallback(
+    (entry: ListEntry) => {
+      onValueChange(entry.value);
+      close();
+      inputRef.current?.blur();
+    },
+    [close, onValueChange],
+  );
+
+  useEffect(() => {
+    setHighlightIndex(0);
+  }, [listEntries]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointerDown = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (
+        containerRef.current?.contains(target) ||
+        listRef.current?.contains(target)
+      ) {
+        return;
+      }
+      close();
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
+  }, [close, open]);
+
+  const openList = useCallback(() => {
+    if (disabled) return;
+    setOpen(true);
+    requestAnimationFrame(() => {
+      inputRef.current?.focus();
+      inputRef.current?.select();
+    });
+  }, [disabled]);
+
+  const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      close();
+      inputRef.current?.blur();
+      return;
+    }
+    if (!open && (event.key === "ArrowDown" || event.key === "Enter")) {
+      event.preventDefault();
+      openList();
+      return;
+    }
+    if (!open) return;
+
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setHighlightIndex((index) =>
+        Math.min(index + 1, Math.max(listEntries.length - 1, 0)),
+      );
+      return;
+    }
+    if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setHighlightIndex((index) => Math.max(index - 1, 0));
+      return;
+    }
+    if (event.key === "Enter" && listEntries.length > 0) {
+      event.preventDefault();
+      const entry = listEntries[highlightIndex] ?? listEntries[0];
+      selectEntry(entry);
+    }
+  };
+
+  const inputValue = open
+    ? showAllLabelWhileOpen
+      ? (allLabel ?? "")
+      : query
+    : displayLabel;
+
+  const listbox =
+    open && listPosition ? (
+      <ul
+        ref={listRef}
+        id={listId}
+        role="listbox"
+        style={{
+          position: "fixed",
+          top: listPosition.top,
+          left: listPosition.left,
+          width: listPosition.width,
+        }}
+        className="z-[100] max-h-[min(24rem,70vh)] overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+      >
+        {listEntries.length === 0 ? (
+          <li className="px-2 py-2 text-sm text-muted-foreground">{emptyMessage}</li>
+        ) : (
+          listEntries.map((entry, index) => {
+            const selected = value === entry.value;
+            const highlighted = index === highlightIndex;
+            const isFirstPinned =
+              entry.kind === "pinned" &&
+              (index === 0 || listEntries[index - 1]?.kind !== "pinned");
+            const OptionIcon = getOptionIcon?.(entry.value, entry.label);
+
+            return (
+              <li
+                key={`${entry.kind}-${entry.value}`}
+                id={`${listId}-${index}`}
+                role="option"
+                aria-selected={selected}
+                className={cn(
+                  "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none",
+                  isFirstPinned && index > 0 && "mt-1 border-t border-border pt-2",
+                  highlighted && "bg-accent text-accent-foreground",
+                  !highlighted && "hover:bg-accent hover:text-accent-foreground",
+                  entry.kind === "custom" && "text-muted-foreground",
+                )}
+                onMouseEnter={() => setHighlightIndex(index)}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => selectEntry(entry)}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  {OptionIcon ? (
+                    <OptionIcon
+                      className="size-4 shrink-0 opacity-70"
+                      aria-hidden
+                    />
+                  ) : null}
+                  <span className="truncate">{entry.label}</span>
+                </span>
+                {selected ? (
+                  <span className="absolute right-2 flex size-3.5 items-center justify-center">
+                    <Check className="size-4" aria-hidden />
+                  </span>
+                ) : null}
+              </li>
+            );
+          })
+        )}
+        {listFooter ? (
+          <li
+            className="mt-1 list-none border-t border-border pt-1"
+            onMouseDown={(event) => event.preventDefault()}
+          >
+            {listFooter}
+          </li>
+        ) : null}
+      </ul>
+    ) : null;
+
+  return (
+    <div ref={containerRef} className={cn("relative min-w-0", className)}>
+      <div
+        className={cn(
+          "flex h-9 w-full items-center gap-1 rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm ring-offset-background",
+          "focus-within:ring-1 focus-within:ring-ring",
+          disabled && "cursor-not-allowed opacity-50",
+        )}
+      >
+        <input
+          ref={inputRef}
+          id={id}
+          type="text"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={
+            open && listEntries[highlightIndex]
+              ? `${listId}-${highlightIndex}`
+              : undefined
+          }
+          aria-label={ariaLabel}
+          disabled={disabled}
+          value={inputValue}
+          placeholder={placeholder}
+          className={cn(
+            "min-w-0 flex-1 truncate bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
+            (!open || showAllLabelWhileOpen || displayLabel) &&
+              "text-foreground",
+          )}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            if (!open) setOpen(true);
+          }}
+          onFocus={() => {
+            if (disabled) return;
+            setOpen(true);
+            setQuery("");
+          }}
+          onKeyDown={onInputKeyDown}
+        />
+        <button
+          type="button"
+          tabIndex={-1}
+          disabled={disabled}
+          aria-hidden
+          className="shrink-0 rounded-sm text-muted-foreground hover:text-foreground disabled:pointer-events-none"
+          onClick={() => (open ? close() : openList())}
+        >
+          <ChevronDown
+            className={cn("size-4 opacity-50 transition-transform", open && "rotate-180")}
+          />
+        </button>
+      </div>
+
+      {typeof document !== "undefined" && listbox
+        ? createPortal(listbox, document.body)
+        : null}
+    </div>
+  );
+}

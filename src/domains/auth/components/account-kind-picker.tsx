@@ -11,6 +11,8 @@ type AccountKindPickerProps = {
   onChange: (value: AccountKind) => void;
   disabled?: boolean;
   name?: string;
+  /** Hide the built-in legend when the parent already shows a section title. */
+  hideLegend?: boolean;
 };
 
 const OPTIONS: ReadonlyArray<{
@@ -26,14 +28,17 @@ export function AccountKindPicker({
   onChange,
   disabled = false,
   name = "accountKind",
+  hideLegend = false,
 }: AccountKindPickerProps) {
   const t = useTranslations("Auth");
 
   return (
-    <fieldset className="space-y-2" disabled={disabled}>
-      <legend className="text-sm font-medium">{t("accountKindLegend")}</legend>
+    <fieldset className={cn("space-y-2", hideLegend && "space-y-0")} disabled={disabled}>
+      {hideLegend ? null : (
+        <legend className="text-sm font-medium">{t("accountKindLegend")}</legend>
+      )}
       <div
-        className="grid grid-cols-2 gap-2"
+        className="flex w-full gap-1.5"
         role="radiogroup"
         aria-label={t("accountKindLegend")}
       >
@@ -41,12 +46,12 @@ export function AccountKindPicker({
           <label
             key={option.value}
             className={cn(
-              "flex items-center justify-center rounded-md border px-3 py-2.5 text-sm font-medium transition-colors",
+              "flex h-9 flex-1 items-center justify-center rounded-md border px-3 text-sm font-medium transition-colors",
               disabled
                 ? "cursor-not-allowed opacity-60"
                 : "cursor-pointer",
               value === option.value
-                ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                ? "border-primary bg-primary text-primary-foreground"
                 : "border-input bg-background hover:bg-muted/50",
             )}
           >

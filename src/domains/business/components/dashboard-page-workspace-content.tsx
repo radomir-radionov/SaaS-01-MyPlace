@@ -38,6 +38,8 @@ export function DashboardPageWorkspaceContent({
   const canAccess = hasOwnerNavAccess(user);
   const ownsPage = ownedBusinesses.some((b) => b.slug === slug);
   const isDemoSlug = slug === EXAMPLE_DEMO_PAGE_SLUG;
+  const isDemoPreview =
+    isDemoSlug && !ownsPage && demoPageClaimStatus === "taken";
 
   useEffect(() => {
     if (sessionLoading || workspaceLoading) return;
@@ -94,36 +96,7 @@ export function DashboardPageWorkspaceContent({
     }
   }
 
-  if (!ownsPage) {
-    if (isDemoSlug && demoPageClaimStatus === "taken") {
-      return (
-        <div className="mx-auto max-w-md space-y-6 py-12 text-center">
-          <div className="space-y-2">
-            <h1 className="text-xl font-heading font-bold">
-              {tWs("claimDemoTakenTitle")}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {tWs("claimDemoTakenDescription")}
-            </p>
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-            <Button asChild>
-              <Link href="/pages">{tWs("claimDemoCreatePage")}</Link>
-            </Button>
-            <Button variant="outline" asChild>
-              <Link
-                href={`/business/${slug}`}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                {tWs("viewLivePage")}
-              </Link>
-            </Button>
-          </div>
-        </div>
-      );
-    }
-
+  if (!ownsPage && !isDemoPreview) {
     if (isDemoSlug) {
       return (
         <div className="mx-auto max-w-md space-y-6 py-12 text-center">
@@ -162,6 +135,18 @@ export function DashboardPageWorkspaceContent({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
+      {isDemoPreview ? (
+        <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1" aria-hidden />
+          <p
+            role="status"
+            className="shrink-0 rounded-lg border border-amber-200/80 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-100"
+          >
+            {tWs("previewModeBanner")}
+          </p>
+          <div className="flex-1" aria-hidden />
+        </div>
+      ) : null}
       <header className="sticky top-16 z-20 -mx-3 flex min-h-20 shrink-0 items-center justify-between gap-3 border-b bg-muted/30 px-3 backdrop-blur-sm supports-[backdrop-filter]:bg-muted/80 md:top-0 md:-mx-5 md:px-5">
         <div className="min-w-0">
           <h1 className="truncate text-xl font-heading font-bold tracking-tight">
@@ -193,7 +178,12 @@ export function DashboardPageWorkspaceContent({
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border bg-muted/20">
-        <BusinessPublicPageContent slug={slug} embedded editable />
+        <BusinessPublicPageContent
+          slug={slug}
+          embedded
+          editable
+          previewOnly={isDemoPreview}
+        />
       </div>
     </div>
   );

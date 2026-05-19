@@ -67,6 +67,10 @@ export async function PATCH(request: Request) {
   }
 
   if (parsed.data.accountKind !== undefined) {
+    const existingProfile = await getOrCreateUserProfile(
+      authUser.id,
+      readRoleFromUserMetadata(authUser.user_metadata) ?? "client",
+    );
     const result = await updateAuthUserMetadata(supabase, authUser, {
       [ACCOUNT_KIND_USER_METADATA_KEY]: parsed.data.accountKind,
     });
@@ -78,11 +82,28 @@ export async function PATCH(request: Request) {
       await upsertUserProfile(
         authUser.id,
         accountKindToUserRole(parsed.data.accountKind),
+        existingProfile.subscriptionTier,
       );
     } catch (profileError) {
       console.error("[profile] Failed to update account kind:", profileError);
       return Response.json(
         { error: "Could not update account type" },
+        { status: 500 },
+      );
+    }
+  }
+
+  if (parsed.data.subscriptionTier !== undefined) {
+    const profileRow = await getOrCreateUserProfile(
+      authUser.id,
+      readRoleFromUserMetadata(authUser.user_metadata) ?? "client",
+    );
+    try {
+      await upsertUserProfile(authUser.id, profileRow.role, parsed.data.subscriptionTier);
+    } catch (profileError) {
+      console.error("[profile] Failed to update subscription tier:", profileError);
+      return Response.json(
+        { error: "Could not update subscription" },
         { status: 500 },
       );
     }

@@ -1,6 +1,12 @@
 {
   "title": "Simple, Transparent Pricing",
   "subtitle": "Start for free, upgrade when you need more. No hidden fees.",
+  "currentPlan": {
+    "bannerLabel": "Your current plan",
+    "cardBadge": "Current plan",
+    "cardCta": "Current plan",
+    "manageHint": "Change your plan anytime from Profile."
+  },
   "faqTitle": "Frequently Asked Questions",
   "cards": {
     "free": {

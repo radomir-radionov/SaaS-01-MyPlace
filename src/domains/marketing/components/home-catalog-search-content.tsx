@@ -1,6 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
+import {
+  BUSINESS_CATEGORY_OTHER,
+  orderBusinessCategoriesForSelect,
+} from "@/domains/business/business-categories";
+import { getBusinessCategoryIcon } from "@/domains/business/business-category-icons";
 import { useTranslations } from "next-intl";
 import { Input } from "@/shared/components/ui/input";
 import {
@@ -10,21 +15,91 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/shared/components/ui/select";
+import { SearchableSelect } from "@/shared/components/ui/searchable-select";
+import {
+  CATALOG_LOCATION_ALL,
+  CatalogLocationFilter,
+} from "@/domains/business/components/catalog-location-filter";
+import { CATALOG_RESULT_PAGE_SIZE } from "@/domains/business/components/business-catalogue-utils";
+import { CatalogResultCarousel } from "@/domains/business/components/catalog-result-carousel";
 import { CatalogSearchBusinessCard } from "@/domains/business/components/catalog-search-business-card";
 import { CatalogSearchItemCard } from "@/domains/business/components/catalog-search-item-card";
 import {
   useCatalogFacets,
+  useCatalogPages,
   useCatalogSearch,
 } from "@/domains/business/queries";
 import {
   CATALOG_SEARCH_QUERY_MIN,
   catalogSearchKindValues,
   type CatalogSearchKind,
+  type CatalogSearchResponse,
 } from "@/domains/business/schemas";
 import { Loader2, Search } from "lucide-react";
 
 const SEARCH_DEBOUNCE_MS = 350;
 const CATEGORY_ALL = "__all__";
+
+type CatalogGridItem =
+  | { type: "business"; key: string; business: CatalogSearchResponse["businesses"][number] }
+  | { type: "service"; key: string; hit: CatalogSearchResponse["services"][number] }
+  | { type: "product"; key: string; hit: CatalogSearchResponse["products"][number] };
+
+function buildCatalogGridItems(data: CatalogSearchResponse): CatalogGridItem[] {
+  const items: CatalogGridItem[] = [];
+  for (const business of data.businesses) {
+    items.push({ type: "business", key: `b-${business.id}`, business });
+  }
+  for (const hit of data.services) {
+    items.push({
+      type: "service",
+      key: `s-${hit.business.slug}-${hit.service.id}`,
+      hit,
+    });
+  }
+  for (const hit of data.products) {
+    items.push({
+      type: "product",
+      key: `p-${hit.business.slug}-${hit.product.id}`,
+      hit,
+    });
+  }
+  return items;
+}
+
+function isFeaturedCatalogBusiness(
+  index: number,
+  averageRating: number | null,
+  reviewCount: number,
+): boolean {
+  if (index === 0) return true;
+  return (
+    averageRating != null &&
+    averageRating >= 4.5 &&
+    reviewCount >= 3 &&
+    index < 3
+  );
+}
+
+function browseHeadingKey(kind: CatalogSearchKind): string {
+  if (kind === "services") return "sections.services";
+  if (kind === "products") return "sections.products";
+  if (kind === "businesses") return "browseTitle";
+  return "filters.typeAll";
+}
+
+function catalogResultCount(data: CatalogSearchResponse): number {
+  return (
+    data.businesses.length + data.services.length + data.products.length
+  );
+}
+
+function browseEmptyKey(kind: CatalogSearchKind): string {
+  if (kind === "services") return "browseEmptyServices";
+  if (kind === "products") return "browseEmptyProducts";
+  if (kind === "businesses") return "browseEmpty";
+  return "browseEmptyAll";
+}
 
 export function HomeCatalogSearchContent() {
   const t = useTranslations("home");
@@ -32,6 +107,7 @@ export function HomeCatalogSearchContent() {
   const [debounced, setDebounced] = useState("");
   const [kind, setKind] = useState<CatalogSearchKind>("all");
   const [category, setCategory] = useState(CATEGORY_ALL);
+  const [location, setLocation] = useState(CATALOG_LOCATION_ALL);
 
   const { data: facets, isLoading: facetsLoading } = useCatalogFacets();
 
@@ -44,48 +120,49 @@ export function HomeCatalogSearchContent() {
   const canSearch = trimmedDebounced.length >= CATALOG_SEARCH_QUERY_MIN;
   const categoryFilter =
     category === CATEGORY_ALL ? undefined : category;
+  const locationFilter =
+    location === CATALOG_LOCATION_ALL ? undefined : location;
 
   const { data, isPending, isError, isFetching } = useCatalogSearch({
     query: debounced,
     kind,
     category: categoryFilter,
+    location: locationFilter,
+  });
+
+  const {
+    data: browseData,
+    isPending: browsePending,
+    isError: browseError,
+    isFetching: browseFetching,
+  } = useCatalogPages({
+    kind,
+    category: categoryFilter,
+    location: locationFilter,
   });
 
   const showLoading = canSearch && (isPending || isFetching);
-  const resultItems = useMemo(() => {
-    if (!data) return [];
-    const items: Array<
-      | { type: "business"; key: string; business: (typeof data.businesses)[number] }
-      | { type: "service"; key: string; hit: (typeof data.services)[number] }
-      | { type: "product"; key: string; hit: (typeof data.products)[number] }
-    > = [];
 
-    for (const business of data.businesses) {
-      items.push({ type: "business", key: `b-${business.id}`, business });
-    }
-    for (const hit of data.services) {
-      items.push({
-        type: "service",
-        key: `s-${hit.business.slug}-${hit.service.id}`,
-        hit,
-      });
-    }
-    for (const hit of data.products) {
-      items.push({
-        type: "product",
-        key: `p-${hit.business.slug}-${hit.product.id}`,
-        hit,
-      });
-    }
-    return items;
-  }, [data]);
+  const resultCount = data ? catalogResultCount(data) : 0;
+  const browseCount = browseData ? catalogResultCount(browseData) : 0;
 
   const showEmpty =
-    canSearch &&
-    !showLoading &&
-    !isError &&
-    data != null &&
-    resultItems.length === 0;
+    canSearch && !showLoading && !isError && data != null && resultCount === 0;
+
+  const showBrowse =
+    !canSearch &&
+    !browsePending &&
+    !browseError &&
+    browseData != null &&
+    browseCount > 0;
+
+  const showBrowseLoading = !canSearch && (browsePending || browseFetching);
+  const showBrowseEmpty =
+    !canSearch &&
+    !showBrowseLoading &&
+    !browseError &&
+    browseData != null &&
+    browseCount === 0;
 
   const kindLabels: Record<CatalogSearchKind, string> = {
     all: t("filters.typeAll"),
@@ -95,7 +172,7 @@ export function HomeCatalogSearchContent() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-8">
+    <div className="mx-auto w-full max-w-none space-y-7">
       <div className="text-center">
         <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
           {t("title")}
@@ -104,46 +181,38 @@ export function HomeCatalogSearchContent() {
       </div>
 
       <div
-        className="sticky top-16 z-20 -mx-3 mb-2 space-y-4 border-b border-border/60 bg-background/95 px-3 pb-4 pt-2 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/80 md:top-0 md:-mx-5 md:px-5"
+        className="sticky top-16 z-20 -mx-3 mb-2 w-[calc(100%+1.5rem)] space-y-2 border-b border-border/60 bg-background/95 px-3 pb-4 pt-2 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/80 md:top-0 md:-mx-5 md:w-[calc(100%+2.5rem)] md:px-5"
         role="search"
         aria-label={t("searchLabel")}
       >
-        <label className="block">
-          <span className="mb-2 block text-sm font-medium text-foreground">
-            {t("searchLabel")}
-          </span>
-          <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
-              aria-hidden
-            />
-            <Input
-              id="catalog-search"
-              name="q"
-              type="search"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder={t("searchPlaceholder")}
-              className="bg-background pl-10"
-              autoComplete="off"
-            />
-          </div>
-          {!canSearch ? (
-            <p className="mt-2 text-sm text-muted-foreground">{t("searchHint")}</p>
-          ) : null}
-        </label>
-
-        <SearchFiltersRow
+        <SearchToolbar
+          input={input}
+          onInputChange={setInput}
+          searchLabel={t("searchLabel")}
+          searchPlaceholder={t("searchPlaceholder")}
           kind={kind}
           category={category}
+          location={location}
           facetsLoading={facetsLoading}
           categories={facets?.categories ?? []}
+          locations={facets?.locations ?? []}
+          popularLocations={facets?.popularLocations ?? []}
           kindLabels={kindLabels}
           onKindChange={setKind}
           onCategoryChange={setCategory}
+          onLocationChange={setLocation}
           typeLabel={t("filters.typeLabel")}
           categoryLabel={t("filters.categoryLabel")}
           categoryAllLabel={t("filters.categoryAll")}
+          categoryEmptyLabel={t("filters.categoryEmpty")}
+          categoryOtherLabel={t("filters.categoryOther")}
+          categoryNotListedLabel={t("filters.categoryNotListed")}
+          locationLabel={t("filters.locationLabel")}
+          locationAllLabel={t("filters.locationAll")}
+          useCurrentLocationLabel={t("filters.locationUseCurrent")}
+          geolocationDeniedMessage={t("filters.locationGeolocationDenied")}
+          geolocationFailedMessage={t("filters.locationGeolocationFailed")}
+          reverseGeocodeFailedMessage={t("filters.locationReverseGeocodeFailed")}
         />
       </div>
 
@@ -164,90 +233,370 @@ export function HomeCatalogSearchContent() {
         <p className="py-8 text-center text-sm text-muted-foreground">{t("empty")}</p>
       ) : null}
 
-      {canSearch && resultItems.length > 0 ? (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {resultItems.map((item) => (
-            <li key={item.key} className="min-h-0">
-              {item.type === "business" ? (
-                <CatalogSearchBusinessCard business={item.business} />
-              ) : (
-                <CatalogSearchItemCard hit={item.hit} />
-              )}
-            </li>
-          ))}
-        </ul>
+      {canSearch && data != null && resultCount > 0 ? (
+        <CatalogResultSections
+          data={data}
+          kind={kind}
+          showFeaturedOnBusinesses={false}
+        />
+      ) : null}
+
+      {showBrowseLoading ? (
+        <p className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
+          <Loader2 className="size-5 animate-spin" aria-hidden />
+          {t("browseLoading")}
+        </p>
+      ) : null}
+
+      {!canSearch && browseError ? (
+        <p className="py-8 text-center text-sm text-destructive" role="alert">
+          {t("error")}
+        </p>
+      ) : null}
+
+      {showBrowseEmpty ? (
+        <p className="py-8 text-center text-sm text-muted-foreground">
+          {t(browseEmptyKey(kind))}
+        </p>
+      ) : null}
+
+      {showBrowse && browseData != null ? (
+        <CatalogResultSections
+          data={browseData}
+          kind={kind}
+          showFeaturedOnBusinesses
+        />
       ) : null}
     </div>
   );
 }
 
-function SearchFiltersRow({
+function CatalogGridCard({
+  item,
+  index,
+  showFeaturedOnBusinesses,
+}: {
+  item: CatalogGridItem;
+  index: number;
+  showFeaturedOnBusinesses: boolean;
+}) {
+  if (item.type === "business") {
+    return (
+      <CatalogSearchBusinessCard
+        business={item.business}
+        featured={
+          showFeaturedOnBusinesses &&
+          isFeaturedCatalogBusiness(
+            index,
+            item.business.averageRating,
+            item.business.reviewCount,
+          )
+        }
+      />
+    );
+  }
+
+  return <CatalogSearchItemCard hit={item.hit} />;
+}
+
+function CatalogResultGrid({
+  items,
+  showFeaturedOnBusinesses = false,
+}: {
+  items: CatalogGridItem[];
+  showFeaturedOnBusinesses?: boolean;
+}) {
+  if (items.length > CATALOG_RESULT_PAGE_SIZE) {
+    return (
+      <CatalogResultCarousel
+        items={items}
+        renderItem={(item, index) => (
+          <CatalogGridCard
+            item={item}
+            index={index}
+            showFeaturedOnBusinesses={showFeaturedOnBusinesses}
+          />
+        )}
+      />
+    );
+  }
+
+  return (
+    <ul className="scroll-mt-20 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {items.map((item, index) => (
+        <li key={item.key} className="min-h-0">
+          <CatalogGridCard
+            item={item}
+            index={index}
+            showFeaturedOnBusinesses={showFeaturedOnBusinesses}
+          />
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function CatalogResultSections({
+  data,
+  kind,
+  showFeaturedOnBusinesses = false,
+}: {
+  data: CatalogSearchResponse;
+  kind: CatalogSearchKind;
+  showFeaturedOnBusinesses?: boolean;
+}) {
+  const t = useTranslations("home");
+
+  if (kind !== "all") {
+    const items = buildCatalogGridItems(data);
+    const headingId = `catalog-section-${kind}`;
+    return (
+      <section aria-labelledby={headingId} className="space-y-4">
+        <h2
+          id={headingId}
+          className="text-lg font-semibold tracking-tight text-foreground"
+        >
+          {t(browseHeadingKey(kind))}
+        </h2>
+        <CatalogResultGrid
+          items={items}
+          showFeaturedOnBusinesses={
+            showFeaturedOnBusinesses && kind === "businesses"
+          }
+        />
+      </section>
+    );
+  }
+
+  const sections: Array<{
+    id: string;
+    titleKey: "sections.owners" | "sections.services" | "sections.products";
+    items: CatalogGridItem[];
+  }> = [];
+
+  if (data.businesses.length > 0) {
+    sections.push({
+      id: "owners",
+      titleKey: "sections.owners",
+      items: data.businesses.map((business) => ({
+        type: "business" as const,
+        key: `b-${business.id}`,
+        business,
+      })),
+    });
+  }
+  if (data.services.length > 0) {
+    sections.push({
+      id: "services",
+      titleKey: "sections.services",
+      items: data.services.map((hit) => ({
+        type: "service" as const,
+        key: `s-${hit.business.slug}-${hit.service.id}`,
+        hit,
+      })),
+    });
+  }
+  if (data.products.length > 0) {
+    sections.push({
+      id: "products",
+      titleKey: "sections.products",
+      items: data.products.map((hit) => ({
+        type: "product" as const,
+        key: `p-${hit.business.slug}-${hit.product.id}`,
+        hit,
+      })),
+    });
+  }
+
+  return (
+    <div className="space-y-8">
+      {sections.map((section) => (
+        <section
+          key={section.id}
+          aria-labelledby={`catalog-section-${section.id}`}
+          className="space-y-4"
+        >
+          <h2
+            id={`catalog-section-${section.id}`}
+            className="text-lg font-semibold tracking-tight text-foreground"
+          >
+            {t(section.titleKey)}
+          </h2>
+          <CatalogResultGrid
+            items={section.items}
+            showFeaturedOnBusinesses={
+              showFeaturedOnBusinesses && section.id === "owners"
+            }
+          />
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function SearchToolbar({
+  input,
+  onInputChange,
+  searchLabel,
+  searchPlaceholder,
   kind,
   category,
+  location,
   facetsLoading,
   categories,
+  locations,
+  popularLocations,
   kindLabels,
   onKindChange,
   onCategoryChange,
+  onLocationChange,
   typeLabel,
   categoryLabel,
   categoryAllLabel,
+  categoryEmptyLabel,
+  categoryOtherLabel,
+  categoryNotListedLabel,
+  locationLabel,
+  locationAllLabel,
+  useCurrentLocationLabel,
+  geolocationDeniedMessage,
+  geolocationFailedMessage,
+  reverseGeocodeFailedMessage,
 }: {
+  input: string;
+  onInputChange: (value: string) => void;
+  searchLabel: string;
+  searchPlaceholder: string;
   kind: CatalogSearchKind;
   category: string;
+  location: string;
   facetsLoading: boolean;
   categories: string[];
+  locations: string[];
+  popularLocations: string[];
   kindLabels: Record<CatalogSearchKind, string>;
   onKindChange: (value: CatalogSearchKind) => void;
   onCategoryChange: (value: string) => void;
+  onLocationChange: (value: string) => void;
   typeLabel: string;
   categoryLabel: string;
   categoryAllLabel: string;
+  categoryEmptyLabel: string;
+  categoryOtherLabel: string;
+  categoryNotListedLabel: string;
+  locationLabel: string;
+  locationAllLabel: string;
+  useCurrentLocationLabel: string;
+  geolocationDeniedMessage: string;
+  geolocationFailedMessage: string;
+  reverseGeocodeFailedMessage: string;
 }) {
-  return (
-    <div className="grid gap-4 sm:grid-cols-2">
-      <div className="space-y-2">
-        <span className="block text-sm font-medium text-foreground">
-          {typeLabel}
-        </span>
-        <Select
-          value={kind}
-          onValueChange={(value) => onKindChange(value as CatalogSearchKind)}
-        >
-          <SelectTrigger className="bg-background" aria-label={typeLabel}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {catalogSearchKindValues.map((value) => (
-              <SelectItem key={value} value={value}>
-                {kindLabels[value]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+  const categoryInputId = useId();
 
-      <div className="space-y-2">
-        <span className="block text-sm font-medium text-foreground">
-          {categoryLabel}
-        </span>
-        <Select
-          value={category}
-          onValueChange={onCategoryChange}
-          disabled={facetsLoading}
-        >
-          <SelectTrigger className="bg-background" aria-label={categoryLabel}>
-            <SelectValue placeholder={categoryAllLabel} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={CATEGORY_ALL}>{categoryAllLabel}</SelectItem>
-            {categories.map((name) => (
-              <SelectItem key={name} value={name}>
-                {name}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+  const categoryOptions = useMemo(
+    () =>
+      orderBusinessCategoriesForSelect(
+        categories.filter((entry) => entry !== BUSINESS_CATEGORY_OTHER),
+      ),
+    [categories],
+  );
+
+  const categoryPinnedOptions = useMemo(
+    () =>
+      categories.includes(BUSINESS_CATEGORY_OTHER)
+        ? [{ value: BUSINESS_CATEGORY_OTHER, label: categoryOtherLabel }]
+        : [],
+    [categories, categoryOtherLabel],
+  );
+
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-2.5 rounded-lg border border-border bg-card p-2.5 shadow-xs lg:flex-row lg:items-center lg:gap-3">
+      <label className="relative min-w-0 w-full flex-1 lg:min-w-[12rem]">
+        <span className="sr-only">{searchLabel}</span>
+        <Search
+          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden
+        />
+        <Input
+          id="catalog-search"
+          name="q"
+          type="search"
+          value={input}
+          onChange={(e) => onInputChange(e.target.value)}
+          placeholder={searchPlaceholder}
+          className="h-9 w-full border-0 bg-transparent pl-9 shadow-none focus-visible:ring-0"
+          autoComplete="off"
+        />
+      </label>
+
+      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:shrink-0 lg:gap-2">
+        <div className="min-w-0 lg:w-[8.75rem] xl:w-[9.75rem]">
+          <Select
+            value={kind}
+            onValueChange={(value) => onKindChange(value as CatalogSearchKind)}
+          >
+            <SelectTrigger className="h-9 w-full bg-background" aria-label={typeLabel}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {catalogSearchKindValues.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {kindLabels[value]}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="min-w-0 lg:w-[8.75rem] xl:w-[9.75rem]">
+          <SearchableSelect
+            id={categoryInputId}
+            value={category}
+            onValueChange={onCategoryChange}
+            options={categoryOptions}
+            pinnedOptions={categoryPinnedOptions}
+            disabled={facetsLoading}
+            aria-label={categoryLabel}
+            placeholder={categoryAllLabel}
+            allValue={CATEGORY_ALL}
+            allLabel={categoryAllLabel}
+            emptyMessage={categoryEmptyLabel}
+            getOptionIcon={(value) =>
+              getBusinessCategoryIcon(value, { allValue: CATEGORY_ALL })
+            }
+            className="bg-background"
+            listFooter={
+              <button
+                type="button"
+                className="w-full rounded-sm px-2 py-1.5 text-left text-sm font-medium text-primary hover:underline"
+                onClick={() => {
+                  const input = document.getElementById(
+                    categoryInputId,
+                  ) as HTMLInputElement | null;
+                  input?.focus();
+                }}
+              >
+                {categoryNotListedLabel}
+              </button>
+            }
+          />
+        </div>
+
+        <div className="min-w-0 lg:w-[8.75rem] xl:w-[9.75rem]">
+          <CatalogLocationFilter
+            value={location}
+            onValueChange={onLocationChange}
+            locations={locations}
+            popularLocations={popularLocations}
+            disabled={facetsLoading}
+            aria-label={locationLabel}
+            allLabel={locationAllLabel}
+            useCurrentLocationLabel={useCurrentLocationLabel}
+            geolocationDeniedMessage={geolocationDeniedMessage}
+            geolocationFailedMessage={geolocationFailedMessage}
+            reverseGeocodeFailedMessage={reverseGeocodeFailedMessage}
+          />
+        </div>
       </div>
     </div>
   );

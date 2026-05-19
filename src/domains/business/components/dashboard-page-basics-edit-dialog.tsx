@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 
+import { BusinessCategorySelect } from "@/domains/business/components/business-category-select";
 import type { BusinessBasicsDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -73,13 +74,15 @@ export function DashboardPageBasicsEditDialog({
               </p>
             </div>
             <div className="grid gap-2">
-              <Label>{t("categoryLabel")}</Label>
-              <Input
+              <Label htmlFor="page-category">{t("categoryLabel")}</Label>
+              <BusinessCategorySelect
+                id="page-category"
                 value={local.category}
-                onChange={(e) =>
-                  setLocal((s) => ({ ...s, category: e.target.value }))
+                onValueChange={(category) =>
+                  setLocal((s) => ({ ...s, category }))
                 }
-                required
+                aria-label={t("categoryLabel")}
+                placeholder={t("categoryPlaceholder")}
               />
             </div>
             <div className="grid gap-2">

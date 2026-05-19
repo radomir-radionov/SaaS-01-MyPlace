@@ -161,5 +161,12 @@ export function getProfileDisplayName(user: PublicUser): string {
   if (oauthName) return oauthName;
   if (legacy) return legacy;
 
+  const email = user.email?.trim() ?? "";
+  if (email) {
+    const local = email.split("@")[0] ?? "";
+    if (local) return local;
+    return email;
+  }
+
   return "";
 }

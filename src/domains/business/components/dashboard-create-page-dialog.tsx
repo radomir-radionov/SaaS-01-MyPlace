@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
+import { DEFAULT_BUSINESS_CATEGORY } from "@/domains/business/business-categories";
+import { BusinessCategorySelect } from "@/domains/business/components/business-category-select";
 import { useCreateBusiness } from "@/domains/business/mutations";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -48,9 +50,13 @@ export function DashboardCreatePageDialog({
   const { data: user } = useCurrentUser();
   const createBusiness = useCreateBusiness();
   const [name, setName] = useState("");
+  const [category, setCategory] = useState(DEFAULT_BUSINESS_CATEGORY);
 
   function handleOpenChange(next: boolean) {
-    if (!next) setName("");
+    if (!next) {
+      setName("");
+      setCategory(DEFAULT_BUSINESS_CATEGORY);
+    }
     onOpenChange(next);
   }
 
@@ -69,7 +75,7 @@ export function DashboardCreatePageDialog({
         email,
         password: crypto.randomUUID(),
         description: "",
-        category: "General",
+        category,
         address: "",
         phone: "",
         businessHours: null,
@@ -105,6 +111,16 @@ export function DashboardCreatePageDialog({
                 placeholder={t("createNamePlaceholder")}
                 autoFocus
                 required
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="create-page-category">{t("createCategoryLabel")}</Label>
+              <BusinessCategorySelect
+                id="create-page-category"
+                value={category}
+                onValueChange={setCategory}
+                aria-label={t("createCategoryLabel")}
+                placeholder={t("categoryPlaceholder")}
               />
             </div>
           </div>

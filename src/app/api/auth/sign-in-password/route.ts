@@ -1,7 +1,13 @@
 import { cookies } from "next/headers";
 
 import { signInPasswordSchema } from "@/domains/auth/schemas";
-import { createClient } from "@/utils/supabase/server";
+import {
+  createClient,
+  isSupabaseAuthConfigured,
+} from "@/utils/supabase/server";
+
+const AUTH_NOT_CONFIGURED =
+  "Sign-in is not configured on this deployment. Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel → Project → Settings → Environment Variables, then redeploy.";
 
 export const runtime = "nodejs";
 
@@ -19,6 +25,10 @@ export async function POST(request: Request) {
       { error: parsed.error.issues[0]?.message ?? "Invalid request" },
       { status: 400 },
     );
+  }
+
+  if (!isSupabaseAuthConfigured()) {
+    return Response.json({ error: AUTH_NOT_CONFIGURED }, { status: 503 });
   }
 
   const { email, password } = parsed.data;

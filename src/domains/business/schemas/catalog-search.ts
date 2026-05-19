@@ -28,9 +28,24 @@ export const catalogSearchCategoryParamSchema = z
   .min(1)
   .max(80);
 
+/** Optional location filter (matches city/locality from address, case-insensitive). */
+export const catalogSearchLocationParamSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(120);
+
 export type CatalogSearchOptions = {
   kind?: CatalogSearchKind;
   category?: string;
+  location?: string;
+};
+
+export type CatalogBrowseOptions = {
+  kind?: CatalogSearchKind;
+  category?: string;
+  location?: string;
+  limit?: number;
 };
 
 /** Public business row returned from catalog search (matches `BusinessPublic` + review stats). */
@@ -95,7 +110,11 @@ export const catalogSearchResponseSchema = z.object({
 
 export const catalogFacetsResponseSchema = z.object({
   categories: z.array(z.string()),
+  locations: z.array(z.string()),
+  popularLocations: z.array(z.string()).max(3),
 });
+
+export const catalogPagesResponseSchema = catalogSearchResponseSchema;
 
 export type CatalogSearchBusinessHit = z.infer<
   typeof catalogSearchBusinessHitSchema
@@ -108,3 +127,4 @@ export type CatalogSearchProductHit = z.infer<
 >;
 export type CatalogSearchResponse = z.infer<typeof catalogSearchResponseSchema>;
 export type CatalogFacetsResponse = z.infer<typeof catalogFacetsResponseSchema>;
+export type CatalogPagesResponse = z.infer<typeof catalogPagesResponseSchema>;

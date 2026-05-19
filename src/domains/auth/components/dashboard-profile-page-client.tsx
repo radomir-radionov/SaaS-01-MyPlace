@@ -5,10 +5,10 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
-import {
-  formatSubscriptionTierLabel,
-  resolveSubscriptionTier,
-} from "@/domains/auth/subscription-tier";
+import { resolveSubscriptionTier } from "@/domains/auth/subscription-tier";
+import type { SubscriptionTier } from "@/domains/auth/schemas/user-profile";
+import { ProfileSubscriptionCard } from "@/domains/auth/components/profile-subscription-card";
+import { ProfileSubscriptionPlansDialog } from "@/domains/auth/components/profile-subscription-plans-dialog";
 import { useUpdateProfile } from "@/domains/auth/mutations/use-update-profile";
 import { useUploadProfileAvatar } from "@/domains/auth/mutations/use-upload-profile-avatar";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
@@ -34,19 +34,16 @@ import {
 } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+
+const AVATAR_INPUT_ID = "profile-avatar-input";
+
 function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
   const t = useTranslations("dashboard.profile");
   const updateProfile = useUpdateProfile();
   const uploadAvatar = useUploadProfileAvatar();
-  const tLayout = useTranslations("dashboard.layout");
   const role = resolveUserRoleFromPublicUser(user);
   const canChangeAccountKind = role !== "admin";
   const subscriptionTier = resolveSubscriptionTier(user);
-  const subscriptionLabel = formatSubscriptionTierLabel(subscriptionTier, {
-    free: tLayout("subscription.free"),
-    pro: tLayout("subscription.pro"),
-    pro_plus: tLayout("subscription.pro_plus"),
-  });
 
   const [displayName, setDisplayName] = React.useState(() =>
     getProfileDisplayName(user),
@@ -55,180 +52,218 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
     accountKindFromPublicUser(user),
   );
 
-  const accountKindDirty =
-    canChangeAccountKind && accountKind !== accountKindFromPublicUser(user);
+  const [plansOpen, setPlansOpen] = React.useState(false);
+  const [pendingTier, setPendingTier] = React.useState<SubscriptionTier | null>(null);
+  const [pendingAvatarFile, setPendingAvatarFile] = React.useState<File | null>(null);
+  const [isSavingProfile, setIsSavingProfile] = React.useState(false);
+
+  const avatarPreviewUrl = React.useMemo(() => {
+    if (!pendingAvatarFile) return null;
+    return URL.createObjectURL(pendingAvatarFile);
+  }, [pendingAvatarFile]);
+
+  React.useEffect(() => {
+    if (!avatarPreviewUrl) return;
+    return () => URL.revokeObjectURL(avatarPreviewUrl);
+  }, [avatarPreviewUrl]);
 
   React.useEffect(() => {
     setAccountKind(accountKindFromPublicUser(user));
   }, [user]);
 
-  function handleSaveNames(e: React.FormEvent) {
-    e.preventDefault();
+  const trimmedDisplayName = displayName.trim();
+  const nameDirty = trimmedDisplayName !== getProfileDisplayName(user);
+  const accountKindDirty =
+    canChangeAccountKind && accountKind !== accountKindFromPublicUser(user);
+  const avatarDirty = pendingAvatarFile !== null;
+  const profileDirty = nameDirty || accountKindDirty || avatarDirty;
+
+  function handlePlansOpenChange(open: boolean) {
+    setPlansOpen(open);
+    if (!open) setPendingTier(null);
+  }
+
+  function handleSelectPlanTier(tier: SubscriptionTier) {
+    if (tier === subscriptionTier) return;
+    setPendingTier(tier);
     updateProfile.mutate(
-      { name: displayName.trim() },
+      { subscriptionTier: tier },
       {
-        onSuccess: () => toast.success(t("saveSuccess")),
-        onError: (err) =>
-          toast.error(err instanceof Error ? err.message : t("saveError")),
+        onSuccess: () => {
+          toast.success(t("plans.saveSuccess"));
+          setPlansOpen(false);
+          setPendingTier(null);
+        },
+        onError: (err) => {
+          toast.error(err instanceof Error ? err.message : t("saveError"));
+          setPendingTier(null);
+        },
       },
     );
   }
 
-  function handleSaveAccountKind(e: React.FormEvent) {
+  async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
-    if (!accountKindDirty) return;
-    updateProfile.mutate(
-      { accountKind },
-      {
-        onSuccess: () => toast.success(t("accountKindSaveSuccess")),
-        onError: (err) =>
-          toast.error(err instanceof Error ? err.message : t("saveError")),
-      },
-    );
+    if (!trimmedDisplayName) {
+      toast.error(t("nameRequired"));
+      return;
+    }
+    if (!profileDirty) return;
+
+    setIsSavingProfile(true);
+    try {
+      if (pendingAvatarFile) {
+        await uploadAvatar.mutateAsync(pendingAvatarFile);
+        setPendingAvatarFile(null);
+      }
+      if (nameDirty || accountKindDirty) {
+        const payload: { name?: string; accountKind?: AccountKind } = {};
+        if (nameDirty) payload.name = trimmedDisplayName;
+        if (accountKindDirty) payload.accountKind = accountKind;
+        await updateProfile.mutateAsync(payload);
+      }
+      toast.success(t("saveSuccess"));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("saveError"));
+    } finally {
+      setIsSavingProfile(false);
+    }
   }
 
   function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (!file) return;
-    uploadAvatar.mutate(file, {
-      onSuccess: () => toast.success(t("avatarUploadSuccess")),
-      onError: (err) =>
-        toast.error(err instanceof Error ? err.message : t("avatarUploadError")),
-    });
+    if (!file) {
+      setPendingAvatarFile(null);
+      return;
+    }
+    setPendingAvatarFile(file);
   }
 
   return (
     <>
       <Card>
         <CardHeader>
-          <CardTitle>{t("avatarTitle")}</CardTitle>
-          <CardDescription>{t("avatarDescription")}</CardDescription>
+          <CardTitle>{t("singleSectionTitle")}</CardTitle>
+          <CardDescription>{t("singleSectionDescription")}</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-6 sm:flex-row sm:items-center">
-          <ProfileAvatar
-            user={user}
-            displayName={displayName}
-            className="size-24"
-            initialsClassName="text-lg font-heading font-semibold"
-          />
-          <div className="space-y-3">
-            <div>
-              <Label htmlFor="profile-avatar-input" className="cursor-pointer">
-                {t("avatarUploadLabel")}
-              </Label>
-              <Input
-                id="profile-avatar-input"
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="mt-1.5 max-w-xs cursor-pointer"
-                disabled={uploadAvatar.isPending}
-                onChange={handleAvatarChange}
-              />
-              <p className="mt-1 text-xs text-muted-foreground">{t("avatarHint")}</p>
-            </div>
-            {uploadAvatar.isPending ? (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="size-4 animate-spin" aria-hidden />
-                {t("avatarUploading")}
+        <CardContent className="space-y-10">
+          <form onSubmit={handleSaveProfile} className="space-y-10">
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
+              <div className="flex shrink-0 flex-col items-center sm:items-start">
+                <ProfileAvatar
+                  user={user}
+                  displayName={displayName}
+                  previewUrl={avatarPreviewUrl}
+                  className="size-20 sm:size-24"
+                  initialsClassName="text-lg font-heading font-semibold"
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-3"
+                  disabled={isSavingProfile}
+                  onClick={() => document.getElementById(AVATAR_INPUT_ID)?.click()}
+                >
+                  {t("avatarUploadLabel")}
+                </Button>
+                <Input
+                  id={AVATAR_INPUT_ID}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  disabled={isSavingProfile}
+                  onChange={handleAvatarChange}
+                />
+                <p className="mt-1.5 max-w-[12rem] text-center text-xs text-muted-foreground sm:text-left">
+                  {t("avatarDescription")}
+                </p>
               </div>
-            ) : null}
-          </div>
-        </CardContent>
-      </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("accountKindTitle")}</CardTitle>
-          <CardDescription>{t("accountKindDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          {canChangeAccountKind ? (
-            <form onSubmit={handleSaveAccountKind} className="space-y-4">
-              <AccountKindPicker
-                value={accountKind}
-                onChange={setAccountKind}
-                disabled={updateProfile.isPending}
-                name="profileAccountKind"
-              />
-              <p className="text-sm text-muted-foreground">
-                {accountKind === "owner"
-                  ? t("accountKindOwnerDescription")
-                  : t("accountKindClientDescription")}
-              </p>
-              <Button
-                type="submit"
-                variant="outline"
-                disabled={!accountKindDirty || updateProfile.isPending}
-              >
-                {updateProfile.isPending ? (
-                  <>
-                    <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
-                    {t("savingAccountKind")}
-                  </>
-                ) : (
-                  t("saveAccountKind")
-                )}
-              </Button>
-            </form>
-          ) : (
-            <div className="space-y-2">
-              <Badge variant="default">{t("roleAdminLabel")}</Badge>
-              <p className="text-sm text-muted-foreground">
-                {t("roleAdminDescription")}
-              </p>
+              <div className="min-w-0 flex-1 space-y-4">
+                <div className="space-y-2">
+                  <Label htmlFor="profile-name">{t("nameLabel")}</Label>
+                  <Input
+                    id="profile-name"
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    autoComplete="name"
+                    required
+                    maxLength={120}
+                    disabled={isSavingProfile}
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="profile-email">{t("emailLabel")}</Label>
+                  <Input
+                    id="profile-email"
+                    readOnly
+                    value={user.email ?? ""}
+                    className="bg-muted/50"
+                  />
+                  <p className="text-xs text-muted-foreground">{t("emailHint")}</p>
+                </div>
+              </div>
             </div>
-          )}
-          <div className="space-y-1">
-            <p className="text-sm font-medium">{t("subscriptionLabel")}</p>
-            <Badge variant="outline">{subscriptionLabel}</Badge>
-          </div>
-        </CardContent>
-      </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("namesTitle")}</CardTitle>
-          <CardDescription>{t("namesDescription")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSaveNames} className="grid gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="profile-name">{t("nameLabel")}</Label>
-              <Input
-                id="profile-name"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                autoComplete="name"
-                required
-                maxLength={120}
-              />
+            <div className="space-y-4 border-t pt-10">
+              <div>
+                <h2 className="text-sm font-semibold leading-none">{t("accountKindTitle")}</h2>
+                <p className="mt-2 text-sm text-muted-foreground">{t("accountKindDescription")}</p>
+              </div>
+              {canChangeAccountKind ? (
+                <div className="space-y-4">
+                  <AccountKindPicker
+                    value={accountKind}
+                    onChange={setAccountKind}
+                    disabled={isSavingProfile}
+                    name="profileAccountKind"
+                    hideLegend
+                  />
+                  <p className="text-sm text-muted-foreground">
+                    {accountKind === "owner"
+                      ? t("accountKindOwnerDescription")
+                      : t("accountKindClientDescription")}
+                  </p>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <Badge variant="default">{t("roleAdminLabel")}</Badge>
+                  <p className="text-sm text-muted-foreground">{t("roleAdminDescription")}</p>
+                </div>
+              )}
             </div>
-            <div className="space-y-2">
-              <Label htmlFor="profile-email">{t("emailLabel")}</Label>
-              <Input
-                id="profile-email"
-                readOnly
-                value={user.email ?? ""}
-                className="bg-muted/50"
-              />
-              <p className="text-xs text-muted-foreground">{t("emailHint")}</p>
-            </div>
-            <div className="sm:col-span-2">
-              <Button type="submit" disabled={updateProfile.isPending}>
-                {updateProfile.isPending ? (
+
+            <div className="flex flex-wrap items-center gap-3 border-t pt-8">
+              <Button type="submit" disabled={!profileDirty || isSavingProfile}>
+                {isSavingProfile ? (
                   <>
                     <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
                     {t("saving")}
                   </>
                 ) : (
-                  t("saveNames")
+                  t("saveChanges")
                 )}
               </Button>
             </div>
           </form>
+
+          <ProfileSubscriptionCard
+            tier={subscriptionTier}
+            onChangePlan={() => setPlansOpen(true)}
+          />
         </CardContent>
       </Card>
+
+      <ProfileSubscriptionPlansDialog
+        open={plansOpen}
+        onOpenChange={handlePlansOpenChange}
+        currentTier={subscriptionTier}
+        onSelectTier={handleSelectPlanTier}
+        isPending={Boolean(pendingTier) && updateProfile.isPending}
+        pendingTier={pendingTier}
+      />
     </>
   );
 }
@@ -267,10 +302,10 @@ export function DashboardProfilePageClient() {
   }
 
   return (
-    <div className="space-y-8 max-w-3xl">
+    <div className="mx-auto w-full max-w-6xl space-y-6">
       <div>
         <h1 className="font-heading text-2xl font-bold tracking-tight">{t("title")}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">{t("intro")}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{t("intro")}</p>
       </div>
 
       <DashboardProfileEditor key={user.id} user={user} />

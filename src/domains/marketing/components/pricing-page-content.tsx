@@ -1,148 +1,12 @@
-import {Button} from "@/shared/components/ui/button";
-import {Link} from "@/shared/i18n/navigation";
 import {getTranslations} from "next-intl/server";
-import {Check} from "lucide-react";
+import {PricingPlansSection} from "@/domains/marketing/components/pricing-plans-section";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/shared/components/ui/accordion";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/shared/components/ui/dialog";
-import {Input} from "@/shared/components/ui/input";
-import {Label} from "@/shared/components/ui/label";
 import {cn} from "@/shared/lib/utils";
-
-type ContactCopy = {
-  title: string;
-  description: string;
-  email: string;
-  emailPlaceholder: string;
-  message: string;
-  messagePlaceholder: string;
-  send: string;
-};
-
-type PricingCardProps = {
-  title: string;
-  price: string;
-  period?: string;
-  description: string;
-  features: string[];
-  cta: string;
-  ctaVariant?: "default" | "outline" | "secondary" | "ghost" | "link";
-  isPopular?: boolean;
-  mostPopularLabel?: string;
-  isContact?: boolean;
-  contactCopy?: ContactCopy;
-};
-
-function PricingCard({
-  title,
-  price,
-  period = "",
-  description,
-  features,
-  cta,
-  ctaVariant = "default",
-  isPopular = false,
-  mostPopularLabel,
-  isContact = false,
-  contactCopy,
-}: PricingCardProps) {
-  return (
-    <div
-      className={`relative flex flex-col p-8 rounded-2xl border bg-card ${
-        isPopular ? "border-primary shadow-xl scale-105 z-10" : "shadow-sm"
-      }`}
-    >
-      {isPopular && (
-        <div className="absolute -top-4 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground px-4 py-1 rounded-full text-sm font-bold shadow-lg">
-          {mostPopularLabel ?? ""}
-        </div>
-      )}
-      <div className="mb-8">
-        <h3 className="text-2xl font-bold mb-2">{title}</h3>
-        <div className="flex items-baseline gap-1 mb-4">
-          <span className="text-4xl font-bold">{price}</span>
-          <span className="text-muted-foreground">{period}</span>
-        </div>
-        <p className="text-muted-foreground">{description}</p>
-      </div>
-
-      <ul className="space-y-4 mb-8 flex-1">
-        {features.map((feature, i) => (
-          <li key={i} className="flex items-start gap-3 text-sm">
-            <Check
-              className="mt-0.5 size-4 shrink-0 text-primary"
-              strokeWidth={2.5}
-              aria-hidden
-            />
-            <span>{feature}</span>
-          </li>
-        ))}
-      </ul>
-
-      {isContact ? (
-        <Dialog>
-          <DialogTrigger asChild>
-            <Button
-              variant={ctaVariant}
-              className="w-full h-12 rounded-full text-lg"
-            >
-              {cta}
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{contactCopy?.title}</DialogTitle>
-              <DialogDescription>{contactCopy?.description}</DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="grid gap-2">
-                <Label htmlFor="contact-email">{contactCopy?.email}</Label>
-                <Input
-                  id="contact-email"
-                  placeholder={contactCopy?.emailPlaceholder ?? ""}
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="contact-message">{contactCopy?.message}</Label>
-                <Input
-                  id="contact-message"
-                  placeholder={contactCopy?.messagePlaceholder ?? ""}
-                />
-              </div>
-            </div>
-            <Button className="w-full">
-              {contactCopy?.send}
-            </Button>
-          </DialogContent>
-        </Dialog>
-      ) : (
-        <Link href="/sign-up">
-          <Button
-            variant={ctaVariant}
-            className={`w-full h-12 rounded-full text-lg ${
-              ctaVariant === "default"
-                ? "bg-primary hover:bg-primary/90"
-                : ""
-            }`}
-          >
-            {cta}
-          </Button>
-        </Link>
-      )}
-    </div>
-  );
-}
 
 type PricingPageContentProps = Readonly<{
   locale: string;
@@ -154,27 +18,6 @@ export async function PricingPageContent({
   variant = "shell",
 }: PricingPageContentProps) {
   const t = await getTranslations({locale, namespace: "pricing"});
-
-  const freeFeatures = [
-    t("cards.free.features.f1"),
-    t("cards.free.features.f2"),
-    t("cards.free.features.f3"),
-    t("cards.free.features.f4"),
-    t("cards.free.features.f5"),
-    t("cards.free.features.f6"),
-    t("cards.free.features.f7"),
-  ];
-
-  const proFeatures = [
-    t("cards.pro.features.f1"),
-    t("cards.pro.features.f2"),
-    t("cards.pro.features.f3"),
-    t("cards.pro.features.f4"),
-    t("cards.pro.features.f5"),
-    t("cards.pro.features.f6"),
-    t("cards.pro.features.f7"),
-  ];
-
   const isShell = variant === "shell";
 
   return (
@@ -204,31 +47,8 @@ export async function PricingPageContent({
           </p>
         </div>
 
-        <div
-          className={cn(
-            "mx-auto grid max-w-4xl gap-8 md:grid-cols-2",
-            !isShell && "container px-4",
-          )}
-        >
-          <PricingCard
-            title={t("cards.free.title")}
-            price={t("cards.free.price")}
-            description={t("cards.free.description")}
-            features={freeFeatures}
-            cta={t("cards.free.cta")}
-            ctaVariant="outline"
-          />
-          <PricingCard
-            title={t("cards.pro.title")}
-            price={t("cards.pro.price")}
-            period={t("cards.pro.period")}
-            description={t("cards.pro.description")}
-            isPopular
-            mostPopularLabel={t("cards.pro.mostPopular")}
-            features={proFeatures}
-            cta={t("cards.pro.cta")}
-            ctaVariant="default"
-          />
+        <div className={cn(!isShell && "container px-4")}>
+          <PricingPlansSection />
         </div>
       </section>
 
@@ -244,7 +64,7 @@ export async function PricingPageContent({
             !isShell && "container px-4",
           )}
         >
-          <h2 className="text-3xl font-bold mb-10 text-center">
+          <h2 className="mb-10 text-center text-3xl font-bold">
             {t("faqTitle")}
           </h2>
           <Accordion type="single" collapsible className="w-full">

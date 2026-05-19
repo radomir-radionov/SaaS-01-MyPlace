@@ -13,11 +13,13 @@ import { cn } from "@/shared/lib/utils";
 
 type CatalogSearchBusinessCardProps = Readonly<{
   business: CatalogSearchBusinessHit;
+  featured?: boolean;
   className?: string;
 }>;
 
 export function CatalogSearchBusinessCard({
   business,
+  featured = false,
   className,
 }: CatalogSearchBusinessCardProps) {
   const t = useTranslations("home.card");
@@ -38,6 +40,11 @@ export function CatalogSearchBusinessCard({
       )}
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-100">
+        {featured ? (
+          <span className="absolute left-3 top-3 z-10 rounded-full bg-[#f5f0e8] px-2.5 py-0.5 text-xs font-medium text-foreground shadow-sm">
+            {t("featured")}
+          </span>
+        ) : null}
         {showImage && heroUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
