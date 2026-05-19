@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import type { CatalogueTab } from "@/domains/business/components/business-catalogue-utils";
@@ -23,19 +23,14 @@ type DashboardPageCatalogCategoryDialogProps = Readonly<{
   isSaving: boolean;
 }>;
 
-export function DashboardPageCatalogCategoryDialog({
-  open,
+function DashboardPageCatalogCategoryForm({
   onOpenChange,
   tab,
   onSave,
   isSaving,
-}: DashboardPageCatalogCategoryDialogProps) {
+}: Omit<DashboardPageCatalogCategoryDialogProps, "open">) {
   const t = useTranslations("dashboard.pages.workspace");
   const [name, setName] = useState("");
-
-  useEffect(() => {
-    if (open) setName("");
-  }, [open]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -46,9 +41,7 @@ export function DashboardPageCatalogCategoryDialog({
     tab === "services" ? t("newCategoryTitleServices") : t("newCategoryTitleProducts");
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <form onSubmit={(e) => void handleSubmit(e)}>
+    <form onSubmit={(e) => void handleSubmit(e)}>
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
           </DialogHeader>
@@ -75,7 +68,27 @@ export function DashboardPageCatalogCategoryDialog({
               {isSaving ? t("saving") : t("createCategory")}
             </Button>
           </DialogFooter>
-        </form>
+    </form>
+  );
+}
+
+export function DashboardPageCatalogCategoryDialog({
+  open,
+  onOpenChange,
+  tab,
+  ...formProps
+}: DashboardPageCatalogCategoryDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent>
+        {open ? (
+          <DashboardPageCatalogCategoryForm
+            key={tab}
+            onOpenChange={onOpenChange}
+            tab={tab}
+            {...formProps}
+          />
+        ) : null}
       </DialogContent>
     </Dialog>
   );

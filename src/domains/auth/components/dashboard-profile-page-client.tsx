@@ -48,9 +48,11 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
   const [displayName, setDisplayName] = React.useState(() =>
     getProfileDisplayName(user),
   );
-  const [accountKind, setAccountKind] = React.useState<AccountKind>(() =>
-    accountKindFromPublicUser(user),
+  const serverAccountKind = accountKindFromPublicUser(user);
+  const [accountKindDraft, setAccountKindDraft] = React.useState<AccountKind | null>(
+    null,
   );
+  const accountKind = accountKindDraft ?? serverAccountKind;
 
   const [plansOpen, setPlansOpen] = React.useState(false);
   const [pendingTier, setPendingTier] = React.useState<SubscriptionTier | null>(null);
@@ -67,14 +69,10 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
     return () => URL.revokeObjectURL(avatarPreviewUrl);
   }, [avatarPreviewUrl]);
 
-  React.useEffect(() => {
-    setAccountKind(accountKindFromPublicUser(user));
-  }, [user]);
-
   const trimmedDisplayName = displayName.trim();
   const nameDirty = trimmedDisplayName !== getProfileDisplayName(user);
   const accountKindDirty =
-    canChangeAccountKind && accountKind !== accountKindFromPublicUser(user);
+    canChangeAccountKind && accountKind !== serverAccountKind;
   const avatarDirty = pendingAvatarFile !== null;
   const profileDirty = nameDirty || accountKindDirty || avatarDirty;
 
@@ -123,6 +121,7 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
         await updateProfile.mutateAsync(payload);
       }
       toast.success(t("saveSuccess"));
+      setAccountKindDraft(null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("saveError"));
     } finally {
@@ -216,7 +215,7 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
                 <div className="space-y-4">
                   <AccountKindPicker
                     value={accountKind}
-                    onChange={setAccountKind}
+                    onChange={setAccountKindDraft}
                     disabled={isSavingProfile}
                     name="profileAccountKind"
                     hideLegend

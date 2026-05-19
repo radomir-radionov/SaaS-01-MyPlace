@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import type { BusinessBrandDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
@@ -24,20 +24,15 @@ type DashboardPageBrandEditDialogProps = Readonly<{
   isSaving: boolean;
 }>;
 
-export function DashboardPageBrandEditDialog({
-  open,
+function DashboardPageBrandEditForm({
   onOpenChange,
   draft,
   onDraftChange,
   onSave,
   isSaving,
-}: DashboardPageBrandEditDialogProps) {
+}: Omit<DashboardPageBrandEditDialogProps, "open">) {
   const t = useTranslations("dashboard.pages.workspace");
   const [local, setLocal] = useState(draft);
-
-  useEffect(() => {
-    if (open) setLocal(draft);
-  }, [open, draft]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -47,9 +42,7 @@ export function DashboardPageBrandEditDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <form onSubmit={(e) => void handleSubmit(e)}>
+    <form onSubmit={(e) => void handleSubmit(e)}>
           <DialogHeader>
             <DialogTitle>{t("sectionBrand")}</DialogTitle>
           </DialogHeader>
@@ -83,7 +76,25 @@ export function DashboardPageBrandEditDialog({
               {isSaving ? t("saving") : t("saveSection")}
             </Button>
           </DialogFooter>
-        </form>
+    </form>
+  );
+}
+
+export function DashboardPageBrandEditDialog({
+  open,
+  onOpenChange,
+  ...formProps
+}: DashboardPageBrandEditDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        {open ? (
+          <DashboardPageBrandEditForm
+            key="editing"
+            onOpenChange={onOpenChange}
+            {...formProps}
+          />
+        ) : null}
       </DialogContent>
     </Dialog>
   );

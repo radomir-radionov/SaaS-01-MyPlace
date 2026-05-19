@@ -548,7 +548,7 @@ function SearchToolbar({
           </Select>
         </div>
 
-        <div className="min-w-0 lg:w-[8.75rem] xl:w-[9.75rem]">
+        <div className="min-w-0 lg:w-max lg:max-w-xs">
           <SearchableSelect
             id={categoryInputId}
             value={category}
@@ -564,6 +564,8 @@ function SearchToolbar({
             getOptionIcon={(value) =>
               getBusinessCategoryIcon(value, { allValue: CATEGORY_ALL })
             }
+            triggerFitContent
+            listMinWidth={280}
             className="bg-background"
             listFooter={
               <button

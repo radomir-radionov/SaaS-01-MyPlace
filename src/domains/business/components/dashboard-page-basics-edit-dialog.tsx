@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { BusinessCategorySelect } from "@/domains/business/components/business-category-select";
@@ -27,21 +27,16 @@ type DashboardPageBasicsEditDialogProps = Readonly<{
   isSaving: boolean;
 }>;
 
-export function DashboardPageBasicsEditDialog({
-  open,
-  onOpenChange,
+function DashboardPageBasicsEditForm({
   slug,
   draft,
   onDraftChange,
   onSave,
+  onOpenChange,
   isSaving,
-}: DashboardPageBasicsEditDialogProps) {
+}: Omit<DashboardPageBasicsEditDialogProps, "open">) {
   const t = useTranslations("dashboard.pages.workspace");
   const [local, setLocal] = useState(draft);
-
-  useEffect(() => {
-    if (open) setLocal(draft);
-  }, [open, draft]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -51,9 +46,7 @@ export function DashboardPageBasicsEditDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <form onSubmit={(e) => void handleSubmit(e)}>
+    <form onSubmit={(e) => void handleSubmit(e)}>
           <DialogHeader>
             <DialogTitle>{t("sectionBasics")}</DialogTitle>
           </DialogHeader>
@@ -117,7 +110,25 @@ export function DashboardPageBasicsEditDialog({
               {isSaving ? t("saving") : t("saveSection")}
             </Button>
           </DialogFooter>
-        </form>
+    </form>
+  );
+}
+
+export function DashboardPageBasicsEditDialog({
+  open,
+  onOpenChange,
+  ...formProps
+}: DashboardPageBasicsEditDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        {open ? (
+          <DashboardPageBasicsEditForm
+            key="editing"
+            onOpenChange={onOpenChange}
+            {...formProps}
+          />
+        ) : null}
       </DialogContent>
     </Dialog>
   );

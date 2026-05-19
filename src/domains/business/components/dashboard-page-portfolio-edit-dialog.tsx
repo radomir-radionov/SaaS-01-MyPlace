@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -30,23 +30,18 @@ type DashboardPagePortfolioEditDialogProps = Readonly<{
   previewOnly?: boolean;
 }>;
 
-export function DashboardPagePortfolioEditDialog({
-  open,
+function DashboardPagePortfolioEditForm({
   onOpenChange,
   business,
   slug,
   initialImages,
   previewOnly = false,
-}: DashboardPagePortfolioEditDialogProps) {
+}: Omit<DashboardPagePortfolioEditDialogProps, "open">) {
   const t = useTranslations("dashboard.pages.workspace");
   const updateBusiness = useUpdateBusiness(business.id, slug);
-  const [urls, setUrls] = useState<string[]>([""]);
-
-  useEffect(() => {
-    if (open) {
-      setUrls(initialImages.length > 0 ? [...initialImages] : [""]);
-    }
-  }, [open, initialImages]);
+  const [urls, setUrls] = useState<string[]>(() =>
+    initialImages.length > 0 ? [...initialImages] : [""],
+  );
 
   function updateUrl(index: number, value: string) {
     setUrls((prev) => prev.map((url, i) => (i === index ? value : url)));
@@ -83,9 +78,7 @@ export function DashboardPagePortfolioEditDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <form onSubmit={(e) => void handleSubmit(e)}>
+    <form onSubmit={(e) => void handleSubmit(e)}>
           <DialogHeader>
             <DialogTitle>{t("sectionPortfolio")}</DialogTitle>
           </DialogHeader>
@@ -135,7 +128,27 @@ export function DashboardPagePortfolioEditDialog({
               {updateBusiness.isPending ? t("saving") : t("saveSection")}
             </Button>
           </DialogFooter>
-        </form>
+    </form>
+  );
+}
+
+export function DashboardPagePortfolioEditDialog({
+  open,
+  onOpenChange,
+  initialImages,
+  ...formProps
+}: DashboardPagePortfolioEditDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        {open ? (
+          <DashboardPagePortfolioEditForm
+            key={initialImages.join("\0")}
+            onOpenChange={onOpenChange}
+            initialImages={initialImages}
+            {...formProps}
+          />
+        ) : null}
       </DialogContent>
     </Dialog>
   );

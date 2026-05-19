@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import type { BusinessContactDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
@@ -25,20 +25,15 @@ type DashboardPageContactEditDialogProps = Readonly<{
   isSaving: boolean;
 }>;
 
-export function DashboardPageContactEditDialog({
-  open,
+function DashboardPageContactEditForm({
   onOpenChange,
   draft,
   onDraftChange,
   onSave,
   isSaving,
-}: DashboardPageContactEditDialogProps) {
+}: Omit<DashboardPageContactEditDialogProps, "open">) {
   const t = useTranslations("dashboard.pages.workspace");
   const [local, setLocal] = useState(draft);
-
-  useEffect(() => {
-    if (open) setLocal(draft);
-  }, [open, draft]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -48,9 +43,7 @@ export function DashboardPageContactEditDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <form onSubmit={(e) => void handleSubmit(e)}>
+    <form onSubmit={(e) => void handleSubmit(e)}>
           <DialogHeader>
             <DialogTitle>{t("sectionContact")}</DialogTitle>
           </DialogHeader>
@@ -99,7 +92,25 @@ export function DashboardPageContactEditDialog({
               {isSaving ? t("saving") : t("saveSection")}
             </Button>
           </DialogFooter>
-        </form>
+    </form>
+  );
+}
+
+export function DashboardPageContactEditDialog({
+  open,
+  onOpenChange,
+  ...formProps
+}: DashboardPageContactEditDialogProps) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
+        {open ? (
+          <DashboardPageContactEditForm
+            key="editing"
+            onOpenChange={onOpenChange}
+            {...formProps}
+          />
+        ) : null}
       </DialogContent>
     </Dialog>
   );
