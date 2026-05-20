@@ -24,7 +24,7 @@ export type ConsumerAccess = Readonly<{
   hasSubscriptionProduct: boolean;
 }>;
 
-/** Role-based consumer capabilities for public/browse UI. See docs/user-roles-and-access.md */
+/** Role-based consumer capabilities for public/browse UI. See .cursor/rules/features/consumer.mdc and roles.mdc */
 export function useConsumerAccess(): ConsumerAccess {
   const { data: user, isLoading } = useCurrentUser();
 
