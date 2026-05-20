@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -25,12 +26,19 @@ import {
   type CatalogueTab,
 } from "@/domains/business/components/business-catalogue-utils";
 import { BusinessCatalogueItemCard } from "@/domains/business/components/business-catalogue-item-card";
-import { BusinessCatalogueSortableGrid } from "@/domains/business/components/business-catalogue-sortable-grid";
 import { useCatalogReorder } from "@/domains/business/hooks/use-catalog-reorder";
 import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
+
+const BusinessCatalogueSortableGrid = dynamic(
+  () =>
+    import("@/domains/business/components/business-catalogue-sortable-grid").then(
+      (m) => m.BusinessCatalogueSortableGrid,
+    ),
+  { ssr: false },
+);
 
 export type BusinessCatalogueSectionProps = {
   businessId: number;

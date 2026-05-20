@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { ShoppingCart } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
@@ -10,6 +9,7 @@ import type {
 } from "@/domains/business/schemas";
 import { formatCataloguePrice } from "@/domains/business/components/business-catalogue-utils";
 import { buildCatalogItemDeepLinkHrefFromHit } from "@/domains/business/lib/catalog-item-deep-link";
+import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { cn } from "@/shared/lib/utils";
 
 type CatalogSearchItemCardProps = Readonly<{
@@ -27,11 +27,12 @@ export function CatalogSearchItemCard({
 }: CatalogSearchItemCardProps) {
   const tHome = useTranslations("home");
   const tBusiness = useTranslations("business");
-  const [imageFailed, setImageFailed] = useState(false);
   const isService = "service" in hit;
   const item = isService ? hit.service : hit.product;
   const { business } = hit;
-  const showImage = Boolean(item.image) && !imageFailed;
+  const imageFallback = (
+    <div className="h-full w-full bg-gradient-to-br from-brand-accent/20 via-neutral-100 to-neutral-200" />
+  );
 
   return (
     <Link
@@ -70,17 +71,16 @@ export function CatalogSearchItemCard({
             />
           </button>
         ) : null}
-        {showImage && item.image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+        {item.image ? (
+          <CatalogImage
             src={item.image}
-            alt=""
-            referrerPolicy="no-referrer"
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-            onError={() => setImageFailed(true)}
+            fill
+            sizes="(max-width: 768px) 100vw, 33vw"
+            className="transition-transform duration-300 group-hover:scale-[1.02]"
+            fallback={imageFallback}
           />
         ) : (
-          <div className="h-full w-full bg-gradient-to-br from-brand-accent/20 via-neutral-100 to-neutral-200" />
+          imageFallback
         )}
       </div>
 

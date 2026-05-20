@@ -4,6 +4,19 @@ import createNextIntlPlugin from "next-intl/plugin";
 const nextConfig: NextConfig = {
   // Next.js 16: Turbopack is default; optional top-level config
   transpilePackages: [],
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "images.unsplash.com",
+      },
+      {
+        protocol: "https",
+        hostname: "*.supabase.co",
+        pathname: "/storage/v1/object/public/**",
+      },
+    ],
+  },
   experimental: {
     // Tree-shake heavy barrel packages → smaller dev graphs / faster compiles.
     optimizePackageImports: [

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { ChevronRight, GripVertical, ShoppingCart } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -15,6 +14,7 @@ import {
   formatCataloguePrice,
   type CatalogueItem,
 } from "@/domains/business/components/business-catalogue-utils";
+import { CatalogImage } from "@/domains/business/components/catalog-image";
 export type BusinessCatalogueItemCardProps = {
   entry: CatalogueItem;
   onSelect: (entry: CatalogueItem) => void;
@@ -44,9 +44,12 @@ export function BusinessCatalogueItemCard({
   const { item } = entry;
   const isService = entry.kind === "service";
   const ctaLabel = isService ? t("catalogue.book") : t("catalogue.purchase");
-  const [imageFailed, setImageFailed] = useState(false);
-  const showImage = Boolean(item.image) && !imageFailed;
   const formattedPrice = formatCataloguePrice(item.price);
+  const imageFallback = (
+    <span className="flex h-full items-center justify-center px-2 text-center text-[10px] font-medium text-brand-muted">
+      {t("noPhotoYet")}
+    </span>
+  );
 
   return (
     <motion.div
@@ -81,20 +84,18 @@ export function BusinessCatalogueItemCard({
           <GripVertical className="size-4" aria-hidden />
         </button>
       ) : null}
-      <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-brand-border bg-neutral-100">
-        {showImage && item.image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+      <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-brand-border bg-neutral-100">
+        {item.image ? (
+          <CatalogImage
             src={item.image}
-            alt=""
-            referrerPolicy="no-referrer"
+            width={96}
+            height={96}
+            sizes="96px"
             className="h-full w-full object-cover transition-transform group-hover:scale-105"
-            onError={() => setImageFailed(true)}
+            fallback={imageFallback}
           />
         ) : (
-          <span className="flex h-full items-center justify-center px-2 text-center text-[10px] font-medium text-brand-muted">
-            {t("noPhotoYet")}
-          </span>
+          imageFallback
         )}
       </div>
       <div className="flex min-h-0 flex-1 flex-col py-1">
