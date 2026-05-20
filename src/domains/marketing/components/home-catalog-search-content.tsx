@@ -33,8 +33,10 @@ import {
   CATALOG_SEARCH_QUERY_MIN,
   catalogSearchKindValues,
   type CatalogSearchKind,
+  type CatalogSearchProductHit,
   type CatalogSearchResponse,
-} from "@/domains/business/schemas";
+  type CatalogSearchServiceHit,
+} from "@/domains/business/schemas/catalog-search";
 import { Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
@@ -43,10 +45,6 @@ import type { CatalogueItem } from "@/domains/business/components/business-catal
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
 import { useClientCart } from "@/domains/business/hooks/use-client-cart";
 import { useRouter } from "@/shared/i18n/navigation";
-import type {
-  CatalogSearchProductHit,
-  CatalogSearchServiceHit,
-} from "@/domains/business/schemas";
 
 const SEARCH_DEBOUNCE_MS = 350;
 const CATEGORY_ALL = "__all__";
@@ -197,6 +195,7 @@ export function HomeCatalogSearchContent() {
     kind,
     category: categoryFilter,
     location: locationFilter,
+    enabled: !canSearch,
   });
 
   const showLoading = canSearch && (isPending || isFetching);

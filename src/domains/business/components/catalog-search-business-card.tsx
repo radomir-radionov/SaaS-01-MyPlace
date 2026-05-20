@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Star, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
@@ -9,6 +8,7 @@ import {
   formatAverageRating,
   hasCatalogueItemRating,
 } from "@/domains/business/components/catalogue-rating-utils";
+import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { cn } from "@/shared/lib/utils";
 
 type CatalogSearchBusinessCardProps = Readonly<{
@@ -27,9 +27,10 @@ export function CatalogSearchBusinessCard({
 }: CatalogSearchBusinessCardProps) {
   const t = useTranslations("home.card");
   const tBusiness = useTranslations("business");
-  const [imageFailed, setImageFailed] = useState(false);
   const heroUrl = business.banner ?? business.logo;
-  const showImage = Boolean(heroUrl) && !imageFailed;
+  const imageFallback = (
+    <div className="h-full w-full bg-gradient-to-br from-brand-accent/25 via-neutral-200 to-neutral-300" />
+  );
   const hasRating = hasCatalogueItemRating({
     averageRating: business.averageRating,
     reviewCount: business.reviewCount,
@@ -72,17 +73,16 @@ export function CatalogSearchBusinessCard({
             />
           </button>
         ) : null}
-        {showImage && heroUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+        {heroUrl ? (
+          <CatalogImage
             src={heroUrl}
-            alt=""
-            referrerPolicy="no-referrer"
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-            onError={() => setImageFailed(true)}
+            fill
+            sizes="(max-width: 768px) 100vw, 33vw"
+            className="transition-transform duration-300 group-hover:scale-[1.02]"
+            fallback={imageFallback}
           />
         ) : (
-          <div className="h-full w-full bg-gradient-to-br from-brand-accent/25 via-neutral-200 to-neutral-300" />
+          imageFallback
         )}
       </div>
 

@@ -161,7 +161,8 @@ export function useCatalogPages({
   kind = "all",
   category,
   location,
-}: CatalogBrowseParams = {}) {
+  enabled = true,
+}: CatalogBrowseParams & { enabled?: boolean } = {}) {
   const categoryKey = category?.trim() || "";
   const locationKey = location?.trim() || "";
   return useQuery({
@@ -175,5 +176,6 @@ export function useCatalogPages({
         }),
       ),
     staleTime: 60 * 1000,
+    enabled,
   });
 }
