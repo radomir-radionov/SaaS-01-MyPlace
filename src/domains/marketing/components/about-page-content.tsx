@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
 import { resolveUserRoleFromPublicUser } from "@/domains/auth/user-role";
@@ -18,7 +18,9 @@ import {
 } from "@/domains/marketing/components/about-audience";
 import { AboutAudiencePicker } from "@/domains/marketing/components/about-audience-picker";
 import { AboutClientContent } from "@/domains/marketing/components/about-client-content";
+import { AboutMissionStrip } from "@/domains/marketing/components/about-mission-strip";
 import { AboutOwnerContent } from "@/domains/marketing/components/about-owner-content";
+import { resolveAboutMemberPrimaryHref } from "@/domains/marketing/components/resolve-about-member-href";
 
 export function AboutPageContent() {
   const { data, isPending, isError } = useCurrentUser();
@@ -61,6 +63,12 @@ export function AboutPageContent() {
     setStoredAboutAudience(next, { explicit: true });
   };
 
+  const memberPrimaryHref = useMemo(
+    () =>
+      resolveAboutMemberPrimaryHref(data ?? null, ownedBusinesses.length),
+    [data, ownedBusinesses.length],
+  );
+
   return (
     <div className="flex flex-col font-sans">
       <section className="border-b bg-background/80 pb-4 pt-2 md:pb-5 md:pt-3">
@@ -68,6 +76,8 @@ export function AboutPageContent() {
           <AboutAudiencePicker value={audience} onChange={handleAudienceChange} />
         </div>
       </section>
+
+      <AboutMissionStrip />
 
       <AnimatePresence mode="wait">
         <motion.div
@@ -78,7 +88,11 @@ export function AboutPageContent() {
           transition={{ duration: 0.25 }}
         >
           {audience === "owner" ? (
-            <AboutOwnerContent isAuthenticated={isAuthenticated} compact />
+            <AboutOwnerContent
+              isAuthenticated={isAuthenticated}
+              memberPrimaryHref={memberPrimaryHref}
+              compact
+            />
           ) : (
             <AboutClientContent isAuthenticated={isAuthenticated} compact />
           )}

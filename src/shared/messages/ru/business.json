@@ -4,14 +4,18 @@
   "backHome": "На главную",
   "back": "Назад",
   "share": "Поделиться",
+  "header": {
+    "signIn": "Войти",
+    "openCart": "Открыть корзину ({count, plural, =0 {пусто} one {# позиция} few {# позиции} many {# позиций} other {# позиций}})",
+    "openAccountMenu": "Меню аккаунта"
+  },
   "instagram": "Instagram",
   "telegram": "Telegram",
   "email": "Email",
   "comingSoon": "Скоро будет доступно",
   "profile": {
     "follow": "Подписаться",
-    "addToFavorites": "В избранное",
-    "removeFromFavorites": "Убрать из избранного",
+    "following": "Вы подписаны",
     "message": "Написать"
   },
   "locationExperience": {
@@ -37,6 +41,12 @@
     },
     "book": "Записаться",
     "purchase": "Купить",
+    "addToCart": "В корзину",
+    "inCart": "В корзине",
+    "removeFromCart": "Убрать из корзины",
+    "addedToCart": "Добавлено в корзину",
+    "removedFromCart": "Удалено из корзины",
+    "alreadyInCart": "Уже в корзине",
     "noRatingYet": "Пока нет оценки",
     "ratingCount": "{count, plural, one {# отзыв} few {# отзыва} many {# отзывов} other {# отзыва}}",
     "empty": "Нет позиций по выбранному фильтру.",
@@ -66,7 +76,8 @@
   },
   "selection": {
     "items": "{count, plural, one {# позиция в выборе} few {# позиции в выборе} many {# позиций в выборе} other {# позиций в выборе}}",
-    "checkout": "Оформить"
+    "checkout": "Оформить",
+    "cartEmpty": "Добавьте услуги или товары из каталога в корзину."
   },
   "noPhotoYet": "Нет фото",
   "durationMins": "{count} мин",
@@ -75,8 +86,14 @@
   "toast": {
     "linkCopied": "Ссылка скопирована",
     "copyFailed": "Не удалось скопировать ссылку",
-    "favoriteAdded": "Добавлено в избранное",
-    "favoriteRemoved": "Удалено из избранного"
+    "followAdded": "Вы подписались на этот бизнес.",
+    "followRemoved": "Вы отписались от этого бизнеса.",
+    "followSignInRequired": "Войдите как клиент, чтобы подписаться.",
+    "followSignInCta": "Войти",
+    "followNotAllowed": "Подписка доступна только клиентам.",
+    "messageNotAllowed": "Сообщения доступны гостям и клиентам.",
+    "cartSignInRequired": "Войдите как клиент, чтобы использовать корзину.",
+    "cartNotAllowed": "Корзина доступна только клиентам."
   },
   "reviews": {
     "title": "Отзывы",
@@ -103,6 +120,8 @@
     "toastSubmitted": "Спасибо! Ваш отзыв опубликован.",
     "toastDuplicate": "Вы недавно уже оставляли отзыв. Попробуйте позже.",
     "toastError": "Не удалось отправить отзыв. Попробуйте снова.",
-    "validationComment": "Напишите короткий комментарий."
+    "validationComment": "Напишите короткий комментарий.",
+    "signInToReview": "Войдите как клиент, чтобы оставить отзыв.",
+    "signInToReviewCta": "Войти"
   }
 }

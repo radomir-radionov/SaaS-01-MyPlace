@@ -19,10 +19,11 @@ export function BusinessSelectionBar({
     <AnimatePresence>
       {count > 0 ? (
         <motion.div
+          id="business-selection-bar"
           initial={{ y: 20, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: 20, opacity: 0 }}
-          className="fixed inset-x-0 bottom-8 z-50 flex justify-center px-6"
+          className="fixed inset-x-0 bottom-8 z-50 flex justify-center px-6 scroll-mt-24"
         >
           <div className="flex w-full max-w-app justify-center">
           <div className="flex w-full max-w-sm items-center justify-between rounded-2xl bg-brand-primary p-4 text-white shadow-2xl">

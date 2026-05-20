@@ -1195,6 +1195,7 @@ function mapServiceRowsToCatalogHits(
         image: s.image,
       },
       business: {
+        id: s.businessId,
         slug: biz.slug,
         name: biz.name,
         logo: biz.logo,
@@ -1231,6 +1232,7 @@ function mapProductRowsToCatalogHits(
         image: g.image,
       },
       business: {
+        id: g.businessId,
         slug: biz.slug,
         name: biz.name,
         logo: biz.logo,
@@ -1283,7 +1285,7 @@ async function listPublicCatalogPagesDemo(
           category: s.category,
           image: s.image,
         },
-        business: { slug: b.slug, name: b.name, logo: b.logo },
+        business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
       });
       if (services.length >= limit) break;
     }
@@ -1304,7 +1306,7 @@ async function listPublicCatalogPagesDemo(
           category: g.category,
           image: g.image,
         },
-        business: { slug: b.slug, name: b.name, logo: b.logo },
+        business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
       });
       if (products.length >= limit) break;
     }
@@ -1454,7 +1456,7 @@ async function searchPublicCatalogDemo(
         category: s.category,
         image: s.image,
       },
-      business: { slug: b.slug, name: b.name, logo: b.logo },
+      business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
     });
     if (services.length >= CATALOG_SEARCH_LIMIT) break;
   }
@@ -1488,7 +1490,7 @@ async function searchPublicCatalogDemo(
         category: g.category,
         image: g.image,
       },
-      business: { slug: b.slug, name: b.name, logo: b.logo },
+      business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
     });
     if (products.length >= CATALOG_SEARCH_LIMIT) break;
   }
@@ -1585,6 +1587,7 @@ export async function searchPublicCatalog(
           image: s.image,
         },
         business: {
+          id: s.businessId,
           slug: biz.slug,
           name: biz.name,
           logo: biz.logo,
@@ -1628,6 +1631,7 @@ export async function searchPublicCatalog(
           image: g.image,
         },
         business: {
+          id: g.businessId,
           slug: biz.slug,
           name: biz.name,
           logo: biz.logo,

@@ -4,14 +4,18 @@
   "backHome": "Back to Home",
   "back": "Back",
   "share": "Share",
+  "header": {
+    "signIn": "Sign in",
+    "openCart": "Open cart ({count, plural, =0 {empty} other {# items}})",
+    "openAccountMenu": "Account menu"
+  },
   "instagram": "Instagram",
   "telegram": "Telegram",
   "email": "Email",
   "comingSoon": "Coming soon",
   "profile": {
     "follow": "Follow",
-    "addToFavorites": "Add to favorites",
-    "removeFromFavorites": "Remove from favorites",
+    "following": "Following",
     "message": "Message"
   },
   "locationExperience": {
@@ -37,6 +41,12 @@
     },
     "book": "Book",
     "purchase": "Purchase",
+    "addToCart": "Add to cart",
+    "inCart": "In cart",
+    "removeFromCart": "Remove from cart",
+    "addedToCart": "Added to your cart",
+    "removedFromCart": "Removed from your cart",
+    "alreadyInCart": "Already in your cart",
     "noRatingYet": "No rating yet",
     "ratingCount": "{count, plural, one {# review} other {# reviews}}",
     "empty": "No items match the current filter.",
@@ -66,7 +76,8 @@
   },
   "selection": {
     "items": "{count, plural, one {# item in selection} other {# items in selection}}",
-    "checkout": "Checkout"
+    "checkout": "Checkout",
+    "cartEmpty": "Add services or products from the catalogue to your cart."
   },
   "noPhotoYet": "No photo yet",
   "durationMins": "{count} mins",
@@ -75,8 +86,14 @@
   "toast": {
     "linkCopied": "Link copied to clipboard",
     "copyFailed": "Could not copy link",
-    "favoriteAdded": "Added to favorites",
-    "favoriteRemoved": "Removed from favorites"
+    "followAdded": "You are now following this business.",
+    "followRemoved": "You unfollowed this business.",
+    "followSignInRequired": "Sign in as a client to follow this business.",
+    "followSignInCta": "Sign in",
+    "followNotAllowed": "Following is available for client accounts only.",
+    "messageNotAllowed": "Messaging is available for guest and client accounts only.",
+    "cartSignInRequired": "Sign in as a client to use the cart.",
+    "cartNotAllowed": "The cart is available for client accounts only."
   },
   "reviews": {
     "title": "Reviews",
@@ -103,6 +120,8 @@
     "toastSubmitted": "Thanks! Your review was posted.",
     "toastDuplicate": "You already submitted a review recently. Try again later.",
     "toastError": "Could not submit your review. Please try again.",
-    "validationComment": "Please write a short comment."
+    "validationComment": "Please write a short comment.",
+    "signInToReview": "Sign in with a client account to write a review.",
+    "signInToReviewCta": "Sign in"
   }
 }

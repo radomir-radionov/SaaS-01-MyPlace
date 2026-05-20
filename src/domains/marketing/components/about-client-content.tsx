@@ -1,6 +1,6 @@
 "use client";
 
-import {ArrowRight, Check, Search, Star, Store} from "lucide-react";
+import {ArrowRight, Check, Heart, Search, ShoppingCart, Store} from "lucide-react";
 import {motion} from "framer-motion";
 import {useTranslations} from "next-intl";
 
@@ -70,7 +70,7 @@ export function AboutClientContent({
               </motion.div>
 
               <motion.div
-                className="flex flex-col justify-center gap-4 sm:flex-row min-[1600px]:justify-start"
+                className="flex flex-col justify-center gap-4 sm:flex-row sm:flex-wrap min-[1600px]:justify-start"
                 initial={{opacity: 0, y: 20}}
                 animate={{opacity: 1, y: 0}}
                 transition={{duration: 0.5, delay: 0.2}}
@@ -93,7 +93,21 @@ export function AboutClientContent({
                       className="h-12 w-full rounded-full border-2 border-border px-8 text-lg hover:border-accent/40 hover:bg-accent/5 hover:text-accent sm:w-auto"
                       asChild
                     >
-                      <Link href={`/business/${DEMO_SLUG}`}>{t("ctaDemo")}</Link>
+                      <Link href="/following">
+                        <Heart className="mr-2 size-5" aria-hidden />
+                        {t("member.goToFollowing")}
+                      </Link>
+                    </Button>
+                    <Button
+                      size="lg"
+                      variant="outline"
+                      className="h-12 w-full rounded-full border-2 border-border px-8 text-lg hover:border-accent/40 hover:bg-accent/5 hover:text-accent sm:w-auto"
+                      asChild
+                    >
+                      <Link href="/cart">
+                        <ShoppingCart className="mr-2 size-5" aria-hidden />
+                        {t("member.goToCart")}
+                      </Link>
                     </Button>
                   </>
                 ) : (
@@ -148,7 +162,7 @@ export function AboutClientContent({
               <AboutPreviewMockup
                 caption={t("previewCaption")}
                 primaryLine={t("features.search.title")}
-                secondaryLine={t("features.pages.title")}
+                secondaryLine={t("features.save.title")}
               />
               <div className="absolute -right-10 -top-10 -z-10 h-64 w-64 rounded-full bg-accent/10 blur-3xl" />
               <div className="absolute -bottom-10 -left-10 -z-10 h-72 w-72 rounded-full bg-accent/20 blur-3xl" />
@@ -175,9 +189,9 @@ export function AboutClientContent({
               description={t("features.pages.description")}
             />
             <AboutFeatureCard
-              icon={<Star className="size-8 text-accent" aria-hidden />}
-              title={t("features.trust.title")}
-              description={t("features.trust.description")}
+              icon={<Heart className="size-8 text-accent" aria-hidden />}
+              title={t("features.save.title")}
+              description={t("features.save.description")}
             />
           </div>
         </div>

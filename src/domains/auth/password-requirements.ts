@@ -1,41 +1,5 @@
 export const PASSWORD_MIN_LENGTH = 8;
 
-export type PasswordRequirementId =
-  | "minLength"
-  | "uppercase"
-  | "lowercase"
-  | "number"
-  | "special";
-
-export type PasswordRequirement = {
-  id: PasswordRequirementId;
-  met: boolean;
-};
-
-const tests: Record<PasswordRequirementId, (password: string) => boolean> = {
-  minLength: (password) => password.length >= PASSWORD_MIN_LENGTH,
-  uppercase: (password) => /[A-Z]/.test(password),
-  lowercase: (password) => /[a-z]/.test(password),
-  number: (password) => /\d/.test(password),
-  special: (password) => /[^A-Za-z0-9]/.test(password),
-};
-
-const order: PasswordRequirementId[] = [
-  "minLength",
-  "uppercase",
-  "lowercase",
-  "number",
-  "special",
-];
-
-export function getPasswordRequirements(password: string): PasswordRequirement[] {
-  return order.map((id) => ({ id, met: tests[id](password) }));
-}
-
-export function meetsRequiredPasswordRules(password: string): boolean {
-  return tests.minLength(password);
-}
-
 const UPPERCASE = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 const LOWERCASE = "abcdefghjkmnpqrstuvwxyz";
 const DIGITS = "23456789";

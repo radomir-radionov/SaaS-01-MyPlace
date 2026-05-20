@@ -1,0 +1,86 @@
+"use client";
+
+import { useState } from "react";
+import { Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Link } from "@/shared/i18n/navigation";
+import {
+  formatCataloguePrice,
+  type CatalogueItem,
+} from "@/domains/business/components/business-catalogue-utils";
+import { useBusinessById } from "@/domains/business/queries";
+import { Button } from "@/shared/components/ui/button";
+import { cn } from "@/shared/lib/utils";
+
+export type ConsumerCatalogItemRowProps = Readonly<{
+  entry: CatalogueItem;
+  onRemove?: () => void;
+  className?: string;
+}>;
+
+export function ConsumerCatalogItemRow({
+  entry,
+  onRemove,
+  className,
+}: ConsumerCatalogItemRowProps) {
+  const t = useTranslations("dashboard.consumer");
+  const [imageFailed, setImageFailed] = useState(false);
+  const { data: business } = useBusinessById(entry.item.businessId);
+  const item = entry.item;
+  const showImage = Boolean(item.image) && !imageFailed;
+  const kindLabel =
+    entry.kind === "service" ? t("itemKindService") : t("itemKindProduct");
+
+  return (
+    <div
+      className={cn(
+        "flex gap-4 rounded-xl border border-border/60 bg-card p-4 shadow-sm",
+        className,
+      )}
+    >
+      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-neutral-100">
+        {showImage && item.image ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={item.image}
+            alt=""
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover"
+            onError={() => setImageFailed(true)}
+          />
+        ) : (
+          <div className="h-full w-full bg-gradient-to-br from-brand-accent/20 to-neutral-200" />
+        )}
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-muted">
+          {kindLabel}
+        </p>
+        <p className="truncate font-semibold text-foreground">{item.name}</p>
+        {business ? (
+          <Link
+            href={`/business/${business.slug}`}
+            className="truncate text-sm text-brand-accent hover:underline"
+          >
+            {business.name}
+          </Link>
+        ) : null}
+        <p className="text-sm font-medium text-foreground">
+          {formatCataloguePrice(item.price)}
+        </p>
+      </div>
+      {onRemove ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="shrink-0 text-brand-muted hover:text-destructive"
+          onClick={onRemove}
+          aria-label={t("removeItem")}
+        >
+          <Trash2 className="h-4 w-4" aria-hidden />
+        </Button>
+      ) : null}
+    </div>
+  );
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  createElement,
   useCallback,
   useEffect,
   useId,
@@ -38,6 +39,12 @@ type SearchableSelectProps = Readonly<{
   listFooter?: ReactNode;
   /** Optional icon per option value (e.g. category industry glyphs). */
   getOptionIcon?: (value: string, label: string) => LucideIcon | undefined;
+  /** Let the trigger grow to fit the selected label (no ellipsis when closed). */
+  triggerFitContent?: boolean;
+  /** Minimum width (px) for the dropdown panel. */
+  listMinWidth?: number;
+  /** Align dropdown to the anchor’s trailing edge (opens toward the left). */
+  listAlign?: "start" | "end";
 }>;
 
 type ListPosition = Readonly<{
@@ -67,23 +74,33 @@ function resolveDisplayLabel(
 function useAnchoredPosition(
   open: boolean,
   anchorRef: React.RefObject<HTMLElement | null>,
+  listMinWidth: number | undefined,
+  listAlign: "start" | "end",
 ) {
   const [position, setPosition] = useState<ListPosition | null>(null);
 
   useEffect(() => {
-    if (!open) {
-      setPosition(null);
-      return;
-    }
+    if (!open) return;
 
     const update = () => {
       const anchor = anchorRef.current;
       if (!anchor) return;
       const rect = anchor.getBoundingClientRect();
+      const width =
+        listMinWidth != null
+          ? Math.max(rect.width, listMinWidth)
+          : rect.width;
+      const unclampedLeft =
+        listAlign === "end" ? rect.right - width : rect.left;
+      const margin = 8;
+      const left = Math.min(
+        Math.max(unclampedLeft, margin),
+        window.innerWidth - width - margin,
+      );
       setPosition({
         top: rect.bottom + 4,
-        left: rect.left,
-        width: rect.width,
+        left,
+        width,
       });
     };
 
@@ -94,9 +111,17 @@ function useAnchoredPosition(
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
-  }, [anchorRef, open]);
+  }, [anchorRef, listAlign, listMinWidth, open]);
 
-  return position;
+  return open ? position : null;
+}
+
+function renderLucideIcon(
+  Icon: LucideIcon | undefined,
+  className: string,
+) {
+  if (!Icon) return null;
+  return createElement(Icon, { className, "aria-hidden": true });
 }
 
 export function SearchableSelect({
@@ -116,6 +141,9 @@ export function SearchableSelect({
   suggestedOptions,
   listFooter,
   getOptionIcon,
+  triggerFitContent = false,
+  listMinWidth,
+  listAlign = "start",
 }: SearchableSelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -124,7 +152,12 @@ export function SearchableSelect({
   const listRef = useRef<HTMLUListElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
-  const listPosition = useAnchoredPosition(open, containerRef);
+  const listPosition = useAnchoredPosition(
+    open,
+    containerRef,
+    listMinWidth,
+    listAlign,
+  );
 
   const displayLabel = resolveDisplayLabel(
     value,
@@ -236,14 +269,14 @@ export function SearchableSelect({
     (entry: ListEntry) => {
       onValueChange(entry.value);
       close();
-      inputRef.current?.blur();
     },
     [close, onValueChange],
   );
 
-  useEffect(() => {
-    setHighlightIndex(0);
-  }, [listEntries]);
+  const activeHighlightIndex = Math.min(
+    highlightIndex,
+    Math.max(listEntries.length - 1, 0),
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -286,9 +319,7 @@ export function SearchableSelect({
 
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setHighlightIndex((index) =>
-        Math.min(index + 1, Math.max(listEntries.length - 1, 0)),
-      );
+      setHighlightIndex((index) => Math.min(index + 1, listEntries.length - 1));
       return;
     }
     if (event.key === "ArrowUp") {
@@ -298,8 +329,9 @@ export function SearchableSelect({
     }
     if (event.key === "Enter" && listEntries.length > 0) {
       event.preventDefault();
-      const entry = listEntries[highlightIndex] ?? listEntries[0];
+      const entry = listEntries[activeHighlightIndex] ?? listEntries[0];
       selectEntry(entry);
+      inputRef.current?.blur();
     }
   };
 
@@ -308,6 +340,13 @@ export function SearchableSelect({
       ? (allLabel ?? "")
       : query
     : displayLabel;
+
+  const closedTriggerIcon =
+    !open ? getOptionIcon?.(value, displayLabel) : undefined;
+
+  const closedDisplayText =
+    displayLabel || placeholder || "";
+  const showClosedDisplay = !open && closedDisplayText.length > 0;
 
   const listbox =
     open && listPosition ? (
@@ -328,11 +367,11 @@ export function SearchableSelect({
         ) : (
           listEntries.map((entry, index) => {
             const selected = value === entry.value;
-            const highlighted = index === highlightIndex;
+            const highlighted = index === activeHighlightIndex;
             const isFirstPinned =
               entry.kind === "pinned" &&
               (index === 0 || listEntries[index - 1]?.kind !== "pinned");
-            const OptionIcon = getOptionIcon?.(entry.value, entry.label);
+            const optionIcon = getOptionIcon?.(entry.value, entry.label);
 
             return (
               <li
@@ -349,16 +388,14 @@ export function SearchableSelect({
                 )}
                 onMouseEnter={() => setHighlightIndex(index)}
                 onMouseDown={(event) => event.preventDefault()}
-                onClick={() => selectEntry(entry)}
+                onClick={() => {
+                  selectEntry(entry);
+                  inputRef.current?.blur();
+                }}
               >
                 <span className="flex min-w-0 items-center gap-2">
-                  {OptionIcon ? (
-                    <OptionIcon
-                      className="size-4 shrink-0 opacity-70"
-                      aria-hidden
-                    />
-                  ) : null}
-                  <span className="truncate">{entry.label}</span>
+                  {renderLucideIcon(optionIcon, "size-4 shrink-0 opacity-70")}
+                  <span className="min-w-0 break-words">{entry.label}</span>
                 </span>
                 {selected ? (
                   <span className="absolute right-2 flex size-3.5 items-center justify-center">
@@ -381,47 +418,74 @@ export function SearchableSelect({
     ) : null;
 
   return (
-    <div ref={containerRef} className={cn("relative min-w-0", className)}>
+    <div
+      ref={containerRef}
+      className={cn(
+        "relative min-w-0",
+        triggerFitContent && "w-max max-w-full",
+        className,
+      )}
+    >
       <div
         className={cn(
-          "flex h-9 w-full items-center gap-1 rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm ring-offset-background",
+          "flex h-9 w-full items-center gap-1.5 rounded-md border border-input bg-background py-2 text-sm shadow-sm ring-offset-background",
+          triggerFitContent ? "px-2.5" : "px-3",
           "focus-within:ring-1 focus-within:ring-ring",
           disabled && "cursor-not-allowed opacity-50",
         )}
       >
-        <input
-          ref={inputRef}
-          id={id}
-          type="text"
-          role="combobox"
-          aria-expanded={open}
-          aria-controls={listId}
-          aria-autocomplete="list"
-          aria-activedescendant={
-            open && listEntries[highlightIndex]
-              ? `${listId}-${highlightIndex}`
-              : undefined
-          }
-          aria-label={ariaLabel}
-          disabled={disabled}
-          value={inputValue}
-          placeholder={placeholder}
-          className={cn(
-            "min-w-0 flex-1 truncate bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
-            (!open || showAllLabelWhileOpen || displayLabel) &&
-              "text-foreground",
-          )}
+        <div className="relative flex min-h-5 min-w-0 flex-1 items-center">
+          {showClosedDisplay ? (
+            <span
+              className={cn(
+                "flex items-center gap-1.5 whitespace-nowrap text-sm",
+                !displayLabel && "text-muted-foreground",
+              )}
+              aria-hidden
+            >
+              {renderLucideIcon(closedTriggerIcon, "size-4 shrink-0 opacity-70")}
+              <span>{closedDisplayText}</span>
+            </span>
+          ) : null}
+          <input
+            ref={inputRef}
+            id={id}
+            type="text"
+            role="combobox"
+            aria-expanded={open}
+            aria-controls={listId}
+            aria-autocomplete="list"
+            aria-activedescendant={
+            open && listEntries[activeHighlightIndex]
+              ? `${listId}-${activeHighlightIndex}`
+                : undefined
+            }
+            aria-label={ariaLabel}
+            disabled={disabled}
+            value={inputValue}
+            placeholder={open ? placeholder : undefined}
+            title={!open && displayLabel ? displayLabel : undefined}
+            className={cn(
+              "w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
+              open
+                ? "relative min-w-0 truncate"
+                : "absolute inset-0 opacity-0",
+              (!open || showAllLabelWhileOpen || displayLabel) &&
+                "text-foreground",
+            )}
           onChange={(event) => {
             setQuery(event.target.value);
+            setHighlightIndex(0);
             if (!open) setOpen(true);
           }}
-          onFocus={() => {
-            if (disabled) return;
-            setOpen(true);
-            setQuery("");
-          }}
-          onKeyDown={onInputKeyDown}
-        />
+            onFocus={() => {
+              if (disabled) return;
+              setOpen(true);
+              setQuery("");
+            }}
+            onKeyDown={onInputKeyDown}
+          />
+        </div>
         <button
           type="button"
           tabIndex={-1}

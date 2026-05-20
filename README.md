@@ -56,6 +56,7 @@ Page-Builder/
 - **Why not `src/app/domains/.../route.ts`?** Nesting Route Handlers under arbitrary `app/` paths would change URL structure. Keeping `api/` at `src/app/api/` preserves stable `/api/*` URLs while domains stay as plain TypeScript folders.
 - **Shared UI** lives in `src/shared/components/ui`; **shared utilities** in `src/shared/lib` (including Supabase admin client and TanStack root provider). **Business** Zod schemas and DTO types live in `src/domains/business/schemas/`.
 - Full rule set: [.cursor/rules/architecture.mdc](.cursor/rules/architecture.mdc).
+- User roles and access (client / owner / admin): [docs/user-roles-and-access.md](docs/user-roles-and-access.md).
 
 ## Data Model
 
@@ -93,6 +94,8 @@ npm install
 ```bash
 npm run dev
 ```
+
+Check the terminal for the actual URL (e.g. `Local: http://localhost:3000`). If port 3000 is already in use, Next.js uses the next free port (often **3001**) — use that URL in the browser and add the same port to Supabase OAuth redirect URLs if you test Google sign-in locally.
 
 **Production**
 

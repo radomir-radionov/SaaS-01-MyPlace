@@ -20,64 +20,28 @@ export type BusinessMapPreviewProps = {
   disableDirectionsLink?: boolean;
 };
 
-export function BusinessMapPreview({
+type MapPreviewShellProps = Readonly<{
+  address: string;
+  directionsUrl?: string | null;
+  disableDirectionsLink?: boolean;
+  status: "loading" | "ready" | "error";
+  imageUrl: string | null;
+  onImageError?: () => void;
+}>;
+
+function MapPreviewShell({
   address,
-  mapCenter = null,
   directionsUrl = null,
   disableDirectionsLink = false,
-}: BusinessMapPreviewProps) {
+  status,
+  imageUrl,
+  onImageError,
+}: MapPreviewShellProps) {
   const t = useTranslations("business.locationExperience");
-  const [imageUrl, setImageUrl] = useState<string | null>(() =>
-    mapCenter ? buildStaticMapImageUrl(mapCenter.lat, mapCenter.lon) : null,
-  );
-  const [status, setStatus] = useState<"idle" | "loading" | "ready" | "error">(
-    () => (mapCenter ? "ready" : "loading"),
-  );
-
-  useEffect(() => {
-    if (mapCenter) {
-      setImageUrl(buildStaticMapImageUrl(mapCenter.lat, mapCenter.lon));
-      setStatus("ready");
-      return;
-    }
-
-    const query = address.trim();
-    if (query.length < 3) {
-      setStatus("error");
-      return;
-    }
-
-    const controller = new AbortController();
-    setStatus("loading");
-    setImageUrl(null);
-
-    void fetch(`/api/maps/geocode?address=${encodeURIComponent(query)}`, {
-      signal: controller.signal,
-    })
-      .then(async (res) => {
-        if (!res.ok) throw new Error("geocode failed");
-        return res.json() as Promise<GeocodeResponse>;
-      })
-      .then((data) => {
-        setImageUrl(data.imageUrl);
-        setStatus("ready");
-      })
-      .catch((err: unknown) => {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        setStatus("error");
-      });
-
-    return () => controller.abort();
-  }, [address, mapCenter]);
 
   const mapContent = (
     <>
-      {status === "loading" ? (
-        <div
-          className="absolute inset-0 animate-pulse bg-[#e8eaed]"
-          aria-hidden
-        />
-      ) : null}
+      {status === "loading" ? <MapLoadingPlaceholder /> : null}
 
       {status === "ready" && imageUrl ? (
         <>
@@ -87,7 +51,7 @@ export function BusinessMapPreview({
             alt={t("mapAlt")}
             loading="lazy"
             decoding="async"
-            onError={() => setStatus("error")}
+            onError={onImageError}
             className="absolute inset-0 h-full w-full object-cover"
           />
           <GoogleMapPin className="pointer-events-none absolute left-1/2 top-1/2 z-10 h-10 w-[27px] -translate-x-1/2 -translate-y-full drop-shadow-[0_3px_8px_rgba(0,0,0,0.35)]" />
@@ -101,14 +65,7 @@ export function BusinessMapPreview({
         </>
       ) : null}
 
-      {status === "error" ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[#e8eaed] text-brand-muted">
-          <GoogleMapPin className="h-8 w-[22px] opacity-40" />
-          <span className="text-[10px] font-medium uppercase tracking-wider">
-            {t("mapUnavailable")}
-          </span>
-        </div>
-      ) : null}
+      {status === "error" ? <MapUnavailable /> : null}
     </>
   );
 
@@ -130,4 +87,133 @@ export function BusinessMapPreview({
   }
 
   return <div className={shellClassName}>{mapContent}</div>;
+}
+
+function MapUnavailable() {
+  const t = useTranslations("business.locationExperience");
+  return (
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[#e8eaed] text-brand-muted">
+      <GoogleMapPin className="h-8 w-[22px] opacity-40" />
+      <span className="text-[10px] font-medium uppercase tracking-wider">
+        {t("mapUnavailable")}
+      </span>
+    </div>
+  );
+}
+
+function MapLoadingPlaceholder() {
+  return (
+    <div
+      className="absolute inset-0 animate-pulse bg-[#e8eaed]"
+      aria-hidden
+    />
+  );
+}
+
+function BusinessMapPreviewWithCenter({
+  mapCenter,
+  ...props
+}: BusinessMapPreviewProps & Readonly<{ mapCenter: MapCenter }>) {
+  const [status, setStatus] = useState<"ready" | "error">("ready");
+  const imageUrl = buildStaticMapImageUrl(mapCenter.lat, mapCenter.lon);
+
+  return (
+    <MapPreviewShell
+      {...props}
+      status={status}
+      imageUrl={imageUrl}
+      onImageError={() => setStatus("error")}
+    />
+  );
+}
+
+function BusinessMapPreviewGeocode({
+  address,
+  ...props
+}: Omit<BusinessMapPreviewProps, "mapCenter">) {
+  const query = address.trim();
+  if (query.length < 3) {
+    return (
+      <MapPreviewShell
+        {...props}
+        address={address}
+        status="error"
+        imageUrl={null}
+      />
+    );
+  }
+
+  return (
+    <BusinessMapPreviewGeocodeFetcher
+      key={query}
+      address={query}
+      {...props}
+    />
+  );
+}
+
+function BusinessMapPreviewGeocodeFetcher({
+  address,
+  ...props
+}: Omit<BusinessMapPreviewProps, "mapCenter"> & Readonly<{ address: string }>) {
+  const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [imageUrl, setImageUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+
+    void fetch(`/api/maps/geocode?address=${encodeURIComponent(address)}`, {
+      signal: controller.signal,
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("geocode failed");
+        return res.json() as Promise<GeocodeResponse>;
+      })
+      .then((data) => {
+        setImageUrl(data.imageUrl);
+        setStatus("ready");
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setStatus("error");
+      });
+
+    return () => controller.abort();
+  }, [address]);
+
+  return (
+    <MapPreviewShell
+      {...props}
+      address={address}
+      status={status}
+      imageUrl={imageUrl}
+      onImageError={() => setStatus("error")}
+    />
+  );
+}
+
+export function BusinessMapPreview({
+  address,
+  mapCenter = null,
+  directionsUrl = null,
+  disableDirectionsLink = false,
+}: BusinessMapPreviewProps) {
+  if (mapCenter) {
+    return (
+      <BusinessMapPreviewWithCenter
+        address={address}
+        mapCenter={mapCenter}
+        directionsUrl={directionsUrl}
+        disableDirectionsLink={disableDirectionsLink}
+      />
+    );
+  }
+
+  return (
+    <BusinessMapPreviewGeocode
+      address={address}
+      directionsUrl={directionsUrl}
+      disableDirectionsLink={disableDirectionsLink}
+    />
+  );
 }

@@ -1,0 +1,50 @@
+"use client";
+
+import { useMemo } from "react";
+import { useQueries } from "@tanstack/react-query";
+import type { BusinessPublic } from "@/domains/business/schemas";
+import { fetchAPI } from "@/domains/business/queries/api-client";
+
+const MAX_FOLLOWS = 50;
+
+export type ResolvedFollowedBusiness = Readonly<{
+  slug: string;
+  business: BusinessPublic | null;
+  isLoading: boolean;
+  isError: boolean;
+}>;
+
+export function useResolvedFollowedBusinesses(slugs: readonly string[]) {
+  const limitedSlugs = useMemo(
+    () => [...slugs].slice(0, MAX_FOLLOWS),
+    [slugs],
+  );
+
+  const queries = useQueries({
+    queries: limitedSlugs.map((slug) => ({
+      queryKey: ["resolved-follow", slug] as const,
+      queryFn: () => fetchAPI<BusinessPublic>(`/businesses/slug/${slug}`),
+      enabled: limitedSlugs.length > 0,
+      staleTime: 60_000,
+      retry: 1,
+    })),
+  });
+
+  const items: ResolvedFollowedBusiness[] = useMemo(
+    () =>
+      limitedSlugs.map((slug, index) => ({
+        slug,
+        business: queries[index]?.data ?? null,
+        isLoading: queries[index]?.isPending ?? false,
+        isError: queries[index]?.isError ?? false,
+      })),
+    [limitedSlugs, queries],
+  );
+
+  const isLoading = items.some((i) => i.isLoading);
+  const businesses = items
+    .map((i) => i.business)
+    .filter((b): b is BusinessPublic => b != null);
+
+  return { items, businesses, isLoading };
+}

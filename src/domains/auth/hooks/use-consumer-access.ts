@@ -1,0 +1,42 @@
+"use client";
+
+import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
+import type { PublicUser } from "@/domains/auth/types/public-user";
+import {
+  canAddToCart,
+  canFollowBusiness,
+  canSendMessage,
+  canSubmitReview,
+  canSubscribe,
+  hasSubscriptionProduct,
+  isGuestUser,
+} from "@/domains/auth/user-role";
+
+export type ConsumerAccess = Readonly<{
+  user: PublicUser | null | undefined;
+  isLoading: boolean;
+  isGuest: boolean;
+  canSubmitReview: boolean;
+  canFollowBusiness: boolean;
+  canAddToCart: boolean;
+  canSendMessage: boolean;
+  canSubscribe: boolean;
+  hasSubscriptionProduct: boolean;
+}>;
+
+/** Role-based consumer capabilities for public/browse UI. See docs/user-roles-and-access.md */
+export function useConsumerAccess(): ConsumerAccess {
+  const { data: user, isLoading } = useCurrentUser();
+
+  return {
+    user,
+    isLoading,
+    isGuest: isGuestUser(user),
+    canSubmitReview: canSubmitReview(user),
+    canFollowBusiness: canFollowBusiness(user),
+    canAddToCart: canAddToCart(user),
+    canSendMessage: canSendMessage(user),
+    canSubscribe: canSubscribe(user),
+    hasSubscriptionProduct: hasSubscriptionProduct(user),
+  };
+}

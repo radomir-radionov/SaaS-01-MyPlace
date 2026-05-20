@@ -5,10 +5,6 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
-import { resolveSubscriptionTier } from "@/domains/auth/subscription-tier";
-import type { SubscriptionTier } from "@/domains/auth/schemas/user-profile";
-import { ProfileSubscriptionCard } from "@/domains/auth/components/profile-subscription-card";
-import { ProfileSubscriptionPlansDialog } from "@/domains/auth/components/profile-subscription-plans-dialog";
 import { useUpdateProfile } from "@/domains/auth/mutations/use-update-profile";
 import { useUploadProfileAvatar } from "@/domains/auth/mutations/use-upload-profile-avatar";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
@@ -36,6 +32,22 @@ import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 
 const AVATAR_INPUT_ID = "profile-avatar-input";
+const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
+const AVATAR_MIME_TYPES = new Set([
+  "image/jpeg",
+  "image/jpg",
+  "image/png",
+  "image/webp",
+]);
+
+function avatarFileError(
+  file: File,
+): "invalidType" | "tooLarge" | null {
+  const mime = file.type.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (!AVATAR_MIME_TYPES.has(mime)) return "invalidType";
+  if (file.size > AVATAR_MAX_BYTES) return "tooLarge";
+  return null;
+}
 
 function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
   const t = useTranslations("dashboard.profile");
@@ -43,17 +55,16 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
   const uploadAvatar = useUploadProfileAvatar();
   const role = resolveUserRoleFromPublicUser(user);
   const canChangeAccountKind = role !== "admin";
-  const subscriptionTier = resolveSubscriptionTier(user);
 
   const [displayName, setDisplayName] = React.useState(() =>
     getProfileDisplayName(user),
   );
-  const [accountKind, setAccountKind] = React.useState<AccountKind>(() =>
-    accountKindFromPublicUser(user),
+  const serverAccountKind = accountKindFromPublicUser(user);
+  const [accountKindDraft, setAccountKindDraft] = React.useState<AccountKind | null>(
+    null,
   );
+  const accountKind = accountKindDraft ?? serverAccountKind;
 
-  const [plansOpen, setPlansOpen] = React.useState(false);
-  const [pendingTier, setPendingTier] = React.useState<SubscriptionTier | null>(null);
   const [pendingAvatarFile, setPendingAvatarFile] = React.useState<File | null>(null);
   const [isSavingProfile, setIsSavingProfile] = React.useState(false);
 
@@ -67,40 +78,12 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
     return () => URL.revokeObjectURL(avatarPreviewUrl);
   }, [avatarPreviewUrl]);
 
-  React.useEffect(() => {
-    setAccountKind(accountKindFromPublicUser(user));
-  }, [user]);
-
   const trimmedDisplayName = displayName.trim();
   const nameDirty = trimmedDisplayName !== getProfileDisplayName(user);
   const accountKindDirty =
-    canChangeAccountKind && accountKind !== accountKindFromPublicUser(user);
+    canChangeAccountKind && accountKind !== serverAccountKind;
   const avatarDirty = pendingAvatarFile !== null;
   const profileDirty = nameDirty || accountKindDirty || avatarDirty;
-
-  function handlePlansOpenChange(open: boolean) {
-    setPlansOpen(open);
-    if (!open) setPendingTier(null);
-  }
-
-  function handleSelectPlanTier(tier: SubscriptionTier) {
-    if (tier === subscriptionTier) return;
-    setPendingTier(tier);
-    updateProfile.mutate(
-      { subscriptionTier: tier },
-      {
-        onSuccess: () => {
-          toast.success(t("plans.saveSuccess"));
-          setPlansOpen(false);
-          setPendingTier(null);
-        },
-        onError: (err) => {
-          toast.error(err instanceof Error ? err.message : t("saveError"));
-          setPendingTier(null);
-        },
-      },
-    );
-  }
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -123,6 +106,7 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
         await updateProfile.mutateAsync(payload);
       }
       toast.success(t("saveSuccess"));
+      setAccountKindDraft(null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("saveError"));
     } finally {
@@ -137,12 +121,20 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
       setPendingAvatarFile(null);
       return;
     }
+    const error = avatarFileError(file);
+    if (error === "invalidType") {
+      toast.error(t("avatarInvalidType"));
+      return;
+    }
+    if (error === "tooLarge") {
+      toast.error(t("avatarTooLarge"));
+      return;
+    }
     setPendingAvatarFile(file);
   }
 
   return (
-    <>
-      <Card>
+    <Card>
         <CardHeader>
           <CardTitle>{t("singleSectionTitle")}</CardTitle>
           <CardDescription>{t("singleSectionDescription")}</CardDescription>
@@ -176,9 +168,6 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
                   disabled={isSavingProfile}
                   onChange={handleAvatarChange}
                 />
-                <p className="mt-1.5 max-w-[12rem] text-center text-xs text-muted-foreground sm:text-left">
-                  {t("avatarDescription")}
-                </p>
               </div>
 
               <div className="min-w-0 flex-1 space-y-4">
@@ -216,7 +205,7 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
                 <div className="space-y-4">
                   <AccountKindPicker
                     value={accountKind}
-                    onChange={setAccountKind}
+                    onChange={setAccountKindDraft}
                     disabled={isSavingProfile}
                     name="profileAccountKind"
                     hideLegend
@@ -248,23 +237,8 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
               </Button>
             </div>
           </form>
-
-          <ProfileSubscriptionCard
-            tier={subscriptionTier}
-            onChangePlan={() => setPlansOpen(true)}
-          />
         </CardContent>
-      </Card>
-
-      <ProfileSubscriptionPlansDialog
-        open={plansOpen}
-        onOpenChange={handlePlansOpenChange}
-        currentTier={subscriptionTier}
-        onSelectTier={handleSelectPlanTier}
-        isPending={Boolean(pendingTier) && updateProfile.isPending}
-        pendingTier={pendingTier}
-      />
-    </>
+    </Card>
   );
 }
 

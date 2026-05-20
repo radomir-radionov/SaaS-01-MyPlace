@@ -1,4 +1,4 @@
-import { useId, type ReactNode, type SVGProps } from "react";
+import { useId, type SVGProps } from "react";
 import { cn } from "@/shared/lib/utils";
 
 type IconProps = SVGProps<SVGSVGElement>;
@@ -136,33 +136,3 @@ export function SocialBrandIcon({
   }
 }
 
-const iconWellClass =
-  "flex size-8 shrink-0 items-center justify-center rounded-lg bg-neutral-50";
-
-export function SocialBrandIconWell({
-  brand,
-  className,
-}: {
-  brand: SocialBrand;
-  className?: string;
-}) {
-  return (
-    <span className={cn(iconWellClass, className)} aria-hidden>
-      <SocialBrandIcon brand={brand} />
-    </span>
-  );
-}
-
-export function ContactIconWell({
-  children,
-  className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) {
-  return (
-    <span className={cn(iconWellClass, className)} aria-hidden>
-      {children}
-    </span>
-  );
-}

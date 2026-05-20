@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ShoppingCart } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
 import type {
@@ -13,13 +14,18 @@ import { cn } from "@/shared/lib/utils";
 type CatalogSearchItemCardProps = Readonly<{
   hit: CatalogSearchServiceHit | CatalogSearchProductHit;
   className?: string;
+  onAddToCart?: () => void;
+  isInCart?: boolean;
 }>;
 
 export function CatalogSearchItemCard({
   hit,
   className,
+  onAddToCart,
+  isInCart = false,
 }: CatalogSearchItemCardProps) {
-  const t = useTranslations("home");
+  const tHome = useTranslations("home");
+  const tBusiness = useTranslations("business");
   const [imageFailed, setImageFailed] = useState(false);
   const isService = "service" in hit;
   const item = isService ? hit.service : hit.product;
@@ -35,6 +41,34 @@ export function CatalogSearchItemCard({
       )}
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-100">
+        {onAddToCart ? (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onAddToCart();
+            }}
+            className={cn(
+              "absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-black/70",
+              isInCart && "bg-black/60 text-brand-icon-highlight",
+            )}
+            aria-label={
+              isInCart
+                ? tBusiness("catalogue.removeFromCart")
+                : tBusiness("catalogue.addToCart")
+            }
+            aria-pressed={isInCart}
+          >
+            <ShoppingCart
+              className={cn(
+                "h-4 w-4",
+                isInCart && "fill-current text-brand-icon-highlight",
+              )}
+              aria-hidden
+            />
+          </button>
+        ) : null}
         {showImage && item.image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -54,10 +88,10 @@ export function CatalogSearchItemCard({
           {item.name}
         </h3>
         <p className="text-sm text-muted-foreground">
-          {t("fromSeller", { name: business.name })}
+          {tHome("fromSeller", { name: business.name })}
         </p>
         <p className="mt-auto text-sm font-medium tabular-nums text-foreground">
-          {t("price", {
+          {tHome("price", {
             price: formatCataloguePrice(item.price) ?? item.price,
           })}
         </p>

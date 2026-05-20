@@ -23,26 +23,21 @@ type ProfileAvatarProps = Readonly<{
 type AvatarLoadState = "failed" | "loaded" | "loading";
 
 function useAvatarLoadState(avatarUrl: string): AvatarLoadState {
-  const [state, setState] = React.useState<AvatarLoadState>(() =>
-    isUsableAvatarUrl(avatarUrl) ? "loading" : "failed",
-  );
+  const usable = isUsableAvatarUrl(avatarUrl);
+  const [loadedUrl, setLoadedUrl] = React.useState<string | null>(null);
+  const [failedUrl, setFailedUrl] = React.useState<string | null>(null);
 
   React.useEffect(() => {
-    if (!isUsableAvatarUrl(avatarUrl)) {
-      setState("failed");
-      return;
-    }
+    if (!usable) return;
 
     let cancelled = false;
-    setState("loading");
-
     const img = new window.Image();
     img.referrerPolicy = "no-referrer";
     img.onload = () => {
-      if (!cancelled) setState("loaded");
+      if (!cancelled) setLoadedUrl(avatarUrl);
     };
     img.onerror = () => {
-      if (!cancelled) setState("failed");
+      if (!cancelled) setFailedUrl(avatarUrl);
     };
     img.src = avatarUrl;
 
@@ -51,9 +46,12 @@ function useAvatarLoadState(avatarUrl: string): AvatarLoadState {
       img.onload = null;
       img.onerror = null;
     };
-  }, [avatarUrl]);
+  }, [avatarUrl, usable]);
 
-  return state;
+  if (!usable) return "failed";
+  if (failedUrl === avatarUrl) return "failed";
+  if (loadedUrl === avatarUrl) return "loaded";
+  return "loading";
 }
 
 export function ProfileAvatar({

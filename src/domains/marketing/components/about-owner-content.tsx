@@ -4,7 +4,6 @@ import {ArrowRight, Calendar, Check, Shield, User, Zap} from "lucide-react";
 import {motion} from "framer-motion";
 import {useTranslations} from "next-intl";
 
-import { AboutOwnerFeaturesSection } from "@/domains/marketing/components/about-owner-features-section";
 import {
   AboutCtaBand,
   AboutFeatureCard,
@@ -20,14 +19,17 @@ const DEMO_SLUG = "demo-cafe";
 
 type AboutOwnerContentProps = Readonly<{
   isAuthenticated: boolean;
+  memberPrimaryHref: "/pages" | "/overview" | "/profile";
   compact?: boolean;
 }>;
 
 export function AboutOwnerContent({
   isAuthenticated,
+  memberPrimaryHref,
   compact = false,
 }: AboutOwnerContentProps) {
   const t = useTranslations("about");
+  const tExplore = useTranslations("about.owner.exploreMore");
 
   return (
     <>
@@ -83,7 +85,7 @@ export function AboutOwnerContent({
                       className="h-12 w-full rounded-full bg-primary px-8 text-lg shadow-lg shadow-primary/20 hover:bg-primary/90 sm:w-auto"
                       asChild
                     >
-                      <Link href="/">
+                      <Link href={memberPrimaryHref}>
                         {t("member.goToDashboard")}
                         <ArrowRight className="ml-2 size-5" aria-hidden />
                       </Link>
@@ -193,10 +195,16 @@ export function AboutOwnerContent({
         buttonLabel={
           isAuthenticated ? t("member.ctaBandButton") : t("ctaBandButton")
         }
-        buttonHref={isAuthenticated ? "/" : "/sign-up"}
+        buttonHref={isAuthenticated ? memberPrimaryHref : "/sign-up"}
       />
 
-      <AboutOwnerFeaturesSection compact={compact} />
+      <AboutCtaBand
+        compact={compact}
+        title={tExplore("title")}
+        subtitle={tExplore("subtitle")}
+        buttonLabel={tExplore("button")}
+        buttonHref="/pricing"
+      />
 
       <AboutFooter />
     </>

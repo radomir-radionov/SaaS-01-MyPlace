@@ -39,35 +39,50 @@ export function DashboardSidebarAuth({
 
   const signInLabel = t("signIn");
 
-  if (collapsed) {
-    return (
-      <Button
-        variant="ghost"
-        size="icon"
-        className={cn("size-9 shrink-0", className)}
-        asChild
-        aria-label={signInLabel}
-        title={signInLabel}
-      >
-        <Link href="/sign-in">
-          <LogIn className="size-5" />
-        </Link>
-      </Button>
-    );
-  }
+  const signUpLabel = t("signUp");
 
   return (
-    <div className={cn("flex w-full flex-col gap-2", className)}>
-      <Button variant="default" className="w-full justify-start" asChild>
+    <div className={cn("flex w-full min-w-0 flex-col gap-2", className)}>
+      <Button
+        variant="default"
+        className="h-9 w-full min-w-0 justify-start gap-0 overflow-hidden px-3"
+        asChild
+        aria-label={collapsed ? signInLabel : undefined}
+        title={collapsed ? signInLabel : undefined}
+      >
         <Link href="/sign-in">
-          <LogIn className="mr-3 size-5" />
-          {signInLabel}
+          <LogIn className="size-5 shrink-0" />
+          <span
+            className={cn(
+              "truncate text-left transition-[margin,opacity,width] duration-200 ease-out",
+              collapsed
+                ? "pointer-events-none ml-0 w-0 overflow-hidden opacity-0"
+                : "ml-3 min-w-0 flex-1 opacity-100",
+            )}
+          >
+            {signInLabel}
+          </span>
         </Link>
       </Button>
-      <Button variant="outline" className="w-full justify-start" asChild>
+      <Button
+        variant="outline"
+        className="h-9 w-full min-w-0 justify-start gap-0 overflow-hidden px-3"
+        asChild
+        aria-label={collapsed ? signUpLabel : undefined}
+        title={collapsed ? signUpLabel : undefined}
+      >
         <Link href="/sign-up">
-          <UserPlus className="mr-3 size-5" />
-          {t("signUp")}
+          <UserPlus className="size-5 shrink-0" />
+          <span
+            className={cn(
+              "truncate text-left transition-[margin,opacity,width] duration-200 ease-out",
+              collapsed
+                ? "pointer-events-none ml-0 w-0 overflow-hidden opacity-0"
+                : "ml-3 min-w-0 flex-1 opacity-100",
+            )}
+          >
+            {signUpLabel}
+          </span>
         </Link>
       </Button>
     </div>

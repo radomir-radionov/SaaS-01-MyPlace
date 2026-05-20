@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, GripVertical } from "lucide-react";
+import { ChevronRight, GripVertical, ShoppingCart } from "lucide-react";
+import { Button } from "@/shared/components/ui/button";
 import {
   PageWorkspaceEditButton,
   editableCatalogueItemShellClasses,
@@ -23,6 +24,8 @@ export type BusinessCatalogueItemCardProps = {
   dragHandleProps?: React.HTMLAttributes<HTMLButtonElement>;
   dragHandleLabel?: string;
   isEditing?: boolean;
+  onAddToCart?: (entry: CatalogueItem) => void;
+  isInCart?: boolean;
 };
 
 export function BusinessCatalogueItemCard({
@@ -34,6 +37,8 @@ export function BusinessCatalogueItemCard({
   dragHandleProps,
   dragHandleLabel,
   isEditing = false,
+  onAddToCart,
+  isInCart = false,
 }: BusinessCatalogueItemCardProps) {
   const t = useTranslations("business");
   const { item } = entry;
@@ -113,20 +118,43 @@ export function BusinessCatalogueItemCard({
           reviewCount={item.reviewCount}
           className="mb-3"
         />
-        <div className="mt-auto flex items-center justify-end gap-2">
-          {editable && editLabel && onEdit ? (
-            <PageWorkspaceEditButton
-              label={editLabel}
-              placement="inline"
-              stopPropagation
-              onClick={() => onEdit(entry)}
-              aria-label={editLabel}
-            />
+        <div
+          className={cn(
+            "mt-auto flex items-center gap-2",
+            onAddToCart ? "justify-between" : "justify-end",
+          )}
+        >
+          {onAddToCart ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="business-btn-secondary h-8 shrink-0 text-[10px] font-bold uppercase tracking-widest"
+              disabled={isInCart}
+              onClick={(e) => {
+                e.stopPropagation();
+                onAddToCart(entry);
+              }}
+            >
+              <ShoppingCart className="mr-1 size-3.5" aria-hidden />
+              {isInCart ? t("catalogue.inCart") : t("catalogue.addToCart")}
+            </Button>
           ) : null}
-          <span className="flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-brand-primary transition-all group-hover:gap-2">
-            {ctaLabel}
-            <ChevronRight className="h-4 w-4" />
-          </span>
+          <div className="flex items-center gap-2">
+            {editable && editLabel && onEdit ? (
+              <PageWorkspaceEditButton
+                label={editLabel}
+                placement="inline"
+                stopPropagation
+                onClick={() => onEdit(entry)}
+                aria-label={editLabel}
+              />
+            ) : null}
+            <span className="flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-brand-primary transition-all group-hover:gap-2">
+              {ctaLabel}
+              <ChevronRight className="h-4 w-4" />
+            </span>
+          </div>
         </div>
       </div>
     </motion.div>

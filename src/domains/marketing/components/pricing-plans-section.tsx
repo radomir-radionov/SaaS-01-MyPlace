@@ -2,26 +2,20 @@
 
 import * as React from "react";
 import { useTranslations } from "next-intl";
-import { Check, Crown, Loader2, Sparkles, Zap } from "lucide-react";
+import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { ProfileSubscriptionPlansDialog } from "@/domains/auth/components/profile-subscription-plans-dialog";
 import { useUpdateProfile } from "@/domains/auth/mutations/use-update-profile";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { resolveSubscriptionTier } from "@/domains/auth/subscription-tier";
+import { canSubscribe } from "@/domains/auth/user-role";
 import type { SubscriptionTier } from "@/domains/auth/schemas/user-profile";
-import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Link } from "@/shared/i18n/navigation";
 import { cn } from "@/shared/lib/utils";
 
 type PricingCardTier = "free" | "pro";
-
-const TIER_ICONS: Record<SubscriptionTier, typeof Sparkles> = {
-  free: Sparkles,
-  pro: Zap,
-  pro_plus: Crown,
-};
 
 function isPricingCardCurrent(
   cardTier: PricingCardTier,
@@ -161,52 +155,10 @@ function PricingCard({
   );
 }
 
-function PricingCurrentPlanBanner({
-  tier,
-}: Readonly<{ tier: SubscriptionTier }>) {
-  const t = useTranslations("pricing");
-  const tPlans = useTranslations("dashboard.profile.plans");
-  const Icon = TIER_ICONS[tier];
-
-  return (
-    <div className="mb-8 rounded-xl border border-primary/30 bg-gradient-to-br from-primary/10 via-background to-muted/40 p-5 sm:p-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex min-w-0 items-start gap-4">
-          <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
-            <Icon className="size-5" aria-hidden />
-          </div>
-          <div className="min-w-0 space-y-1">
-            <p className="text-sm font-medium text-muted-foreground">
-              {t("currentPlan.bannerLabel")}
-            </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-xl font-bold tracking-tight">
-                {tPlans(`tiers.${tier}.name`)}
-              </p>
-              <Badge
-                variant="outline"
-                className="rounded-full border-primary/30 bg-primary/10 text-primary"
-              >
-                {tPlans("currentBadge")}
-              </Badge>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              {tPlans(`tiers.${tier}.subtitle`)}
-            </p>
-          </div>
-        </div>
-        <p className="text-sm text-muted-foreground sm:max-w-xs sm:text-right">
-          {t("currentPlan.manageHint")}
-        </p>
-      </div>
-    </div>
-  );
-}
-
 export function PricingPlansSection() {
   const t = useTranslations("pricing");
   const tProfile = useTranslations("dashboard.profile");
-  const { data: user, isLoading } = useCurrentUser();
+  const { data: user } = useCurrentUser();
   const updateProfile = useUpdateProfile();
 
   const [plansOpen, setPlansOpen] = React.useState(false);
@@ -215,6 +167,7 @@ export function PricingPlansSection() {
 
   const subscriptionTier = resolveSubscriptionTier(user);
   const isSignedIn = user != null;
+  const allowSubscribe = canSubscribe(user);
 
   const freeFeatures = [
     t("cards.free.features.f1"),
@@ -242,6 +195,10 @@ export function PricingPlansSection() {
   }
 
   function handleSelectPlanTier(tier: SubscriptionTier) {
+    if (!allowSubscribe) {
+      toast.error(tProfile("subscriptionClientOnly"));
+      return;
+    }
     if (tier === subscriptionTier) return;
     setPendingTier(tier);
     updateProfile.mutate(
@@ -262,6 +219,10 @@ export function PricingPlansSection() {
 
   function handleCardAction(cardTier: PricingCardTier) {
     if (!isSignedIn) return;
+    if (!allowSubscribe) {
+      toast.error(tProfile("subscriptionClientOnly"));
+      return;
+    }
 
     if (subscriptionTier === "pro_plus") {
       setPlansOpen(true);
@@ -286,15 +247,10 @@ export function PricingPlansSection() {
     );
   }
 
-  const showCurrentBanner = isSignedIn && !isLoading;
   const showProPopular = !isSignedIn || subscriptionTier === "free";
 
   return (
     <>
-      {showCurrentBanner ? (
-        <PricingCurrentPlanBanner tier={subscriptionTier} />
-      ) : null}
-
       <div className="mx-auto grid max-w-4xl gap-8 md:grid-cols-2">
         <PricingCard
           title={t("cards.free.title")}
@@ -306,7 +262,9 @@ export function PricingPlansSection() {
           isCurrent={isSignedIn && isPricingCardCurrent("free", subscriptionTier)}
           currentBadgeLabel={t("currentPlan.cardBadge")}
           currentCtaLabel={t("currentPlan.cardCta")}
-          onSelectPlan={isSignedIn ? () => handleCardAction("free") : undefined}
+          onSelectPlan={
+            allowSubscribe ? () => handleCardAction("free") : undefined
+          }
           isPlanActionPending={updateProfile.isPending && pendingCard === "free"}
         />
         <PricingCard
@@ -322,12 +280,14 @@ export function PricingPlansSection() {
           isCurrent={isSignedIn && isPricingCardCurrent("pro", subscriptionTier)}
           currentBadgeLabel={t("currentPlan.cardBadge")}
           currentCtaLabel={t("currentPlan.cardCta")}
-          onSelectPlan={isSignedIn ? () => handleCardAction("pro") : undefined}
+          onSelectPlan={
+            allowSubscribe ? () => handleCardAction("pro") : undefined
+          }
           isPlanActionPending={updateProfile.isPending && pendingCard === "pro"}
         />
       </div>
 
-      {isSignedIn ? (
+      {allowSubscribe ? (
         <ProfileSubscriptionPlansDialog
           open={plansOpen}
           onOpenChange={handlePlansOpenChange}

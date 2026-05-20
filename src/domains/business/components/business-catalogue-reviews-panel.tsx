@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { useBusinessReviews } from "@/domains/business/queries";
 import type { ReviewSort } from "@/domains/business/schemas";
 import { BusinessReviewsList } from "@/domains/business/components/business-reviews-list";
-import { BusinessReviewComposeForm } from "@/domains/business/components/business-review-compose-form";
+import { BusinessReviewComposeGate } from "@/domains/business/components/business-review-compose-gate";
 
 const PAGE_SIZE = 20;
 
@@ -87,7 +87,7 @@ export function BusinessCatalogueReviewsPanel({
         sortSelectId="catalogue-review-sort"
       />
 
-      <BusinessReviewComposeForm
+      <BusinessReviewComposeGate
         businessId={businessId}
         slug={slug}
         compact

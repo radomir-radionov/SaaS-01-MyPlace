@@ -18,6 +18,12 @@
     "openMenu": "Открыть меню",
     "menuSheetLabel": "Навигация в кабинете",
     "yourBusinesses": "Ваши бизнесы",
+    "navSections": {
+      "activity": "Активность",
+      "workspace": "Рабочая область",
+      "monetization": "Монетизация",
+      "account": "Аккаунт"
+    },
     "role": {
       "owner": "Владелец",
       "admin": "Админ",
@@ -33,6 +39,51 @@
       "free": "Бесплатно",
       "pro": "Pro",
       "pro_plus": "Pro+"
+    },
+    "following": "Подписки",
+    "cart": "Корзина"
+  },
+  "consumer": {
+    "itemKindService": "Услуга",
+    "itemKindProduct": "Товар",
+    "removeItem": "Удалить",
+    "unfollow": "Отписаться",
+    "following": {
+      "metaTitle": "Подписки — MyPlace",
+      "metaDescription": "Страницы бизнесов, на которые вы подписаны.",
+      "title": "Подписки",
+      "description": "Здесь отображаются страницы продавцов, на которых вы подписаны.",
+      "guestDescription": "Войдите как клиент, чтобы подписываться на бизнесы.",
+      "loading": "Загрузка…",
+      "emptyTitle": "Пока нет подписок",
+      "emptyDescription": "Откройте страницу бизнеса и нажмите «Подписаться», чтобы сохранить её здесь.",
+      "emptyGuestTitle": "Войдите, чтобы подписываться",
+      "emptyGuestDescription": "Подписки доступны клиентам. Список сохраняется на этом устройстве до синхронизации.",
+      "signInCta": "Войти",
+      "browseCta": "Смотреть каталог",
+      "notAvailableTitle": "Недоступно",
+      "notAvailableDescription": "Подписки доступны клиентам в каталоге."
+    },
+    "cart": {
+      "metaTitle": "Корзина — MyPlace",
+      "metaDescription": "Позиции для бронирования или покупки.",
+      "title": "Корзина",
+      "description": "Услуги и товары, добавленные со страниц бизнесов.",
+      "guestDescription": "Войдите как клиент, чтобы пользоваться корзиной.",
+      "loading": "Загрузка…",
+      "emptyTitle": "Корзина пуста",
+      "emptyDescription": "Откройте каталог бизнеса и нажмите «Забронировать» или «Купить».",
+      "emptyGuestTitle": "Войдите для корзины",
+      "emptyGuestDescription": "Корзина доступна клиентам. Позиции хранятся на этом устройстве до оформления заказа.",
+      "signInCta": "Войти",
+      "browseCta": "Смотреть каталог",
+      "staleDescription": "Не удалось загрузить позиции корзины. Добавьте их снова со страницы бизнеса.",
+      "checkout": "Оформить",
+      "continueBrowsing": "Продолжить просмотр",
+      "removed": "Удалено из корзины",
+      "unknownBusiness": "Бизнес",
+      "notAvailableTitle": "Недоступно",
+      "notAvailableDescription": "Корзина доступна клиентам в каталоге."
     }
   },
   "title": "Кабинет",
@@ -246,8 +297,9 @@
     "identityTitle": "Ваш профиль",
     "identityDescription": "Имя, почта и фото — отображаются в боковой панели и в приложении.",
     "avatarTitle": "Фото",
-    "avatarDescription": "Лучше квадратное изображение. JPEG, PNG или WebP, до 2 МБ.",
     "avatarUploadLabel": "Выбрать файл",
+    "avatarInvalidType": "Нужен файл JPEG, PNG или WebP.",
+    "avatarTooLarge": "Размер файла — не больше 2 МБ.",
     "avatarHint": "Файлы хранятся в вашей папке в Supabase Storage.",
     "avatarUploading": "Загрузка…",
     "avatarUploadSuccess": "Фото обновлено",
@@ -271,6 +323,7 @@
     "roleAdminDescription": "Доступ сотрудника для редактирования каталога любого бизнеса.",
     "subscriptionLabel": "Подписка",
     "subscriptionDescription": "Тариф определяет инструменты публикации, видимость в поиске и уровень поддержки в MyPlace.",
+    "subscriptionClientOnly": "Менять тариф могут только клиенты.",
     "upgradeSubscription": "Улучшить план",
     "changeSubscription": "Сменить план",
     "plans": {
@@ -289,7 +342,7 @@
           "subtitle": "Старт",
           "price": "$0 / мес",
           "feature1": "Просмотр бизнесов и витрин",
-          "feature2": "Избранное и связь с владельцами",
+          "feature2": "Корзина и связь с владельцами",
           "feature3": "Смена плана в любой момент"
         },
         "pro": {

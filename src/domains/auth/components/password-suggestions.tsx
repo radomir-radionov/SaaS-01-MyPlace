@@ -39,15 +39,3 @@ export function PasswordSuggestButton({
     </Button>
   );
 }
-
-/** @deprecated Prefer `PasswordSuggestButton` in a label row. */
-export function PasswordSuggestions({
-  onPasswordGenerated,
-  className,
-}: PasswordSuggestProps) {
-  return (
-    <div className={cn("mt-2 flex justify-end", className)}>
-      <PasswordSuggestButton onPasswordGenerated={onPasswordGenerated} />
-    </div>
-  );
-}

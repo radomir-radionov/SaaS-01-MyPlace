@@ -31,6 +31,8 @@ export type BusinessCatalogueItemDetailDialogProps = {
   formatCategory: (category: string) => string;
   onEdit?: () => void;
   editLabel?: string;
+  /** Add service/product to cart (client-only at call site). */
+  onAddToCart?: (entry: CatalogueItem) => void;
 };
 
 function CatalogueTagPill({
@@ -63,6 +65,7 @@ export function BusinessCatalogueItemDetailDialog({
   formatCategory,
   onEdit,
   editLabel,
+  onAddToCart,
 }: BusinessCatalogueItemDetailDialogProps) {
   const t = useTranslations("business");
   const [imageFailed, setImageFailed] = useState(false);
@@ -80,7 +83,11 @@ export function BusinessCatalogueItemDetailDialog({
   const category = getCatalogueItemCategory(entry);
   const categoryLabel =
     category === UNCATEGORIZED ? t("otherCategory") : formatCategory(category);
-  const ctaLabel = isService ? t("catalogue.book") : t("catalogue.purchase");
+  const ctaLabel = onAddToCart
+    ? t("catalogue.addToCart")
+    : isService
+      ? t("catalogue.book")
+      : t("catalogue.purchase");
   const typeLabel = isService
     ? t("catalogue.detail.typeService")
     : t("catalogue.detail.typeProduct");
@@ -88,6 +95,11 @@ export function BusinessCatalogueItemDetailDialog({
   const formattedPrice = formatCataloguePrice(item.price);
 
   const handleBuy = () => {
+    if (onAddToCart) {
+      onAddToCart(entry);
+      onOpenChange(false);
+      return;
+    }
     console.log("[catalogue] buy", {
       kind: entry.kind,
       id: item.id,
@@ -116,12 +128,14 @@ export function BusinessCatalogueItemDetailDialog({
           "[&>button]:hidden",
         )}
       >
-        <DialogClose
-          className="absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white opacity-90 ring-offset-background transition-opacity hover:bg-black/70 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-white/50 focus:ring-offset-2"
-          aria-label={t("catalogue.detail.close")}
-        >
-          <X className="h-4 w-4" />
-        </DialogClose>
+        <div className="absolute right-3 top-3 z-20 flex items-center gap-2">
+          <DialogClose
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white opacity-90 ring-offset-background transition-opacity hover:bg-black/70 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-white/50 focus:ring-offset-2"
+            aria-label={t("catalogue.detail.close")}
+          >
+            <X className="h-4 w-4" />
+          </DialogClose>
+        </div>
 
         <div className="grid max-h-[90vh] grid-cols-1 overflow-y-auto md:grid-cols-2 md:overflow-hidden">
           <div className="flex min-h-0 flex-col md:overflow-y-auto">

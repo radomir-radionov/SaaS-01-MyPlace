@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -64,12 +64,14 @@ export function useDashboardPageBusinessDraft(
   const [basics, setBasics] = useState(() => basicsFromBusiness(business));
   const [brand, setBrand] = useState(() => brandFromBusiness(business));
   const [contact, setContact] = useState(() => contactFromBusiness(business));
+  const [syncedBusiness, setSyncedBusiness] = useState(business);
 
-  useEffect(() => {
+  if (business !== syncedBusiness) {
+    setSyncedBusiness(business);
     setBasics(basicsFromBusiness(business));
     setBrand(brandFromBusiness(business));
     setContact(contactFromBusiness(business));
-  }, [business]);
+  }
 
   const saveBasics = useCallback(
     async (draft: BusinessBasicsDraft) => {
