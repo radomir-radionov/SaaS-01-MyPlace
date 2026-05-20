@@ -1,5 +1,8 @@
 type Listener = () => void;
 
+/** Stable empty set for SSR — getServerSnapshot must return the same reference every call. */
+const SERVER_SNAPSHOT = new Set<string>();
+
 function readPersistedSet(storageKey: string): Set<string> {
   if (typeof window === "undefined") return new Set();
   try {
@@ -40,7 +43,7 @@ export type PersistedSetStore = {
 /** Syncs localStorage-backed string sets across all hook instances in the tab. */
 export function createPersistedSetStore(storageKey: string): PersistedSetStore {
   let snapshot =
-    typeof window === "undefined" ? new Set<string>() : readPersistedSet(storageKey);
+    typeof window === "undefined" ? SERVER_SNAPSHOT : readPersistedSet(storageKey);
   const listeners = new Set<Listener>();
 
   const emit = () => {
@@ -65,7 +68,7 @@ export function createPersistedSetStore(storageKey: string): PersistedSetStore {
       return snapshot;
     },
     getServerSnapshot() {
-      return new Set<string>();
+      return SERVER_SNAPSHOT;
     },
     mutate(updater) {
       commit(updater(new Set(snapshot)));

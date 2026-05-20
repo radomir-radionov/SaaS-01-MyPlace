@@ -581,6 +581,9 @@ function SearchToolbar({
   reverseGeocodeFailedMessage: string;
 }) {
   const categoryInputId = useId();
+  const [openFilter, setOpenFilter] = useState<
+    "kind" | "category" | "location" | null
+  >(null);
 
   const categoryOptions = useMemo(
     () =>
@@ -622,6 +625,8 @@ function SearchToolbar({
         <div className="min-w-0 lg:w-[8.75rem] xl:w-[9.75rem]">
           <Select
             value={kind}
+            open={openFilter === "kind"}
+            onOpenChange={(next) => setOpenFilter(next ? "kind" : null)}
             onValueChange={(value) => onKindChange(value as CatalogSearchKind)}
           >
             <SelectTrigger className="h-9 w-full bg-background" aria-label={typeLabel}>
@@ -641,6 +646,8 @@ function SearchToolbar({
           <SearchableSelect
             id={categoryInputId}
             value={category}
+            open={openFilter === "category"}
+            onOpenChange={(next) => setOpenFilter(next ? "category" : null)}
             onValueChange={onCategoryChange}
             options={categoryOptions}
             pinnedOptions={categoryPinnedOptions}
@@ -676,6 +683,8 @@ function SearchToolbar({
         <div className="min-w-0 lg:w-[8.75rem] xl:w-[9.75rem]">
           <CatalogLocationFilter
             value={location}
+            open={openFilter === "location"}
+            onOpenChange={(next) => setOpenFilter(next ? "location" : null)}
             onValueChange={onLocationChange}
             locations={locations}
             popularLocations={popularLocations}

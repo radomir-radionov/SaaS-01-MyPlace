@@ -9,6 +9,7 @@ import type {
   CatalogSearchServiceHit,
 } from "@/domains/business/schemas";
 import { formatCataloguePrice } from "@/domains/business/components/business-catalogue-utils";
+import { buildCatalogItemDeepLinkHrefFromHit } from "@/domains/business/lib/catalog-item-deep-link";
 import { cn } from "@/shared/lib/utils";
 
 type CatalogSearchItemCardProps = Readonly<{
@@ -34,7 +35,7 @@ export function CatalogSearchItemCard({
 
   return (
     <Link
-      href={`/business/${business.slug}`}
+      href={buildCatalogItemDeepLinkHrefFromHit(hit)}
       className={cn(
         "business-card group flex h-full flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
         className,

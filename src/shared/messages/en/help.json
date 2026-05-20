@@ -1,0 +1,46 @@
+{
+  "metaTitle": "Help — MyPlace",
+  "metaDescription": "FAQs and contact support for MyPlace.",
+  "faqMetaTitle": "FAQs — MyPlace",
+  "faqMetaDescription": "Answers to common questions about MyPlace.",
+  "contactMetaTitle": "Contact us — MyPlace",
+  "contactMetaDescription": "Send a message to the MyPlace support team.",
+  "title": "Help",
+  "subtitle": "Find answers or reach our team.",
+  "faqTitle": "Frequently asked questions",
+  "contactTitle": "Contact us",
+  "contactDescription": "Describe your issue and we will get back to you by email.",
+  "contactEmail": "Email",
+  "contactEmailPlaceholder": "you@example.com",
+  "contactMessage": "Message",
+  "contactMessagePlaceholder": "Describe the problem or question...",
+  "sendMessage": "Send message",
+  "sending": "Sending…",
+  "submitSuccess": "Thanks — we received your message.",
+  "submitError": "Could not send your message. Please try again.",
+  "validationEmail": "Enter a valid email address.",
+  "validationMessage": "Message must be at least 10 characters.",
+  "menu": {
+    "help": "Help",
+    "faq": "FAQs",
+    "contact": "Contact us"
+  },
+  "faq": {
+    "createPage": {
+      "question": "How do I create a seller page?",
+      "answer": "Sign in, open Pages, and use Create new page. Add your business details, services or products, and publish when you are ready."
+    },
+    "pricing": {
+      "question": "What plans are available?",
+      "answer": "We offer Free, Pro, and Pro+ tiers. Open Pricing from the account menu to compare features and upgrade."
+    },
+    "contactBusiness": {
+      "question": "How do customers contact my business?",
+      "answer": "Your public page shows contact options you configure (email, phone, social links). Clients can also save items and follow your page."
+    },
+    "account": {
+      "question": "How do I change my email or password?",
+      "answer": "Go to Settings in the dashboard. Profile holds your display name and subscription; Settings covers sign-in and security."
+    }
+  }
+}

@@ -128,18 +128,15 @@ export function BusinessCatalogueItemDetailDialog({
           "[&>button]:hidden",
         )}
       >
-        <div className="absolute right-3 top-3 z-20 flex items-center gap-2">
-          <DialogClose
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white opacity-90 ring-offset-background transition-opacity hover:bg-black/70 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-white/50 focus:ring-offset-2"
-            aria-label={t("catalogue.detail.close")}
-          >
-            <X className="h-4 w-4" />
-          </DialogClose>
-        </div>
-
         <div className="grid max-h-[90vh] grid-cols-1 overflow-y-auto md:grid-cols-2 md:overflow-hidden">
           <div className="flex min-h-0 flex-col md:overflow-y-auto">
             <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden bg-neutral-100 md:rounded-tl-2xl">
+              <DialogClose
+                className="absolute right-3 top-3 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-black/50 text-white opacity-90 transition-opacity hover:bg-black/70 hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-white/50 focus:ring-offset-2 md:hidden"
+                aria-label={t("catalogue.detail.close")}
+              >
+                <X className="h-4 w-4" />
+              </DialogClose>
               {showImage ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -213,7 +210,18 @@ export function BusinessCatalogueItemDetailDialog({
             </div>
           </div>
 
-          <BusinessCatalogueReviewsPanel businessId={businessId} slug={slug} />
+          <BusinessCatalogueReviewsPanel
+            businessId={businessId}
+            slug={slug}
+            headerEnd={
+              <DialogClose
+                className="hidden h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-brand-border bg-background text-brand-muted transition-colors hover:bg-neutral-100 hover:text-brand-text focus:outline-none focus:ring-2 focus:ring-brand-accent/30 focus:ring-offset-2 md:flex"
+                aria-label={t("catalogue.detail.close")}
+              >
+                <X className="h-4 w-4" />
+              </DialogClose>
+            }
+          />
         </div>
       </DialogContent>
     </Dialog>
