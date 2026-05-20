@@ -22,6 +22,8 @@ type CatalogLocationFilterProps = {
   geolocationFailedMessage: string;
   reverseGeocodeFailedMessage: string;
   className?: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 export function CatalogLocationFilter({
@@ -37,6 +39,8 @@ export function CatalogLocationFilter({
   geolocationFailedMessage,
   reverseGeocodeFailedMessage,
   className,
+  open,
+  onOpenChange,
 }: CatalogLocationFilterProps) {
   const [locating, setLocating] = useState(false);
 
@@ -125,6 +129,8 @@ export function CatalogLocationFilter({
   return (
     <SearchableSelect
       value={value}
+      open={open}
+      onOpenChange={onOpenChange}
       onValueChange={onValueChange}
       options={options}
       disabled={disabled}

@@ -5,7 +5,7 @@ import {motion} from "framer-motion";
 import {useTranslations} from "next-intl";
 
 import {
-  AboutCtaBand,
+  AboutCtaBandGroup,
   AboutFeatureCard,
   AboutFooter,
   AboutPreviewMockup,
@@ -186,24 +186,28 @@ export function AboutOwnerContent({
         </div>
       </section>
 
-      <AboutCtaBand
+      <AboutCtaBandGroup
         compact={compact}
-        title={isAuthenticated ? t("member.ctaBandTitle") : t("ctaBandTitle")}
-        subtitle={
-          isAuthenticated ? t("member.ctaBandSubtitle") : t("ctaBandSubtitle")
-        }
-        buttonLabel={
-          isAuthenticated ? t("member.ctaBandButton") : t("ctaBandButton")
-        }
-        buttonHref={isAuthenticated ? memberPrimaryHref : "/sign-up"}
-      />
-
-      <AboutCtaBand
-        compact={compact}
-        title={tExplore("title")}
-        subtitle={tExplore("subtitle")}
-        buttonLabel={tExplore("button")}
-        buttonHref="/pricing"
+        items={[
+          {
+            title: isAuthenticated ? t("member.ctaBandTitle") : t("ctaBandTitle"),
+            subtitle: isAuthenticated
+              ? t("member.ctaBandSubtitle")
+              : t("ctaBandSubtitle"),
+            buttonLabel: isAuthenticated
+              ? t("member.ctaBandButton")
+              : t("ctaBandButton"),
+            buttonHref: isAuthenticated ? memberPrimaryHref : "/sign-up",
+            variant: "primary",
+          },
+          {
+            title: tExplore("title"),
+            subtitle: tExplore("subtitle"),
+            buttonLabel: tExplore("button"),
+            buttonHref: "/pricing",
+            variant: "outline",
+          },
+        ]}
       />
 
       <AboutFooter />

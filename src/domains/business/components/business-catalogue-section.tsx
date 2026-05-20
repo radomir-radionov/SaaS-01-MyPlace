@@ -1,8 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { catalogItemStorageKey } from "@/domains/business/catalog-item-storage-key";
+import {
+  CATALOG_ITEM_QUERY_PARAM,
+  findCatalogueItemView,
+  parseCatalogItemQueryParam,
+} from "@/domains/business/lib/catalog-item-deep-link";
+import { usePathname, useRouter } from "@/shared/i18n/navigation";
 import type { CatalogCategories, Product, Service } from "@/domains/business/schemas";
 import type { CatalogKind } from "@/domains/business/hooks/use-dashboard-page-catalog-edit";
 import {
@@ -73,6 +81,11 @@ export function BusinessCatalogueSection({
   isItemInCart,
 }: BusinessCatalogueSectionProps) {
   const t = useTranslations("business");
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const deepLinkEnabled = !editable && !previewOnly;
+  const consumedDeepLinkRef = useRef<string | null>(null);
   const itemsGridRef = useRef<HTMLDivElement>(null);
   const scrollToItemsOnPageChange = useRef(false);
   const [activeTab, setActiveTab] = useState<CatalogueTab>("services");
@@ -80,6 +93,25 @@ export function BusinessCatalogueSection({
   const [currentPage, setCurrentPage] = useState(1);
   const [selectedEntry, setSelectedEntry] = useState<CatalogueItem | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
+
+  const stripItemFromUrl = useCallback(() => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (!params.has(CATALOG_ITEM_QUERY_PARAM)) return;
+    params.delete(CATALOG_ITEM_QUERY_PARAM);
+    const query = params.toString();
+    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+  }, [pathname, router, searchParams]);
+
+  const syncItemToUrl = useCallback(
+    (entry: CatalogueItem) => {
+      const key = catalogItemStorageKey(entry);
+      const params = new URLSearchParams(searchParams.toString());
+      if (params.get(CATALOG_ITEM_QUERY_PARAM) === key) return;
+      params.set(CATALOG_ITEM_QUERY_PARAM, key);
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
 
   const allItems = useMemo(
     () => buildCatalogueItems(services, products),
@@ -140,6 +172,56 @@ export function BusinessCatalogueSection({
   }, [categoryOptions, onPreferredCategoryApplied, preferredCategory]);
 
   useEffect(() => {
+    if (!searchParams.get(CATALOG_ITEM_QUERY_PARAM)) {
+      consumedDeepLinkRef.current = null;
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!deepLinkEnabled) return;
+
+    const raw = searchParams.get(CATALOG_ITEM_QUERY_PARAM);
+    if (!raw || consumedDeepLinkRef.current === raw) return;
+
+    const ref = parseCatalogItemQueryParam(raw);
+    if (!ref || ref.businessId !== businessId) {
+      stripItemFromUrl();
+      return;
+    }
+
+    const view = findCatalogueItemView(services, products, ref);
+    if (!view) {
+      if (ref.kind === "product" && products.length === 0) {
+        return;
+      }
+      if (ref.kind === "service" && services.length === 0) {
+        return;
+      }
+      if (services.length === 0 && products.length === 0) {
+        return;
+      }
+      stripItemFromUrl();
+      return;
+    }
+
+    consumedDeepLinkRef.current = raw;
+    setActiveTab(view.tab);
+    setActiveCategory(view.category);
+    scrollToItemsOnPageChange.current = true;
+    setCurrentPage(view.page);
+    setSelectedEntry(view.entry);
+    setDetailOpen(true);
+    stripItemFromUrl();
+  }, [
+    businessId,
+    deepLinkEnabled,
+    products,
+    searchParams,
+    services,
+    stripItemFromUrl,
+  ]);
+
+  useEffect(() => {
     if (!scrollToItemsOnPageChange.current) return;
     scrollToItemsOnPageChange.current = false;
     itemsGridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -168,6 +250,17 @@ export function BusinessCatalogueSection({
   const handleItemSelect = (entry: CatalogueItem) => {
     setSelectedEntry(entry);
     setDetailOpen(true);
+    if (deepLinkEnabled) {
+      consumedDeepLinkRef.current = catalogItemStorageKey(entry);
+      syncItemToUrl(entry);
+    }
+  };
+
+  const handleDetailOpenChange = (open: boolean) => {
+    setDetailOpen(open);
+    if (!open && deepLinkEnabled) {
+      stripItemFromUrl();
+    }
   };
 
   const handleEditItem = (entry: CatalogueItem) => {
@@ -378,7 +471,7 @@ export function BusinessCatalogueSection({
         slug={slug}
         entry={selectedEntry}
         open={detailOpen}
-        onOpenChange={setDetailOpen}
+        onOpenChange={handleDetailOpenChange}
         formatCategory={formatCategory}
         onEdit={
           editable && onEditItem && selectedEntry

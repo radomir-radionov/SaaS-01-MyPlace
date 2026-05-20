@@ -13,11 +13,14 @@ const PAGE_SIZE = 20;
 export type BusinessCatalogueReviewsPanelProps = {
   businessId: number;
   slug: string;
+  /** e.g. dialog close control — rendered at the end of the header row */
+  headerEnd?: React.ReactNode;
 };
 
 export function BusinessCatalogueReviewsPanel({
   businessId,
   slug,
+  headerEnd,
 }: BusinessCatalogueReviewsPanelProps) {
   const tDetail = useTranslations("business.catalogue.detail");
   const tReviews = useTranslations("business.reviews");
@@ -48,25 +51,28 @@ export function BusinessCatalogueReviewsPanel({
       aria-labelledby="catalogue-reviews-heading"
     >
       <header className="shrink-0 border-b border-brand-border px-4 py-3">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
           <h2
             id="catalogue-reviews-heading"
             className="text-sm font-bold text-brand-text"
           >
             {tDetail("reviewsTitle")}
           </h2>
-          {formattedAvg != null && totalCount > 0 ? (
-            <div className="flex items-center gap-1 text-xs font-semibold text-brand-muted">
-              <Star
-                className="h-3.5 w-3.5 fill-amber-400 text-amber-400"
-                aria-hidden
-              />
-              <span>
-                <span className="text-brand-text">{formattedAvg}</span> ·{" "}
-                {totalCount} {tReviews("title").toLowerCase()}
-              </span>
-            </div>
-          ) : null}
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            {formattedAvg != null && totalCount > 0 ? (
+              <div className="flex items-center gap-1 text-xs font-semibold text-brand-muted">
+                <Star
+                  className="h-3.5 w-3.5 fill-amber-400 text-amber-400"
+                  aria-hidden
+                />
+                <span>
+                  <span className="text-brand-text">{formattedAvg}</span> ·{" "}
+                  {totalCount} {tReviews("title").toLowerCase()}
+                </span>
+              </div>
+            ) : null}
+            {headerEnd}
+          </div>
         </div>
       </header>
 

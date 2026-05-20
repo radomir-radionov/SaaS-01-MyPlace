@@ -2,9 +2,12 @@
 
 import * as React from "react";
 import {
+  BookOpen,
+  CircleHelp,
   CreditCard,
   Info,
   LogOut,
+  MessageCircle,
   MoreHorizontal,
   Settings,
   Sparkles,
@@ -29,6 +32,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import { Link, useRouter } from "@/shared/i18n/navigation";
@@ -62,6 +68,7 @@ function UserMenuDropdown({
   onAfterSignOut?: () => void;
 }>) {
   const t = useTranslations("dashboard.layout");
+  const tHelp = useTranslations("help.menu");
   const tCommon = useTranslations("common");
   const tProfile = useTranslations("dashboard.profile");
   const tPlans = useTranslations("dashboard.profile.plans");
@@ -198,6 +205,26 @@ function UserMenuDropdown({
                 {tCommon("nav.pricing")}
               </Link>
             </DropdownMenuItem>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <CircleHelp className="size-4" />
+                {tHelp("help")}
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent>
+                <DropdownMenuItem asChild>
+                  <Link href="/help/faq" prefetch={false}>
+                    <BookOpen className="size-4" />
+                    {tHelp("faq")}
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/help/contact" prefetch={false}>
+                    <MessageCircle className="size-4" />
+                    {tHelp("contact")}
+                  </Link>
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
           </div>
           <DropdownMenuSeparator className="m-0" />
           <div className="p-1">

@@ -36,45 +36,110 @@ export function AboutFeatureCard({
   );
 }
 
+export type AboutCtaBandItem = Readonly<{
+  title: string;
+  subtitle: string;
+  buttonLabel: string;
+  buttonHref: string;
+  variant?: "primary" | "outline";
+}>;
+
+function AboutCtaBandCard({
+  title,
+  subtitle,
+  buttonLabel,
+  buttonHref,
+  variant = "primary",
+}: AboutCtaBandItem) {
+  return (
+    <div className="flex h-full flex-col rounded-2xl border border-slate-200/90 bg-white p-6 text-center shadow-sm sm:p-8">
+      <h3 className="mb-2 text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+        {title}
+      </h3>
+      <p className="mb-6 flex-1 text-base leading-relaxed text-slate-600 sm:text-lg">
+        {subtitle}
+      </p>
+      <Button
+        size="lg"
+        variant={variant === "outline" ? "outline" : "default"}
+        className={cn(
+          "h-12 w-full rounded-full text-base sm:w-auto sm:min-w-[11rem]",
+          variant === "primary" &&
+            "bg-primary shadow-md shadow-primary/15 hover:bg-primary/90",
+          variant === "outline" &&
+            "border-2 border-border hover:border-accent/40 hover:bg-accent/5 hover:text-accent",
+        )}
+        asChild
+      >
+        <Link href={buttonHref}>{buttonLabel}</Link>
+      </Button>
+    </div>
+  );
+}
+
 export function AboutCtaBand({
   compact = false,
   title,
   subtitle,
   buttonLabel,
   buttonHref,
-}: Readonly<{
-  compact?: boolean;
-  title: string;
-  subtitle: string;
-  buttonLabel: string;
-  buttonHref: string;
-}>) {
+}: AboutCtaBandItem & Readonly<{compact?: boolean}>) {
   return (
     <section
       className={cn(
-        "border-t border-accent/15 bg-gradient-to-b from-accent/[0.07] via-white to-secondary/30",
-        compact ? "py-10" : "py-16 md:py-20",
+        "border-t border-slate-200/80 bg-slate-50/80",
+        compact ? "py-10" : "py-14 md:py-16",
       )}
     >
       <div
         className={cn(
-          "mx-auto text-center",
+          "mx-auto max-w-2xl text-center",
           compact ? "px-0" : "container px-4",
         )}
       >
-        <h2 className="mb-4 text-3xl font-bold tracking-tight text-slate-900 md:text-4xl">
+        <h2 className="mb-3 text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">
           {title}
         </h2>
-        <p className="mx-auto mb-8 max-w-2xl text-lg leading-relaxed text-slate-600 md:mb-10 md:text-xl">
+        <p className="mx-auto mb-8 max-w-xl text-base leading-relaxed text-slate-600 md:text-lg">
           {subtitle}
         </p>
         <Button
           size="lg"
-          className="h-14 rounded-full bg-primary px-10 text-lg shadow-lg shadow-primary/20 hover:bg-primary/90"
+          className="h-12 rounded-full bg-primary px-8 text-base shadow-md shadow-primary/15 hover:bg-primary/90"
           asChild
         >
           <Link href={buttonHref}>{buttonLabel}</Link>
         </Button>
+      </div>
+    </section>
+  );
+}
+
+export function AboutCtaBandGroup({
+  compact = false,
+  items,
+}: Readonly<{
+  compact?: boolean;
+  items: readonly AboutCtaBandItem[];
+}>) {
+  return (
+    <section
+      className={cn(
+        "border-t border-slate-200/80 bg-slate-50/80",
+        compact ? "py-10" : "py-14 md:py-16",
+      )}
+    >
+      <div className={cn("mx-auto", compact ? "px-0" : "container px-4")}>
+        <div
+          className={cn(
+            "grid gap-5",
+            items.length > 1 ? "md:grid-cols-2 md:gap-6" : "max-w-2xl mx-auto",
+          )}
+        >
+          {items.map((item) => (
+            <AboutCtaBandCard key={item.buttonHref} {...item} />
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -93,6 +158,9 @@ export function AboutFooter() {
           </Link>
           <Link href="/pricing" className="hover:text-slate-900">
             {tc("nav.pricing")}
+          </Link>
+          <Link href="/help/contact" className="hover:text-slate-900">
+            {tc("footer.support")}
           </Link>
         </div>
       </div>

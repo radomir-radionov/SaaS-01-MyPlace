@@ -45,6 +45,8 @@ type SearchableSelectProps = Readonly<{
   listMinWidth?: number;
   /** Align dropdown to the anchor’s trailing edge (opens toward the left). */
   listAlign?: "start" | "end";
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }>;
 
 type ListPosition = Readonly<{
@@ -144,8 +146,22 @@ export function SearchableSelect({
   triggerFitContent = false,
   listMinWidth,
   listAlign = "start",
+  open: openProp,
+  onOpenChange,
 }: SearchableSelectProps) {
-  const [open, setOpen] = useState(false);
+  const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
+  const isControlled = openProp !== undefined;
+  const open = isControlled ? openProp : uncontrolledOpen;
+
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (!isControlled) {
+        setUncontrolledOpen(next);
+      }
+      onOpenChange?.(next);
+    },
+    [isControlled, onOpenChange],
+  );
   const [query, setQuery] = useState("");
   const [highlightIndex, setHighlightIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -263,7 +279,7 @@ export function SearchableSelect({
     setOpen(false);
     setQuery("");
     setHighlightIndex(0);
-  }, []);
+  }, [setOpen]);
 
   const selectEntry = useCallback(
     (entry: ListEntry) => {
@@ -301,7 +317,7 @@ export function SearchableSelect({
       inputRef.current?.focus();
       inputRef.current?.select();
     });
-  }, [disabled]);
+  }, [disabled, setOpen]);
 
   const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {

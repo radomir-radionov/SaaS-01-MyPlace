@@ -61,9 +61,10 @@ export function BusinessCatalogueItemCard({
         }
       }}
       className={cn(
-        "business-card group relative flex cursor-pointer items-stretch gap-5 p-4 transition-colors outline-none",
+        "business-card group relative flex cursor-pointer items-stretch gap-5 p-4 outline-none transition-[transform,box-shadow,border-color,background-color] duration-300",
         editableCatalogueItemShellClasses(editable, isEditing),
-        !editable && "hover:border-brand-accent",
+        !editable &&
+          "hover:border-brand-accent hover:bg-neutral-50/80 hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
       )}
     >
       {dragHandleProps ? (
@@ -129,7 +130,7 @@ export function BusinessCatalogueItemCard({
               type="button"
               variant="outline"
               size="sm"
-              className="business-btn-secondary h-8 shrink-0 text-[10px] font-bold uppercase tracking-widest"
+              className="business-btn-secondary h-8 shrink-0 cursor-pointer text-[10px] font-bold uppercase tracking-widest group-hover:border-brand-accent/40 group-hover:bg-white"
               disabled={isInCart}
               onClick={(e) => {
                 e.stopPropagation();
@@ -150,9 +151,9 @@ export function BusinessCatalogueItemCard({
                 aria-label={editLabel}
               />
             ) : null}
-            <span className="flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-brand-primary transition-all group-hover:gap-2">
+            <span className="flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-brand-primary transition-all group-hover:gap-2 group-hover:text-brand-accent">
               {ctaLabel}
-              <ChevronRight className="h-4 w-4" />
+              <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </span>
           </div>
         </div>
