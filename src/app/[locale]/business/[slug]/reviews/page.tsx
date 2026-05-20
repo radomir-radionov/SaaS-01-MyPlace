@@ -8,6 +8,7 @@ import { Link } from "@/shared/i18n/navigation";
 import { Button } from "@/shared/components/ui/button";
 import { useBusinessBySlug } from "@/domains/business/queries";
 import { BusinessPublicChrome } from "@/domains/business/components/business-public-chrome";
+import { BusinessPublicHeaderAccount } from "@/domains/business/components/business-public-header-account";
 import { BusinessProfileBanner } from "@/domains/business/components/business-profile-hero";
 import { BusinessReviewsSection } from "@/domains/business/components/business-reviews-section";
 
@@ -57,6 +58,7 @@ export default function BusinessReviewsPage() {
         showBack
         backHref={profileHref}
         backLabel={tr("backToProfile")}
+        account={<BusinessPublicHeaderAccount />}
       />
       <div className="pt-16">
         <BusinessProfileBanner banner={business.banner} />

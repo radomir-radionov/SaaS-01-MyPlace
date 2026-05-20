@@ -57,17 +57,18 @@ function AppLogoContent({
 }: Pick<AppLogoProps, "showLabel" | "labelClassName">) {
   return (
     <>
-      <BrandLogoIcon size={32} />
-      {showLabel ? (
-        <p
-          className={cn(
-            "truncate font-bold tracking-tight text-foreground",
-            labelClassName,
-          )}
-        >
-          MyPlace
-        </p>
-      ) : null}
+      <BrandLogoIcon size={32} className="shrink-0" />
+      <p
+        className={cn(
+          "truncate font-bold tracking-tight text-foreground transition-[margin,opacity,width] duration-200 ease-out",
+          showLabel
+            ? "ml-0 min-w-0 flex-1 opacity-100"
+            : "pointer-events-none ml-0 w-0 overflow-hidden opacity-0",
+          labelClassName,
+        )}
+      >
+        MyPlace
+      </p>
     </>
   );
 }

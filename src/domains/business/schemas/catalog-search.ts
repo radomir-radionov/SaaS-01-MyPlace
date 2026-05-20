@@ -80,6 +80,7 @@ export const catalogSearchServiceHitSchema = z.object({
     image: z.string().nullable(),
   }),
   business: z.object({
+    id: z.number(),
     slug: z.string(),
     name: z.string(),
     logo: z.string().nullable(),
@@ -96,6 +97,7 @@ export const catalogSearchProductHitSchema = z.object({
     image: z.string().nullable(),
   }),
   business: z.object({
+    id: z.number(),
     slug: z.string(),
     name: z.string(),
     logo: z.string().nullable(),

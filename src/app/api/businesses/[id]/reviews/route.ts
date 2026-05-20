@@ -4,6 +4,7 @@ import {
   reviewSortValues,
   type ReviewSort,
 } from "@/domains/business/schemas";
+import { requireClientRole } from "@/app/api/_lib/business-access-auth";
 import {
   createReviewForBusiness,
   DUPLICATE_REVIEW_ERROR,
@@ -70,6 +71,9 @@ export async function GET(request: NextRequest, context: RouteContext) {
 
 export async function POST(request: NextRequest, context: RouteContext) {
   try {
+    const clientCheck = await requireClientRole();
+    if (!clientCheck.ok) return clientCheck.response;
+
     const { id } = await context.params;
     const businessId = parseInt(id, 10);
     if (Number.isNaN(businessId)) {

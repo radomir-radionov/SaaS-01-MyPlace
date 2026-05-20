@@ -25,9 +25,14 @@ import {
   PanelLeftClose,
   PanelRightOpen,
   Settings,
+  ShoppingCart,
   Store,
   User,
+  UserPlus,
 } from "lucide-react";
+import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
+import { useClientCart } from "@/domains/business/hooks/use-client-cart";
+import { resolveUserRoleFromPublicUser } from "@/domains/auth/user-role";
 import {
   Sheet,
   SheetContent,
@@ -42,6 +47,18 @@ const dashboardNavButtonClass = (isActive: boolean, extra?: string) =>
     extra,
     isActive ? "font-medium dashboard-nav-active" : "dashboard-nav-idle",
   );
+
+type DashboardNavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+};
+
+type DashboardNavSection = {
+  id: "activity" | "workspace" | "monetization" | "account";
+  label: string;
+  items: DashboardNavItem[];
+};
 
 function isSellerOnlyPath(pathname: string): boolean {
   return (
@@ -65,21 +82,72 @@ function isDashboardNavActive(pathname: string, href: string): boolean {
 /** Browse-shell routes that require a signed-in session. */
 const SHELL_BROWSE_AUTH_PATHS = ["/profile"] as const;
 
-function browseShellNavItems(
+function navLabel(base: string, count: number, showCount: boolean): string {
+  if (!showCount || count <= 0) return base;
+  return `${base} (${count})`;
+}
+
+function compactNavSections(
+  sections: readonly DashboardNavSection[],
+): DashboardNavSection[] {
+  return sections.filter((section) => section.items.length > 0);
+}
+
+function browseShellNavSections(
   t: ReturnType<typeof useTranslations<"dashboard">>,
   tCommon: ReturnType<typeof useTranslations<"common">>,
   options: Readonly<{
     showProfile: boolean;
     showPages: boolean;
     showOverview: boolean;
+    showConsumerLists: boolean;
+    showNavCounts: boolean;
+    followCount: number;
+    cartCount: number;
   }>,
-): { href: string; label: string; icon: LucideIcon }[] {
-  const items: { href: string; label: string; icon: LucideIcon }[] = [
+): DashboardNavSection[] {
+  const activityItems: DashboardNavItem[] = [
     { href: "/", label: tCommon("nav.home"), icon: Home },
   ];
 
+  if (options.showConsumerLists) {
+    activityItems.push(
+      {
+        href: "/following",
+        label: navLabel(
+          t("layout.following"),
+          options.followCount,
+          options.showNavCounts,
+        ),
+        icon: UserPlus,
+      },
+      {
+        href: "/cart",
+        label: navLabel(
+          t("layout.cart"),
+          options.cartCount,
+          options.showNavCounts,
+        ),
+        icon: ShoppingCart,
+      },
+    );
+  }
+
+  const showSellerWorkspace = options.showPages || options.showOverview;
+  if (!showSellerWorkspace) {
+    return compactNavSections([
+      {
+        id: "activity",
+        label: "",
+        items: activityItems,
+      },
+    ]);
+  }
+
+  const workspaceItems: DashboardNavItem[] = [];
+
   if (options.showPages) {
-    items.push({
+    workspaceItems.push({
       href: "/pages",
       label: t("layout.pages"),
       icon: Store,
@@ -87,29 +155,30 @@ function browseShellNavItems(
   }
 
   if (options.showOverview) {
-    items.push({
+    workspaceItems.push({
       href: "/overview",
       label: t("layout.overview"),
       icon: LayoutDashboard,
     });
   }
 
+  const monetizationItems: DashboardNavItem[] = [];
+  const accountItems: DashboardNavItem[] = [];
+
   if (options.showProfile) {
-    items.push(
-      {
-        href: "/pricing",
-        label: tCommon("nav.pricing"),
-        icon: CreditCard,
-      },
-      {
-        href: "/profile",
-        label: t("layout.profile"),
-        icon: User,
-      },
-    );
+    monetizationItems.push({
+      href: "/pricing",
+      label: tCommon("nav.pricing"),
+      icon: CreditCard,
+    });
+    accountItems.push({
+      href: "/profile",
+      label: t("layout.profile"),
+      icon: User,
+    });
   }
 
-  items.push(
+  accountItems.push(
     {
       href: "/settings",
       label: t("layout.settings"),
@@ -118,8 +187,37 @@ function browseShellNavItems(
     { href: "/about", label: tCommon("nav.about"), icon: Info },
   );
 
-  return items;
+  return compactNavSections([
+    {
+      id: "activity",
+      label: t("layout.navSections.activity"),
+      items: activityItems,
+    },
+    {
+      id: "workspace",
+      label: t("layout.navSections.workspace"),
+      items: workspaceItems,
+    },
+    {
+      id: "monetization",
+      label: t("layout.navSections.monetization"),
+      items: monetizationItems,
+    },
+    {
+      id: "account",
+      label: t("layout.navSections.account"),
+      items: accountItems,
+    },
+  ]);
 }
+
+const sidebarNavLabelClass = (collapsed: boolean) =>
+  cn(
+    "truncate text-left transition-[margin,opacity,width] duration-200 ease-out",
+    collapsed
+      ? "pointer-events-none ml-0 w-0 overflow-hidden opacity-0"
+      : "ml-3 min-w-0 flex-1 opacity-100",
+  );
 
 function DashboardNavItem({
   item,
@@ -134,33 +232,60 @@ function DashboardNavItem({
 }>) {
   const Icon = item.icon;
 
-  if (collapsed) {
-    return (
-      <Button
-        variant="ghost"
-        size="icon"
-        className={dashboardNavButtonClass(isActive, "size-9 shrink-0")}
-        asChild
-        aria-label={item.label}
-        title={item.label}
-      >
-        <Link href={item.href} prefetch={false} onClick={onNavigate}>
-          <Icon className="size-5" aria-hidden />
-        </Link>
-      </Button>
-    );
-  }
-
   return (
     <Link href={item.href} prefetch={false} onClick={onNavigate}>
       <Button
         variant="ghost"
-        className={dashboardNavButtonClass(isActive, "w-full justify-start")}
+        className={dashboardNavButtonClass(
+          isActive,
+          "h-9 w-full min-w-0 justify-start gap-0 overflow-hidden px-3",
+        )}
+        aria-label={collapsed ? item.label : undefined}
+        title={collapsed ? item.label : undefined}
       >
-        <Icon className="mr-3 size-5 shrink-0" aria-hidden />
-        {item.label}
+        <Icon className="size-5 shrink-0" aria-hidden />
+        <span className={sidebarNavLabelClass(collapsed ?? false)}>
+          {item.label}
+        </span>
       </Button>
     </Link>
+  );
+}
+
+function DashboardNavSectionBlock({
+  section,
+  pathname,
+  collapsed,
+  onNavigate,
+}: Readonly<{
+  section: DashboardNavSection;
+  pathname: string;
+  collapsed?: boolean;
+  onNavigate?: () => void;
+}>) {
+  const hasLabel = section.label.trim().length > 0;
+  return (
+    <div className={collapsed ? "space-y-1" : "space-y-2"}>
+      {!collapsed && hasLabel ? (
+        <p className="px-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+          {section.label}
+        </p>
+      ) : null}
+      <div className="space-y-1">
+        {section.items.map((item) => {
+          const isActive = isDashboardNavActive(pathname, item.href);
+          return (
+            <DashboardNavItem
+              key={item.href}
+              item={item}
+              isActive={isActive}
+              collapsed={collapsed}
+              onNavigate={onNavigate}
+            />
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -170,10 +295,14 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const t = useTranslations("dashboard");
   const tCommon = useTranslations("common");
   const { data: user, isLoading: sessionLoading } = useCurrentUser();
+  const { followedSlugs } = useBusinessFollows();
+  const { itemKeys: cartItemKeys } = useClientCart();
   const showOwnerMyPage = hasOwnerNavAccess(user);
   const showSellerOverview = hasSellerOverviewAccess(user);
   const isBrowseShell =
     user == null || isBrowseShellUser(user);
+  const showConsumerLists =
+    user == null || resolveUserRoleFromPublicUser(user) === "client";
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
@@ -218,54 +347,94 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     });
   };
 
-  const navItems = useMemo((): { href: string; label: string; icon: LucideIcon }[] => {
+  const navSections = useMemo((): DashboardNavSection[] => {
+    const consumerNavOptions = {
+      showConsumerLists,
+      showNavCounts: !sidebarCollapsed,
+      followCount: followedSlugs.length,
+      cartCount: cartItemKeys.length,
+    };
+
     if (isBrowseShell) {
-      return browseShellNavItems(t, tCommon, {
+      return browseShellNavSections(t, tCommon, {
         showProfile: user != null,
         showPages: showOwnerMyPage,
         showOverview: showSellerOverview,
+        ...consumerNavOptions,
       });
     }
 
-    const items: { href: string; label: string; icon: LucideIcon }[] = [
+    const activityItems: DashboardNavItem[] = [
       { href: "/", label: tCommon("nav.home"), icon: Home },
     ];
+    const workspaceItems: DashboardNavItem[] = [];
 
     if (showOwnerMyPage) {
-      items.push({
+      workspaceItems.push({
         href: "/pages",
         label: t("layout.pages"),
         icon: Store,
       });
     }
 
-    items.push({
+    workspaceItems.push({
       href: "/overview",
       label: t("layout.overview"),
       icon: LayoutDashboard,
     });
 
-    items.push(
+    return compactNavSections([
       {
-        href: "/pricing",
-        label: tCommon("nav.pricing"),
-        icon: CreditCard,
+        id: "activity",
+        label: t("layout.navSections.activity"),
+        items: activityItems,
       },
       {
-        href: "/profile",
-        label: t("layout.profile"),
-        icon: User,
+        id: "workspace",
+        label: t("layout.navSections.workspace"),
+        items: workspaceItems,
       },
       {
-        href: "/settings",
-        label: t("layout.settings"),
-        icon: Settings,
+        id: "monetization",
+        label: t("layout.navSections.monetization"),
+        items: [
+          {
+            href: "/pricing",
+            label: tCommon("nav.pricing"),
+            icon: CreditCard,
+          },
+        ],
       },
-      { href: "/about", label: tCommon("nav.about"), icon: Info },
-    );
-
-    return items;
-  }, [isBrowseShell, showOwnerMyPage, showSellerOverview, user, t, tCommon]);
+      {
+        id: "account",
+        label: t("layout.navSections.account"),
+        items: [
+          {
+            href: "/profile",
+            label: t("layout.profile"),
+            icon: User,
+          },
+          {
+            href: "/settings",
+            label: t("layout.settings"),
+            icon: Settings,
+          },
+          { href: "/about", label: tCommon("nav.about"), icon: Info },
+        ],
+      },
+    ]);
+  }, [
+    isBrowseShell,
+    showOwnerMyPage,
+    showSellerOverview,
+    showConsumerLists,
+    sidebarCollapsed,
+    followedSlugs.length,
+    cartItemKeys.length,
+    user,
+    t,
+    tCommon,
+  ]);
 
   const closeMobileNav = () => setMobileNavOpen(false);
   const sidebarToggleLabel = sidebarCollapsed
@@ -280,16 +449,12 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
           sidebarCollapsed ? "w-16" : "w-64",
         )}
       >
-        <div
-          className={cn(
-            "h-16 flex items-center shrink-0",
-            sidebarCollapsed ? "justify-center px-2" : "justify-between px-4",
-          )}
-        >
+        <div className="flex h-16 shrink-0 items-center gap-2 px-3">
           <AppLogo
             showLabel={!sidebarCollapsed}
             className={cn(
-              sidebarCollapsed ? "justify-center gap-0" : undefined,
+              "justify-start",
+              sidebarCollapsed ? "w-8 shrink-0 gap-0" : "min-w-0 flex-1 gap-3",
             )}
           />
           {!sidebarCollapsed ? (
@@ -297,7 +462,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
               type="button"
               variant="ghost"
               size="icon"
-              className="shrink-0"
+              className="size-9 shrink-0"
               onClick={toggleSidebar}
               aria-label={sidebarToggleLabel}
               aria-expanded={!sidebarCollapsed}
@@ -307,12 +472,12 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
           ) : null}
         </div>
         {sidebarCollapsed ? (
-          <div className="flex justify-center pb-2">
+          <div className="px-3 pb-2">
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="size-9"
+              className="size-9 shrink-0"
               onClick={toggleSidebar}
               aria-label={sidebarToggleLabel}
               aria-expanded={!sidebarCollapsed}
@@ -321,30 +486,21 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             </Button>
           </div>
         ) : null}
-        <div
-          className={cn(
-            "flex-1 py-6 space-y-1",
-            sidebarCollapsed
-              ? "px-2 flex flex-col items-center"
-              : "px-4",
-          )}
-        >
-          {navItems.map((item) => {
-            const isActive = isDashboardNavActive(pathname, item.href);
-            return (
-              <DashboardNavItem
-                key={item.href}
-                item={item}
-                isActive={isActive}
+        <div className="flex-1 overflow-x-hidden px-3 py-6">
+          <div className={sidebarCollapsed ? "space-y-4" : "space-y-6"}>
+            {navSections.map((section) => (
+              <DashboardNavSectionBlock
+                key={section.id}
+                section={section}
+                pathname={pathname}
                 collapsed={sidebarCollapsed}
               />
-            );
-          })}
+            ))}
+          </div>
         </div>
         <div
           className={cn(
-            "p-4",
-            sidebarCollapsed && "flex justify-center",
+            sidebarCollapsed ? "px-2 py-3" : "p-3",
           )}
         >
           <DashboardSidebarAuth collapsed={sidebarCollapsed} />
@@ -378,25 +534,14 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
                 aria-label={t("layout.menuSheetLabel")}
               >
                 <div className="flex flex-col gap-2 mt-8">
-                  {navItems.map((item) => {
-                    const isActive = isDashboardNavActive(pathname, item.href);
-                    return (
-                      <Button
-                        key={item.href}
-                        variant="ghost"
-                        className={dashboardNavButtonClass(
-                          isActive,
-                          "w-full justify-start",
-                        )}
-                        asChild
-                      >
-                        <Link href={item.href} prefetch={false} onClick={closeMobileNav}>
-                          <item.icon className="mr-3 size-5 shrink-0" aria-hidden />
-                          {item.label}
-                        </Link>
-                      </Button>
-                    );
-                  })}
+                  {navSections.map((section) => (
+                    <DashboardNavSectionBlock
+                      key={section.id}
+                      section={section}
+                      pathname={pathname}
+                      onNavigate={closeMobileNav}
+                    />
+                  ))}
                   <div className="h-px bg-border my-2" />
                   <DashboardSidebarAuth onAfterSignOut={closeMobileNav} />
                 </div>

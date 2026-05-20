@@ -98,6 +98,12 @@ export async function PATCH(request: Request) {
       authUser.id,
       readRoleFromUserMetadata(authUser.user_metadata) ?? "client",
     );
+    if (profileRow.role !== "client") {
+      return Response.json(
+        { error: "Only client accounts can change subscription plans" },
+        { status: 403 },
+      );
+    }
     try {
       await upsertUserProfile(authUser.id, profileRow.role, parsed.data.subscriptionTier);
     } catch (profileError) {

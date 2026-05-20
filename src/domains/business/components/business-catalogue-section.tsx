@@ -45,6 +45,8 @@ export type BusinessCatalogueSectionProps = {
   /** Item currently open in the catalog edit dialog (page editor only). */
   activeCatalogEdit?: { kind: CatalogKind; id: number } | null;
   previewOnly?: boolean;
+  onAddToCart?: (entry: CatalogueItem) => void;
+  isItemInCart?: (entry: CatalogueItem) => boolean;
 };
 
 export function BusinessCatalogueSection({
@@ -67,6 +69,8 @@ export function BusinessCatalogueSection({
   onPreferredCategoryApplied,
   activeCatalogEdit = null,
   previewOnly = false,
+  onAddToCart,
+  isItemInCart,
 }: BusinessCatalogueSectionProps) {
   const t = useTranslations("business");
   const itemsGridRef = useRef<HTMLDivElement>(null);
@@ -298,6 +302,8 @@ export function BusinessCatalogueSection({
                   key={`${entry.kind}-${entry.item.id}`}
                   entry={entry}
                   onSelect={handleItemSelect}
+                  onAddToCart={onAddToCart}
+                  isInCart={isItemInCart?.(entry)}
                 />
               ))}
             </div>
@@ -380,6 +386,7 @@ export function BusinessCatalogueSection({
             : undefined
         }
         editLabel={editable ? editLabel : undefined}
+        onAddToCart={editable ? undefined : onAddToCart}
       />
     </>
   );

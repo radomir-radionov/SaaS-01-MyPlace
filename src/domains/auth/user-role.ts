@@ -52,3 +52,53 @@ export function isBrowseShellUser(
   const role = resolveUserRoleFromPublicUser(user);
   return role === "client" || role === "owner";
 }
+
+/** Signed-out visitor — do not use `resolveUserRoleFromPublicUser` for guest checks (it defaults to client). */
+export function isGuestUser(
+  user: PublicUser | null | undefined,
+): user is null | undefined {
+  return user == null;
+}
+
+/** Post a review on a business (signed-in client only). */
+export function canSubmitReview(
+  user: PublicUser | null | undefined,
+): boolean {
+  return user != null && user.role === "client";
+}
+
+/** Follow a seller/business page (signed-in client only). */
+export function canFollowBusiness(
+  user: PublicUser | null | undefined,
+): boolean {
+  return user != null && user.role === "client";
+}
+
+/** Add catalog items to cart / selection (signed-in client only). */
+export function canAddToCart(
+  user: PublicUser | null | undefined,
+): boolean {
+  return user != null && user.role === "client";
+}
+
+/** Contact the business via message (guest or client). */
+export function canSendMessage(
+  user: PublicUser | null | undefined,
+): boolean {
+  if (user == null) return true;
+  return user.role === "client";
+}
+
+/** Change subscription plan via pricing or profile (signed-in client only). */
+export function canSubscribe(
+  user: PublicUser | null | undefined,
+): boolean {
+  return user != null && user.role === "client";
+}
+
+/** Account has a `profiles.subscription_tier` row (client and owner; not guest/admin). */
+export function hasSubscriptionProduct(
+  user: PublicUser | null | undefined,
+): boolean {
+  return user != null && (user.role === "client" || user.role === "owner");
+}

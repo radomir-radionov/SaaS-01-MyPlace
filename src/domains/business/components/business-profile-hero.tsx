@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, MapPin, MessageSquare, MoreHorizontal } from "lucide-react";
+import { MapPin, MessageSquare, MoreHorizontal } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import {
   PageWorkspaceEditBadge,
@@ -70,10 +70,11 @@ export type BusinessProfileCardProps = {
   business: BusinessPublic;
   slug: string;
   onFollow: () => void;
-  isFavorite: boolean;
-  onToggleFavorite: () => void;
+  isFollowing?: boolean;
   onMessage: () => void;
   onMore: () => void;
+  /** When false, hide the message control (role-gated). */
+  showMessage?: boolean;
   editable?: boolean;
   basicsDraft?: BusinessBasicsDraft;
   onEditBasics?: () => void;
@@ -86,10 +87,10 @@ export function BusinessProfileCard({
   business,
   slug,
   onFollow,
-  isFavorite,
-  onToggleFavorite,
+  isFollowing = false,
   onMessage,
   onMore,
+  showMessage = true,
   editable = false,
   basicsDraft,
   onEditBasics,
@@ -148,37 +149,24 @@ export function BusinessProfileCard({
               <button
                 type="button"
                 onClick={onFollow}
-                className="business-btn-primary"
-              >
-                {t("profile.follow")}
-              </button>
-              <button
-                type="button"
-                onClick={onToggleFavorite}
                 className={cn(
-                  "business-btn-secondary flex h-10 w-10 items-center justify-center !p-0",
-                  isFavorite &&
-                    "border-red-200 bg-red-50 text-red-500 hover:bg-red-100",
+                  "business-btn-primary",
+                  isFollowing && "bg-brand-accent/90",
                 )}
-                aria-label={
-                  isFavorite
-                    ? t("profile.removeFromFavorites")
-                    : t("profile.addToFavorites")
-                }
-                aria-pressed={isFavorite}
+                aria-pressed={isFollowing}
               >
-                <Heart
-                  className={cn("h-4 w-4", isFavorite && "fill-current")}
-                />
+                {isFollowing ? t("profile.following") : t("profile.follow")}
               </button>
-              <button
-                type="button"
-                onClick={onMessage}
-                className="business-btn-secondary flex h-10 w-10 items-center justify-center !p-0"
-                aria-label={t("profile.message")}
-              >
-                <MessageSquare className="h-4 w-4" />
-              </button>
+              {showMessage ? (
+                <button
+                  type="button"
+                  onClick={onMessage}
+                  className="business-btn-secondary flex h-10 w-10 items-center justify-center !p-0"
+                  aria-label={t("profile.message")}
+                >
+                  <MessageSquare className="h-4 w-4" />
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={onMore}

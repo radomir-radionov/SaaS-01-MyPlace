@@ -1,7 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { LogOut, MoreHorizontal, Sparkles } from "lucide-react";
+import {
+  CreditCard,
+  Info,
+  LogOut,
+  MoreHorizontal,
+  Settings,
+  Sparkles,
+  User,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -12,11 +20,9 @@ import { useSignOut } from "@/domains/auth/mutations/use-sign-out";
 import { useUpdateProfile } from "@/domains/auth/mutations/use-update-profile";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import type { SubscriptionTier } from "@/domains/auth/schemas/user-profile";
-import {
-  formatSubscriptionTierLabel,
-  resolveSubscriptionTier,
-} from "@/domains/auth/subscription-tier";
+import { resolveSubscriptionTier } from "@/domains/auth/subscription-tier";
 import type { PublicUser } from "@/domains/auth/types/public-user";
+import { canSubscribe } from "@/domains/auth/user-role";
 import { Button } from "@/shared/components/ui/button";
 import {
   DropdownMenu,
@@ -25,7 +31,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
-import { useRouter } from "@/shared/i18n/navigation";
+import { Link, useRouter } from "@/shared/i18n/navigation";
 import { cn } from "@/shared/lib/utils";
 
 type DashboardSidebarUserMenuProps = Readonly<{
@@ -45,17 +51,18 @@ function nextSubscriptionTier(
 function UserMenuDropdown({
   user,
   tier,
-  tierLabel,
+  allowSubscribe,
   collapsed,
   onAfterSignOut,
 }: Readonly<{
   user: PublicUser;
   tier: SubscriptionTier;
-  tierLabel: string;
+  allowSubscribe: boolean;
   collapsed?: boolean;
   onAfterSignOut?: () => void;
 }>) {
   const t = useTranslations("dashboard.layout");
+  const tCommon = useTranslations("common");
   const tProfile = useTranslations("dashboard.profile");
   const tPlans = useTranslations("dashboard.profile.plans");
   const router = useRouter();
@@ -69,6 +76,7 @@ function UserMenuDropdown({
 
   const displayName =
     getProfileDisplayName(user) || t("userMenu.unnamedAccount");
+  const accountEmail = user.email?.trim() ?? "";
 
   const upgradeTier = nextSubscriptionTier(tier);
   const planActionLabel = upgradeTier
@@ -83,6 +91,10 @@ function UserMenuDropdown({
   }
 
   function handleSelectPlanTier(selectedTier: SubscriptionTier) {
+    if (!allowSubscribe) {
+      toast.error(tProfile("subscriptionClientOnly"));
+      return;
+    }
     if (selectedTier === tier) return;
     setPendingTier(selectedTier);
     updateProfile.mutate(
@@ -120,11 +132,16 @@ function UserMenuDropdown({
           <Button
             type="button"
             variant="ghost"
-            size="icon"
-            className="size-8 shrink-0 text-muted-foreground"
+            size={collapsed ? "default" : "icon"}
+            className={cn(
+              "shrink-0 text-muted-foreground",
+              collapsed
+                ? "h-9 w-full justify-center px-0"
+                : "size-8",
+            )}
             aria-label={t("userMenu.openMenu")}
           >
-            <MoreHorizontal className="size-5" />
+            <MoreHorizontal className="size-5 shrink-0" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
@@ -136,20 +153,51 @@ function UserMenuDropdown({
             <p className="truncate text-sm font-semibold leading-none">
               {displayName}
             </p>
-            <p className="mt-1 truncate text-xs text-muted-foreground">
-              {tierLabel}
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="mt-3 h-9 w-full justify-center gap-2 font-medium"
-              onPointerDown={(e) => e.preventDefault()}
-              onClick={() => setPlansOpen(true)}
-            >
-              <Sparkles className="size-4 shrink-0" aria-hidden />
-              {planActionLabel}
-            </Button>
+            {accountEmail ? (
+              <p className="mt-1 truncate text-xs text-muted-foreground">
+                {accountEmail}
+              </p>
+            ) : null}
+            {allowSubscribe ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-3 h-9 w-full justify-center gap-2 font-medium"
+                onPointerDown={(e) => e.preventDefault()}
+                onClick={() => setPlansOpen(true)}
+              >
+                <Sparkles className="size-4 shrink-0" aria-hidden />
+                {planActionLabel}
+              </Button>
+            ) : null}
+          </div>
+          <DropdownMenuSeparator className="m-0" />
+          <div className="p-1">
+            <DropdownMenuItem asChild>
+              <Link href="/profile" prefetch={false}>
+                <User className="size-4" />
+                {t("profile")}
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/settings" prefetch={false}>
+                <Settings className="size-4" />
+                {t("settings")}
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/about" prefetch={false}>
+                <Info className="size-4" />
+                {tCommon("nav.about")}
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="/pricing" prefetch={false}>
+                <CreditCard className="size-4" />
+                {tCommon("nav.pricing")}
+              </Link>
+            </DropdownMenuItem>
           </div>
           <DropdownMenuSeparator className="m-0" />
           <div className="p-1">
@@ -168,14 +216,16 @@ function UserMenuDropdown({
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <ProfileSubscriptionPlansDialog
-        open={plansOpen}
-        onOpenChange={handlePlansOpenChange}
-        currentTier={tier}
-        onSelectTier={handleSelectPlanTier}
-        isPending={updateProfile.isPending}
-        pendingTier={pendingTier}
-      />
+      {allowSubscribe ? (
+        <ProfileSubscriptionPlansDialog
+          open={plansOpen}
+          onOpenChange={handlePlansOpenChange}
+          currentTier={tier}
+          onSelectTier={handleSelectPlanTier}
+          isPending={updateProfile.isPending}
+          pendingTier={pendingTier}
+        />
+      ) : null}
     </>
   );
 }
@@ -186,6 +236,7 @@ export function DashboardSidebarUserMenu({
   onAfterSignOut,
 }: DashboardSidebarUserMenuProps) {
   const t = useTranslations("dashboard.layout");
+  const tSubscription = useTranslations("dashboard.layout.subscription");
   const { data: user, isLoading } = useCurrentUser();
 
   if (isLoading || !user) {
@@ -195,45 +246,53 @@ export function DashboardSidebarUserMenu({
   const displayName =
     getProfileDisplayName(user) || t("userMenu.unnamedAccount");
   const tier = resolveSubscriptionTier(user);
-  const tierLabel = formatSubscriptionTierLabel(tier, {
-    free: t("subscription.free"),
-    pro: t("subscription.pro"),
-    pro_plus: t("subscription.pro_plus"),
-  });
-
-  if (collapsed) {
-    return (
-      <div className={cn("flex flex-col items-center gap-1", className)}>
-        <ProfileAvatar user={user} title={displayName} />
-        <UserMenuDropdown
-          user={user}
-          tier={tier}
-          tierLabel={tierLabel}
-          collapsed
-          onAfterSignOut={onAfterSignOut}
-        />
-      </div>
-    );
-  }
+  const subscriptionLabel = tSubscription(tier);
+  const allowSubscribe = canSubscribe(user);
 
   return (
     <div
       className={cn(
-        "flex w-full min-w-0 items-center gap-2 rounded-lg border bg-muted/40 p-2",
+        "flex w-full min-w-0",
+        collapsed
+          ? "flex-col items-center gap-1"
+          : "items-center gap-1 overflow-hidden rounded-lg border bg-muted/40 p-2",
         className,
       )}
     >
-      <ProfileAvatar user={user} />
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium leading-tight">
-          {displayName}
-        </p>
-        <p className="truncate text-xs text-muted-foreground">{tierLabel}</p>
-      </div>
+      <Link
+        href="/profile"
+        prefetch={false}
+        className={cn(
+          "flex items-center rounded-md outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          collapsed
+            ? "h-9 w-full shrink-0 justify-center px-0"
+            : "min-w-0 flex-1 gap-2 overflow-hidden",
+        )}
+        aria-label={t("profile")}
+        title={displayName}
+      >
+        <ProfileAvatar user={user} className="shrink-0" />
+        <div
+          className={cn(
+            "min-w-0 overflow-hidden transition-[opacity,width,margin] duration-200 ease-out",
+            collapsed
+              ? "pointer-events-none ml-0 w-0 opacity-0"
+              : "ml-0 flex-1 opacity-100",
+          )}
+        >
+          <p className="truncate text-sm font-medium leading-tight">
+            {displayName}
+          </p>
+          <p className="truncate text-xs text-muted-foreground">
+            {subscriptionLabel}
+          </p>
+        </div>
+      </Link>
       <UserMenuDropdown
         user={user}
         tier={tier}
-        tierLabel={tierLabel}
+        allowSubscribe={allowSubscribe}
+        collapsed={collapsed}
         onAfterSignOut={onAfterSignOut}
       />
     </div>

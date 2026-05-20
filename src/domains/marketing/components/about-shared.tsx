@@ -91,15 +91,9 @@ export function AboutFooter() {
           <Link href="/" className="hover:text-slate-900">
             {tc("nav.home")}
           </Link>
-          <a href="#" className="hover:text-slate-900">
-            {tc("footer.privacy")}
-          </a>
-          <a href="#" className="hover:text-slate-900">
-            {tc("footer.terms")}
-          </a>
-          <a href="#" className="hover:text-slate-900">
-            {tc("footer.support")}
-          </a>
+          <Link href="/pricing" className="hover:text-slate-900">
+            {tc("nav.pricing")}
+          </Link>
         </div>
       </div>
     </footer>

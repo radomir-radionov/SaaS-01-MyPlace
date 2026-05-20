@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import {
   BUSINESS_CATEGORY_OTHER,
   orderBusinessCategoriesForSelect,
@@ -36,6 +36,17 @@ import {
   type CatalogSearchResponse,
 } from "@/domains/business/schemas";
 import { Loader2, Search } from "lucide-react";
+import { toast } from "sonner";
+import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
+import { catalogSearchHitToCatalogueItem } from "@/domains/business/catalog-search-hit";
+import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
+import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
+import { useClientCart } from "@/domains/business/hooks/use-client-cart";
+import { useRouter } from "@/shared/i18n/navigation";
+import type {
+  CatalogSearchProductHit,
+  CatalogSearchServiceHit,
+} from "@/domains/business/schemas";
 
 const SEARCH_DEBOUNCE_MS = 350;
 const CATEGORY_ALL = "__all__";
@@ -67,20 +78,6 @@ function buildCatalogGridItems(data: CatalogSearchResponse): CatalogGridItem[] {
   return items;
 }
 
-function isFeaturedCatalogBusiness(
-  index: number,
-  averageRating: number | null,
-  reviewCount: number,
-): boolean {
-  if (index === 0) return true;
-  return (
-    averageRating != null &&
-    averageRating >= 4.5 &&
-    reviewCount >= 3 &&
-    index < 3
-  );
-}
-
 function browseHeadingKey(kind: CatalogSearchKind): string {
   if (kind === "services") return "sections.services";
   if (kind === "products") return "sections.products";
@@ -103,6 +100,67 @@ function browseEmptyKey(kind: CatalogSearchKind): string {
 
 export function HomeCatalogSearchContent() {
   const t = useTranslations("home");
+  const tBusiness = useTranslations("business");
+  const router = useRouter();
+  const access = useConsumerAccess();
+  const clientCart = useClientCart();
+  const { isFollowing, toggleFollow } = useBusinessFollows();
+
+  const handleAddToCart = useCallback(
+    (entry: CatalogueItem) => {
+      if (!access.canAddToCart) {
+        if (access.isGuest) {
+          toast.error(tBusiness("toast.cartSignInRequired"), {
+            action: {
+              label: tBusiness("toast.followSignInCta"),
+              onClick: () => router.push("/sign-in"),
+            },
+          });
+        } else {
+          toast.error(tBusiness("toast.cartNotAllowed"));
+        }
+        return;
+      }
+      if (clientCart.isInCart(entry)) {
+        clientCart.removeFromCart(entry);
+        toast.success(tBusiness("catalogue.removedFromCart"));
+        return;
+      }
+      clientCart.addToCart(entry);
+      toast.success(tBusiness("catalogue.addedToCart"));
+    },
+    [access.canAddToCart, access.isGuest, clientCart, router, tBusiness],
+  );
+
+  const handleToggleBusinessFollow = useCallback(
+    (slug: string) => {
+      if (access.isGuest) {
+        toast.error(tBusiness("toast.followSignInRequired"), {
+          action: {
+            label: tBusiness("toast.followSignInCta"),
+            onClick: () => router.push("/sign-in"),
+          },
+        });
+        return;
+      }
+      if (!access.canFollowBusiness) {
+        toast.error(tBusiness("toast.followNotAllowed"));
+        return;
+      }
+      const added = toggleFollow(slug);
+      toast.success(
+        added ? tBusiness("toast.followAdded") : tBusiness("toast.followRemoved"),
+      );
+    },
+    [
+      access.canFollowBusiness,
+      access.isGuest,
+      router,
+      tBusiness,
+      toggleFollow,
+    ],
+  );
+
   const [input, setInput] = useState("");
   const [debounced, setDebounced] = useState("");
   const [kind, setKind] = useState<CatalogSearchKind>("all");
@@ -237,7 +295,10 @@ export function HomeCatalogSearchContent() {
         <CatalogResultSections
           data={data}
           kind={kind}
-          showFeaturedOnBusinesses={false}
+          isFollowing={isFollowing}
+          onToggleBusinessFollow={handleToggleBusinessFollow}
+          isInCart={clientCart.isInCart}
+          onAddToCart={handleAddToCart}
         />
       ) : null}
 
@@ -264,7 +325,10 @@ export function HomeCatalogSearchContent() {
         <CatalogResultSections
           data={browseData}
           kind={kind}
-          showFeaturedOnBusinesses
+          isFollowing={isFollowing}
+          onToggleBusinessFollow={handleToggleBusinessFollow}
+          isInCart={clientCart.isInCart}
+          onAddToCart={handleAddToCart}
         />
       ) : null}
     </div>
@@ -273,48 +337,63 @@ export function HomeCatalogSearchContent() {
 
 function CatalogGridCard({
   item,
-  index,
-  showFeaturedOnBusinesses,
+  isFollowing,
+  onToggleBusinessFollow,
+  isInCart,
+  onAddToCart,
 }: {
   item: CatalogGridItem;
-  index: number;
-  showFeaturedOnBusinesses: boolean;
+  isFollowing: (slug: string) => boolean;
+  onToggleBusinessFollow: (slug: string) => void;
+  isInCart: (entry: CatalogueItem) => boolean;
+  onAddToCart: (entry: CatalogueItem) => void;
 }) {
   if (item.type === "business") {
     return (
       <CatalogSearchBusinessCard
         business={item.business}
-        featured={
-          showFeaturedOnBusinesses &&
-          isFeaturedCatalogBusiness(
-            index,
-            item.business.averageRating,
-            item.business.reviewCount,
-          )
-        }
+        follow={{
+          isFollowing: isFollowing(item.business.slug),
+          onToggle: () => onToggleBusinessFollow(item.business.slug),
+        }}
       />
     );
   }
 
-  return <CatalogSearchItemCard hit={item.hit} />;
+  const entry = catalogSearchHitToCatalogueItem(item.hit);
+  return (
+    <CatalogSearchItemCard
+      hit={item.hit}
+      isInCart={isInCart(entry)}
+      onAddToCart={() => onAddToCart(entry)}
+    />
+  );
 }
 
 function CatalogResultGrid({
   items,
-  showFeaturedOnBusinesses = false,
+  isFollowing,
+  onToggleBusinessFollow,
+  isInCart,
+  onAddToCart,
 }: {
   items: CatalogGridItem[];
-  showFeaturedOnBusinesses?: boolean;
+  isFollowing: (slug: string) => boolean;
+  onToggleBusinessFollow: (slug: string) => void;
+  isInCart: (entry: CatalogueItem) => boolean;
+  onAddToCart: (entry: CatalogueItem) => void;
 }) {
   if (items.length > CATALOG_RESULT_PAGE_SIZE) {
     return (
       <CatalogResultCarousel
         items={items}
-        renderItem={(item, index) => (
+        renderItem={(item) => (
           <CatalogGridCard
             item={item}
-            index={index}
-            showFeaturedOnBusinesses={showFeaturedOnBusinesses}
+            isFollowing={isFollowing}
+            onToggleBusinessFollow={onToggleBusinessFollow}
+            isInCart={isInCart}
+            onAddToCart={onAddToCart}
           />
         )}
       />
@@ -323,12 +402,14 @@ function CatalogResultGrid({
 
   return (
     <ul className="scroll-mt-20 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {items.map((item, index) => (
+      {items.map((item) => (
         <li key={item.key} className="min-h-0">
           <CatalogGridCard
             item={item}
-            index={index}
-            showFeaturedOnBusinesses={showFeaturedOnBusinesses}
+            isFollowing={isFollowing}
+            onToggleBusinessFollow={onToggleBusinessFollow}
+            isInCart={isInCart}
+            onAddToCart={onAddToCart}
           />
         </li>
       ))}
@@ -339,11 +420,17 @@ function CatalogResultGrid({
 function CatalogResultSections({
   data,
   kind,
-  showFeaturedOnBusinesses = false,
+  isFollowing,
+  onToggleBusinessFollow,
+  isInCart,
+  onAddToCart,
 }: {
   data: CatalogSearchResponse;
   kind: CatalogSearchKind;
-  showFeaturedOnBusinesses?: boolean;
+  isFollowing: (slug: string) => boolean;
+  onToggleBusinessFollow: (slug: string) => void;
+  isInCart: (entry: CatalogueItem) => boolean;
+  onAddToCart: (entry: CatalogueItem) => void;
 }) {
   const t = useTranslations("home");
 
@@ -360,9 +447,10 @@ function CatalogResultSections({
         </h2>
         <CatalogResultGrid
           items={items}
-          showFeaturedOnBusinesses={
-            showFeaturedOnBusinesses && kind === "businesses"
-          }
+          isFollowing={isFollowing}
+          onToggleBusinessFollow={onToggleBusinessFollow}
+          isInCart={isInCart}
+          onAddToCart={onAddToCart}
         />
       </section>
     );
@@ -424,9 +512,10 @@ function CatalogResultSections({
           </h2>
           <CatalogResultGrid
             items={section.items}
-            showFeaturedOnBusinesses={
-              showFeaturedOnBusinesses && section.id === "owners"
-            }
+            isFollowing={isFollowing}
+            onToggleBusinessFollow={onToggleBusinessFollow}
+            isInCart={isInCart}
+            onAddToCart={onAddToCart}
           />
         </section>
       ))}

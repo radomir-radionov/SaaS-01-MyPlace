@@ -4,7 +4,11 @@ import type { ReactNode } from "react";
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Link } from "@/shared/i18n/navigation";
+import { Link, useRouter } from "@/shared/i18n/navigation";
+import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
+import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
+import { useClientCart } from "@/domains/business/hooks/use-client-cart";
+import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { Button } from "@/shared/components/ui/button";
 import {
   useBusinessBySlug,
@@ -14,6 +18,7 @@ import {
 import type { BusinessPublic, Product, Service } from "@/domains/business/schemas";
 import { UNCATEGORIZED } from "@/domains/business/components/business-catalogue-utils";
 import { BusinessPublicChrome } from "@/domains/business/components/business-public-chrome";
+import { BusinessPublicHeaderAccount } from "@/domains/business/components/business-public-header-account";
 import {
   BusinessProfileBanner,
   BusinessProfileCard,
@@ -53,12 +58,16 @@ export function BusinessPublicPageContent({
   previewOnly = false,
 }: BusinessPublicPageContentProps) {
   const t = useTranslations("business");
+  const router = useRouter();
+  const access = useConsumerAccess();
+  const { isFollowing, toggleFollow } = useBusinessFollows();
+  const clientCart = useClientCart();
   const { data: business, isLoading, error } = useBusinessBySlug(slug);
   const { data: services = [] } = useServicesByBusinessId(business?.id);
   const { data: productsList = [] } = useProductsByBusinessId(business?.id);
 
-  const [selectionCount, setSelectionCount] = useState(0);
-  const [isFavorite, setIsFavorite] = useState(false);
+  const selectionCount = clientCart.itemKeys.length;
+  const businessIsFollowing = business ? isFollowing(business.slug) : false;
 
   const formatCategory = useCallback(
     (c: string) => (c === UNCATEGORIZED ? t("otherCategory") : c),
@@ -69,15 +78,34 @@ export function BusinessPublicPageContent({
     toast.info(t("comingSoon"));
   }, [t]);
 
-  const handleToggleFavorite = useCallback(() => {
-    setIsFavorite((prev) => {
-      const next = !prev;
-      toast.success(
-        next ? t("toast.favoriteAdded") : t("toast.favoriteRemoved"),
-      );
-      return next;
-    });
-  }, [t]);
+  const handleFollow = useCallback(() => {
+    if (!business) return;
+    if (access.isGuest) {
+      toast.error(t("toast.followSignInRequired"), {
+        action: {
+          label: t("toast.followSignInCta"),
+          onClick: () => router.push("/sign-in"),
+        },
+      });
+      return;
+    }
+    if (!access.canFollowBusiness) {
+      toast.error(t("toast.followNotAllowed"));
+      return;
+    }
+    const added = toggleFollow(business.slug);
+    toast.success(
+      added ? t("toast.followAdded") : t("toast.followRemoved"),
+    );
+  }, [access.canFollowBusiness, access.isGuest, business, router, t, toggleFollow]);
+
+  const handleMessage = useCallback(() => {
+    if (!access.canSendMessage) {
+      toast.error(t("toast.messageNotAllowed"));
+      return;
+    }
+    notifyComingSoon();
+  }, [access.canSendMessage, notifyComingSoon, t]);
 
   function handleShare() {
     if (typeof window === "undefined") return;
@@ -91,17 +119,59 @@ export function BusinessPublicPageContent({
     );
   }
 
+  const handleAddToCart = useCallback(
+    (entry: CatalogueItem) => {
+      if (!access.canAddToCart) {
+        if (access.isGuest) {
+          toast.error(t("toast.cartSignInRequired"));
+        } else {
+          toast.error(t("toast.cartNotAllowed"));
+        }
+        return;
+      }
+      if (clientCart.isInCart(entry)) {
+        toast.info(t("catalogue.alreadyInCart"));
+        return;
+      }
+      clientCart.addToCart(entry);
+      toast.success(t("catalogue.addedToCart"));
+    },
+    [access.canAddToCart, access.isGuest, clientCart, t],
+  );
+
   const handleCheckout = useCallback(() => {
+    if (!access.canAddToCart) {
+      if (access.isGuest) {
+        toast.error(t("toast.cartSignInRequired"));
+      } else {
+        toast.error(t("toast.cartNotAllowed"));
+      }
+      return;
+    }
     notifyComingSoon();
-    setSelectionCount(0);
-  }, [notifyComingSoon]);
+    clientCart.clearCart();
+  }, [access.canAddToCart, access.isGuest, clientCart, notifyComingSoon, t]);
+
+  const handleHeaderCartClick = useCallback(() => {
+    if (selectionCount === 0) {
+      toast.info(t("selection.cartEmpty"));
+      return;
+    }
+    router.push("/cart");
+  }, [router, selectionCount, t]);
 
   const showChrome = !embedded && !editable;
 
   return (
     <BusinessPublicPageRoot>
       {showChrome ? (
-        <BusinessPublicChrome onShare={handleShare} showBack />
+        <BusinessPublicChrome
+          onShare={handleShare}
+          showBack
+          cartCount={selectionCount}
+          onCartClick={handleHeaderCartClick}
+          account={<BusinessPublicHeaderAccount />}
+        />
       ) : null}
 
       {isLoading ? (
@@ -125,10 +195,10 @@ export function BusinessPublicPageContent({
           services={services}
           productsList={productsList}
           formatCategory={formatCategory}
-          isFavorite={isFavorite}
-          onToggleFavorite={handleToggleFavorite}
+          isFollowing={businessIsFollowing}
+          showMessage={access.canSendMessage}
           onFollow={notifyComingSoon}
-          onMessage={notifyComingSoon}
+          onMessage={handleMessage}
           onMore={handleShare}
           previewOnly={previewOnly}
         />
@@ -140,13 +210,15 @@ export function BusinessPublicPageContent({
           services={services}
           productsList={productsList}
           formatCategory={formatCategory}
-          isFavorite={isFavorite}
-          onToggleFavorite={handleToggleFavorite}
-          onFollow={notifyComingSoon}
-          onMessage={notifyComingSoon}
+          isFollowing={businessIsFollowing}
+          showMessage={access.canSendMessage}
+          onFollow={handleFollow}
+          onMessage={handleMessage}
           onMore={handleShare}
           selectionCount={selectionCount}
           onCheckout={handleCheckout}
+          onAddToCart={handleAddToCart}
+          isItemInCart={clientCart.isInCart}
         />
       )}
     </BusinessPublicPageRoot>
@@ -169,15 +241,15 @@ function EditableBusinessPageBody({
   services,
   productsList,
   formatCategory,
-  isFavorite,
-  onToggleFavorite,
+  isFollowing,
+  showMessage,
   onFollow,
   onMessage,
   onMore,
   previewOnly = false,
 }: PageBodyProps & {
-  isFavorite: boolean;
-  onToggleFavorite: () => void;
+  isFollowing: boolean;
+  showMessage: boolean;
   onFollow: () => void;
   onMessage: () => void;
   onMore: () => void;
@@ -219,8 +291,8 @@ function EditableBusinessPageBody({
             business={business}
             slug={slug}
             onFollow={onFollow}
-            isFavorite={isFavorite}
-            onToggleFavorite={onToggleFavorite}
+            isFollowing={isFollowing}
+            showMessage={showMessage}
             onMessage={onMessage}
             onMore={onMore}
             editable
@@ -341,21 +413,25 @@ function ReadOnlyBusinessPageBody({
   services,
   productsList,
   formatCategory,
-  isFavorite,
-  onToggleFavorite,
+  isFollowing,
+  showMessage,
   onFollow,
   onMessage,
   onMore,
   selectionCount,
   onCheckout,
+  onAddToCart,
+  isItemInCart,
 }: PageBodyProps & {
-  isFavorite: boolean;
-  onToggleFavorite: () => void;
+  isFollowing: boolean;
+  showMessage: boolean;
   onFollow: () => void;
   onMessage: () => void;
   onMore: () => void;
   selectionCount: number;
   onCheckout: () => void;
+  onAddToCart: (entry: CatalogueItem) => void;
+  isItemInCart: (entry: CatalogueItem) => boolean;
 }) {
   return (
     <>
@@ -366,8 +442,8 @@ function ReadOnlyBusinessPageBody({
             business={business}
             slug={slug}
             onFollow={onFollow}
-            isFavorite={isFavorite}
-            onToggleFavorite={onToggleFavorite}
+            isFollowing={isFollowing}
+            showMessage={showMessage}
             onMessage={onMessage}
             onMore={onMore}
           />
@@ -383,6 +459,8 @@ function ReadOnlyBusinessPageBody({
             services={services}
             products={productsList}
             formatCategory={formatCategory}
+            onAddToCart={onAddToCart}
+            isItemInCart={isItemInCart}
           />
         </main>
       </div>

@@ -51,6 +51,8 @@
   --brand-primary: #000000;
   --brand-accent: #0d7c66;
   --brand-accent-rgb: 13 124 102;
+  /* Mint highlight on dark overlay action buttons (cart / follow on cards) */
+  --brand-icon-highlight: #8de3b9;
   --brand-surface: #ffffff;
   --brand-border: #e9ecef;
   --brand-text: #212529;

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Star } from "lucide-react";
+import { Star, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
 import type { CatalogSearchBusinessHit } from "@/domains/business/schemas";
@@ -13,16 +13,20 @@ import { cn } from "@/shared/lib/utils";
 
 type CatalogSearchBusinessCardProps = Readonly<{
   business: CatalogSearchBusinessHit;
-  featured?: boolean;
   className?: string;
+  follow?: {
+    isFollowing: boolean;
+    onToggle: () => void;
+  };
 }>;
 
 export function CatalogSearchBusinessCard({
   business,
-  featured = false,
   className,
+  follow,
 }: CatalogSearchBusinessCardProps) {
   const t = useTranslations("home.card");
+  const tBusiness = useTranslations("business");
   const [imageFailed, setImageFailed] = useState(false);
   const heroUrl = business.banner ?? business.logo;
   const showImage = Boolean(heroUrl) && !imageFailed;
@@ -40,10 +44,33 @@ export function CatalogSearchBusinessCard({
       )}
     >
       <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-100">
-        {featured ? (
-          <span className="absolute left-3 top-3 z-10 rounded-full bg-[#f5f0e8] px-2.5 py-0.5 text-xs font-medium text-foreground shadow-sm">
-            {t("featured")}
-          </span>
+        {follow ? (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              follow.onToggle();
+            }}
+            className={cn(
+              "absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-black/70",
+              follow.isFollowing && "bg-black/60 text-brand-icon-highlight",
+            )}
+            aria-label={
+              follow.isFollowing
+                ? tBusiness("profile.following")
+                : tBusiness("profile.follow")
+            }
+            aria-pressed={follow.isFollowing}
+          >
+            <UserPlus
+              className={cn(
+                "h-4 w-4 text-white",
+                follow.isFollowing &&
+                  "fill-current text-brand-icon-highlight",
+              )}
+            />
+          </button>
         ) : null}
         {showImage && heroUrl ? (
           // eslint-disable-next-line @next/next/no-img-element

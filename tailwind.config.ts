@@ -34,6 +34,7 @@ const config: Config = {
           bg: "var(--brand-bg)",
           primary: "var(--brand-primary)",
           accent: "rgb(var(--brand-accent-rgb) / <alpha-value>)",
+          "icon-highlight": "var(--brand-icon-highlight)",
           surface: "var(--brand-surface)",
           border: "var(--brand-border)",
           text: "var(--brand-text)",
