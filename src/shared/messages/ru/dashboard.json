@@ -354,7 +354,7 @@
     "roleAdminDescription": "Доступ сотрудника для редактирования каталога любого бизнеса.",
     "subscriptionLabel": "Подписка",
     "subscriptionDescription": "Тариф определяет инструменты публикации, видимость в поиске и уровень поддержки в MyPlace.",
-    "subscriptionClientOnly": "Менять тариф могут только клиенты.",
+    "subscriptionClientOnly": "Менять тариф могут только владельцы бизнеса.",
     "upgradeSubscription": "Улучшить план",
     "changeSubscription": "Сменить план",
     "plans": {

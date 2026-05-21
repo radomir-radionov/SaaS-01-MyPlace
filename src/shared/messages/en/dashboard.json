@@ -354,7 +354,7 @@
     "roleAdminDescription": "Staff access to edit catalog on any business listing.",
     "subscriptionLabel": "Subscription",
     "subscriptionDescription": "Your plan controls publishing tools, discovery placement, and support level on MyPlace.",
-    "subscriptionClientOnly": "Only client accounts can change subscription plans.",
+    "subscriptionClientOnly": "Only owner accounts can change subscription plans.",
     "upgradeSubscription": "Upgrade plan",
     "changeSubscription": "Change plan",
     "plans": {

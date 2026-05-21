@@ -10,22 +10,20 @@ import {
   MessageCircle,
   MoreHorizontal,
   Settings,
-  Sparkles,
   User,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 
 import { ProfileAvatar } from "@/domains/auth/components/profile-avatar";
-import { ProfileSubscriptionPlansDialog } from "@/domains/auth/components/profile-subscription-plans-dialog";
 import { getProfileDisplayName } from "@/domains/auth/profile-display";
 import { useSignOut } from "@/domains/auth/mutations/use-sign-out";
-import { useUpdateProfile } from "@/domains/auth/mutations/use-update-profile";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
-import type { SubscriptionTier } from "@/domains/auth/schemas/user-profile";
 import { resolveSubscriptionTier } from "@/domains/auth/subscription-tier";
 import type { PublicUser } from "@/domains/auth/types/public-user";
-import { canSubscribe } from "@/domains/auth/user-role";
+import {
+  canAccessPricing,
+  resolveUserRoleFromPublicUser,
+} from "@/domains/auth/user-role";
 import { Button } from "@/shared/components/ui/button";
 import {
   DropdownMenu,
@@ -63,82 +61,27 @@ function userMenuSubTriggerClass(isActive: boolean) {
   );
 }
 
-function nextSubscriptionTier(
-  tier: SubscriptionTier,
-): SubscriptionTier | null {
-  if (tier === "free") return "pro";
-  if (tier === "pro") return "pro_plus";
-  return null;
-}
-
 function UserMenuDropdown({
   user,
-  tier,
-  allowSubscribe,
+  showPricingLink,
   collapsed,
   onAfterSignOut,
 }: Readonly<{
   user: PublicUser;
-  tier: SubscriptionTier;
-  allowSubscribe: boolean;
+  showPricingLink: boolean;
   collapsed?: boolean;
   onAfterSignOut?: () => void;
 }>) {
   const t = useTranslations("dashboard.layout");
   const tHelp = useTranslations("help.menu");
   const tCommon = useTranslations("common");
-  const tProfile = useTranslations("dashboard.profile");
-  const tPlans = useTranslations("dashboard.profile.plans");
   const router = useRouter();
   const pathname = usePathname();
   const signOut = useSignOut();
-  const updateProfile = useUpdateProfile();
-
-  const [plansOpen, setPlansOpen] = React.useState(false);
-  const [pendingTier, setPendingTier] = React.useState<SubscriptionTier | null>(
-    null,
-  );
 
   const displayName =
     getProfileDisplayName(user) || t("userMenu.unnamedAccount");
   const accountEmail = user.email?.trim() ?? "";
-
-  const upgradeTier = nextSubscriptionTier(tier);
-  const planActionLabel = upgradeTier
-    ? t("userMenu.upgradeTo", {
-        plan: tPlans(`tiers.${upgradeTier}.name` as Parameters<typeof tPlans>[0]),
-      })
-    : t("userMenu.changePlan");
-
-  function handlePlansOpenChange(open: boolean) {
-    setPlansOpen(open);
-    if (!open) setPendingTier(null);
-  }
-
-  function handleSelectPlanTier(selectedTier: SubscriptionTier) {
-    if (!allowSubscribe) {
-      toast.error(tProfile("subscriptionClientOnly"));
-      return;
-    }
-    if (selectedTier === tier) return;
-    setPendingTier(selectedTier);
-    updateProfile.mutate(
-      { subscriptionTier: selectedTier },
-      {
-        onSuccess: () => {
-          toast.success(tProfile("plans.saveSuccess"));
-          setPlansOpen(false);
-          setPendingTier(null);
-        },
-        onError: (err) => {
-          toast.error(
-            err instanceof Error ? err.message : tProfile("saveError"),
-          );
-          setPendingTier(null);
-        },
-      },
-    );
-  }
 
   function handleSignOut() {
     signOut.mutate(undefined, {
@@ -151,135 +94,109 @@ function UserMenuDropdown({
   }
 
   return (
-    <>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            type="button"
-            variant="ghost"
-            size={collapsed ? "default" : "icon"}
-            className={cn(
-              "dashboard-sidebar-control shrink-0",
-              collapsed
-                ? "h-9 w-full justify-center px-0"
-                : "size-8",
-            )}
-            aria-label={t("userMenu.openMenu")}
-          >
-            <MoreHorizontal className="size-5 shrink-0" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent
-          side={collapsed ? "right" : "top"}
-          align="end"
-          className="w-64 rounded-xl border-neutral-200 p-0 shadow-lg"
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size={collapsed ? "default" : "icon"}
+          className={cn(
+            "dashboard-sidebar-control shrink-0",
+            collapsed ? "h-9 w-full justify-center px-0" : "size-8",
+          )}
+          aria-label={t("userMenu.openMenu")}
         >
-          <div className="p-3">
-            <p className="truncate text-sm font-semibold leading-none text-black">
-              {displayName}
+          <MoreHorizontal className="size-5 shrink-0" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        side={collapsed ? "right" : "top"}
+        align="end"
+        className="w-64 rounded-xl border-neutral-200 p-0 shadow-lg"
+      >
+        <div className="p-3">
+          <p className="truncate text-sm font-semibold leading-none text-black">
+            {displayName}
+          </p>
+          {accountEmail ? (
+            <p className="mt-1 truncate text-xs text-neutral-500">
+              {accountEmail}
             </p>
-            {accountEmail ? (
-              <p className="mt-1 truncate text-xs text-neutral-500">
-                {accountEmail}
-              </p>
-            ) : null}
-            {allowSubscribe ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="dashboard-upgrade-cta"
-                onPointerDown={(e) => e.preventDefault()}
-                onClick={() => setPlansOpen(true)}
-              >
-                <Sparkles className="size-4 shrink-0" aria-hidden />
-                {planActionLabel}
-              </Button>
-            ) : null}
-          </div>
-          <DropdownMenuSeparator className="m-0 bg-neutral-200" />
-          <div className="p-1">
-            <DropdownMenuItem asChild className={userMenuItemClass(isUserMenuLinkActive(pathname, "/profile"))}>
-              <Link href="/profile" prefetch={false}>
-                <User className="size-4" />
-                {t("profile")}
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className={userMenuItemClass(isUserMenuLinkActive(pathname, "/settings"))}>
-              <Link href="/settings" prefetch={false}>
-                <Settings className="size-4" />
-                {t("settings")}
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild className={userMenuItemClass(isUserMenuLinkActive(pathname, "/about"))}>
-              <Link href="/about" prefetch={false}>
-                <Info className="size-4" />
-                {tCommon("nav.about")}
-              </Link>
-            </DropdownMenuItem>
+          ) : null}
+        </div>
+        <DropdownMenuSeparator className="m-0 bg-neutral-200" />
+        <div className="p-1">
+          <DropdownMenuItem asChild className={userMenuItemClass(isUserMenuLinkActive(pathname, "/profile"))}>
+            <Link href="/profile" prefetch={false}>
+              <User className="size-4" />
+              {t("profile")}
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild className={userMenuItemClass(isUserMenuLinkActive(pathname, "/settings"))}>
+            <Link href="/settings" prefetch={false}>
+              <Settings className="size-4" />
+              {t("settings")}
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild className={userMenuItemClass(isUserMenuLinkActive(pathname, "/about"))}>
+            <Link href="/about" prefetch={false}>
+              <Info className="size-4" />
+              {tCommon("nav.about")}
+            </Link>
+          </DropdownMenuItem>
+          {showPricingLink ? (
             <DropdownMenuItem asChild className={userMenuItemClass(isUserMenuLinkActive(pathname, "/pricing"))}>
               <Link href="/pricing" prefetch={false}>
                 <CreditCard className="size-4" />
                 {tCommon("nav.pricing")}
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger
-                className={userMenuSubTriggerClass(isUserMenuLinkActive(pathname, "/help"))}
-              >
-                <CircleHelp className="size-4" />
-                {tHelp("help")}
-              </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="rounded-xl border-neutral-200">
-                <DropdownMenuItem
-                  asChild
-                  className={userMenuItemClass(isUserMenuLinkActive(pathname, "/help/faq"))}
-                >
-                  <Link href="/help/faq" prefetch={false}>
-                    <BookOpen className="size-4" />
-                    {tHelp("faq")}
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  asChild
-                  className={userMenuItemClass(isUserMenuLinkActive(pathname, "/help/contact"))}
-                >
-                  <Link href="/help/contact" prefetch={false}>
-                    <MessageCircle className="size-4" />
-                    {tHelp("contact")}
-                  </Link>
-                </DropdownMenuItem>
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
-          </div>
-          <DropdownMenuSeparator className="m-0 bg-neutral-200" />
-          <div className="p-1">
-            <DropdownMenuItem
-              className="dashboard-user-menu-item-destructive"
-              disabled={signOut.isPending}
-              onSelect={(e) => {
-                e.preventDefault();
-                handleSignOut();
-              }}
+          ) : null}
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger
+              className={userMenuSubTriggerClass(isUserMenuLinkActive(pathname, "/help"))}
             >
-              <LogOut className="size-4" />
-              {t("logOut")}
-            </DropdownMenuItem>
-          </div>
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      {allowSubscribe ? (
-        <ProfileSubscriptionPlansDialog
-          open={plansOpen}
-          onOpenChange={handlePlansOpenChange}
-          currentTier={tier}
-          onSelectTier={handleSelectPlanTier}
-          isPending={updateProfile.isPending}
-          pendingTier={pendingTier}
-        />
-      ) : null}
-    </>
+              <CircleHelp className="size-4" />
+              {tHelp("help")}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="rounded-xl border-neutral-200">
+              <DropdownMenuItem
+                asChild
+                className={userMenuItemClass(isUserMenuLinkActive(pathname, "/help/faq"))}
+              >
+                <Link href="/help/faq" prefetch={false}>
+                  <BookOpen className="size-4" />
+                  {tHelp("faq")}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                asChild
+                className={userMenuItemClass(isUserMenuLinkActive(pathname, "/help/contact"))}
+              >
+                <Link href="/help/contact" prefetch={false}>
+                  <MessageCircle className="size-4" />
+                  {tHelp("contact")}
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+        </div>
+        <DropdownMenuSeparator className="m-0 bg-neutral-200" />
+        <div className="p-1">
+          <DropdownMenuItem
+            className="dashboard-user-menu-item-destructive"
+            disabled={signOut.isPending}
+            onSelect={(e) => {
+              e.preventDefault();
+              handleSignOut();
+            }}
+          >
+            <LogOut className="size-4" />
+            {t("logOut")}
+          </DropdownMenuItem>
+        </div>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }
 
@@ -298,9 +215,14 @@ export function DashboardSidebarUserMenu({
 
   const displayName =
     getProfileDisplayName(user) || t("userMenu.unnamedAccount");
+  const role = resolveUserRoleFromPublicUser(user);
+  const accountEmail = user.email?.trim() ?? "";
   const tier = resolveSubscriptionTier(user);
-  const subscriptionLabel = tSubscription(tier);
-  const allowSubscribe = canSubscribe(user);
+  const showPricingLink = canAccessPricing(user);
+  const subtitle =
+    role === "client"
+      ? accountEmail
+      : tSubscription(tier);
 
   return (
     <div
@@ -335,19 +257,17 @@ export function DashboardSidebarUserMenu({
           <p className="truncate text-sm font-medium leading-tight text-black">
             {displayName}
           </p>
-          <p className="truncate text-xs text-neutral-500">
-            {subscriptionLabel}
-          </p>
+          {subtitle ? (
+            <p className="truncate text-xs text-neutral-500">{subtitle}</p>
+          ) : null}
         </div>
       </Link>
       <UserMenuDropdown
         user={user}
-        tier={tier}
-        allowSubscribe={allowSubscribe}
+        showPricingLink={showPricingLink}
         collapsed={collapsed}
         onAfterSignOut={onAfterSignOut}
       />
     </div>
   );
 }
-

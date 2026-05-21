@@ -209,7 +209,7 @@ export function AboutClientContent({
         buttonHref="/"
       />
 
-      <AboutFooter />
+      <AboutFooter showPricingLink={false} />
     </>
   );
 }

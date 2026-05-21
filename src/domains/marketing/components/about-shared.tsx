@@ -145,7 +145,7 @@ export function AboutCtaBandGroup({
   );
 }
 
-export function AboutFooter() {
+export function AboutFooter({ showPricingLink = true }: Readonly<{ showPricingLink?: boolean }>) {
   const tc = useTranslations("common");
 
   return (
@@ -156,9 +156,11 @@ export function AboutFooter() {
           <Link href="/" className="hover:text-slate-900">
             {tc("nav.home")}
           </Link>
-          <Link href="/pricing" className="hover:text-slate-900">
-            {tc("nav.pricing")}
-          </Link>
+          {showPricingLink ? (
+            <Link href="/pricing" className="hover:text-slate-900">
+              {tc("nav.pricing")}
+            </Link>
+          ) : null}
           <Link href="/help/contact" className="hover:text-slate-900">
             {tc("footer.support")}
           </Link>

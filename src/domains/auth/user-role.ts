@@ -96,11 +96,19 @@ export function canAccessMessages(
   return user.role === "client" || user.role === "owner";
 }
 
-/** Change subscription plan via pricing or profile (signed-in client only). */
+/** Change subscription plan on pricing / profile (signed-in owner only). */
 export function canSubscribe(
   user: PublicUser | null | undefined,
 ): boolean {
-  return user != null && user.role === "client";
+  return user != null && user.role === "owner";
+}
+
+/** Pricing page and nav — clients use free features only; owners/admins/guests may view seller pricing. */
+export function canAccessPricing(
+  user: PublicUser | null | undefined,
+): boolean {
+  if (user == null) return true;
+  return resolveUserRoleFromPublicUser(user) !== "client";
 }
 
 /** Account has a `profiles.subscription_tier` row (client and owner; not guest/admin). */
