@@ -41,7 +41,8 @@
       "pro_plus": "Pro+"
     },
     "following": "Following",
-    "cart": "Cart"
+    "cart": "Cart",
+    "messages": "Messages"
   },
   "consumer": {
     "itemKindService": "Service",
@@ -63,6 +64,36 @@
       "browseCta": "Browse catalog",
       "notAvailableTitle": "Not available",
       "notAvailableDescription": "Following is for client accounts browsing the marketplace."
+    },
+    "messages": {
+      "metaTitle": "Messages — MyPlace",
+      "metaDescription": "Conversations with businesses you contacted.",
+      "title": "Messages",
+      "description": "Chat with business owners about listings you contacted.",
+      "guestDescription": "Sign in to view and send messages.",
+      "loading": "Loading…",
+      "emptyGuestTitle": "Sign in to use messages",
+      "emptyGuestDescription": "Clients can message business owners. Owners can reply from the same inbox.",
+      "signInCta": "Sign in",
+      "browseCta": "Browse catalog",
+      "inboxLabel": "Conversations",
+      "emptyInbox": "No conversations yet. Open a business page and tap Message to start.",
+      "selectThread": "Select a conversation to view messages.",
+      "loadingMessages": "Loading messages…",
+      "loadError": "Could not load messages. Try again.",
+      "emptyThread": "No messages yet. Say hello!",
+      "composePlaceholder": "Write a message…",
+      "send": "Send message",
+      "sendError": "Could not send your message. Try again.",
+      "messageSent": "Sent",
+      "messageRead": "Read",
+      "attachImage": "Attach image",
+      "removeImage": "Remove image",
+      "imageOnlyPreview": "Image attachment",
+      "lastMessagePhoto": "Photo",
+      "imageTypeError": "Only JPEG, PNG, or WebP images are allowed.",
+      "imageSizeError": "Image must be 5 MB or smaller.",
+      "backToInbox": "Back to inbox"
     },
     "cart": {
       "metaTitle": "Cart — MyPlace",

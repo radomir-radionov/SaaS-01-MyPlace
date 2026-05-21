@@ -16,11 +16,20 @@ import { cn } from "@/shared/lib/utils";
 const SCROLL_END_THRESHOLD_PX = 4;
 const CAROUSEL_ROWS = 2;
 
+type CatalogCarouselLayout = "business" | "item";
+
+const CATALOG_CAROUSEL_COLUMN_CLASS: Record<CatalogCarouselLayout, string> = {
+  business:
+    "grid w-[min(100%,20rem)] shrink-0 snap-start grid-rows-2 gap-4 sm:w-[min(85%,22rem)]",
+  item: "grid w-[min(100%,18rem)] shrink-0 snap-start grid-rows-2 gap-4 sm:w-[min(82%,20rem)]",
+};
+
 type CatalogResultCarouselProps<T extends { key: string }> = Readonly<{
   items: T[];
   renderItem: (item: T, index: number) => ReactNode;
   className?: string;
   rows?: number;
+  layout?: CatalogCarouselLayout;
 }>;
 
 function chunkItemsIntoColumns<T>(items: T[], rows: number): T[][] {
@@ -36,6 +45,7 @@ export function CatalogResultCarousel<T extends { key: string }>({
   renderItem,
   className,
   rows = CAROUSEL_ROWS,
+  layout = "business",
 }: CatalogResultCarouselProps<T>) {
   const t = useTranslations("home");
   const scrollRef = useRef<HTMLUListElement>(null);
@@ -119,12 +129,12 @@ export function CatalogResultCarousel<T extends { key: string }>({
         {columns.map((columnItems, columnIndex) => (
           <li
             key={columnItems.map((item) => item.key).join("-")}
-            className="flex w-[min(100%,20rem)] shrink-0 snap-start flex-col gap-4 sm:w-[min(85%,22rem)]"
+            className={CATALOG_CAROUSEL_COLUMN_CLASS[layout]}
           >
             {columnItems.map((item, rowIndex) => {
               const index = columnIndex * rows + rowIndex;
               return (
-                <div key={item.key} className="min-h-0">
+                <div key={item.key} className="flex h-full min-h-0 flex-col">
                   {renderItem(item, index)}
                 </div>
               );

@@ -4,35 +4,39 @@
 
 :root {
   /*
-   * Token roles:
-   * - primary — coral action (CTAs, filled buttons)
-   * - accent — teal brand (links, nav, icons, focus)
-   * - brand-* — public seller page shell (neutral + teal accent links)
-   * - amber — star ratings and macOS window chrome only; not dashboard
+   * Palette: Wildberries — magenta + bright lilac accent
+   * - primary — WB magenta (shell CTAs, gradient start)
+   * - price — bright fuchsia (catalog prices, gradient end)
+   * - accent — bright lilac (secondary fills, links on white, business-btn-primary)
+   * - accent-foreground — white (text on accent-filled buttons)
+   * - brand-* — public seller page shell (magenta highlights + soft surfaces)
    */
 
   /* Backgrounds & surfaces */
-  --background: 0 0% 100%;          /* #FFFFFF */
-  --foreground: 222 47% 11%;        /* #111827 */
+  --background: 0 0% 100%;
+  --foreground: 285 25% 12%;
   --card: 0 0% 100%;
-  --card-foreground: 222 47% 11%;
+  --card-foreground: 285 25% 12%;
   --popover: 0 0% 100%;
-  --popover-foreground: 222 47% 11%;
+  --popover-foreground: 285 25% 12%;
 
-  /* Platform action — coral #E85D4C (CTAs, Button default) */
-  --primary: 6 78% 57%;
+  /* Platform action — #CB11AB magenta */
+  --primary: 310 85% 43%;
   --primary-foreground: 0 0% 100%;
 
-  /* Warm stone surfaces (hero, badges, subtle sections) */
-  --secondary: 40 25% 96%;
-  --secondary-foreground: 168 50% 28%;
+  /* Bright fuchsia price — #EC238D family */
+  --price: 328 84% 53%;
+
+  /* Soft lilac surfaces */
+  --secondary: 300 15% 97%;
+  --secondary-foreground: 310 48% 52%;
 
   /* Muted backgrounds and text */
-  --muted: 40 20% 96%;
-  --muted-foreground: 215 16% 47%;
+  --muted: 300 12% 96%;
+  --muted-foreground: 285 10% 42%;
 
-  /* Teal brand — #0D7C66 (links, nav highlights, icons) */
-  --accent: 168 81% 27%;
+  /* Bright lilac accent — secondary fills, business-btn-primary */
+  --accent: 310 48% 52%;
   --accent-foreground: 0 0% 100%;
 
   /* Destructive / error */
@@ -40,23 +44,29 @@
   --destructive-foreground: 0 0% 98%;
 
   /* Borders, inputs, focus ring */
-  --border: 40 12% 90%;
-  --input: 40 12% 90%;
-  --ring: 168 81% 27%;
+  --border: 300 10% 92%;
+  --input: 300 10% 92%;
+  --ring: 310 85% 43%;
+
+  /* Button shadows — derived from primary / accent tokens */
+  --shadow-primary: 0 2px 8px hsl(var(--primary) / 0.28);
+  --shadow-primary-hover: 0 3px 12px hsl(var(--primary) / 0.34);
+  --shadow-accent: 0 2px 8px hsl(var(--accent) / 0.22);
+  --shadow-accent-hover: 0 3px 12px hsl(var(--accent) / 0.26);
+  --shadow-gradient-ring: 0 4px 20px hsl(var(--primary) / 0.18);
 
   --radius: 0.75rem;
 
-  /* Public business page (neutral shell + teal accent) */
-  --brand-bg: #f7f6f4;
-  --brand-primary: #000000;
-  --brand-accent: #0d7c66;
-  --brand-accent-rgb: 13 124 102;
-  /* Mint highlight on dark overlay action buttons (cart / follow on cards) */
-  --brand-icon-highlight: #8de3b9;
+  /* Public business page */
+  --brand-bg: #ffffff;
+  --brand-primary: #470a68;
+  --brand-accent: #cb11ab;
+  --brand-accent-rgb: 203 17 171;
+  --brand-icon-highlight: #f5b8e4;
   --brand-surface: #ffffff;
-  --brand-border: #e9ecef;
-  --brand-text: #212529;
-  --brand-muted: #6c757d;
+  --brand-border: #efe5ef;
+  --brand-text: #2d1b33;
+  --brand-muted: #6b5c70;
 
   --app-max-width: 1920px;
 }
@@ -74,7 +84,12 @@
 }
 
 @layer components {
-  /* Solid brand teal — never gradient clip (avoids muddy coral↔teal bands on hero words) */
+  /* Soft lilac → grey wash (catalog hero, palette preview) */
+  .app-soft-gradient {
+    @apply bg-gradient-to-br from-[#eee8f3] via-[#f5f2f6] to-[#f7f7f8];
+  }
+
+  /* Solid brand accent — hero highlight word */
   .marketing-hero-highlight {
     color: var(--brand-accent);
     background-image: none;
@@ -83,12 +98,90 @@
     -webkit-text-fill-color: currentColor;
   }
 
+  .dashboard-nav-link {
+    @apply relative rounded-xl transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-card;
+  }
+
   .dashboard-nav-active {
-    @apply bg-accent/10 text-foreground hover:bg-accent/15;
+    @apply bg-neutral-100 font-semibold !text-black hover:!bg-neutral-100 hover:!text-black;
+  }
+
+  .dashboard-nav-active svg,
+  .dashboard-nav-active > span:first-of-type {
+    @apply !text-black;
+  }
+
+  .dashboard-nav-active svg {
+    stroke-width: 2.5;
   }
 
   .dashboard-nav-idle {
-    @apply text-muted-foreground hover:bg-accent/5 hover:text-foreground;
+    @apply font-normal text-black hover:!bg-[#F2F2F2] hover:!text-black;
+  }
+
+  .dashboard-nav-idle svg {
+    @apply !text-black;
+    stroke-width: 1.75;
+  }
+
+  .dashboard-sidebar-control {
+    @apply rounded-xl text-black transition-all duration-200 ease-out hover:!bg-[#F2F2F2] hover:!text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-card;
+  }
+
+  .dashboard-user-menu-item {
+    @apply !cursor-pointer rounded-lg text-black transition-colors duration-200 ease-out focus:!bg-[#F2F2F2] focus:!text-black data-[highlighted]:!bg-[#F2F2F2] data-[highlighted]:!text-black [&_svg]:text-black focus:[&_svg]:!text-black data-[highlighted]:[&_svg]:!text-black;
+  }
+
+  .dashboard-user-menu-subtrigger {
+    @apply !cursor-pointer rounded-lg text-black transition-colors duration-200 ease-out focus:!bg-[#F2F2F2] focus:!text-black data-[highlighted]:!bg-[#F2F2F2] data-[highlighted]:!text-black data-[state=open]:!bg-[#F2F2F2] data-[state=open]:!text-black [&_svg]:text-black focus:[&_svg]:!text-black data-[highlighted]:[&_svg]:!text-black data-[state=open]:[&_svg]:!text-black;
+  }
+
+  .dashboard-user-menu-item-active {
+    @apply !bg-neutral-100 !font-semibold !text-black hover:!bg-neutral-100 focus:!bg-neutral-100 data-[highlighted]:!bg-neutral-100 [&_svg]:!text-black focus:[&_svg]:!text-black data-[highlighted]:[&_svg]:!text-black;
+  }
+
+  .dashboard-user-menu-item-active svg {
+    stroke-width: 2.5;
+  }
+
+  .dashboard-user-menu-subtrigger-active {
+    @apply !bg-neutral-100 !font-semibold !text-black hover:!bg-neutral-100 focus:!bg-neutral-100 data-[highlighted]:!bg-neutral-100 data-[state=open]:!bg-neutral-100 data-[state=open]:!text-black data-[state=open]:[&_svg]:!text-black [&_svg]:!text-black focus:[&_svg]:!text-black data-[highlighted]:[&_svg]:!text-black;
+  }
+
+  .dashboard-user-menu-subtrigger-active svg {
+    stroke-width: 2.5;
+  }
+
+  .dashboard-user-menu-item:not(.dashboard-user-menu-item-active) svg,
+  .dashboard-user-menu-subtrigger:not(.dashboard-user-menu-subtrigger-active) svg {
+    stroke-width: 1.75;
+  }
+
+  .dashboard-user-menu-item-destructive {
+    @apply !cursor-pointer text-destructive focus:!bg-destructive/10 focus:!text-destructive data-[highlighted]:!bg-destructive/10 data-[highlighted]:!text-destructive [&_svg]:text-destructive;
+  }
+
+  /* Magenta → fuchsia gradient (Upgrade to Pro, pricing CTAs) */
+  .brand-cta-gradient {
+    @apply border border-white/20 bg-gradient-to-r from-primary to-price text-primary-foreground transition-[filter,box-shadow] duration-300 hover:!bg-gradient-to-r hover:!from-primary hover:!to-price hover:brightness-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2;
+    box-shadow: var(--shadow-primary);
+  }
+
+  .brand-cta-gradient:hover {
+    box-shadow: var(--shadow-primary-hover);
+  }
+
+  .brand-cta-gradient-border {
+    @apply bg-gradient-to-r from-primary to-price p-[2px];
+    box-shadow: var(--shadow-gradient-ring);
+  }
+
+  .dashboard-upgrade-cta {
+    @apply mt-3 h-9 w-full justify-center gap-2 rounded-lg border border-neutral-900 bg-neutral-900 font-semibold text-white shadow-none hover:bg-neutral-800 hover:text-white;
+  }
+
+  .dashboard-upgrade-cta svg {
+    @apply text-white;
   }
 
   .business-card {
@@ -96,7 +189,12 @@
   }
 
   .business-btn-primary {
-    @apply rounded-lg bg-brand-primary px-6 py-2.5 text-sm font-semibold text-white transition-all hover:bg-neutral-800;
+    @apply rounded-xl bg-accent px-6 py-2.5 text-sm font-medium text-accent-foreground transition-[background-color,box-shadow] hover:bg-accent/90;
+    box-shadow: var(--shadow-accent);
+  }
+
+  .business-btn-primary:hover {
+    box-shadow: var(--shadow-accent-hover);
   }
 
   .business-btn-secondary {
@@ -107,8 +205,12 @@
     @apply text-xs font-black uppercase tracking-[0.2em] text-brand-muted;
   }
 
+  .catalog-category-pill {
+    @apply inline-flex w-fit items-center rounded-full border border-primary/15 bg-primary/[0.06] px-2.5 py-0.5 text-xs font-medium normal-case text-primary;
+  }
+
   .business-segmented-control {
-    @apply inline-flex max-w-full items-center gap-0.5 rounded-full bg-neutral-100/90 p-1;
+    @apply inline-flex max-w-full items-center gap-0.5 rounded-full bg-primary/[0.06] p-1;
   }
 
   .business-segment-item {
@@ -116,7 +218,7 @@
   }
 
   .business-segment-item-active {
-    @apply bg-white text-brand-text shadow-sm ring-1 ring-black/[0.04];
+    @apply bg-white text-brand-primary shadow-sm ring-1 ring-primary/10;
   }
 
   .business-segment-item-inactive {

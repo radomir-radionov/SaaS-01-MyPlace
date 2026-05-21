@@ -82,7 +82,7 @@ export function AboutOwnerContent({
                   <>
                     <Button
                       size="lg"
-                      className="h-12 w-full rounded-full bg-primary px-8 text-lg shadow-lg shadow-primary/20 hover:bg-primary/90 sm:w-auto"
+                      className="h-12 w-full rounded-full bg-primary px-8 text-lg text-primary-foreground shadow-lg shadow-primary/20 hover:bg-primary/90 sm:w-auto"
                       asChild
                     >
                       <Link href={memberPrimaryHref}>
@@ -103,7 +103,7 @@ export function AboutOwnerContent({
                   <>
                     <Button
                       size="lg"
-                      className="h-12 rounded-full bg-primary px-8 text-lg shadow-lg shadow-primary/20 hover:bg-primary/90"
+                      className="h-12 rounded-full bg-primary px-8 text-lg text-primary-foreground shadow-lg shadow-primary/20 hover:bg-primary/90"
                       asChild
                     >
                       <Link href="/sign-up">

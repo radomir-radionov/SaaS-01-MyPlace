@@ -43,8 +43,6 @@
     "products": "Товары"
   },
   "viewPage": "Открыть страницу",
-  "fromSeller": "У {name}",
-  "price": "Цена: {price}",
   "duration": "{minutes} мин",
   "pagination": {
     "previous": "Назад",

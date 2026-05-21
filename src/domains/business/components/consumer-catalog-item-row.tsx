@@ -74,11 +74,11 @@ export function ConsumerCatalogItemRow({
           type="button"
           variant="ghost"
           size="icon"
-          className="shrink-0 text-brand-muted hover:text-destructive"
+          className="size-9 shrink-0 self-center rounded-lg text-neutral-500 hover:!bg-destructive/10 hover:!text-destructive focus-visible:ring-destructive/30"
           onClick={onRemove}
           aria-label={t("removeItem")}
         >
-          <Trash2 className="h-4 w-4" aria-hidden />
+          <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
         </Button>
       ) : null}
     </div>

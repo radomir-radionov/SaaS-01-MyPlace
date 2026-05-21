@@ -36,9 +36,9 @@ export function BusinessProfileBanner({
           className="h-full w-full object-cover"
         />
       ) : (
-        <div className="h-full w-full bg-gradient-to-br from-brand-accent/30 to-neutral-800/40" />
+        <div className="app-soft-gradient h-full w-full" />
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-white/90 via-white/25 to-transparent" />
       {editable ? (
         <PageWorkspaceEditBadge
           label={editLabel}
@@ -151,7 +151,7 @@ export function BusinessProfileCard({
                 onClick={onFollow}
                 className={cn(
                   "business-btn-primary",
-                  isFollowing && "bg-brand-accent/90",
+                  isFollowing && "bg-primary/90 text-primary-foreground",
                 )}
                 aria-pressed={isFollowing}
               >

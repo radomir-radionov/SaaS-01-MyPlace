@@ -3,6 +3,7 @@
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import type { PublicUser } from "@/domains/auth/types/public-user";
 import {
+  canAccessMessages,
   canAddToCart,
   canFollowBusiness,
   canSendMessage,
@@ -20,6 +21,7 @@ export type ConsumerAccess = Readonly<{
   canFollowBusiness: boolean;
   canAddToCart: boolean;
   canSendMessage: boolean;
+  canAccessMessages: boolean;
   canSubscribe: boolean;
   hasSubscriptionProduct: boolean;
 }>;
@@ -36,6 +38,7 @@ export function useConsumerAccess(): ConsumerAccess {
     canFollowBusiness: canFollowBusiness(user),
     canAddToCart: canAddToCart(user),
     canSendMessage: canSendMessage(user),
+    canAccessMessages: canAccessMessages(user),
     canSubscribe: canSubscribe(user),
     hasSubscriptionProduct: hasSubscriptionProduct(user),
   };

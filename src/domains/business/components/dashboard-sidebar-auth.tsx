@@ -44,8 +44,8 @@ export function DashboardSidebarAuth({
   return (
     <div className={cn("flex w-full min-w-0 flex-col gap-2", className)}>
       <Button
-        variant="default"
-        className="h-9 w-full min-w-0 justify-start gap-0 overflow-hidden px-3"
+        variant="outline"
+        className="h-9 w-full min-w-0 justify-start gap-0 overflow-hidden border-neutral-900 bg-neutral-900 px-3 text-white shadow-none hover:bg-neutral-800 hover:text-white"
         asChild
         aria-label={collapsed ? signInLabel : undefined}
         title={collapsed ? signInLabel : undefined}

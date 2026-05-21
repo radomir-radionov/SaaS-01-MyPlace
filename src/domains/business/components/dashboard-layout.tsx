@@ -5,10 +5,15 @@ import { useEffect, useMemo, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
 import {
+  canAccessMessages,
   hasOwnerNavAccess,
   hasSellerOverviewAccess,
   isBrowseShellUser,
 } from "@/domains/auth/user-role";
+import {
+  countUnreadConversations,
+  useConversations,
+} from "@/domains/chat/queries";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { Button } from "@/shared/components/ui/button";
 import { DashboardSidebarAuth } from "@/domains/business/components/dashboard-sidebar-auth";
@@ -22,11 +27,12 @@ import {
   Info,
   LayoutDashboard,
   Menu,
+  MessageSquare,
   PanelLeftClose,
   PanelRightOpen,
   Settings,
+  Files,
   ShoppingCart,
-  Store,
   User,
   UserPlus,
 } from "lucide-react";
@@ -43,15 +49,16 @@ const SIDEBAR_STORAGE_KEY = "dashboard-sidebar-collapsed";
 
 const dashboardNavButtonClass = (isActive: boolean, extra?: string) =>
   cn(
-    "transition-colors",
+    "dashboard-nav-link",
     extra,
-    isActive ? "font-medium dashboard-nav-active" : "dashboard-nav-idle",
+    isActive ? "dashboard-nav-active" : "dashboard-nav-idle",
   );
 
 type DashboardNavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
+  badgeCount?: number;
 };
 
 type DashboardNavSection = {
@@ -82,9 +89,9 @@ function isDashboardNavActive(pathname: string, href: string): boolean {
 /** Browse-shell routes that require a signed-in session. */
 const SHELL_BROWSE_AUTH_PATHS = ["/profile"] as const;
 
-function navLabel(base: string, count: number, showCount: boolean): string {
-  if (!showCount || count <= 0) return base;
-  return `${base} (${count})`;
+function navBadgeCount(count: number, showCount: boolean): number | undefined {
+  if (!showCount || count <= 0) return undefined;
+  return count;
 }
 
 function compactNavSections(
@@ -101,112 +108,79 @@ function browseShellNavSections(
     showPages: boolean;
     showOverview: boolean;
     showConsumerLists: boolean;
+    showMessagesNav: boolean;
     showNavCounts: boolean;
     followCount: number;
     cartCount: number;
+    unreadMessagesCount: number;
   }>,
 ): DashboardNavSection[] {
-  const activityItems: DashboardNavItem[] = [
+  const items: DashboardNavItem[] = [
     { href: "/", label: tCommon("nav.home"), icon: Home },
   ];
 
   if (options.showConsumerLists) {
-    activityItems.push(
+    items.push(
       {
         href: "/following",
-        label: navLabel(
-          t("layout.following"),
-          options.followCount,
-          options.showNavCounts,
-        ),
+        label: t("layout.following"),
         icon: UserPlus,
+        badgeCount: navBadgeCount(options.followCount, options.showNavCounts),
       },
       {
         href: "/cart",
-        label: navLabel(
-          t("layout.cart"),
-          options.cartCount,
-          options.showNavCounts,
-        ),
+        label: t("layout.cart"),
         icon: ShoppingCart,
+        badgeCount: navBadgeCount(options.cartCount, options.showNavCounts),
       },
     );
   }
 
-  const showSellerWorkspace = options.showPages || options.showOverview;
-  if (!showSellerWorkspace) {
-    return compactNavSections([
-      {
-        id: "activity",
-        label: "",
-        items: activityItems,
-      },
-    ]);
+  if (options.showMessagesNav) {
+    items.push({
+      href: "/messages",
+      label: t("layout.messages"),
+      icon: MessageSquare,
+      badgeCount:
+        options.showProfile && options.unreadMessagesCount > 0
+          ? options.unreadMessagesCount
+          : undefined,
+    });
   }
 
-  const workspaceItems: DashboardNavItem[] = [];
-
   if (options.showPages) {
-    workspaceItems.push({
+    items.push({
       href: "/pages",
       label: t("layout.pages"),
-      icon: Store,
+      icon: Files,
     });
   }
 
   if (options.showOverview) {
-    workspaceItems.push({
+    items.push({
       href: "/overview",
       label: t("layout.overview"),
       icon: LayoutDashboard,
     });
   }
 
-  const monetizationItems: DashboardNavItem[] = [];
-  const accountItems: DashboardNavItem[] = [];
-
-  if (options.showProfile) {
-    monetizationItems.push({
-      href: "/pricing",
-      label: tCommon("nav.pricing"),
-      icon: CreditCard,
-    });
-    accountItems.push({
-      href: "/profile",
-      label: t("layout.profile"),
-      icon: User,
-    });
+  // Signed-in account links live in the sidebar user menu (same as client).
+  if (!options.showProfile) {
+    items.push(
+      {
+        href: "/settings",
+        label: t("layout.settings"),
+        icon: Settings,
+      },
+      { href: "/about", label: tCommon("nav.about"), icon: Info },
+    );
   }
-
-  accountItems.push(
-    {
-      href: "/settings",
-      label: t("layout.settings"),
-      icon: Settings,
-    },
-    { href: "/about", label: tCommon("nav.about"), icon: Info },
-  );
 
   return compactNavSections([
     {
       id: "activity",
-      label: t("layout.navSections.activity"),
-      items: activityItems,
-    },
-    {
-      id: "workspace",
-      label: t("layout.navSections.workspace"),
-      items: workspaceItems,
-    },
-    {
-      id: "monetization",
-      label: t("layout.navSections.monetization"),
-      items: monetizationItems,
-    },
-    {
-      id: "account",
-      label: t("layout.navSections.account"),
-      items: accountItems,
+      label: "",
+      items,
     },
   ]);
 }
@@ -225,12 +199,14 @@ function DashboardNavItem({
   collapsed,
   onNavigate,
 }: Readonly<{
-  item: { href: string; label: string; icon: LucideIcon };
+  item: DashboardNavItem;
   isActive: boolean;
   collapsed?: boolean;
   onNavigate?: () => void;
 }>) {
   const Icon = item.icon;
+  const collapsedLabel =
+    item.badgeCount != null ? `${item.label} (${item.badgeCount})` : item.label;
 
   return (
     <Link href={item.href} prefetch={false} onClick={onNavigate}>
@@ -238,15 +214,47 @@ function DashboardNavItem({
         variant="ghost"
         className={dashboardNavButtonClass(
           isActive,
-          "h-9 w-full min-w-0 justify-start gap-0 overflow-hidden px-3",
+          "group h-9 w-full min-w-0 justify-start gap-0 overflow-hidden px-3",
         )}
-        aria-label={collapsed ? item.label : undefined}
-        title={collapsed ? item.label : undefined}
+        aria-label={collapsed ? collapsedLabel : undefined}
+        title={collapsed ? collapsedLabel : undefined}
+        aria-current={isActive ? "page" : undefined}
       >
-        <Icon className="size-5 shrink-0" aria-hidden />
-        <span className={sidebarNavLabelClass(collapsed ?? false)}>
+        <span className="relative shrink-0">
+          <Icon
+            className="size-5 transition-all duration-200 ease-out"
+            strokeWidth={isActive ? 2.5 : 1.75}
+            aria-hidden
+          />
+          {collapsed && item.badgeCount != null ? (
+            <span
+              className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-neutral-900 ring-2 ring-card"
+              aria-hidden
+            />
+          ) : null}
+        </span>
+        <span
+          className={cn(
+            sidebarNavLabelClass(collapsed ?? false),
+            "transition-colors duration-200 ease-out",
+            isActive ? "font-semibold" : "font-normal",
+          )}
+        >
           {item.label}
         </span>
+        {!collapsed && item.badgeCount != null ? (
+          <span
+            className={cn(
+              "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums transition-all duration-200 ease-out",
+              isActive
+                ? "scale-105 bg-neutral-900 text-white"
+                : "bg-neutral-100 text-neutral-600 group-hover:scale-105 group-hover:bg-neutral-200 group-hover:text-neutral-900",
+            )}
+            aria-hidden
+          >
+            {item.badgeCount > 9 ? "9+" : item.badgeCount}
+          </span>
+        ) : null}
       </Button>
     </Link>
   );
@@ -299,20 +307,28 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const { itemKeys: cartItemKeys } = useClientCart();
   const showOwnerMyPage = hasOwnerNavAccess(user);
   const showSellerOverview = hasSellerOverviewAccess(user);
-  const isBrowseShell =
-    user == null || isBrowseShellUser(user);
+  const isBrowseShell = user == null || isBrowseShellUser(user);
   const showConsumerLists =
     user == null || resolveUserRoleFromPublicUser(user) === "client";
+  const showMessagesNav =
+    user == null ||
+    resolveUserRoleFromPublicUser(user) === "client" ||
+    resolveUserRoleFromPublicUser(user) === "owner";
+  const canPollUnreadMessages = canAccessMessages(user);
+  const { data: conversationThreads } = useConversations(
+    canPollUnreadMessages,
+    {
+      refetchInterval: canPollUnreadMessages ? 10_000 : false,
+    },
+  );
+  const unreadMessagesCount = countUnreadConversations(conversationThreads);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
     if (sessionLoading) return;
 
     if (isBrowseShell) {
-      if (
-        isSellerOnlyPath(pathname) &&
-        !showOwnerMyPage
-      ) {
+      if (isSellerOnlyPath(pathname) && !showOwnerMyPage) {
         router.replace("/");
         return;
       }
@@ -350,9 +366,11 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const navSections = useMemo((): DashboardNavSection[] => {
     const consumerNavOptions = {
       showConsumerLists,
-      showNavCounts: !sidebarCollapsed,
+      showMessagesNav,
+      showNavCounts: !sidebarCollapsed && user != null,
       followCount: followedSlugs.length,
       cartCount: cartItemKeys.length,
+      unreadMessagesCount,
     };
 
     if (isBrowseShell) {
@@ -373,7 +391,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
       workspaceItems.push({
         href: "/pages",
         label: t("layout.pages"),
-        icon: Store,
+        icon: Files,
       });
     }
 
@@ -431,6 +449,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     sidebarCollapsed,
     followedSlugs.length,
     cartItemKeys.length,
+    unreadMessagesCount,
     user,
     t,
     tCommon,
@@ -462,7 +481,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
               type="button"
               variant="ghost"
               size="icon"
-              className="size-9 shrink-0"
+              className="dashboard-sidebar-control size-9 shrink-0"
               onClick={toggleSidebar}
               aria-label={sidebarToggleLabel}
               aria-expanded={!sidebarCollapsed}
@@ -477,7 +496,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
               type="button"
               variant="ghost"
               size="icon"
-              className="size-9 shrink-0"
+              className="dashboard-sidebar-control size-9 shrink-0"
               onClick={toggleSidebar}
               aria-label={sidebarToggleLabel}
               aria-expanded={!sidebarCollapsed}
@@ -498,11 +517,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             ))}
           </div>
         </div>
-        <div
-          className={cn(
-            sidebarCollapsed ? "px-2 py-3" : "p-3",
-          )}
-        >
+        <div className={cn(sidebarCollapsed ? "px-2 py-3" : "p-3")}>
           <DashboardSidebarAuth collapsed={sidebarCollapsed} />
         </div>
       </aside>
@@ -515,7 +530,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             : "min-h-screen",
         )}
       >
-        <div className="h-16 bg-card border-b flex items-center justify-between gap-2 px-4 sm:px-6 md:hidden sticky top-0 z-30">
+        <div className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b bg-card px-4 sm:px-6 md:hidden">
           <AppLogo labelClassName="hidden sm:block" />
           <div className="flex shrink-0 items-center gap-1">
             <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
@@ -533,7 +548,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
                 className="w-[300px] sm:w-[400px]"
                 aria-label={t("layout.menuSheetLabel")}
               >
-                <div className="flex flex-col gap-2 mt-8">
+                <div className="mt-8 flex flex-col gap-2">
                   {navSections.map((section) => (
                     <DashboardNavSectionBlock
                       key={section.id}
@@ -542,7 +557,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
                       onNavigate={closeMobileNav}
                     />
                   ))}
-                  <div className="h-px bg-border my-2" />
+                  <div className="my-2 h-px bg-border" />
                   <DashboardSidebarAuth onAfterSignOut={closeMobileNav} />
                 </div>
               </SheetContent>
@@ -555,7 +570,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             isPageEditorWorkspace(pathname)
               ? "flex min-h-0 flex-1 flex-col px-3 pb-4 pt-0 md:px-5 md:pb-6 md:pt-0"
               : pathname === "/"
-                ? "px-3 py-4 md:px-5 md:py-5"
+                ? "px-3 pb-4 pt-0 md:px-5 md:pb-5 md:pt-0"
                 : "px-3 py-4 md:px-5 md:py-6",
           )}
         >

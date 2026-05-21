@@ -8,9 +8,7 @@ import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 import {
   ABOUT_AUDIENCE_EXPLICIT_KEY,
-  ABOUT_AUDIENCE_STORAGE_KEY,
   type AboutAudience,
-  clearStoredAboutAudienceExplicit,
   readStoredAboutAudience,
   resolveDefaultAboutAudience,
   setStoredAboutAudience,
@@ -24,40 +22,27 @@ import { resolveAboutMemberPrimaryHref } from "@/domains/marketing/components/re
 
 export function AboutPageContent() {
   const { data, isPending, isError } = useCurrentUser();
-  const { ownedBusinesses, isLoading: workspaceLoading } =
-    useDashboardWorkspace();
-  const isAuthenticated = !isPending && !isError && data != null;
+  const { ownedBusinesses } = useDashboardWorkspace();
+  const authResolved = !isPending && !isError;
   const role = resolveUserRoleFromPublicUser(data);
-  const defaultAudience = resolveDefaultAboutAudience(role, {
+  const roleAudience = resolveDefaultAboutAudience(role, {
     hasOwnedBusinesses: ownedBusinesses.length > 0,
   });
-  const isClientAccount =
-    role === "client" && ownedBusinesses.length === 0;
 
   const audience = useSyncExternalStore(
     subscribeAboutAudience,
-    () => readStoredAboutAudience(defaultAudience),
-    () => defaultAudience,
+    (): AboutAudience => readStoredAboutAudience(roleAudience),
+    (): AboutAudience => roleAudience,
   );
 
   useEffect(() => {
-    if (isPending || workspaceLoading) return;
-
-    if (isClientAccount) {
-      clearStoredAboutAudienceExplicit();
-      setStoredAboutAudience("client");
-      return;
-    }
-
-    if (defaultAudience !== "owner") return;
-
-    const stored = sessionStorage.getItem(ABOUT_AUDIENCE_STORAGE_KEY);
+    if (isPending) return;
     const explicit =
       sessionStorage.getItem(ABOUT_AUDIENCE_EXPLICIT_KEY) === "1";
-    if (!explicit && stored !== "owner") {
-      setStoredAboutAudience("owner");
+    if (!explicit) {
+      setStoredAboutAudience(roleAudience);
     }
-  }, [isPending, workspaceLoading, isClientAccount, defaultAudience]);
+  }, [isPending, roleAudience]);
 
   const handleAudienceChange = (next: AboutAudience) => {
     setStoredAboutAudience(next, { explicit: true });
@@ -68,6 +53,7 @@ export function AboutPageContent() {
       resolveAboutMemberPrimaryHref(data ?? null, ownedBusinesses.length),
     [data, ownedBusinesses.length],
   );
+  const isAuthenticated = authResolved && data != null;
 
   return (
     <div className="flex flex-col font-sans">
@@ -77,7 +63,7 @@ export function AboutPageContent() {
         </div>
       </section>
 
-      <AboutMissionStrip />
+      <AboutMissionStrip audience={audience} />
 
       <AnimatePresence mode="wait">
         <motion.div

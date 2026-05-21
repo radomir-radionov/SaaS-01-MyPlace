@@ -41,7 +41,8 @@
       "pro_plus": "Pro+"
     },
     "following": "Подписки",
-    "cart": "Корзина"
+    "cart": "Корзина",
+    "messages": "Сообщения"
   },
   "consumer": {
     "itemKindService": "Услуга",
@@ -63,6 +64,36 @@
       "browseCta": "Смотреть каталог",
       "notAvailableTitle": "Недоступно",
       "notAvailableDescription": "Подписки доступны клиентам в каталоге."
+    },
+    "messages": {
+      "metaTitle": "Сообщения — MyPlace",
+      "metaDescription": "Переписка с бизнесами, которым вы написали.",
+      "title": "Сообщения",
+      "description": "Общайтесь с владельцами бизнесов по интересующим объявлениям.",
+      "guestDescription": "Войдите, чтобы просматривать и отправлять сообщения.",
+      "loading": "Загрузка…",
+      "emptyGuestTitle": "Войдите для сообщений",
+      "emptyGuestDescription": "Клиенты пишут владельцам бизнесов. Владельцы отвечают в том же разделе.",
+      "signInCta": "Войти",
+      "browseCta": "Смотреть каталог",
+      "inboxLabel": "Диалоги",
+      "emptyInbox": "Пока нет диалогов. Откройте страницу бизнеса и нажмите «Сообщение».",
+      "selectThread": "Выберите диалог, чтобы просмотреть сообщения.",
+      "loadingMessages": "Загрузка сообщений…",
+      "loadError": "Не удалось загрузить сообщения. Попробуйте снова.",
+      "emptyThread": "Пока нет сообщений. Напишите первым!",
+      "composePlaceholder": "Напишите сообщение…",
+      "send": "Отправить сообщение",
+      "sendError": "Не удалось отправить сообщение. Попробуйте снова.",
+      "messageSent": "Отправлено",
+      "messageRead": "Прочитано",
+      "attachImage": "Прикрепить изображение",
+      "removeImage": "Удалить изображение",
+      "imageOnlyPreview": "Изображение",
+      "lastMessagePhoto": "Фото",
+      "imageTypeError": "Допустимы только JPEG, PNG или WebP.",
+      "imageSizeError": "Размер изображения — не более 5 МБ.",
+      "backToInbox": "К списку диалогов"
     },
     "cart": {
       "metaTitle": "Корзина — MyPlace",

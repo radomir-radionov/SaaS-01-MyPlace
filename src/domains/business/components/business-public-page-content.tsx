@@ -8,6 +8,9 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link, useRouter } from "@/shared/i18n/navigation";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
+import { useCreateOrOpenConversation } from "@/domains/chat/mutations";
+import { ChatApiError } from "@/domains/chat/queries/api-client";
+import { NO_BUSINESS_OWNER_ERROR } from "@/domains/chat/schemas";
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
 import { useClientCart } from "@/domains/business/hooks/use-client-cart";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
@@ -63,6 +66,7 @@ export function BusinessPublicPageContent({
   const t = useTranslations("business");
   const router = useRouter();
   const access = useConsumerAccess();
+  const createConversation = useCreateOrOpenConversation();
   const { isFollowing, toggleFollow } = useBusinessFollows();
   const clientCart = useClientCart();
   const { data: business, isLoading, error } = useBusinessBySlug(slug);
@@ -103,12 +107,46 @@ export function BusinessPublicPageContent({
   }, [access.canFollowBusiness, access.isGuest, business, router, t, toggleFollow]);
 
   const handleMessage = useCallback(() => {
+    if (!business) return;
+    if (access.isGuest) {
+      toast.error(t("toast.messageSignInRequired"), {
+        action: {
+          label: t("toast.messageSignInCta"),
+          onClick: () => router.push("/sign-in"),
+        },
+      });
+      return;
+    }
     if (!access.canSendMessage) {
       toast.error(t("toast.messageNotAllowed"));
       return;
     }
-    notifyComingSoon();
-  }, [access.canSendMessage, notifyComingSoon, t]);
+    createConversation.mutate(
+      { businessId: business.id },
+      {
+        onSuccess: (thread) => {
+          router.push(`/messages?conversation=${thread.id}`);
+        },
+        onError: (error) => {
+          if (
+            error instanceof ChatApiError &&
+            error.code === NO_BUSINESS_OWNER_ERROR
+          ) {
+            toast.error(t("toast.messageNoOwner"));
+            return;
+          }
+          toast.error(t("toast.messageOpenError"));
+        },
+      },
+    );
+  }, [
+    access.canSendMessage,
+    access.isGuest,
+    business,
+    createConversation,
+    router,
+    t,
+  ]);
 
   function handleShare() {
     if (typeof window === "undefined") return;
@@ -175,7 +213,7 @@ export function BusinessPublicPageContent({
           productsList,
           formatCategory,
           isFollowing: businessIsFollowing,
-          showMessage: access.canSendMessage,
+          showMessage: access.canSendMessage || access.isGuest,
           onFollow: notifyComingSoon,
           onMessage: handleMessage,
           onMore: handleShare,
@@ -219,7 +257,7 @@ export function BusinessPublicPageContent({
           productsList={productsList}
           formatCategory={formatCategory}
           isFollowing={businessIsFollowing}
-          showMessage={access.canSendMessage}
+          showMessage={access.canSendMessage || access.isGuest}
           onFollow={handleFollow}
           onMessage={handleMessage}
           onMore={handleShare}

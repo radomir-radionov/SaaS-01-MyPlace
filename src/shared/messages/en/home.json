@@ -43,8 +43,6 @@
     "products": "Products"
   },
   "viewPage": "View page",
-  "fromSeller": "From {name}",
-  "price": "Price: {price}",
   "duration": "{minutes} min",
   "pagination": {
     "previous": "Previous",

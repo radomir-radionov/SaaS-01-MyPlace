@@ -65,7 +65,7 @@ function AboutCtaBandCard({
         className={cn(
           "h-12 w-full rounded-full text-base sm:w-auto sm:min-w-[11rem]",
           variant === "primary" &&
-            "bg-primary shadow-md shadow-primary/15 hover:bg-primary/90",
+            "bg-primary text-primary-foreground shadow-md shadow-primary/15 hover:bg-primary/90",
           variant === "outline" &&
             "border-2 border-border hover:border-accent/40 hover:bg-accent/5 hover:text-accent",
         )}
@@ -105,7 +105,7 @@ export function AboutCtaBand({
         </p>
         <Button
           size="lg"
-          className="h-12 rounded-full bg-primary px-8 text-base shadow-md shadow-primary/15 hover:bg-primary/90"
+          className="h-12 rounded-full bg-primary px-8 text-base text-primary-foreground shadow-md shadow-primary/15 hover:bg-primary/90"
           asChild
         >
           <Link href={buttonHref}>{buttonLabel}</Link>

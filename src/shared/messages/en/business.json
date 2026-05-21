@@ -91,7 +91,11 @@
     "followSignInRequired": "Sign in as a client to follow this business.",
     "followSignInCta": "Sign in",
     "followNotAllowed": "Following is available for client accounts only.",
-    "messageNotAllowed": "Messaging is available for guest and client accounts only.",
+    "messageNotAllowed": "Messaging is available for client accounts only.",
+    "messageSignInRequired": "Sign in as a client to message this business.",
+    "messageSignInCta": "Sign in",
+    "messageNoOwner": "This business is not ready to receive messages yet.",
+    "messageOpenError": "Could not open the conversation. Try again.",
     "cartSignInRequired": "Sign in as a client to use the cart.",
     "cartNotAllowed": "The cart is available for client accounts only."
   },

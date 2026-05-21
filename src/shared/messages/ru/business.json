@@ -91,7 +91,11 @@
     "followSignInRequired": "Войдите как клиент, чтобы подписаться.",
     "followSignInCta": "Войти",
     "followNotAllowed": "Подписка доступна только клиентам.",
-    "messageNotAllowed": "Сообщения доступны гостям и клиентам.",
+    "messageNotAllowed": "Сообщения доступны только клиентам.",
+    "messageSignInRequired": "Войдите как клиент, чтобы написать этому бизнесу.",
+    "messageSignInCta": "Войти",
+    "messageNoOwner": "Этот бизнес пока не принимает сообщения.",
+    "messageOpenError": "Не удалось открыть диалог. Попробуйте снова.",
     "cartSignInRequired": "Войдите как клиент, чтобы использовать корзину.",
     "cartNotAllowed": "Корзина доступна только клиентам."
   },
