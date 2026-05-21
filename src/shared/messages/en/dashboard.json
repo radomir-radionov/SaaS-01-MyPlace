@@ -1,6 +1,13 @@
 {
   "metaTitle": "Dashboard — MyPlace",
   "metaDescription": "Manage your seller page and presence.",
+  "limits": {
+    "businesses": "You've reached the page limit on your plan. Upgrade to Pro for more pages.",
+    "services": "You've reached the service limit on your plan. Upgrade to Pro for a larger catalog.",
+    "products": "You've reached the product limit on your plan. Upgrade to Pro for a larger catalog.",
+    "upgradeCta": "View plans",
+    "usagePages": "{current} of {limit} pages used"
+  },
   "layout": {
     "overview": "Overview",
     "profile": "Profile",
@@ -54,16 +61,16 @@
       "metaDescription": "Business pages you follow.",
       "title": "Following",
       "description": "Seller pages you follow appear here.",
-      "guestDescription": "Sign in as a client to follow businesses.",
+      "guestDescription": "Sign in to follow businesses and save them here.",
       "loading": "Loading…",
       "emptyTitle": "Not following anyone yet",
       "emptyDescription": "Open a business page and tap Follow to save it here.",
       "emptyGuestTitle": "Sign in to follow businesses",
-      "emptyGuestDescription": "Following is available for client accounts. Your list will be saved on this device until sync is available.",
+      "emptyGuestDescription": "Sign in as a client or owner to follow businesses. Your list is saved on this device until sync is available.",
       "signInCta": "Sign in",
       "browseCta": "Browse catalog",
       "notAvailableTitle": "Not available",
-      "notAvailableDescription": "Following is for client accounts browsing the marketplace."
+      "notAvailableDescription": "Following is for signed-in clients and owners browsing the marketplace."
     },
     "messages": {
       "metaTitle": "Messages — MyPlace",
@@ -353,46 +360,47 @@
     "roleAdminLabel": "Admin",
     "roleAdminDescription": "Staff access to edit catalog on any business listing.",
     "subscriptionLabel": "Subscription",
-    "subscriptionDescription": "Your plan controls publishing tools, discovery placement, and support level on MyPlace.",
+    "subscriptionDescription": "Your seller plan controls page limits, catalog size, overview access, and support level.",
     "subscriptionClientOnly": "Only owner accounts can change subscription plans.",
     "upgradeSubscription": "Upgrade plan",
     "changeSubscription": "Change plan",
     "plans": {
       "dialogTitle": "Adjust your plan",
-      "dialogDescription": "Compare MyPlace plans and switch to the one that fits you.",
+      "dialogDescription": "Compare seller plans and switch to the one that fits your business.",
       "currentPlan": "Your current plan",
       "currentBadge": "Current",
       "choosePlan": "Choose plan",
       "downgrade": "Downgrade",
       "saving": "Saving…",
       "saveSuccess": "Subscription updated",
-      "footerNote": "Need more for your organization? Ask us about Enterprise options.",
+      "footerNote": "Stripe checkout is coming later. Plan changes apply immediately for now.",
+      "billingMonthly": "Monthly",
+      "billingAnnual": "Annual",
+      "billingSaveBadge": "Save 20% when billed annually",
       "tiers": {
         "free": {
           "name": "Free",
-          "subtitle": "Get started",
+          "subtitle": "Launch your first page",
           "price": "$0 / mo",
-          "feature1": "Browse businesses and listings",
-          "feature2": "Save items to your cart and contact owners",
-          "feature3": "Switch plans anytime"
+          "feature1": "1 business page",
+          "feature2": "Up to 3 services",
+          "feature3": "Up to 10 products",
+          "feature4": "Public page with shareable link",
+          "feature5": "Messages and reviews from clients",
+          "feature6": "Follow other businesses",
+          "feature7": "Notifications",
+          "feature8": "Standard support"
         },
         "pro": {
           "name": "Pro",
-          "subtitle": "For business owners",
-          "price": "Custom",
+          "subtitle": "Grow your catalog",
+          "priceMonthly": "$10 / mo",
+          "priceAnnual": "$8 / mo",
           "feature1": "Everything in Free",
-          "feature2": "Publish your page, services, and products",
-          "feature3": "Dashboard tools to manage your listing",
-          "feature4": "Standard support"
-        },
-        "pro_plus": {
-          "name": "Pro+",
-          "subtitle": "Scale up",
-          "price": "Custom",
-          "feature1": "Everything in Pro",
-          "feature2": "Room for more brands or locations",
-          "feature3": "Richer placement in discovery",
-          "feature4": "Priority support"
+          "feature2": "3 business pages",
+          "feature3": "100+ services and products",
+          "feature4": "Overview dashboard",
+          "feature5": "Priority support"
         }
       }
     },

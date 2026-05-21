@@ -9,9 +9,9 @@
 | What | Status |
 | --- | --- |
 | Tiers in DB | `free`, `pro` (+ legacy `pro_plus` — drop later) |
-| Who can change plan | ❌ Nobody yet (`canSubscribe` off) |
+| Who can change plan | ✅ Owners via `/pricing` (manual tier on profile — no Stripe yet) |
 | Billing (Stripe) | ❌ Not connected |
-| Tier gates features? | ❌ **No** — limits below are **target spec**, not enforced yet |
+| Tier gates features? | ✅ **Partial** — page/service/product caps + Overview nav enforced |
 
 **Legend:** `+` included · `−` not included · `~` limited
 
@@ -48,29 +48,36 @@
 
 Everything else in the seller toolkit (public page, catalog, messages, reviews) is available on **both** tiers within the limits above.
 
+Limits are **per owner account** (totals across all businesses). Existing items over the cap are grandfathered; new creates are blocked at the API and in the dashboard UI.
+
 ---
 
 ## UX today
 
 - Sidebar shows plan label — read-only
-- `/pricing` — owners can open it; no checkout yet
-- Overview and item/page caps are **not enforced** in code yet
+- `/pricing` — owners can open it; manual plan change (no checkout)
+- **Overview** hidden from nav for Free owners; `/overview` redirects to `/pricing`
+- **Page / service / product caps** enforced on create (API + dashboard UI)
+- `GET /api/businesses/mine` returns `subscription` summary for owners
 
 ---
 
 ## Build order
 
-1. Enforce **page count** (1 vs 3) on `POST /api/businesses`.
-2. Enforce **service count** (3 vs 100+) and **product count** (10 vs 100+) on create.
-3. Hide **Overview** nav + route for Free owners.
-4. **Stripe** + `canSubscribeOwner()` + tier on profile.
+1. ~~Enforce **page count** (1 vs 3) on `POST /api/businesses`.~~ ✅
+2. ~~Enforce **service/product counts** on create.~~ ✅
+3. ~~Hide **Overview** nav + route for Free owners.~~ ✅
+4. **Stripe** + checkout + webhook tier sync.
 
 ---
 
 ## Key files
 
+- `src/domains/auth/owner-subscription-limits.ts` — limit constants + summary type
+- `src/domains/auth/server/owner-subscription.ts` — usage + checks
+- `src/app/api/_lib/owner-subscription-guards.ts` — Route Handler guards
 - `src/shared/messages/en/pricing.json`
-- `src/domains/auth/user-role.ts`
+- `src/domains/auth/user-role.ts` — `canAccessOwnerOverview`, `canSubscribe`
 - `src/domains/business/components/dashboard-layout.tsx` — Overview nav
 - `src/app/api/businesses/route.ts` — create business
 - `src/app/api/services/route.ts`, `products/route.ts` — catalog create

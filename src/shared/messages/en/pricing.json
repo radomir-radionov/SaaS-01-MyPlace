@@ -8,48 +8,6 @@
     "cardCta": "Current plan",
     "manageHint": "Owners can switch plans below. Stripe checkout coming later."
   },
-  "compare": {
-    "title": "Compare plans",
-    "featureColumn": "Feature",
-    "freeColumn": "Free",
-    "proColumn": "Pro",
-    "included": "Included",
-    "notIncluded": "Not included",
-    "rows": {
-      "pages": {
-        "label": "Business pages",
-        "free": "1",
-        "pro": "3"
-      },
-      "services": {
-        "label": "Services",
-        "free": "Up to 3",
-        "pro": "100+"
-      },
-      "products": {
-        "label": "Products",
-        "free": "Up to 10",
-        "pro": "100+"
-      },
-      "publicPage": {
-        "label": "Public page, messages & reviews"
-      },
-      "overview": {
-        "label": "Overview dashboard"
-      },
-      "follow": {
-        "label": "Follow other businesses"
-      },
-      "notifications": {
-        "label": "Notifications"
-      },
-      "support": {
-        "label": "Support",
-        "free": "Standard",
-        "pro": "Priority"
-      }
-    }
-  },
   "faqTitle": "Frequently Asked Questions",
   "cards": {
     "free": {

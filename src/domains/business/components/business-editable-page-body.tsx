@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 
 import type { BusinessPublic, Product, Service } from "@/domains/business/schemas";
 import {
@@ -14,6 +15,7 @@ import { resolveGalleryImages } from "@/domains/business/components/business-loc
 import { useDashboardPageBusinessDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
 import { useDashboardCatalogCategories } from "@/domains/business/hooks/use-dashboard-catalog-categories";
 import { useDashboardPageCatalogEdit } from "@/domains/business/hooks/use-dashboard-page-catalog-edit";
+import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 import { DashboardPageCatalogCategoryDialog } from "@/domains/business/components/dashboard-page-catalog-category-dialog";
 import { DashboardPageBrandEditDialog } from "@/domains/business/components/dashboard-page-brand-edit-dialog";
 import { DashboardPageContactEditDialog } from "@/domains/business/components/dashboard-page-contact-edit-dialog";
@@ -21,6 +23,7 @@ import { DashboardPageCatalogItemDialog } from "@/domains/business/components/da
 import { DashboardPagePortfolioEditDialog } from "@/domains/business/components/dashboard-page-portfolio-edit-dialog";
 import { DashboardPageBasicsEditDialog } from "@/domains/business/components/dashboard-page-basics-edit-dialog";
 import { pageMainClassName } from "@/domains/business/components/business-public-page-layout";
+import { useRouter } from "@/shared/i18n/navigation";
 
 export type BusinessEditablePageBodyProps = Readonly<{
   business: BusinessPublic;
@@ -53,6 +56,9 @@ export function BusinessEditablePageBody({
   previewOnly = false,
 }: BusinessEditablePageBodyProps) {
   const tEdit = useTranslations("dashboard.pages.workspace");
+  const tLimits = useTranslations("dashboard.limits");
+  const router = useRouter();
+  const { subscription } = useDashboardWorkspace();
   const editLabel = tEdit("editLabel");
   const draft = useDashboardPageBusinessDraft(business, slug, previewOnly);
   const catalog = useDashboardPageCatalogEdit(business.id, previewOnly);
@@ -73,6 +79,31 @@ export function BusinessEditablePageBody({
     services,
     productsList,
   );
+
+  function showCatalogLimitToast(kind: "service" | "product") {
+    toast.error(kind === "service" ? tLimits("services") : tLimits("products"), {
+      action: {
+        label: tLimits("upgradeCta"),
+        onClick: () => router.push("/pricing"),
+      },
+    });
+  }
+
+  function handleAddService(category?: string) {
+    if (subscription && !subscription.canCreateService) {
+      showCatalogLimitToast("service");
+      return;
+    }
+    catalog.openCreate("service", { category });
+  }
+
+  function handleAddProduct(category?: string) {
+    if (subscription && !subscription.canCreateProduct) {
+      showCatalogLimitToast("product");
+      return;
+    }
+    catalog.openCreate("product", { category });
+  }
 
   return (
     <>
@@ -116,8 +147,10 @@ export function BusinessEditablePageBody({
             products={productsList}
             formatCategory={formatCategory}
             editable
-            onAddService={(category) => catalog.openCreate("service", { category })}
-            onAddProduct={(category) => catalog.openCreate("product", { category })}
+            onAddService={handleAddService}
+            onAddProduct={handleAddProduct}
+            canAddService={subscription?.canCreateService ?? true}
+            canAddProduct={subscription?.canCreateProduct ?? true}
             onEditItem={(entry) =>
               catalog.openEdit(
                 entry.kind === "service" ? "service" : "product",

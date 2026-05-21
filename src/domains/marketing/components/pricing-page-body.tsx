@@ -2,7 +2,6 @@
 
 import { useTranslations } from "next-intl";
 
-import { PricingComparisonTable } from "@/domains/marketing/components/pricing-comparison-table";
 import { PricingPlansSection } from "@/domains/marketing/components/pricing-plans-section";
 import {
   Accordion,
@@ -59,7 +58,6 @@ export function PricingPageBody({ variant = "shell" }: PricingPageBodyProps) {
 
         <div className={cn(!isShell && "container px-4", "mt-8 md:mt-10")}>
           <PricingPlansSection />
-          <PricingComparisonTable />
         </div>
       </section>
 

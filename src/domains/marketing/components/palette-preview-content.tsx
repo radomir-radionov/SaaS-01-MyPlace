@@ -14,14 +14,14 @@ import { cn } from "@/shared/lib/utils";
 
 function Swatch({
   label,
-  hsl,
   hex,
-}: Readonly<{ label: string; hsl: string; hex: string }>) {
+  hsl,
+}: Readonly<{ label: string; hex: string; hsl?: string }>) {
   return (
     <div className="flex items-center gap-2.5">
       <span
         className="size-9 shrink-0 rounded-lg border border-black/10 shadow-sm"
-        style={{ backgroundColor: `hsl(${hsl})` }}
+        style={{ backgroundColor: hsl ? `hsl(${hsl})` : hex }}
         aria-hidden
       />
       <div className="min-w-0">
@@ -38,14 +38,21 @@ function PaletteSwatches({ palette }: Readonly<{ palette: PaletteDefinition }>) 
     { label: "Accent (links)", hsl: palette.hsl.accent },
     { label: "Price", hsl: palette.hsl.price },
     { label: "Background", hsl: palette.hsl.background },
+    { label: "Foreground", hsl: palette.hsl.foreground },
     { label: "Muted text", hsl: palette.hsl.mutedForeground },
+    { label: "Brand text", hex: palette.brand.text },
+    { label: "Brand muted", hex: palette.brand.muted },
   ] as const;
 
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      {rows.map((row) => (
-        <Swatch key={row.label} label={row.label} hsl={row.hsl} hex={hslToHex(row.hsl)} />
-      ))}
+      {rows.map((row) =>
+        "hsl" in row ? (
+          <Swatch key={row.label} label={row.label} hsl={row.hsl} hex={hslToHex(row.hsl)} />
+        ) : (
+          <Swatch key={row.label} label={row.label} hex={row.hex} />
+        ),
+      )}
     </div>
   );
 }
@@ -53,7 +60,19 @@ function PaletteSwatches({ palette }: Readonly<{ palette: PaletteDefinition }>) 
 function MiniHomeMock({ palette }: Readonly<{ palette: PaletteDefinition }>) {
   return (
     <div className="space-y-4">
-      <div className="text-center">
+      <div className="relative overflow-hidden rounded-2xl px-3 py-8 text-center">
+        <div className="app-soft-gradient pointer-events-none absolute inset-0" aria-hidden />
+        <div className="relative">
+          <h3 className="font-heading text-3xl font-bold tracking-tight text-brand-text sm:text-4xl">
+            Search sellers, services, and products
+          </h3>
+          <p className="mt-3 text-lg text-brand-muted">
+            Browse public MyPlace pages. Open any result to see the full seller profile.
+          </p>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-border bg-background px-4 py-6 text-center">
         <h3 className="text-xl font-bold tracking-tight text-foreground sm:text-2xl">
           Find local{" "}
           <span
@@ -68,7 +87,8 @@ function MiniHomeMock({ palette }: Readonly<{ palette: PaletteDefinition }>) {
           near you
         </h3>
         <p className="mt-2 text-sm text-muted-foreground">
-          Search businesses, book services, buy products — all in one place.
+          Shell tokens on white — <code className="font-mono text-xs">text-foreground</code> /{" "}
+          <code className="font-mono text-xs">text-muted-foreground</code>.
         </p>
       </div>
 
@@ -136,6 +156,221 @@ function BusinessCtaMock() {
         </button>
       </div>
     </div>
+  );
+}
+
+type TypographyStyleExample = Readonly<{
+  id: string;
+  name: string;
+  description: string;
+  usage: string;
+  sourceLabel: string;
+  classSnippet: string;
+  preview: ReactNode;
+}>;
+
+const typographyExamples: TypographyStyleExample[] = [
+  {
+    id: "home-catalog-hero",
+    name: "Home catalog hero",
+    description:
+      "Public home hero — brand text on the lilac gradient; subtitle stays brand-muted so it reads clearly.",
+    usage: "home-catalog-search-content.tsx hero block",
+    sourceLabel: "home-catalog-search-content.tsx",
+    classSnippet: `.app-soft-gradient /* background wash */
+
+<h1 className="font-heading text-3xl font-bold tracking-tight text-brand-text sm:text-4xl">
+  {t("title")}
+</h1>
+<p className="mt-3 pb-7 text-lg text-brand-muted">{t("subtitle")}</p>`,
+    preview: (
+      <div className="relative overflow-hidden rounded-xl px-4 py-8 text-center">
+        <div className="app-soft-gradient pointer-events-none absolute inset-0" aria-hidden />
+        <div className="relative">
+          <h1 className="font-heading text-3xl font-bold tracking-tight text-brand-text sm:text-4xl">
+            Search sellers, services, and products
+          </h1>
+          <p className="mt-3 pb-7 text-lg text-brand-muted">
+            Browse public MyPlace pages. Open any result to see the full seller profile.
+          </p>
+        </div>
+      </div>
+    ),
+  },
+  {
+    id: "shell-page-header",
+    name: "Shell page header",
+    description:
+      "Dashboard and settings pages — heading font with default foreground tokens on white background.",
+    usage: 'font-heading + text-foreground / text-muted-foreground',
+    sourceLabel: "dashboard-*-content.tsx",
+    classSnippet: `<h1 className="font-heading text-2xl font-bold tracking-tight">
+  {t("title")}
+</h1>
+<p className="mt-1 text-sm text-muted-foreground">{description}</p>`,
+    preview: (
+      <div className="rounded-xl border border-border bg-background px-4 py-6">
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground">
+          Following
+        </h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Businesses you follow appear here for quick access.
+        </p>
+      </div>
+    ),
+  },
+  {
+    id: "brand-public-page",
+    name: "Brand public page",
+    description:
+      "Seller-facing business page copy — brand text and muted on white or brand surfaces.",
+    usage: "text-brand-text / text-brand-muted",
+    sourceLabel: "business-public-page-content.tsx",
+    classSnippet: `<h2 className="text-xl font-bold text-brand-text">{title}</h2>
+<p className="text-sm text-brand-muted">{description}</p>
+<p className="business-section-label">Section label</p>`,
+    preview: (
+      <div className="rounded-xl border border-brand-border bg-brand-bg px-4 py-6">
+        <p className="business-section-label">Public business page</p>
+        <h2 className="mt-2 text-xl font-bold text-brand-text">Zen Studio Spa</h2>
+        <p className="mt-1 text-sm text-brand-muted">
+          Massage, wellness, and same-day booking in downtown.
+        </p>
+      </div>
+    ),
+  },
+  {
+    id: "hero-highlight",
+    name: "marketing-hero-highlight",
+    description: "Accent word in marketing headlines — solid brand magenta, no gradient clip.",
+    usage: 'className="marketing-hero-highlight"',
+    sourceLabel: "globals.css",
+    classSnippet: `.marketing-hero-highlight {
+  color: var(--brand-accent); /* #cb11ab */
+}`,
+    preview: (
+      <div className="rounded-xl border border-border bg-background px-4 py-6 text-center">
+        <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground">
+          Grow your business on{" "}
+          <span className="marketing-hero-highlight">MyPlace</span>
+        </h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Use for a single emphasized word in shell marketing copy.
+        </p>
+      </div>
+    ),
+  },
+  {
+    id: "token-comparison",
+    name: "Token comparison on gradient",
+    description:
+      "Side-by-side: shell muted tokens vs brand tokens on app-soft-gradient — prefer brand pair for hero copy.",
+    usage: "Prefer text-brand-text + text-brand-muted on .app-soft-gradient",
+    sourceLabel: "globals.css :root",
+    classSnippet: `/* Shell (lower contrast on gradient) */
+text-foreground / text-muted-foreground
+
+/* Brand (home hero) */
+text-brand-text   → var(--brand-text)   #2d1b33
+text-brand-muted  → var(--brand-muted)  #6b5c70`,
+    preview: (
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="relative overflow-hidden rounded-xl px-3 py-6 text-center">
+          <div className="app-soft-gradient pointer-events-none absolute inset-0" aria-hidden />
+          <div className="relative space-y-2">
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+              Shell tokens
+            </p>
+            <p className="text-lg font-bold text-foreground">Find sellers</p>
+            <p className="text-sm text-muted-foreground">Search public pages…</p>
+          </div>
+        </div>
+        <div className="relative overflow-hidden rounded-xl px-3 py-6 text-center">
+          <div className="app-soft-gradient pointer-events-none absolute inset-0" aria-hidden />
+          <div className="relative space-y-2">
+            <p className="text-[10px] font-black uppercase tracking-[0.16em] text-brand-muted">
+              Brand tokens
+            </p>
+            <p className="font-heading text-lg font-bold text-brand-text">Find sellers</p>
+            <p className="text-sm text-brand-muted">Search public pages…</p>
+          </div>
+        </div>
+      </div>
+    ),
+  },
+];
+
+function TypographyStyleCard({ example }: Readonly<{ example: TypographyStyleExample }>) {
+  return (
+    <article className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+      <header className="mb-3 space-y-1">
+        <h3 className="font-mono text-sm font-semibold text-foreground">{example.name}</h3>
+        <p className="text-xs leading-relaxed text-muted-foreground">{example.description}</p>
+        <p className="text-[10px] text-muted-foreground">
+          <span className="font-semibold text-foreground">Use:</span>{" "}
+          <code className="font-mono text-foreground">{example.usage}</code>
+          {" · "}
+          <span className="font-semibold text-foreground">Source:</span>{" "}
+          <code className="font-mono text-foreground">{example.sourceLabel}</code>
+        </p>
+      </header>
+
+      <div
+        className="mb-4 overflow-hidden rounded-xl border border-border bg-muted/30 p-4"
+        aria-label={`${example.name} typography preview`}
+      >
+        {example.preview}
+      </div>
+
+      <div className="space-y-1.5">
+        <p className="text-[10px] font-black uppercase tracking-[0.16em] text-muted-foreground">
+          Classes
+        </p>
+        <pre className="overflow-x-auto rounded-lg bg-muted/50 p-3 font-mono text-[10px] leading-relaxed text-foreground">
+          <code>{example.classSnippet}</code>
+        </pre>
+      </div>
+    </article>
+  );
+}
+
+function TypographyStylesSection() {
+  return (
+    <section
+      className="mx-auto mt-14 max-w-xl space-y-5 border-t border-border/70 pt-10 pb-8"
+      style={paletteToCssVars(currentPalette)}
+      aria-label="Typography styles reference"
+    >
+      <header className="space-y-2 text-center">
+        <p className="text-xs font-black uppercase tracking-[0.22em] text-muted-foreground">
+          Components
+        </p>
+        <h2 className="font-heading text-2xl font-bold tracking-tight text-foreground">
+          Typography & text colors
+        </h2>
+        <p className="text-sm leading-relaxed text-muted-foreground">
+          Heading copy uses{" "}
+          <code className="rounded bg-white/70 px-1.5 py-0.5 font-mono text-xs text-foreground shadow-sm">
+            font-heading
+          </code>{" "}
+          (Outfit). Home hero prefers{" "}
+          <code className="rounded bg-white/70 px-1.5 py-0.5 font-mono text-xs text-foreground shadow-sm">
+            text-brand-*
+          </code>{" "}
+          on{" "}
+          <code className="rounded bg-white/70 px-1.5 py-0.5 font-mono text-xs text-foreground shadow-sm">
+            .app-soft-gradient
+          </code>
+          .
+        </p>
+      </header>
+
+      <div className="grid gap-4">
+        {typographyExamples.map((example) => (
+          <TypographyStyleCard key={example.id} example={example} />
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -498,6 +733,7 @@ export function PalettePreviewContent() {
 
         <PalettePanel palette={currentPalette} />
         <ButtonStylesSection />
+        <TypographyStylesSection />
       </div>
     </div>
   );

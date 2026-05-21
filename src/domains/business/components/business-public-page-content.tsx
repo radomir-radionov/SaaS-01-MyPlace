@@ -74,7 +74,10 @@ export function BusinessPublicPageContent({
   const { data: productsList = [] } = useProductsByBusinessId(business?.id);
 
   const selectionCount = clientCart.itemKeys.length;
-  const businessIsFollowing = business ? isFollowing(business.slug) : false;
+  const businessIsFollowing =
+    business && access.canFollowBusiness
+      ? isFollowing(business.slug)
+      : false;
 
   const formatCategory = useCallback(
     (c: string) => (c === UNCATEGORIZED ? t("otherCategory") : c),

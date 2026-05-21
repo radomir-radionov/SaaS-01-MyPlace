@@ -90,7 +90,7 @@
     "followRemoved": "Вы отписались от этого бизнеса.",
     "followSignInRequired": "Войдите как клиент, чтобы подписаться.",
     "followSignInCta": "Войти",
-    "followNotAllowed": "Подписка доступна только клиентам.",
+    "followNotAllowed": "Подписка недоступна для этого аккаунта.",
     "messageNotAllowed": "Сообщения доступны только клиентам.",
     "messageSignInRequired": "Войдите как клиент, чтобы написать этому бизнесу.",
     "messageSignInCta": "Войти",

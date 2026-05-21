@@ -5,6 +5,7 @@ import { Copy, ExternalLink, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { getOwnerLimitCodeFromError } from "@/domains/auth/owner-limit-error";
 import { hasOwnerNavAccess } from "@/domains/auth/user-role";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { BusinessPublicPageContent } from "@/domains/business/components/business-public-page-content";
@@ -24,6 +25,7 @@ export function DashboardPageWorkspaceContent({
 }: DashboardPageWorkspaceContentProps) {
   const t = useTranslations("dashboard");
   const tWs = useTranslations("dashboard.pages.workspace");
+  const tLimits = useTranslations("dashboard.limits");
   const router = useRouter();
   const { data: user, isLoading: sessionLoading } = useCurrentUser();
   const {
@@ -31,6 +33,7 @@ export function DashboardPageWorkspaceContent({
     demoPageClaimStatus,
     isLoading: workspaceLoading,
     refetch,
+    subscription,
   } = useDashboardWorkspace();
   const { data: business, isLoading, error } = useBusinessBySlug(slug);
   const claimDemo = useClaimDemoBusiness(slug);
@@ -40,6 +43,7 @@ export function DashboardPageWorkspaceContent({
   const isDemoSlug = slug === EXAMPLE_DEMO_PAGE_SLUG;
   const isDemoPreview =
     isDemoSlug && !ownsPage && demoPageClaimStatus === "taken";
+  const canClaimDemo = subscription?.canCreateBusiness ?? true;
 
   useEffect(() => {
     if (sessionLoading || workspaceLoading) return;
@@ -82,11 +86,31 @@ export function DashboardPageWorkspaceContent({
   }
 
   async function handleClaimDemo() {
+    if (!canClaimDemo) {
+      toast.error(tLimits("businesses"), {
+        action: {
+          label: tLimits("upgradeCta"),
+          onClick: () => router.push("/pricing"),
+        },
+      });
+      return;
+    }
+
     try {
       await claimDemo.mutateAsync();
       await refetch();
       toast.success(tWs("claimDemoSuccess"));
     } catch (err) {
+      const limitCode = getOwnerLimitCodeFromError(err);
+      if (limitCode === "OWNER_LIMIT_BUSINESSES") {
+        toast.error(tLimits("businesses"), {
+          action: {
+            label: tLimits("upgradeCta"),
+            onClick: () => router.push("/pricing"),
+          },
+        });
+        return;
+      }
       const message = err instanceof Error ? err.message : "";
       if (message.includes("already_owned") || message.includes("409")) {
         toast.error(tWs("claimDemoTaken"));
@@ -110,7 +134,7 @@ export function DashboardPageWorkspaceContent({
             <Button
               type="button"
               onClick={() => void handleClaimDemo()}
-              disabled={claimDemo.isPending}
+              disabled={claimDemo.isPending || !canClaimDemo}
             >
               {claimDemo.isPending ? tWs("claimDemoPending") : tWs("claimDemoAction")}
             </Button>

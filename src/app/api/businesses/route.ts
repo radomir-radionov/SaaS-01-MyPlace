@@ -5,6 +5,7 @@ import {
   requireOwnerRole,
   requireSessionUser,
 } from "@/app/api/_lib/business-access-auth";
+import { requireOwnerWithinBusinessLimit } from "@/app/api/_lib/owner-subscription-guards";
 import { z } from "zod";
 
 export async function POST(request: NextRequest) {
@@ -17,6 +18,12 @@ export async function POST(request: NextRequest) {
     if (ownerCheck.role !== "owner") {
       return Response.json({ error: "Forbidden" }, { status: 403 });
     }
+
+    const limitCheck = await requireOwnerWithinBusinessLimit(
+      session.userId,
+      ownerCheck.role,
+    );
+    if (!limitCheck.ok) return limitCheck.response;
 
     const body = await request.json();
     const validatedData = insertBusinessSchema.parse(body);

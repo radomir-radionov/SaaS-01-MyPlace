@@ -90,7 +90,7 @@
     "followRemoved": "You unfollowed this business.",
     "followSignInRequired": "Sign in as a client to follow this business.",
     "followSignInCta": "Sign in",
-    "followNotAllowed": "Following is available for client accounts only.",
+    "followNotAllowed": "Following is not available for this account.",
     "messageNotAllowed": "Messaging is available for client accounts only.",
     "messageSignInRequired": "Sign in as a client to message this business.",
     "messageSignInCta": "Sign in",

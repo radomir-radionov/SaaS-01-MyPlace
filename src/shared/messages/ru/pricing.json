@@ -8,48 +8,6 @@
     "cardCta": "Текущий план",
     "manageHint": "Владельцы могут сменить план ниже. Оплата через Stripe — позже."
   },
-  "compare": {
-    "title": "Сравнение планов",
-    "featureColumn": "Возможность",
-    "freeColumn": "Free",
-    "proColumn": "Pro",
-    "included": "Есть",
-    "notIncluded": "Нет",
-    "rows": {
-      "pages": {
-        "label": "Страницы бизнеса",
-        "free": "1",
-        "pro": "3"
-      },
-      "services": {
-        "label": "Услуги",
-        "free": "До 3",
-        "pro": "100+"
-      },
-      "products": {
-        "label": "Товары",
-        "free": "До 10",
-        "pro": "100+"
-      },
-      "publicPage": {
-        "label": "Публичная страница, сообщения и отзывы"
-      },
-      "overview": {
-        "label": "Обзор (Overview)"
-      },
-      "follow": {
-        "label": "Подписка на другие бизнесы"
-      },
-      "notifications": {
-        "label": "Уведомления"
-      },
-      "support": {
-        "label": "Поддержка",
-        "free": "Стандартная",
-        "pro": "Приоритетная"
-      }
-    }
-  },
   "faqTitle": "Частые вопросы",
   "cards": {
     "free": {

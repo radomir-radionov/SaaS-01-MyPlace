@@ -9,6 +9,7 @@ import {
   hasCatalogueItemRating,
 } from "@/domains/business/components/catalogue-rating-utils";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
+import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { cn } from "@/shared/lib/utils";
 
 type CatalogSearchBusinessCardProps = Readonly<{
@@ -28,7 +29,7 @@ export function CatalogSearchBusinessCard({
   const t = useTranslations("home.card");
   const tBusiness = useTranslations("business");
   const heroUrl = business.banner ?? business.logo;
-  const imageFallback = <div className="h-full w-full bg-neutral-100" aria-hidden />;
+  const imageFallback = <CatalogMediaPlaceholder variant="business" />;
   const hasRating = hasCatalogueItemRating({
     averageRating: business.averageRating,
     reviewCount: business.reviewCount,
@@ -42,7 +43,7 @@ export function CatalogSearchBusinessCard({
         className,
       )}
     >
-      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-neutral-100">
+      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-muted/30">
         {follow ? (
           <button
             type="button"
@@ -52,8 +53,10 @@ export function CatalogSearchBusinessCard({
               follow.onToggle();
             }}
             className={cn(
-              "absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-black/70",
-              follow.isFollowing && "bg-black/60 text-brand-icon-highlight",
+              "absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full transition-colors",
+              follow.isFollowing
+                ? "bg-accent text-accent-foreground shadow-md ring-1 ring-black/5 hover:bg-accent/90"
+                : "bg-black/50 text-white hover:bg-black/70",
             )}
             aria-label={
               follow.isFollowing
@@ -65,9 +68,9 @@ export function CatalogSearchBusinessCard({
             <UserPlus
               className={cn(
                 "h-4 w-4 text-white",
-                follow.isFollowing &&
-                  "fill-current text-brand-icon-highlight",
+                follow.isFollowing && "fill-current text-accent-foreground",
               )}
+              aria-hidden
             />
           </button>
         ) : null}

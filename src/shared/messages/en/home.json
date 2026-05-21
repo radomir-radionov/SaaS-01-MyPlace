@@ -1,8 +1,8 @@
 {
   "metaTitle": "MyPlace — Search sellers, services, and products",
   "metaDescription": "Find local pages, services, and products in one search. Open a seller page to see details, prices, and reviews.",
-  "title": "Find sellers, services, and products",
-  "subtitle": "Search public pages on MyPlace. Open a result to see the full seller page.",
+  "title": "Search sellers, services, and products",
+  "subtitle": "Browse public MyPlace pages. Open any result to see the full seller profile.",
   "searchLabel": "Search",
   "searchPlaceholder": "Try “cafe”, “espresso”, or a business name…",
   "loading": "Searching…",
@@ -24,7 +24,8 @@
     "locationUseCurrent": "Use my location",
     "locationGeolocationDenied": "Location access was denied. Allow it in your browser settings or enter a place manually.",
     "locationGeolocationFailed": "Could not detect your location. Try again or enter a place manually.",
-    "locationReverseGeocodeFailed": "Could not resolve your location. Enter a city or area manually."
+    "locationReverseGeocodeFailed": "Could not resolve your location. Enter a city or area manually.",
+    "clearAll": "Clear search and filters"
   },
   "browseTitle": "Seller pages",
   "browseLoading": "Loading pages…",

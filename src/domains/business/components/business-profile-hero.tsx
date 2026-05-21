@@ -142,7 +142,7 @@ export function BusinessProfileCard({
               <div className="flex flex-wrap items-center gap-3 text-sm font-medium text-brand-muted">
                 <span>@{business.slug}</span>
                 <span aria-hidden>&bull;</span>
-                <span className="text-brand-accent">{category}</span>
+                <span>{category}</span>
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -151,7 +151,7 @@ export function BusinessProfileCard({
                 onClick={onFollow}
                 className={cn(
                   "business-btn-primary",
-                  isFollowing && "bg-primary/90 text-primary-foreground",
+                  isFollowing && "bg-neutral-700 text-white hover:bg-neutral-600",
                 )}
                 aria-pressed={isFollowing}
               >

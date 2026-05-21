@@ -1,6 +1,6 @@
 import {
+  canAccessOwnerOverview,
   hasOwnerNavAccess,
-  hasSellerOverviewAccess,
 } from "@/domains/auth/user-role";
 import type {PublicUser} from "@/domains/auth/types/public-user";
 
@@ -11,6 +11,6 @@ export function resolveAboutMemberPrimaryHref(
 ): "/pages" | "/overview" | "/profile" {
   if (user == null) return "/profile";
   if (hasOwnerNavAccess(user) && ownedBusinessCount > 0) return "/pages";
-  if (hasSellerOverviewAccess(user)) return "/overview";
+  if (canAccessOwnerOverview(user)) return "/overview";
   return "/profile";
 }

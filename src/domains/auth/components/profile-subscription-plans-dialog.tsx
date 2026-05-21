@@ -9,27 +9,97 @@ import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { cn } from "@/shared/lib/utils";
 
-const TIER_ORDER: SubscriptionTier[] = ["free", "pro", "pro_plus"];
+const SELECTABLE_TIERS = ["free", "pro"] as const satisfies readonly SubscriptionTier[];
 
-function tierRank(tier: SubscriptionTier): number {
-  return TIER_ORDER.indexOf(tier);
+type SelectableTier = (typeof SELECTABLE_TIERS)[number];
+
+type BillingPeriod = "monthly" | "annual";
+
+function normalizeTier(tier: SubscriptionTier): SelectableTier {
+  return tier === "pro_plus" ? "pro" : tier;
 }
 
-function tierFeatureKeys(tier: SubscriptionTier): readonly string[] {
+function tierRank(tier: SubscriptionTier): number {
+  return SELECTABLE_TIERS.indexOf(normalizeTier(tier));
+}
+
+function tierFeatureKeys(tier: SelectableTier): readonly string[] {
   switch (tier) {
     case "free":
-      return ["feature1", "feature2", "feature3"];
+      return [
+        "feature1",
+        "feature2",
+        "feature3",
+        "feature4",
+        "feature5",
+        "feature6",
+        "feature7",
+        "feature8",
+      ];
     case "pro":
-      return ["feature1", "feature2", "feature3", "feature4"];
-    case "pro_plus":
-      return ["feature1", "feature2", "feature3", "feature4"];
+      return ["feature1", "feature2", "feature3", "feature4", "feature5"];
   }
+}
+
+function BillingPeriodToggle({
+  value,
+  onChange,
+  monthlyLabel,
+  annualLabel,
+}: Readonly<{
+  value: BillingPeriod;
+  onChange: (value: BillingPeriod) => void;
+  monthlyLabel: string;
+  annualLabel: string;
+}>) {
+  return (
+    <div
+      className="inline-flex rounded-full border border-neutral-200 bg-neutral-100 p-1"
+      role="group"
+      aria-label={monthlyLabel}
+    >
+      {(["monthly", "annual"] as const).map((period) => {
+        const isActive = value === period;
+        const label = period === "monthly" ? monthlyLabel : annualLabel;
+
+        return (
+          <button
+            key={period}
+            type="button"
+            aria-pressed={isActive}
+            className={cn(
+              "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
+              isActive
+                ? "bg-white text-neutral-900 shadow-sm"
+                : "text-neutral-600 hover:text-neutral-900",
+            )}
+            onClick={() => onChange(period)}
+          >
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function tierPriceLabel(
+  tier: SelectableTier,
+  billingPeriod: BillingPeriod,
+  t: ReturnType<typeof useTranslations<"dashboard.profile.plans">>,
+): string {
+  if (tier === "free") {
+    return t("tiers.free.price");
+  }
+
+  return billingPeriod === "monthly"
+    ? t("tiers.pro.priceMonthly")
+    : t("tiers.pro.priceAnnual");
 }
 
 export type ProfileSubscriptionPlansDialogProps = Readonly<{
@@ -50,105 +120,116 @@ export function ProfileSubscriptionPlansDialog({
   pendingTier,
 }: ProfileSubscriptionPlansDialogProps) {
   const t = useTranslations("dashboard.profile.plans");
+  const [billingPeriod, setBillingPeriod] = React.useState<BillingPeriod>("monthly");
+
+  React.useEffect(() => {
+    if (!open) setBillingPeriod("monthly");
+  }, [open]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          "max-h-[90dvh] max-w-5xl overflow-y-auto gap-0 p-0 sm:max-w-5xl",
+          "max-h-[90dvh] max-w-2xl overflow-y-auto gap-0 p-0 sm:max-w-2xl",
         )}
       >
-        <div className="border-b bg-background p-6 pb-4 sm:p-8 sm:pb-6">
-          <DialogHeader className="space-y-2 text-center sm:text-center">
-            <DialogTitle className="font-heading text-xl sm:text-2xl">
+        <div className="bg-background px-4 py-4 sm:px-5 sm:py-5">
+          <DialogHeader className="text-center sm:text-center">
+            <DialogTitle className="font-heading text-lg sm:text-xl">
               {t("dialogTitle")}
             </DialogTitle>
-            <DialogDescription className="text-base">{t("dialogDescription")}</DialogDescription>
           </DialogHeader>
         </div>
 
-        <div className="grid gap-4 p-4 sm:grid-cols-3 sm:gap-4 sm:p-8">
-          {TIER_ORDER.map((tier) => {
-            const rankDiff = tierRank(tier) - tierRank(currentTier);
-            const isCurrent = rankDiff === 0;
+        <div className="flex flex-col items-center gap-2 px-4 pb-4 sm:px-5">
+          <BillingPeriodToggle
+            value={billingPeriod}
+            onChange={setBillingPeriod}
+            monthlyLabel={t("billingMonthly")}
+            annualLabel={t("billingAnnual")}
+          />
+          <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+            {t("billingSaveBadge")}
+          </span>
+        </div>
+
+        <div className="grid items-stretch gap-3 px-4 pb-4 sm:grid-cols-2 sm:gap-4 sm:px-5 sm:pb-5">
+          {SELECTABLE_TIERS.map((tier) => {
+            const normalizedCurrent = normalizeTier(currentTier);
+            const rankDiff = tierRank(tier) - tierRank(normalizedCurrent);
+            const isCurrent = tier === normalizedCurrent;
             const features = tierFeatureKeys(tier).map((key) =>
               t(`tiers.${tier}.${key}` as Parameters<typeof t>[0]),
             );
             const tierPending = isPending && pendingTier === tier;
 
             let actionLabel: string;
-            let actionVariant: "default" | "outline" | "secondary" = "default";
             let disabled = false;
 
             if (isCurrent) {
               actionLabel = t("currentPlan");
-              actionVariant = "secondary";
               disabled = true;
             } else if (rankDiff > 0) {
               actionLabel = t("choosePlan");
-              actionVariant = "default";
             } else {
               actionLabel = t("downgrade");
-              actionVariant = "outline";
             }
 
             return (
               <div
                 key={tier}
                 className={cn(
-                  "flex flex-col rounded-xl border bg-background p-5 shadow-sm",
-                  isCurrent && "border-primary/40 bg-muted/40",
+                  "flex h-full flex-col rounded-lg border border-neutral-200 bg-background p-4 shadow-sm",
+                  isCurrent && "bg-neutral-50",
+                  !isCurrent && rankDiff > 0 && "border-primary/35",
                 )}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <p className="font-heading text-lg font-semibold">
-                      {t(`tiers.${tier}.name` as Parameters<typeof t>[0])}
-                    </p>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {t(`tiers.${tier}.subtitle` as Parameters<typeof t>[0])}
-                    </p>
-                  </div>
-                  {isCurrent ? (
-                    <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-xs font-medium text-foreground">
-                      {t("currentBadge")}
-                    </span>
-                  ) : null}
+                <div>
+                  <p className="font-heading text-base font-semibold">
+                    {t(`tiers.${tier}.name` as Parameters<typeof t>[0])}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {t(`tiers.${tier}.subtitle` as Parameters<typeof t>[0])}
+                  </p>
                 </div>
-                <p className="mt-4 font-heading text-2xl font-bold">
-                  {t(`tiers.${tier}.price` as Parameters<typeof t>[0])}
+                <p className="mt-2 font-heading text-xl font-bold">
+                  {tierPriceLabel(tier, billingPeriod, t)}
                 </p>
-                <ul className="mt-4 flex-1 space-y-2.5 text-sm text-muted-foreground">
+                <ul className="mt-3 min-h-0 flex-1 space-y-1.5 text-sm text-muted-foreground">
                   {features.map((line) => (
-                    <li key={line} className="flex gap-2">
-                      <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                    <li key={line} className="flex gap-1.5">
+                      <Check className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
                       <span>{line}</span>
                     </li>
                   ))}
                 </ul>
-                <Button
-                  type="button"
-                  variant={actionVariant}
-                  className={cn("mt-6 w-full", isCurrent && "pointer-events-none opacity-80")}
-                  disabled={disabled || isPending}
-                  onClick={() => onSelectTier(tier)}
-                >
-                  {tierPending ? (
-                    <>
-                      <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
-                      {t("saving")}
-                    </>
-                  ) : (
-                    actionLabel
-                  )}
-                </Button>
+                <div className="mt-auto w-full shrink-0 pt-4">
+                  <Button
+                    type="button"
+                    variant={
+                      isCurrent ? "outline" : rankDiff > 0 ? "gradient" : "outline"
+                    }
+                    size="default"
+                    className={cn(
+                      "h-10 w-full text-sm font-medium",
+                      isCurrent && "pointer-events-none text-muted-foreground",
+                    )}
+                    disabled={disabled || isPending}
+                    onClick={() => onSelectTier(tier)}
+                  >
+                    {tierPending ? (
+                      <>
+                        <Loader2 className="size-4 animate-spin" aria-hidden />
+                        {t("saving")}
+                      </>
+                    ) : (
+                      actionLabel
+                    )}
+                  </Button>
+                </div>
               </div>
             );
           })}
-        </div>
-
-        <div className="border-t bg-muted/30 px-4 py-4 text-center text-xs text-muted-foreground sm:px-8">
-          {t("footerNote")}
         </div>
       </DialogContent>
     </Dialog>

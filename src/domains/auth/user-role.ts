@@ -1,6 +1,8 @@
 import type { UserRole } from "@/domains/auth/schemas/user-profile";
 import { readRoleFromUserMetadata } from "@/domains/auth/read-role-from-user-metadata";
 import type { PublicUser } from "@/domains/auth/types/public-user";
+import { isOwnerProTier } from "@/domains/auth/owner-subscription-limits";
+import { resolveSubscriptionTier } from "@/domains/auth/subscription-tier";
 
 export type { UserRole };
 
@@ -33,12 +35,21 @@ export function canEditCatalog(user: PublicUser | null | undefined): boolean {
   return role === "owner" || role === "admin";
 }
 
-/** True when the seller overview dashboard is available. */
+/** Seller overview dashboard — Pro owners and platform admins. */
+export function canAccessOwnerOverview(
+  user: PublicUser | null | undefined,
+): boolean {
+  if (user == null) return false;
+  if (user.role === "admin") return true;
+  if (user.role !== "owner") return false;
+  return isOwnerProTier(resolveSubscriptionTier(user));
+}
+
+/** @deprecated Use canAccessOwnerOverview for tier-gated overview; kept for admin shell. */
 export function hasSellerOverviewAccess(
   user: PublicUser | null | undefined,
 ): boolean {
-  const role = resolveUserRoleFromPublicUser(user);
-  return role === "owner" || role === "admin";
+  return canAccessOwnerOverview(user);
 }
 
 /**
@@ -67,11 +78,12 @@ export function canSubmitReview(
   return user != null && user.role === "client";
 }
 
-/** Follow a seller/business page (signed-in client only). */
+/** Follow a seller/business page (signed-in client or owner). */
 export function canFollowBusiness(
   user: PublicUser | null | undefined,
 ): boolean {
-  return user != null && user.role === "client";
+  if (user == null) return false;
+  return user.role === "client" || user.role === "owner";
 }
 
 /** Add catalog items to cart / selection (signed-in client only). */

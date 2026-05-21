@@ -22,7 +22,7 @@
 - Pricing link in sidebar / about footer (client about page)
 - `/pricing` — redirects signed-in clients to home
 - Upgrade / change plan controls
-- `canSubscribe()` — always `false`
+- `canSubscribe()` — owners only (manual tier change on `/pricing`; no Stripe yet)
 
 Owners, guests, and admins can still open `/pricing` (seller-oriented page). See [Owner subscription](./subscriptions-owner.md).
 

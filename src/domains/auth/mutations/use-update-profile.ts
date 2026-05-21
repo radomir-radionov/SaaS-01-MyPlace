@@ -36,6 +36,7 @@ export function useUpdateProfile() {
       } else {
         void queryClient.invalidateQueries({ queryKey: authKeys.currentUser() });
       }
+      void queryClient.invalidateQueries({ queryKey: ["my-businesses"] });
     },
   });
 }

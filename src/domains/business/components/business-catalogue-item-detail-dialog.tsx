@@ -48,7 +48,7 @@ function CatalogueTagPill({
         "inline-flex w-fit rounded-full border px-3 py-1 font-mono text-[10px] font-black uppercase tracking-widest",
         variant === "primary"
           ? "border-brand-border bg-neutral-50 text-brand-muted"
-          : "catalog-category-pill border-primary/15 px-3 py-1 font-mono text-[10px] font-black uppercase tracking-widest",
+          : "catalog-category-pill px-3 py-1 font-mono text-[10px] font-black uppercase tracking-widest",
       )}
     >
       {children}
@@ -160,11 +160,11 @@ export function BusinessCatalogueItemDetailDialog({
                   <CatalogueTagPill variant="secondary">{categoryLabel}</CatalogueTagPill>
                 </div>
                 <div className="flex items-start justify-between gap-4">
-                  <DialogTitle className="text-2xl font-bold tracking-tight text-brand-primary">
+                  <DialogTitle className="text-2xl font-bold tracking-tight text-brand-text">
                     {item.name}
                   </DialogTitle>
                   {formattedPrice ? (
-                    <span className="shrink-0 text-xl font-bold text-brand-accent">
+                    <span className="shrink-0 text-xl font-bold text-brand-text">
                       {formattedPrice}
                     </span>
                   ) : null}
@@ -215,7 +215,7 @@ export function BusinessCatalogueItemDetailDialog({
             slug={slug}
             headerEnd={
               <DialogClose
-                className="hidden h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-brand-border bg-background text-brand-muted transition-colors hover:bg-neutral-100 hover:text-brand-text focus:outline-none focus:ring-2 focus:ring-brand-accent/30 focus:ring-offset-2 md:flex"
+                className="hidden h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-brand-border bg-background text-brand-muted transition-colors hover:bg-neutral-100 hover:text-brand-text focus:outline-none focus:ring-2 focus:ring-neutral-400 focus:ring-offset-2 md:flex"
                 aria-label={t("catalogue.detail.close")}
               >
                 <X className="h-4 w-4" />

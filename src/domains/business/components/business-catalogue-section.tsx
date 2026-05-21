@@ -61,6 +61,8 @@ export type BusinessCatalogueSectionProps = {
   /** Item currently open in the catalog edit dialog (page editor only). */
   activeCatalogEdit?: { kind: CatalogKind; id: number } | null;
   previewOnly?: boolean;
+  canAddService?: boolean;
+  canAddProduct?: boolean;
   onAddToCart?: (entry: CatalogueItem) => void;
   isItemInCart?: (entry: CatalogueItem) => boolean;
 };
@@ -85,6 +87,8 @@ export function BusinessCatalogueSection({
   onPreferredCategoryApplied,
   activeCatalogEdit = null,
   previewOnly = false,
+  canAddService = true,
+  canAddProduct = true,
   onAddToCart,
   isItemInCart,
 }: BusinessCatalogueSectionProps) {
@@ -294,6 +298,8 @@ export function BusinessCatalogueSection({
 
   const addLabel =
     activeTab === "services" ? addServiceLabel : addProductLabel;
+  const canAddActive =
+    activeTab === "services" ? canAddService : canAddProduct;
 
   return (
     <>
@@ -327,6 +333,7 @@ export function BusinessCatalogueSection({
                 type="button"
                 size="sm"
                 className="shrink-0"
+                disabled={!canAddActive}
                 onClick={handleAddActive}
               >
                 <Plus className="mr-1 size-4" aria-hidden />
@@ -456,6 +463,7 @@ export function BusinessCatalogueSection({
                 type="button"
                 variant="link"
                 className="mt-4"
+                disabled={!canAddActive}
                 onClick={handleAddActive}
               >
                 <Plus className="mr-1 size-4" aria-hidden />
@@ -465,7 +473,7 @@ export function BusinessCatalogueSection({
               <button
                 type="button"
                 onClick={resetView}
-                className="mt-4 text-xs font-bold uppercase tracking-widest text-brand-accent hover:underline"
+                className="mt-4 text-xs font-bold uppercase tracking-widest text-brand-muted hover:text-brand-text hover:underline"
               >
                 {t("catalogue.reset")}
               </button>
