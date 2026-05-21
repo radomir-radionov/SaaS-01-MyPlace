@@ -1,11 +1,14 @@
 import {
   claimDemoBusinessIfUnowned,
   CLAIMABLE_DEMO_SLUG,
+  getBusinessOwnerUserId,
 } from "@/domains/business/server/ownership";
+import { getBusinessBySlug } from "@/domains/business/server";
 import {
   requireOwnerRole,
   requireSessionUser,
 } from "@/app/api/_lib/business-access-auth";
+import { requireOwnerWithinBusinessLimit } from "@/app/api/_lib/owner-subscription-guards";
 
 type RouteContext = { params: Promise<{ slug: string }> };
 
@@ -26,6 +29,18 @@ export async function POST(_request: Request, context: RouteContext) {
         { error: "Only the demo page can be claimed this way" },
         { status: 400 },
       );
+    }
+
+    const business = await getBusinessBySlug(slug);
+    if (business) {
+      const ownerId = await getBusinessOwnerUserId(business.id);
+      if (ownerId !== session.userId) {
+        const limitCheck = await requireOwnerWithinBusinessLimit(
+          session.userId,
+          ownerCheck.role,
+        );
+        if (!limitCheck.ok) return limitCheck.response;
+      }
     }
 
     const result = await claimDemoBusinessIfUnowned(slug, session.userId);

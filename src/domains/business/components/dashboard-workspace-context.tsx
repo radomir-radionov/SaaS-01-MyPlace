@@ -9,6 +9,7 @@ import {
 import { canEditCatalog, hasOwnerNavAccess } from "@/domains/auth/user-role";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import type { MyBusinessRow } from "@/domains/business/schemas";
+import type { OwnerSubscriptionSummary } from "@/domains/auth/owner-subscription-limits";
 import {
   type DemoPageClaimStatus,
   useMyBusinesses,
@@ -27,6 +28,8 @@ export type DashboardWorkspaceContextValue = {
   canManageListings: boolean;
   /** First owned business (for default slug / preview). */
   firstOwnedBusiness: MyBusinessRow | null;
+  /** Owner plan limits and usage (null for clients/admins). */
+  subscription: OwnerSubscriptionSummary | null;
 };
 
 const DashboardWorkspaceContext =
@@ -40,6 +43,7 @@ export function DashboardWorkspaceProvider({ children }: { children: ReactNode }
     [data],
   );
   const demoPageClaimStatus = data?.demoPage.claimStatus ?? "available";
+  const subscription = data?.subscription ?? null;
 
   const value = useMemo((): DashboardWorkspaceContextValue => {
     const canManageListings =
@@ -55,8 +59,17 @@ export function DashboardWorkspaceProvider({ children }: { children: ReactNode }
       canEditCatalog: canEditCatalog(user),
       canManageListings,
       firstOwnedBusiness,
+      subscription,
     };
-  }, [ownedBusinesses, demoPageClaimStatus, isLoading, error, refetch, user]);
+  }, [
+    ownedBusinesses,
+    demoPageClaimStatus,
+    isLoading,
+    error,
+    refetch,
+    user,
+    subscription,
+  ]);
 
   return (
     <DashboardWorkspaceContext.Provider value={value}>

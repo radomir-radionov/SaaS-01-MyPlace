@@ -98,6 +98,7 @@ export function useCreateService(businessId: number) {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["services", businessId] });
+      void queryClient.invalidateQueries({ queryKey: ["my-businesses"] });
     },
   });
 }
@@ -128,6 +129,7 @@ export function useDeleteService(businessId: number) {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["services", businessId] });
+      void queryClient.invalidateQueries({ queryKey: ["my-businesses"] });
     },
   });
 }
@@ -142,6 +144,7 @@ export function useCreateProduct(businessId: number) {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["products", businessId] });
+      void queryClient.invalidateQueries({ queryKey: ["my-businesses"] });
     },
   });
 }
@@ -169,6 +172,7 @@ export function useDeleteProduct(businessId: number) {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["products", businessId] });
+      void queryClient.invalidateQueries({ queryKey: ["my-businesses"] });
     },
   });
 }

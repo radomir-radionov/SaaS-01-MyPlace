@@ -6,8 +6,8 @@ import type { LucideIcon } from "lucide-react";
 import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
 import {
   canAccessMessages,
+  canAccessOwnerOverview,
   hasOwnerNavAccess,
-  hasSellerOverviewAccess,
   isBrowseShellUser,
 } from "@/domains/auth/user-role";
 import {
@@ -107,7 +107,8 @@ function browseShellNavSections(
     showProfile: boolean;
     showPages: boolean;
     showOverview: boolean;
-    showConsumerLists: boolean;
+    showFollowingNav: boolean;
+    showCartNav: boolean;
     showMessagesNav: boolean;
     showNavCounts: boolean;
     followCount: number;
@@ -119,21 +120,22 @@ function browseShellNavSections(
     { href: "/", label: tCommon("nav.home"), icon: Home },
   ];
 
-  if (options.showConsumerLists) {
-    items.push(
-      {
-        href: "/following",
-        label: t("layout.following"),
-        icon: UserPlus,
-        badgeCount: navBadgeCount(options.followCount, options.showNavCounts),
-      },
-      {
-        href: "/cart",
-        label: t("layout.cart"),
-        icon: ShoppingCart,
-        badgeCount: navBadgeCount(options.cartCount, options.showNavCounts),
-      },
-    );
+  if (options.showFollowingNav) {
+    items.push({
+      href: "/following",
+      label: t("layout.following"),
+      icon: UserPlus,
+      badgeCount: navBadgeCount(options.followCount, options.showNavCounts),
+    });
+  }
+
+  if (options.showCartNav) {
+    items.push({
+      href: "/cart",
+      label: t("layout.cart"),
+      icon: ShoppingCart,
+      badgeCount: navBadgeCount(options.cartCount, options.showNavCounts),
+    });
   }
 
   if (options.showMessagesNav) {
@@ -306,10 +308,16 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const { followedSlugs } = useBusinessFollows();
   const { itemKeys: cartItemKeys } = useClientCart();
   const showOwnerMyPage = hasOwnerNavAccess(user);
-  const showSellerOverview = hasSellerOverviewAccess(user);
+  const showOwnerOverview = canAccessOwnerOverview(user);
   const isBrowseShell = user == null || isBrowseShellUser(user);
-  const showConsumerLists =
-    user == null || resolveUserRoleFromPublicUser(user) === "client";
+  const browseShellRole =
+    user == null ? null : resolveUserRoleFromPublicUser(user);
+  const showFollowingNav =
+    browseShellRole == null ||
+    browseShellRole === "client" ||
+    browseShellRole === "owner";
+  const showCartNav =
+    browseShellRole == null || browseShellRole === "client";
   const showMessagesNav =
     user == null ||
     resolveUserRoleFromPublicUser(user) === "client" ||
@@ -333,6 +341,15 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
         return;
       }
       if (
+        pathname === "/overview" &&
+        user &&
+        hasOwnerNavAccess(user) &&
+        !showOwnerOverview
+      ) {
+        router.replace("/pricing");
+        return;
+      }
+      if (
         !user &&
         (SHELL_BROWSE_AUTH_PATHS as readonly string[]).includes(pathname)
       ) {
@@ -341,7 +358,15 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
       }
       return;
     }
-  }, [sessionLoading, isBrowseShell, pathname, router, showOwnerMyPage, user]);
+  }, [
+    sessionLoading,
+    isBrowseShell,
+    pathname,
+    router,
+    showOwnerMyPage,
+    showOwnerOverview,
+    user,
+  ]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
     if (typeof window === "undefined") return false;
     try {
@@ -364,8 +389,9 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   };
 
   const navSections = useMemo((): DashboardNavSection[] => {
-    const consumerNavOptions = {
-      showConsumerLists,
+    const browseNavOptions = {
+      showFollowingNav,
+      showCartNav,
       showMessagesNav,
       showNavCounts: !sidebarCollapsed && user != null,
       followCount: followedSlugs.length,
@@ -377,8 +403,8 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
       return browseShellNavSections(t, tCommon, {
         showProfile: user != null,
         showPages: showOwnerMyPage,
-        showOverview: showSellerOverview,
-        ...consumerNavOptions,
+        showOverview: showOwnerOverview,
+        ...browseNavOptions,
       });
     }
 
@@ -444,8 +470,9 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   }, [
     isBrowseShell,
     showOwnerMyPage,
-    showSellerOverview,
-    showConsumerLists,
+    showOwnerOverview,
+    showFollowingNav,
+    showCartNav,
     sidebarCollapsed,
     followedSlugs.length,
     cartItemKeys.length,

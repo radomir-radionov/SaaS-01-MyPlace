@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import type { OwnerSubscriptionSummary } from "@/domains/auth/owner-subscription-limits";
 import type {
   BusinessPublic,
   Product,
@@ -75,6 +76,7 @@ export type MyBusinessesResponse = {
     slug: string;
     claimStatus: DemoPageClaimStatus;
   };
+  subscription: OwnerSubscriptionSummary | null;
 };
 
 export function useMyBusinesses(enabled = true) {

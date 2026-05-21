@@ -25,6 +25,7 @@ import { useRouter } from "@/shared/i18n/navigation";
 export function DashboardPagesContent() {
   const t = useTranslations("dashboard");
   const tPages = useTranslations("dashboard.pages");
+  const tLimits = useTranslations("dashboard.limits");
   const router = useRouter();
   const { data: user, isLoading: sessionLoading } = useCurrentUser();
   const {
@@ -32,6 +33,7 @@ export function DashboardPagesContent() {
     demoPageClaimStatus,
     isLoading: workspaceLoading,
     refetch,
+    subscription,
   } = useDashboardWorkspace();
   const [createOpen, setCreateOpen] = useState(false);
   const [pageToDelete, setPageToDelete] = useState<MyBusinessRow | null>(null);
@@ -82,6 +84,20 @@ export function DashboardPagesContent() {
   );
   const demoClaimedByOther =
     showsExamplePage && demoPageClaimStatus === "taken";
+  const canCreateBusiness = subscription?.canCreateBusiness ?? true;
+
+  function handleCreateClick() {
+    if (!canCreateBusiness) {
+      toast.error(tLimits("businesses"), {
+        action: {
+          label: tLimits("upgradeCta"),
+          onClick: () => router.push("/pricing"),
+        },
+      });
+      return;
+    }
+    setCreateOpen(true);
+  }
 
   return (
     <div className="space-y-6">
@@ -90,6 +106,14 @@ export function DashboardPagesContent() {
           {tPages("title")}
         </h1>
         <p className="text-muted-foreground">{tPages("intro")}</p>
+        {subscription ? (
+          <p className="text-sm text-muted-foreground">
+            {tLimits("usagePages", {
+              current: subscription.usage.businesses,
+              limit: subscription.limits.maxBusinesses,
+            })}
+          </p>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -136,7 +160,8 @@ export function DashboardPagesContent() {
         ))}
         <DashboardPageCreateCard
           ariaLabel={t("layout.createPage")}
-          onClick={() => setCreateOpen(true)}
+          disabled={!canCreateBusiness}
+          onClick={handleCreateClick}
         />
       </div>
 

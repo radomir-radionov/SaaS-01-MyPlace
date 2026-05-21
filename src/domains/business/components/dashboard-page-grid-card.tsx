@@ -119,15 +119,22 @@ export function DashboardPageGridCard({
 export function DashboardPageCreateCard({
   ariaLabel,
   onClick,
+  disabled = false,
 }: Readonly<{
   ariaLabel: string;
   onClick: () => void;
+  disabled?: boolean;
 }>) {
   return (
     <button
       type="button"
-      className="group h-full min-h-[11rem] w-full min-w-0 text-left"
+      className={cn(
+        "group h-full min-h-[11rem] w-full min-w-0 text-left",
+        disabled && "cursor-not-allowed opacity-60",
+      )}
       aria-label={ariaLabel}
+      aria-disabled={disabled}
+      disabled={disabled}
       onClick={onClick}
     >
       <Card
@@ -135,8 +142,8 @@ export function DashboardPageCreateCard({
           "flex h-full min-h-[11rem] flex-col items-center justify-center gap-2 rounded-2xl p-4",
           "border border-dashed border-border/60 bg-muted/30 shadow-none",
           "transition-[transform,box-shadow,border-color,background-color] duration-300 ease-out",
-          "hover:-translate-y-0.5 hover:border-accent/25 hover:bg-accent/5",
-          "hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.06)]",
+          !disabled &&
+            "hover:-translate-y-0.5 hover:border-accent/25 hover:bg-accent/5 hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.06)]",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         )}
       >

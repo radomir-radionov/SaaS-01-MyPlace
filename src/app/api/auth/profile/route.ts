@@ -98,9 +98,9 @@ export async function PATCH(request: Request) {
       authUser.id,
       readRoleFromUserMetadata(authUser.user_metadata) ?? "client",
     );
-    if (profileRow.role !== "client") {
+    if (profileRow.role !== "owner") {
       return Response.json(
-        { error: "Only client accounts can change subscription plans" },
+        { error: "Only owner accounts can change subscription plans" },
         { status: 403 },
       );
     }

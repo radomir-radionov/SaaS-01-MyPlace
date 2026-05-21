@@ -67,13 +67,13 @@ export function BusinessCatalogueItemCard({
         "business-card group relative flex cursor-pointer items-stretch gap-5 p-4 outline-none transition-[transform,box-shadow,border-color,background-color] duration-300",
         editableCatalogueItemShellClasses(editable, isEditing),
         !editable &&
-          "hover:border-brand-accent hover:bg-neutral-50/80 hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
+          "hover:border-neutral-300 hover:bg-neutral-50/80 hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
       )}
     >
       {dragHandleProps ? (
         <button
           type="button"
-          className="absolute left-3 top-3 z-10 flex h-8 w-8 cursor-grab items-center justify-center rounded-full bg-white/90 text-brand-muted shadow-sm active:cursor-grabbing hover:bg-white hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent focus-visible:ring-offset-2"
+          className="absolute left-3 top-3 z-10 flex h-8 w-8 cursor-grab items-center justify-center rounded-full bg-white/90 text-brand-muted shadow-sm active:cursor-grabbing hover:bg-white hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2"
           aria-label={dragHandleLabel}
           {...dragHandleProps}
           onClick={(e) => {
@@ -102,14 +102,14 @@ export function BusinessCatalogueItemCard({
         <div className="mb-2 flex items-start justify-between gap-3">
           <h4
             className={cn(
-              "text-lg font-bold tracking-tight transition-colors",
-              isEditing ? "text-brand-accent" : "group-hover:text-brand-accent",
+              "text-lg font-bold tracking-tight text-brand-text transition-colors",
+              !isEditing && "group-hover:text-brand-muted",
             )}
           >
             {item.name}
           </h4>
           {formattedPrice ? (
-            <span className="shrink-0 font-bold text-brand-accent">{formattedPrice}</span>
+            <span className="shrink-0 font-bold text-brand-text">{formattedPrice}</span>
           ) : null}
         </div>
         <p className="mb-2 line-clamp-2 flex-1 text-sm leading-relaxed text-brand-muted">
@@ -131,7 +131,7 @@ export function BusinessCatalogueItemCard({
               type="button"
               variant="outline"
               size="sm"
-              className="business-btn-secondary h-8 shrink-0 cursor-pointer text-[10px] font-bold uppercase tracking-widest group-hover:border-brand-accent/40 group-hover:bg-white"
+              className="business-btn-secondary h-8 shrink-0 cursor-pointer text-[10px] font-bold uppercase tracking-widest group-hover:border-neutral-300 group-hover:bg-white"
               disabled={isInCart}
               onClick={(e) => {
                 e.stopPropagation();
@@ -152,7 +152,7 @@ export function BusinessCatalogueItemCard({
                 aria-label={editLabel}
               />
             ) : null}
-            <span className="flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-brand-primary transition-all group-hover:gap-2 group-hover:text-brand-accent">
+            <span className="flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-brand-muted transition-all group-hover:gap-2 group-hover:text-brand-text">
               {ctaLabel}
               <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </span>

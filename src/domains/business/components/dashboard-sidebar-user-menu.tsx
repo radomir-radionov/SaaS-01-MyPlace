@@ -25,7 +25,11 @@ import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import type { SubscriptionTier } from "@/domains/auth/schemas/user-profile";
 import { resolveSubscriptionTier } from "@/domains/auth/subscription-tier";
 import type { PublicUser } from "@/domains/auth/types/public-user";
-import { canSubscribe } from "@/domains/auth/user-role";
+import {
+  canAccessPricing,
+  canSubscribe,
+  resolveUserRoleFromPublicUser,
+} from "@/domains/auth/user-role";
 import { Button } from "@/shared/components/ui/button";
 import {
   DropdownMenu,
@@ -67,7 +71,6 @@ function nextSubscriptionTier(
   tier: SubscriptionTier,
 ): SubscriptionTier | null {
   if (tier === "free") return "pro";
-  if (tier === "pro") return "pro_plus";
   return null;
 }
 
@@ -75,12 +78,14 @@ function UserMenuDropdown({
   user,
   tier,
   allowSubscribe,
+  showPricingLink,
   collapsed,
   onAfterSignOut,
 }: Readonly<{
   user: PublicUser;
   tier: SubscriptionTier;
   allowSubscribe: boolean;
+  showPricingLink: boolean;
   collapsed?: boolean;
   onAfterSignOut?: () => void;
 }>) {
@@ -94,6 +99,7 @@ function UserMenuDropdown({
   const signOut = useSignOut();
   const updateProfile = useUpdateProfile();
 
+  const [menuOpen, setMenuOpen] = React.useState(false);
   const [plansOpen, setPlansOpen] = React.useState(false);
   const [pendingTier, setPendingTier] = React.useState<SubscriptionTier | null>(
     null,
@@ -112,7 +118,13 @@ function UserMenuDropdown({
 
   function handlePlansOpenChange(open: boolean) {
     setPlansOpen(open);
+    if (open) setMenuOpen(false);
     if (!open) setPendingTier(null);
+  }
+
+  function openPlansDialog() {
+    setMenuOpen(false);
+    setPlansOpen(true);
   }
 
   function handleSelectPlanTier(selectedTier: SubscriptionTier) {
@@ -152,7 +164,7 @@ function UserMenuDropdown({
 
   return (
     <>
-      <DropdownMenu>
+      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
@@ -160,9 +172,7 @@ function UserMenuDropdown({
             size={collapsed ? "default" : "icon"}
             className={cn(
               "dashboard-sidebar-control shrink-0",
-              collapsed
-                ? "h-9 w-full justify-center px-0"
-                : "size-8",
+              collapsed ? "h-9 w-full justify-center px-0" : "size-8",
             )}
             aria-label={t("userMenu.openMenu")}
           >
@@ -188,9 +198,9 @@ function UserMenuDropdown({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="dashboard-upgrade-cta"
+                className="dashboard-upgrade-cta mt-3 w-full"
                 onPointerDown={(e) => e.preventDefault()}
-                onClick={() => setPlansOpen(true)}
+                onClick={openPlansDialog}
               >
                 <Sparkles className="size-4 shrink-0" aria-hidden />
                 {planActionLabel}
@@ -217,12 +227,14 @@ function UserMenuDropdown({
                 {tCommon("nav.about")}
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem asChild className={userMenuItemClass(isUserMenuLinkActive(pathname, "/pricing"))}>
-              <Link href="/pricing" prefetch={false}>
-                <CreditCard className="size-4" />
-                {tCommon("nav.pricing")}
-              </Link>
-            </DropdownMenuItem>
+            {showPricingLink ? (
+              <DropdownMenuItem asChild className={userMenuItemClass(isUserMenuLinkActive(pathname, "/pricing"))}>
+                <Link href="/pricing" prefetch={false}>
+                  <CreditCard className="size-4" />
+                  {tCommon("nav.pricing")}
+                </Link>
+              </DropdownMenuItem>
+            ) : null}
             <DropdownMenuSub>
               <DropdownMenuSubTrigger
                 className={userMenuSubTriggerClass(isUserMenuLinkActive(pathname, "/help"))}
@@ -298,9 +310,16 @@ export function DashboardSidebarUserMenu({
 
   const displayName =
     getProfileDisplayName(user) || t("userMenu.unnamedAccount");
+  const role = resolveUserRoleFromPublicUser(user);
+  const accountEmail = user.email?.trim() ?? "";
   const tier = resolveSubscriptionTier(user);
-  const subscriptionLabel = tSubscription(tier);
+  const displayTier = tier === "pro_plus" ? "pro" : tier;
   const allowSubscribe = canSubscribe(user);
+  const showPricingLink = canAccessPricing(user);
+  const subtitle =
+    role === "client"
+      ? accountEmail
+      : tSubscription(displayTier);
 
   return (
     <div
@@ -335,19 +354,19 @@ export function DashboardSidebarUserMenu({
           <p className="truncate text-sm font-medium leading-tight text-black">
             {displayName}
           </p>
-          <p className="truncate text-xs text-neutral-500">
-            {subscriptionLabel}
-          </p>
+          {subtitle ? (
+            <p className="truncate text-xs text-neutral-500">{subtitle}</p>
+          ) : null}
         </div>
       </Link>
       <UserMenuDropdown
         user={user}
         tier={tier}
         allowSubscribe={allowSubscribe}
+        showPricingLink={showPricingLink}
         collapsed={collapsed}
         onAfterSignOut={onAfterSignOut}
       />
     </div>
   );
 }
-

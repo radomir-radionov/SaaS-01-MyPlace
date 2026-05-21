@@ -8,6 +8,7 @@ import {
   canFollowBusiness,
   canSendMessage,
   canSubmitReview,
+  canAccessPricing,
   canSubscribe,
   hasSubscriptionProduct,
   isGuestUser,
@@ -23,6 +24,7 @@ export type ConsumerAccess = Readonly<{
   canSendMessage: boolean;
   canAccessMessages: boolean;
   canSubscribe: boolean;
+  canAccessPricing: boolean;
   hasSubscriptionProduct: boolean;
 }>;
 
@@ -40,6 +42,7 @@ export function useConsumerAccess(): ConsumerAccess {
     canSendMessage: canSendMessage(user),
     canAccessMessages: canAccessMessages(user),
     canSubscribe: canSubscribe(user),
+    canAccessPricing: canAccessPricing(user),
     hasSubscriptionProduct: hasSubscriptionProduct(user),
   };
 }

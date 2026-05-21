@@ -57,16 +57,16 @@
 
   --radius: 0.75rem;
 
-  /* Public business page */
+  /* Public business page — neutral monochrome */
   --brand-bg: #ffffff;
-  --brand-primary: #470a68;
-  --brand-accent: #cb11ab;
-  --brand-accent-rgb: 203 17 171;
-  --brand-icon-highlight: #f5b8e4;
+  --brand-primary: #171717;
+  --brand-accent: #525252;
+  --brand-accent-rgb: 82 82 82;
+  --brand-icon-highlight: #d4d4d4;
   --brand-surface: #ffffff;
-  --brand-border: #efe5ef;
-  --brand-text: #2d1b33;
-  --brand-muted: #6b5c70;
+  --brand-border: #e5e5e5;
+  --brand-text: #171717;
+  --brand-muted: #737373;
 
   --app-max-width: 1920px;
 }
@@ -189,12 +189,7 @@
   }
 
   .business-btn-primary {
-    @apply rounded-xl bg-accent px-6 py-2.5 text-sm font-medium text-accent-foreground transition-[background-color,box-shadow] hover:bg-accent/90;
-    box-shadow: var(--shadow-accent);
-  }
-
-  .business-btn-primary:hover {
-    box-shadow: var(--shadow-accent-hover);
+    @apply rounded-xl bg-neutral-900 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-neutral-800;
   }
 
   .business-btn-secondary {
@@ -206,11 +201,11 @@
   }
 
   .catalog-category-pill {
-    @apply inline-flex w-fit items-center rounded-full border border-primary/15 bg-primary/[0.06] px-2.5 py-0.5 text-xs font-medium normal-case text-primary;
+    @apply inline-flex w-fit items-center rounded-full border border-neutral-200 bg-neutral-100 px-2.5 py-0.5 text-xs font-medium normal-case text-brand-text;
   }
 
   .business-segmented-control {
-    @apply inline-flex max-w-full items-center gap-0.5 rounded-full bg-primary/[0.06] p-1;
+    @apply inline-flex max-w-full items-center gap-0.5 rounded-full bg-neutral-100 p-1;
   }
 
   .business-segment-item {
@@ -218,7 +213,7 @@
   }
 
   .business-segment-item-active {
-    @apply bg-white text-brand-primary shadow-sm ring-1 ring-primary/10;
+    @apply bg-white text-brand-text shadow-sm ring-1 ring-neutral-200;
   }
 
   .business-segment-item-inactive {
@@ -243,6 +238,6 @@
   }
 
   .business-contact-link-compact {
-    @apply flex size-8 items-center justify-center rounded-lg border border-brand-border bg-neutral-50 transition-all hover:border-brand-accent hover:bg-white hover:shadow-sm;
+    @apply flex size-8 items-center justify-center rounded-lg border border-brand-border bg-neutral-50 transition-all hover:border-neutral-400 hover:bg-white hover:shadow-sm;
   }
 }

@@ -7,6 +7,7 @@ import {
 } from "@/domains/business/business-categories";
 import { getBusinessCategoryIcon } from "@/domains/business/business-category-icons";
 import { useTranslations } from "next-intl";
+import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import {
   Select,
@@ -37,7 +38,7 @@ import {
   type CatalogSearchResponse,
   type CatalogSearchServiceHit,
 } from "@/domains/business/schemas/catalog-search";
-import { Loader2, Search } from "lucide-react";
+import { Loader2, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { catalogSearchHitToCatalogueItem } from "@/domains/business/catalog-search-hit";
@@ -122,6 +123,13 @@ export function HomeCatalogSearchContent() {
   const clientCart = useClientCart();
   const { isFollowing, toggleFollow } = useBusinessFollows();
 
+  /** localStorage persists after sign-out — only show “following” UI when the session may use it. */
+  const displayIsFollowing = useCallback(
+    (slug: string) =>
+      access.canFollowBusiness && isFollowing(slug),
+    [access.canFollowBusiness, isFollowing],
+  );
+
   const handleAddToCart = useCallback(
     (entry: CatalogueItem) => {
       if (!access.canAddToCart) {
@@ -190,6 +198,14 @@ export function HomeCatalogSearchContent() {
     return () => window.clearTimeout(id);
   }, [input]);
 
+  const resetCatalogSearch = useCallback(() => {
+    setInput("");
+    setDebounced("");
+    setKind("all");
+    setCategory(CATEGORY_ALL);
+    setLocation(CATALOG_LOCATION_ALL);
+  }, []);
+
   const trimmedDebounced = debounced.trim();
   const canSearch = trimmedDebounced.length >= CATALOG_SEARCH_QUERY_MIN;
   const categoryFilter =
@@ -255,10 +271,10 @@ export function HomeCatalogSearchContent() {
         />
 
         <div className="relative z-10 px-3 pt-8 text-center md:px-5 md:pt-10">
-          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+          <h1 className="font-heading text-3xl font-bold tracking-tight text-brand-text sm:text-4xl">
             {t("title")}
           </h1>
-          <p className="mt-3 pb-7 text-lg text-muted-foreground">{t("subtitle")}</p>
+          <p className="mt-3 pb-7 text-lg text-brand-muted">{t("subtitle")}</p>
         </div>
       </div>
 
@@ -295,6 +311,8 @@ export function HomeCatalogSearchContent() {
               geolocationDeniedMessage={t("filters.locationGeolocationDenied")}
               geolocationFailedMessage={t("filters.locationGeolocationFailed")}
               reverseGeocodeFailedMessage={t("filters.locationReverseGeocodeFailed")}
+              clearAllLabel={t("filters.clearAll")}
+              onClearAll={resetCatalogSearch}
             />
       </div>
 
@@ -320,7 +338,7 @@ export function HomeCatalogSearchContent() {
               <CatalogResultSections
                 data={data}
                 kind={kind}
-                isFollowing={isFollowing}
+                isFollowing={displayIsFollowing}
                 onToggleBusinessFollow={handleToggleBusinessFollow}
                 isInCart={clientCart.isInCart}
                 onAddToCart={handleAddToCart}
@@ -350,7 +368,7 @@ export function HomeCatalogSearchContent() {
               <CatalogResultSections
                 data={browseData}
                 kind={kind}
-                isFollowing={isFollowing}
+                isFollowing={displayIsFollowing}
                 onToggleBusinessFollow={handleToggleBusinessFollow}
                 isInCart={clientCart.isInCart}
                 onAddToCart={handleAddToCart}
@@ -582,6 +600,8 @@ function SearchToolbar({
   geolocationDeniedMessage,
   geolocationFailedMessage,
   reverseGeocodeFailedMessage,
+  clearAllLabel,
+  onClearAll,
 }: {
   input: string;
   onInputChange: (value: string) => void;
@@ -610,6 +630,8 @@ function SearchToolbar({
   geolocationDeniedMessage: string;
   geolocationFailedMessage: string;
   reverseGeocodeFailedMessage: string;
+  clearAllLabel: string;
+  onClearAll: () => void;
 }) {
   const categoryInputId = useId();
   const [openFilter, setOpenFilter] = useState<
@@ -631,6 +653,12 @@ function SearchToolbar({
         : [],
     [categories, categoryOtherLabel],
   );
+
+  const hasActiveSearchOrFilters =
+    input.trim() !== "" ||
+    kind !== "all" ||
+    category !== CATEGORY_ALL ||
+    location !== CATALOG_LOCATION_ALL;
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-2.5 rounded-lg border border-border bg-card p-2.5 shadow-xs lg:flex-row lg:items-center lg:gap-3">
@@ -729,6 +757,18 @@ function SearchToolbar({
           />
         </div>
       </div>
+
+      <Button
+        type="button"
+        variant="outline"
+        size="icon"
+        className="h-9 w-9 shrink-0 rounded-full bg-background border-border shadow-xs"
+        onClick={onClearAll}
+        disabled={!hasActiveSearchOrFilters}
+        aria-label={clearAllLabel}
+      >
+        <X className="size-4" aria-hidden />
+      </Button>
     </div>
   );
 }

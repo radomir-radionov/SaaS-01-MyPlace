@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { insertServiceSchema } from "@/domains/business/schemas";
 import { createService, getServicesByBusinessId } from "@/domains/business/server";
 import { requireBusinessAccess } from "@/app/api/_lib/business-access-auth";
+import { requireOwnerWithinServiceLimit } from "@/app/api/_lib/owner-subscription-guards";
 import { z } from "zod";
 
 export async function GET(request: NextRequest) {
@@ -26,6 +27,12 @@ export async function POST(request: NextRequest) {
       "mutate_catalog",
     );
     if (!authz.ok) return authz.response;
+
+    const limitCheck = await requireOwnerWithinServiceLimit(
+      authz.userId,
+      authz.role,
+    );
+    if (!limitCheck.ok) return limitCheck.response;
 
     const service = await createService(validatedData);
     return Response.json(service);

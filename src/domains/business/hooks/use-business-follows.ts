@@ -6,7 +6,7 @@ import { createPersistedSetStore } from "@/shared/lib/create-persisted-set-store
 const STORAGE_KEY = "myplace-followed-business-slugs";
 const followsStore = createPersistedSetStore(STORAGE_KEY);
 
-/** Client follows for seller pages (localStorage until API exists). */
+/** Saved follows for seller pages (localStorage until API exists). */
 export function useBusinessFollows() {
   const slugs = useSyncExternalStore(
     followsStore.subscribe,

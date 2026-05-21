@@ -42,12 +42,12 @@ function ConnectLinkIcon({
   }
   if (href.startsWith("tel:")) {
     return (
-      <Phone className="size-3.5 shrink-0 text-brand-accent" strokeWidth={2} aria-hidden />
+      <Phone className="size-3.5 shrink-0 text-brand-muted" strokeWidth={2} aria-hidden />
     );
   }
   if (href.startsWith("mailto:")) {
     return (
-      <Mail className="size-3.5 shrink-0 text-brand-accent" strokeWidth={2} aria-hidden />
+      <Mail className="size-3.5 shrink-0 text-brand-muted" strokeWidth={2} aria-hidden />
     );
   }
   return (
@@ -127,7 +127,7 @@ export function BusinessLocationExperienceSection({
                 <h2 className="business-section-label mb-3">{tLoc("locationTitle")}</h2>
                 <div className="mb-4 flex items-start gap-3">
                   <div className="rounded-lg bg-neutral-100 p-2">
-                    <MapPin className="size-4 text-brand-accent" aria-hidden />
+                    <MapPin className="size-4 text-brand-muted" aria-hidden />
                   </div>
                   <div>
                     <p className="text-sm font-bold leading-tight text-brand-text">
@@ -172,7 +172,7 @@ export function BusinessLocationExperienceSection({
                         <span
                           className={
                             row.highlight
-                              ? "flex items-center gap-1.5 font-bold text-brand-accent"
+                              ? "flex items-center gap-1.5 font-bold text-brand-text"
                               : "font-bold text-brand-text"
                           }
                         >
@@ -184,7 +184,7 @@ export function BusinessLocationExperienceSection({
                         <span
                           className={
                             row.highlight
-                              ? "font-black text-brand-accent"
+                              ? "font-black text-brand-text"
                               : "font-medium text-brand-muted"
                           }
                         >

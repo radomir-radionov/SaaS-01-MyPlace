@@ -1,6 +1,8 @@
 import type { UserRole } from "@/domains/auth/schemas/user-profile";
 import { readRoleFromUserMetadata } from "@/domains/auth/read-role-from-user-metadata";
 import type { PublicUser } from "@/domains/auth/types/public-user";
+import { isOwnerProTier } from "@/domains/auth/owner-subscription-limits";
+import { resolveSubscriptionTier } from "@/domains/auth/subscription-tier";
 
 export type { UserRole };
 
@@ -33,12 +35,21 @@ export function canEditCatalog(user: PublicUser | null | undefined): boolean {
   return role === "owner" || role === "admin";
 }
 
-/** True when the seller overview dashboard is available. */
+/** Seller overview dashboard — Pro owners and platform admins. */
+export function canAccessOwnerOverview(
+  user: PublicUser | null | undefined,
+): boolean {
+  if (user == null) return false;
+  if (user.role === "admin") return true;
+  if (user.role !== "owner") return false;
+  return isOwnerProTier(resolveSubscriptionTier(user));
+}
+
+/** @deprecated Use canAccessOwnerOverview for tier-gated overview; kept for admin shell. */
 export function hasSellerOverviewAccess(
   user: PublicUser | null | undefined,
 ): boolean {
-  const role = resolveUserRoleFromPublicUser(user);
-  return role === "owner" || role === "admin";
+  return canAccessOwnerOverview(user);
 }
 
 /**
@@ -67,11 +78,12 @@ export function canSubmitReview(
   return user != null && user.role === "client";
 }
 
-/** Follow a seller/business page (signed-in client only). */
+/** Follow a seller/business page (signed-in client or owner). */
 export function canFollowBusiness(
   user: PublicUser | null | undefined,
 ): boolean {
-  return user != null && user.role === "client";
+  if (user == null) return false;
+  return user.role === "client" || user.role === "owner";
 }
 
 /** Add catalog items to cart / selection (signed-in client only). */
@@ -96,11 +108,19 @@ export function canAccessMessages(
   return user.role === "client" || user.role === "owner";
 }
 
-/** Change subscription plan via pricing or profile (signed-in client only). */
+/** Change subscription plan on pricing / profile (signed-in owner only). */
 export function canSubscribe(
   user: PublicUser | null | undefined,
 ): boolean {
-  return user != null && user.role === "client";
+  return user != null && user.role === "owner";
+}
+
+/** Pricing page and nav — clients use free features only; owners/admins/guests may view seller pricing. */
+export function canAccessPricing(
+  user: PublicUser | null | undefined,
+): boolean {
+  if (user == null) return true;
+  return resolveUserRoleFromPublicUser(user) !== "client";
 }
 
 /** Account has a `profiles.subscription_tier` row (client and owner; not guest/admin). */

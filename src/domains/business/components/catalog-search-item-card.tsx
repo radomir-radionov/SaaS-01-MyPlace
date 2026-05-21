@@ -10,6 +10,7 @@ import type {
 import { formatCataloguePrice } from "@/domains/business/components/business-catalogue-utils";
 import { buildCatalogItemDeepLinkHrefFromHit } from "@/domains/business/lib/catalog-item-deep-link";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
+import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { cn } from "@/shared/lib/utils";
 
 type CatalogSearchItemCardProps = Readonly<{
@@ -30,7 +31,7 @@ export function CatalogSearchItemCard({
   const item = isService ? hit.service : hit.product;
   const { business } = hit;
   const formattedPrice = formatCataloguePrice(item.price) ?? item.price;
-  const imageFallback = <div className="h-full w-full bg-neutral-100" aria-hidden />;
+  const imageFallback = <CatalogMediaPlaceholder variant="item" />;
 
   return (
     <Link
@@ -40,7 +41,7 @@ export function CatalogSearchItemCard({
         className,
       )}
     >
-      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-neutral-100">
+      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-muted/30">
         {onAddToCart ? (
           <button
             type="button"

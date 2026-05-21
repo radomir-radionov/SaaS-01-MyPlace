@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { ProfileSubscriptionPlansDialog } from "@/domains/auth/components/profile-subscription-plans-dialog";
 import { useUpdateProfile } from "@/domains/auth/mutations/use-update-profile";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { resolveSubscriptionTier } from "@/domains/auth/subscription-tier";
@@ -21,7 +20,7 @@ function isPricingCardCurrent(
   cardTier: PricingCardTier,
   subscriptionTier: SubscriptionTier,
 ): boolean {
-  if (subscriptionTier === "pro_plus") return false;
+  if (subscriptionTier === "pro_plus") return cardTier === "pro";
   return subscriptionTier === cardTier;
 }
 
@@ -40,6 +39,7 @@ type PricingCardProps = Readonly<{
   currentCtaLabel?: string;
   onSelectPlan?: () => void;
   isPlanActionPending?: boolean;
+  ctaHref?: string;
 }>;
 
 function PlanTopBadge({
@@ -75,6 +75,7 @@ function PricingCard({
   currentCtaLabel,
   onSelectPlan,
   isPlanActionPending = false,
+  ctaHref,
 }: PricingCardProps) {
   const topBadgeLabel = isCurrent
     ? currentBadgeLabel
@@ -82,7 +83,6 @@ function PricingCard({
       ? mostPopularLabel
       : null;
 
-  /** Only the promoted upgrade target gets the magenta ring — not the current plan card. */
   const useGradientBorder = isPopular && !isCurrent;
 
   const cardContent = (
@@ -105,7 +105,7 @@ function PricingCard({
         <p className="text-muted-foreground">{description}</p>
       </div>
 
-      <ul className="mb-8 flex-1 space-y-4">
+      <ul className="mb-8 min-h-0 flex-1 space-y-4">
         {features.map((feature) => (
           <li key={feature} className="flex items-start gap-3 text-sm">
             <Check
@@ -122,7 +122,7 @@ function PricingCard({
         <Button
           type="button"
           variant={ctaVariant}
-          className="h-12 w-full rounded-full text-lg"
+          className="mt-auto h-12 w-full shrink-0 rounded-full text-lg"
           disabled
         >
           {currentCtaLabel}
@@ -131,7 +131,7 @@ function PricingCard({
         <Button
           type="button"
           variant={ctaVariant === "default" ? "gradient" : ctaVariant}
-          className="h-12 w-full text-lg"
+          className="mt-auto h-12 w-full shrink-0 text-lg"
           disabled={isPlanActionPending}
           onClick={onSelectPlan}
         >
@@ -144,8 +144,8 @@ function PricingCard({
             cta
           )}
         </Button>
-      ) : (
-        <Link href="/sign-up">
+      ) : ctaHref ? (
+        <Link href={ctaHref} className="mt-auto block shrink-0">
           <Button
             variant={ctaVariant === "default" ? "gradient" : ctaVariant}
             className="h-12 w-full text-lg"
@@ -153,18 +153,14 @@ function PricingCard({
             {cta}
           </Button>
         </Link>
-      )}
+      ) : null}
     </>
   );
 
   if (useGradientBorder) {
     return (
-      <div
-        className={cn(
-          "relative z-10 scale-105 rounded-2xl brand-cta-gradient-border",
-        )}
-      >
-        <div className="relative flex flex-col rounded-[calc(1rem-2px)] bg-card p-8">
+      <div className="relative z-10 flex h-full flex-col rounded-2xl brand-cta-gradient-border md:scale-105">
+        <div className="relative flex min-h-full flex-1 flex-col rounded-[calc(1rem-2px)] bg-card p-8">
           {cardContent}
         </div>
       </div>
@@ -172,11 +168,14 @@ function PricingCard({
   }
 
   return (
-    <div className="relative flex flex-col rounded-2xl border border-border bg-card p-8 shadow-sm">
+    <div className="relative flex h-full flex-col rounded-2xl border border-border bg-card p-8 shadow-sm">
       {cardContent}
     </div>
   );
 }
+
+const FREE_FEATURE_KEYS = ["f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8"] as const;
+const PRO_FEATURE_KEYS = ["f1", "f2", "f3", "f4", "f5"] as const;
 
 export function PricingPlansSection() {
   const t = useTranslations("pricing");
@@ -184,74 +183,21 @@ export function PricingPlansSection() {
   const { data: user } = useCurrentUser();
   const updateProfile = useUpdateProfile();
 
-  const [plansOpen, setPlansOpen] = React.useState(false);
-  const [pendingTier, setPendingTier] = React.useState<SubscriptionTier | null>(null);
   const [pendingCard, setPendingCard] = React.useState<PricingCardTier | null>(null);
 
   const subscriptionTier = resolveSubscriptionTier(user);
   const isSignedIn = user != null;
   const allowSubscribe = canSubscribe(user);
 
-  const freeFeatures = [
-    t("cards.free.features.f1"),
-    t("cards.free.features.f2"),
-    t("cards.free.features.f3"),
-    t("cards.free.features.f4"),
-    t("cards.free.features.f5"),
-    t("cards.free.features.f6"),
-    t("cards.free.features.f7"),
-  ];
-
-  const proFeatures = [
-    t("cards.pro.features.f1"),
-    t("cards.pro.features.f2"),
-    t("cards.pro.features.f3"),
-    t("cards.pro.features.f4"),
-    t("cards.pro.features.f5"),
-    t("cards.pro.features.f6"),
-    t("cards.pro.features.f7"),
-  ];
-
-  function handlePlansOpenChange(open: boolean) {
-    setPlansOpen(open);
-    if (!open) setPendingTier(null);
-  }
-
-  function handleSelectPlanTier(tier: SubscriptionTier) {
-    if (!allowSubscribe) {
-      toast.error(tProfile("subscriptionClientOnly"));
-      return;
-    }
-    if (tier === subscriptionTier) return;
-    setPendingTier(tier);
-    updateProfile.mutate(
-      { subscriptionTier: tier },
-      {
-        onSuccess: () => {
-          toast.success(tProfile("plans.saveSuccess"));
-          setPlansOpen(false);
-          setPendingTier(null);
-        },
-        onError: (err) => {
-          toast.error(err instanceof Error ? err.message : tProfile("saveError"));
-          setPendingTier(null);
-        },
-      },
-    );
-  }
+  const freeFeatures = FREE_FEATURE_KEYS.map((key) =>
+    t(`cards.free.features.${key}`),
+  );
+  const proFeatures = PRO_FEATURE_KEYS.map((key) =>
+    t(`cards.pro.features.${key}`),
+  );
 
   function handleCardAction(cardTier: PricingCardTier) {
-    if (!isSignedIn) return;
-    if (!allowSubscribe) {
-      toast.error(tProfile("subscriptionClientOnly"));
-      return;
-    }
-
-    if (subscriptionTier === "pro_plus") {
-      setPlansOpen(true);
-      return;
-    }
-
+    if (!allowSubscribe) return;
     if (cardTier === subscriptionTier) return;
 
     setPendingCard(cardTier);
@@ -273,53 +219,42 @@ export function PricingPlansSection() {
   const showProPopular = !isSignedIn || subscriptionTier === "free";
 
   return (
-    <>
-      <div className="mx-auto grid max-w-4xl gap-8 md:grid-cols-2">
-        <PricingCard
-          title={t("cards.free.title")}
-          price={t("cards.free.price")}
-          description={t("cards.free.description")}
-          features={freeFeatures}
-          cta={t("cards.free.cta")}
-          ctaVariant="outline"
-          isCurrent={isSignedIn && isPricingCardCurrent("free", subscriptionTier)}
-          currentBadgeLabel={t("currentPlan.cardBadge")}
-          currentCtaLabel={t("currentPlan.cardCta")}
-          onSelectPlan={
-            allowSubscribe ? () => handleCardAction("free") : undefined
-          }
-          isPlanActionPending={updateProfile.isPending && pendingCard === "free"}
-        />
-        <PricingCard
-          title={t("cards.pro.title")}
-          price={t("cards.pro.price")}
-          period={t("cards.pro.period")}
-          description={t("cards.pro.description")}
-          isPopular={showProPopular}
-          mostPopularLabel={t("cards.pro.mostPopular")}
-          features={proFeatures}
-          cta={t("cards.pro.cta")}
-          ctaVariant="default"
-          isCurrent={isSignedIn && isPricingCardCurrent("pro", subscriptionTier)}
-          currentBadgeLabel={t("currentPlan.cardBadge")}
-          currentCtaLabel={t("currentPlan.cardCta")}
-          onSelectPlan={
-            allowSubscribe ? () => handleCardAction("pro") : undefined
-          }
-          isPlanActionPending={updateProfile.isPending && pendingCard === "pro"}
-        />
-      </div>
-
-      {allowSubscribe ? (
-        <ProfileSubscriptionPlansDialog
-          open={plansOpen}
-          onOpenChange={handlePlansOpenChange}
-          currentTier={subscriptionTier}
-          onSelectTier={handleSelectPlanTier}
-          isPending={updateProfile.isPending}
-          pendingTier={pendingTier}
-        />
-      ) : null}
-    </>
+    <div className="mx-auto grid max-w-4xl gap-8 md:grid-cols-2 md:items-stretch">
+      <PricingCard
+        title={t("cards.free.title")}
+        price={t("cards.free.price")}
+        description={t("cards.free.description")}
+        features={freeFeatures}
+        cta={t("cards.free.cta")}
+        ctaVariant="outline"
+        isCurrent={isSignedIn && isPricingCardCurrent("free", subscriptionTier)}
+        currentBadgeLabel={t("currentPlan.cardBadge")}
+        currentCtaLabel={t("currentPlan.cardCta")}
+        onSelectPlan={
+          allowSubscribe ? () => handleCardAction("free") : undefined
+        }
+        isPlanActionPending={updateProfile.isPending && pendingCard === "free"}
+        ctaHref={!isSignedIn ? "/sign-up" : undefined}
+      />
+      <PricingCard
+        title={t("cards.pro.title")}
+        price={t("cards.pro.price")}
+        period={t("cards.pro.period")}
+        description={t("cards.pro.description")}
+        isPopular={showProPopular}
+        mostPopularLabel={t("cards.pro.mostPopular")}
+        features={proFeatures}
+        cta={t("cards.pro.cta")}
+        ctaVariant="default"
+        isCurrent={isSignedIn && isPricingCardCurrent("pro", subscriptionTier)}
+        currentBadgeLabel={t("currentPlan.cardBadge")}
+        currentCtaLabel={t("currentPlan.cardCta")}
+        onSelectPlan={
+          allowSubscribe ? () => handleCardAction("pro") : undefined
+        }
+        isPlanActionPending={updateProfile.isPending && pendingCard === "pro"}
+        ctaHref={!isSignedIn ? "/sign-up" : undefined}
+      />
+    </div>
   );
 }
