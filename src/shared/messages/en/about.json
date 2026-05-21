@@ -2,8 +2,14 @@
   "metaTitle": "MyPlace — Your page for services and products",
   "metaDescription": "Sellers get one page for services and products; buyers search, compare, follow, and save listings. Share a link anywhere.",
   "mission": {
-    "title": "What is MyPlace?",
-    "body": "MyPlace gives every seller one clean page for services and products, and gives buyers one place to search, compare, and come back to sellers they care about."
+    "client": {
+      "title": "What is MyPlace?",
+      "body": "MyPlace is where buyers search local seller pages, compare services and products, and come back to the businesses they care about."
+    },
+    "owner": {
+      "title": "What is MyPlace?",
+      "body": "MyPlace gives every seller one clean page for services and products, plus a simple dashboard to share a link and manage listings."
+    }
   },
   "audience": {
     "legend": "Who is this page for?",

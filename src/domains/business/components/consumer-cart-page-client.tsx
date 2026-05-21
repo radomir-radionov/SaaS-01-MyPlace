@@ -127,7 +127,7 @@ export function ConsumerCartPageClient() {
           title={t("emptyTitle")}
           description={t("emptyDescription")}
           action={
-            <Button variant="outline" asChild>
+            <Button variant="secondary" asChild>
               <Link href="/">{t("browseCta")}</Link>
             </Button>
           }
@@ -142,7 +142,7 @@ export function ConsumerCartPageClient() {
           title={t("emptyTitle")}
           description={t("staleDescription")}
           action={
-            <Button variant="outline" asChild>
+            <Button variant="secondary" asChild>
               <Link href="/">{t("browseCta")}</Link>
             </Button>
           }
@@ -163,7 +163,7 @@ export function ConsumerCartPageClient() {
             <Button type="button" onClick={handleCheckout}>
               {t("checkout")}
             </Button>
-            <Button type="button" variant="outline" asChild>
+            <Button type="button" variant="secondary" asChild>
               <Link href="/">{t("continueBrowsing")}</Link>
             </Button>
           </div>

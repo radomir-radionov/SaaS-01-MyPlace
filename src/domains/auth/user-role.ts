@@ -81,12 +81,19 @@ export function canAddToCart(
   return user != null && user.role === "client";
 }
 
-/** Contact the business via message (guest or client). */
+/** Start a message thread from a business page (signed-in client only). */
 export function canSendMessage(
   user: PublicUser | null | undefined,
 ): boolean {
-  if (user == null) return true;
-  return user.role === "client";
+  return user != null && user.role === "client";
+}
+
+/** Open the Messages inbox (signed-in client or owner). */
+export function canAccessMessages(
+  user: PublicUser | null | undefined,
+): boolean {
+  if (user == null) return false;
+  return user.role === "client" || user.role === "owner";
 }
 
 /** Change subscription plan via pricing or profile (signed-in client only). */

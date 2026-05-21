@@ -3,6 +3,7 @@
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import type { PublicUser } from "@/domains/auth/types/public-user";
 import {
+  canAccessMessages,
   canAddToCart,
   canFollowBusiness,
   canSendMessage,
@@ -20,11 +21,12 @@ export type ConsumerAccess = Readonly<{
   canFollowBusiness: boolean;
   canAddToCart: boolean;
   canSendMessage: boolean;
+  canAccessMessages: boolean;
   canSubscribe: boolean;
   hasSubscriptionProduct: boolean;
 }>;
 
-/** Role-based consumer capabilities for public/browse UI. See docs/user-roles-and-access.md */
+/** Role-based consumer capabilities for public/browse UI. See .cursor/rules/features/consumer.mdc and roles.mdc */
 export function useConsumerAccess(): ConsumerAccess {
   const { data: user, isLoading } = useCurrentUser();
 
@@ -36,6 +38,7 @@ export function useConsumerAccess(): ConsumerAccess {
     canFollowBusiness: canFollowBusiness(user),
     canAddToCart: canAddToCart(user),
     canSendMessage: canSendMessage(user),
+    canAccessMessages: canAccessMessages(user),
     canSubscribe: canSubscribe(user),
     hasSubscriptionProduct: hasSubscriptionProduct(user),
   };

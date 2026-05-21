@@ -37,7 +37,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
-import { Link, useRouter } from "@/shared/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
 import { cn } from "@/shared/lib/utils";
 
 type DashboardSidebarUserMenuProps = Readonly<{
@@ -45,6 +45,23 @@ type DashboardSidebarUserMenuProps = Readonly<{
   className?: string;
   onAfterSignOut?: () => void;
 }>;
+
+function isUserMenuLinkActive(pathname: string, href: string): boolean {
+  if (pathname === href) return true;
+  if (href !== "/" && pathname.startsWith(`${href}/`)) return true;
+  return false;
+}
+
+function userMenuItemClass(isActive: boolean) {
+  return cn("dashboard-user-menu-item", isActive && "dashboard-user-menu-item-active");
+}
+
+function userMenuSubTriggerClass(isActive: boolean) {
+  return cn(
+    "dashboard-user-menu-subtrigger",
+    isActive && "dashboard-user-menu-subtrigger-active",
+  );
+}
 
 function nextSubscriptionTier(
   tier: SubscriptionTier,
@@ -73,6 +90,7 @@ function UserMenuDropdown({
   const tProfile = useTranslations("dashboard.profile");
   const tPlans = useTranslations("dashboard.profile.plans");
   const router = useRouter();
+  const pathname = usePathname();
   const signOut = useSignOut();
   const updateProfile = useUpdateProfile();
 
@@ -141,7 +159,7 @@ function UserMenuDropdown({
             variant="ghost"
             size={collapsed ? "default" : "icon"}
             className={cn(
-              "shrink-0 text-muted-foreground",
+              "dashboard-sidebar-control shrink-0",
               collapsed
                 ? "h-9 w-full justify-center px-0"
                 : "size-8",
@@ -154,14 +172,14 @@ function UserMenuDropdown({
         <DropdownMenuContent
           side={collapsed ? "right" : "top"}
           align="end"
-          className="w-64 p-0"
+          className="w-64 rounded-xl border-neutral-200 p-0 shadow-lg"
         >
           <div className="p-3">
-            <p className="truncate text-sm font-semibold leading-none">
+            <p className="truncate text-sm font-semibold leading-none text-black">
               {displayName}
             </p>
             {accountEmail ? (
-              <p className="mt-1 truncate text-xs text-muted-foreground">
+              <p className="mt-1 truncate text-xs text-neutral-500">
                 {accountEmail}
               </p>
             ) : null}
@@ -170,7 +188,7 @@ function UserMenuDropdown({
                 type="button"
                 variant="outline"
                 size="sm"
-                className="mt-3 h-9 w-full justify-center gap-2 font-medium"
+                className="dashboard-upgrade-cta"
                 onPointerDown={(e) => e.preventDefault()}
                 onClick={() => setPlansOpen(true)}
               >
@@ -179,45 +197,53 @@ function UserMenuDropdown({
               </Button>
             ) : null}
           </div>
-          <DropdownMenuSeparator className="m-0" />
+          <DropdownMenuSeparator className="m-0 bg-neutral-200" />
           <div className="p-1">
-            <DropdownMenuItem asChild>
+            <DropdownMenuItem asChild className={userMenuItemClass(isUserMenuLinkActive(pathname, "/profile"))}>
               <Link href="/profile" prefetch={false}>
                 <User className="size-4" />
                 {t("profile")}
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem asChild>
+            <DropdownMenuItem asChild className={userMenuItemClass(isUserMenuLinkActive(pathname, "/settings"))}>
               <Link href="/settings" prefetch={false}>
                 <Settings className="size-4" />
                 {t("settings")}
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem asChild>
+            <DropdownMenuItem asChild className={userMenuItemClass(isUserMenuLinkActive(pathname, "/about"))}>
               <Link href="/about" prefetch={false}>
                 <Info className="size-4" />
                 {tCommon("nav.about")}
               </Link>
             </DropdownMenuItem>
-            <DropdownMenuItem asChild>
+            <DropdownMenuItem asChild className={userMenuItemClass(isUserMenuLinkActive(pathname, "/pricing"))}>
               <Link href="/pricing" prefetch={false}>
                 <CreditCard className="size-4" />
                 {tCommon("nav.pricing")}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSub>
-              <DropdownMenuSubTrigger>
+              <DropdownMenuSubTrigger
+                className={userMenuSubTriggerClass(isUserMenuLinkActive(pathname, "/help"))}
+              >
                 <CircleHelp className="size-4" />
                 {tHelp("help")}
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent>
-                <DropdownMenuItem asChild>
+              <DropdownMenuSubContent className="rounded-xl border-neutral-200">
+                <DropdownMenuItem
+                  asChild
+                  className={userMenuItemClass(isUserMenuLinkActive(pathname, "/help/faq"))}
+                >
                   <Link href="/help/faq" prefetch={false}>
                     <BookOpen className="size-4" />
                     {tHelp("faq")}
                   </Link>
                 </DropdownMenuItem>
-                <DropdownMenuItem asChild>
+                <DropdownMenuItem
+                  asChild
+                  className={userMenuItemClass(isUserMenuLinkActive(pathname, "/help/contact"))}
+                >
                   <Link href="/help/contact" prefetch={false}>
                     <MessageCircle className="size-4" />
                     {tHelp("contact")}
@@ -226,10 +252,10 @@ function UserMenuDropdown({
               </DropdownMenuSubContent>
             </DropdownMenuSub>
           </div>
-          <DropdownMenuSeparator className="m-0" />
+          <DropdownMenuSeparator className="m-0 bg-neutral-200" />
           <div className="p-1">
             <DropdownMenuItem
-              className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
+              className="dashboard-user-menu-item-destructive"
               disabled={signOut.isPending}
               onSelect={(e) => {
                 e.preventDefault();
@@ -282,7 +308,7 @@ export function DashboardSidebarUserMenu({
         "flex w-full min-w-0",
         collapsed
           ? "flex-col items-center gap-1"
-          : "items-center gap-1 overflow-hidden rounded-lg border bg-muted/40 p-2",
+          : "items-center gap-1 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 p-2",
         className,
       )}
     >
@@ -290,13 +316,12 @@ export function DashboardSidebarUserMenu({
         href="/profile"
         prefetch={false}
         className={cn(
-          "flex items-center rounded-md outline-none transition-colors hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          "flex items-center rounded-lg outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2",
           collapsed
-            ? "h-9 w-full shrink-0 justify-center px-0"
+            ? "h-9 w-full shrink-0 justify-center px-0 hover:opacity-80"
             : "min-w-0 flex-1 gap-2 overflow-hidden",
         )}
-        aria-label={t("profile")}
-        title={displayName}
+        aria-label={displayName}
       >
         <ProfileAvatar user={user} className="shrink-0" />
         <div
@@ -307,10 +332,10 @@ export function DashboardSidebarUserMenu({
               : "ml-0 flex-1 opacity-100",
           )}
         >
-          <p className="truncate text-sm font-medium leading-tight">
+          <p className="truncate text-sm font-medium leading-tight text-black">
             {displayName}
           </p>
-          <p className="truncate text-xs text-muted-foreground">
+          <p className="truncate text-xs text-neutral-500">
             {subscriptionLabel}
           </p>
         </div>

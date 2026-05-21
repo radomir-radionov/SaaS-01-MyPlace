@@ -54,6 +54,24 @@ type CatalogGridItem =
   | { type: "service"; key: string; hit: CatalogSearchResponse["services"][number] }
   | { type: "product"; key: string; hit: CatalogSearchResponse["products"][number] };
 
+type CatalogGridLayout = "business" | "item";
+
+function catalogGridLayoutForItems(
+  items: CatalogGridItem[],
+  kind: CatalogSearchKind,
+): CatalogGridLayout {
+  if (kind === "services" || kind === "products") return "item";
+  if (kind === "businesses") return "business";
+  return items.length > 0 && items.every((item) => item.type !== "business")
+    ? "item"
+    : "business";
+}
+
+const CATALOG_GRID_CLASS: Record<CatalogGridLayout, string> = {
+  business: "scroll-mt-20 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4",
+  item: "scroll-mt-20 grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4",
+};
+
 function buildCatalogGridItems(data: CatalogSearchResponse): CatalogGridItem[] {
   const items: CatalogGridItem[] = [];
   for (const business of data.businesses) {
@@ -229,12 +247,19 @@ export function HomeCatalogSearchContent() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-none space-y-7">
-      <div className="text-center">
-        <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-          {t("title")}
-        </h1>
-        <p className="mt-3 text-lg text-muted-foreground">{t("subtitle")}</p>
+    <div className="mx-auto w-full max-w-none">
+      <div className="relative">
+        <div
+          className="app-soft-gradient pointer-events-none absolute -left-3 -right-3 top-0 z-0 h-full md:-left-5 md:-right-5"
+          aria-hidden
+        />
+
+        <div className="relative z-10 px-3 pt-8 text-center md:px-5 md:pt-10">
+          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+            {t("title")}
+          </h1>
+          <p className="mt-3 pb-7 text-lg text-muted-foreground">{t("subtitle")}</p>
+        </div>
       </div>
 
       <div
@@ -242,94 +267,96 @@ export function HomeCatalogSearchContent() {
         role="search"
         aria-label={t("searchLabel")}
       >
-        <SearchToolbar
-          input={input}
-          onInputChange={setInput}
-          searchLabel={t("searchLabel")}
-          searchPlaceholder={t("searchPlaceholder")}
-          kind={kind}
-          category={category}
-          location={location}
-          facetsLoading={facetsLoading}
-          categories={facets?.categories ?? []}
-          locations={facets?.locations ?? []}
-          popularLocations={facets?.popularLocations ?? []}
-          kindLabels={kindLabels}
-          onKindChange={setKind}
-          onCategoryChange={setCategory}
-          onLocationChange={setLocation}
-          typeLabel={t("filters.typeLabel")}
-          categoryLabel={t("filters.categoryLabel")}
-          categoryAllLabel={t("filters.categoryAll")}
-          categoryEmptyLabel={t("filters.categoryEmpty")}
-          categoryOtherLabel={t("filters.categoryOther")}
-          categoryNotListedLabel={t("filters.categoryNotListed")}
-          locationLabel={t("filters.locationLabel")}
-          locationAllLabel={t("filters.locationAll")}
-          useCurrentLocationLabel={t("filters.locationUseCurrent")}
-          geolocationDeniedMessage={t("filters.locationGeolocationDenied")}
-          geolocationFailedMessage={t("filters.locationGeolocationFailed")}
-          reverseGeocodeFailedMessage={t("filters.locationReverseGeocodeFailed")}
-        />
+            <SearchToolbar
+              input={input}
+              onInputChange={setInput}
+              searchLabel={t("searchLabel")}
+              searchPlaceholder={t("searchPlaceholder")}
+              kind={kind}
+              category={category}
+              location={location}
+              facetsLoading={facetsLoading}
+              categories={facets?.categories ?? []}
+              locations={facets?.locations ?? []}
+              popularLocations={facets?.popularLocations ?? []}
+              kindLabels={kindLabels}
+              onKindChange={setKind}
+              onCategoryChange={setCategory}
+              onLocationChange={setLocation}
+              typeLabel={t("filters.typeLabel")}
+              categoryLabel={t("filters.categoryLabel")}
+              categoryAllLabel={t("filters.categoryAll")}
+              categoryEmptyLabel={t("filters.categoryEmpty")}
+              categoryOtherLabel={t("filters.categoryOther")}
+              categoryNotListedLabel={t("filters.categoryNotListed")}
+              locationLabel={t("filters.locationLabel")}
+              locationAllLabel={t("filters.locationAll")}
+              useCurrentLocationLabel={t("filters.locationUseCurrent")}
+              geolocationDeniedMessage={t("filters.locationGeolocationDenied")}
+              geolocationFailedMessage={t("filters.locationGeolocationFailed")}
+              reverseGeocodeFailedMessage={t("filters.locationReverseGeocodeFailed")}
+            />
       </div>
 
-      {showLoading ? (
-        <p className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
-          <Loader2 className="size-5 animate-spin" aria-hidden />
-          {t("loading")}
-        </p>
-      ) : null}
+      <div className="space-y-7 pt-7">
+            {showLoading ? (
+              <p className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
+                <Loader2 className="size-5 animate-spin" aria-hidden />
+                {t("loading")}
+              </p>
+            ) : null}
 
-      {canSearch && isError ? (
-        <p className="py-8 text-center text-sm text-destructive" role="alert">
-          {t("error")}
-        </p>
-      ) : null}
+            {canSearch && isError ? (
+              <p className="py-8 text-center text-sm text-destructive" role="alert">
+                {t("error")}
+              </p>
+            ) : null}
 
-      {showEmpty ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">{t("empty")}</p>
-      ) : null}
+            {showEmpty ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">{t("empty")}</p>
+            ) : null}
 
-      {canSearch && data != null && resultCount > 0 ? (
-        <CatalogResultSections
-          data={data}
-          kind={kind}
-          isFollowing={isFollowing}
-          onToggleBusinessFollow={handleToggleBusinessFollow}
-          isInCart={clientCart.isInCart}
-          onAddToCart={handleAddToCart}
-        />
-      ) : null}
+            {canSearch && data != null && resultCount > 0 ? (
+              <CatalogResultSections
+                data={data}
+                kind={kind}
+                isFollowing={isFollowing}
+                onToggleBusinessFollow={handleToggleBusinessFollow}
+                isInCart={clientCart.isInCart}
+                onAddToCart={handleAddToCart}
+              />
+            ) : null}
 
-      {showBrowseLoading ? (
-        <p className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
-          <Loader2 className="size-5 animate-spin" aria-hidden />
-          {t("browseLoading")}
-        </p>
-      ) : null}
+            {showBrowseLoading ? (
+              <p className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
+                <Loader2 className="size-5 animate-spin" aria-hidden />
+                {t("browseLoading")}
+              </p>
+            ) : null}
 
-      {!canSearch && browseError ? (
-        <p className="py-8 text-center text-sm text-destructive" role="alert">
-          {t("error")}
-        </p>
-      ) : null}
+            {!canSearch && browseError ? (
+              <p className="py-8 text-center text-sm text-destructive" role="alert">
+                {t("error")}
+              </p>
+            ) : null}
 
-      {showBrowseEmpty ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">
-          {t(browseEmptyKey(kind))}
-        </p>
-      ) : null}
+            {showBrowseEmpty ? (
+              <p className="py-8 text-center text-sm text-muted-foreground">
+                {t(browseEmptyKey(kind))}
+              </p>
+            ) : null}
 
-      {showBrowse && browseData != null ? (
-        <CatalogResultSections
-          data={browseData}
-          kind={kind}
-          isFollowing={isFollowing}
-          onToggleBusinessFollow={handleToggleBusinessFollow}
-          isInCart={clientCart.isInCart}
-          onAddToCart={handleAddToCart}
-        />
-      ) : null}
+            {showBrowse && browseData != null ? (
+              <CatalogResultSections
+                data={browseData}
+                kind={kind}
+                isFollowing={isFollowing}
+                onToggleBusinessFollow={handleToggleBusinessFollow}
+                isInCart={clientCart.isInCart}
+                onAddToCart={handleAddToCart}
+              />
+            ) : null}
+      </div>
     </div>
   );
 }
@@ -371,12 +398,14 @@ function CatalogGridCard({
 
 function CatalogResultGrid({
   items,
+  layout,
   isFollowing,
   onToggleBusinessFollow,
   isInCart,
   onAddToCart,
 }: {
   items: CatalogGridItem[];
+  layout: CatalogGridLayout;
   isFollowing: (slug: string) => boolean;
   onToggleBusinessFollow: (slug: string) => void;
   isInCart: (entry: CatalogueItem) => boolean;
@@ -386,6 +415,7 @@ function CatalogResultGrid({
     return (
       <CatalogResultCarousel
         items={items}
+        layout={layout}
         renderItem={(item) => (
           <CatalogGridCard
             item={item}
@@ -400,9 +430,9 @@ function CatalogResultGrid({
   }
 
   return (
-    <ul className="scroll-mt-20 grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <ul className={CATALOG_GRID_CLASS[layout]}>
       {items.map((item) => (
-        <li key={item.key} className="min-h-0">
+        <li key={item.key} className="flex h-full min-h-0">
           <CatalogGridCard
             item={item}
             isFollowing={isFollowing}
@@ -446,6 +476,7 @@ function CatalogResultSections({
         </h2>
         <CatalogResultGrid
           items={items}
+          layout={catalogGridLayoutForItems(items, kind)}
           isFollowing={isFollowing}
           onToggleBusinessFollow={onToggleBusinessFollow}
           isInCart={isInCart}
@@ -511,6 +542,7 @@ function CatalogResultSections({
           </h2>
           <CatalogResultGrid
             items={section.items}
+            layout={catalogGridLayoutForItems(section.items, kind)}
             isFollowing={isFollowing}
             onToggleBusinessFollow={onToggleBusinessFollow}
             isInCart={isInCart}

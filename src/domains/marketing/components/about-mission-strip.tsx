@@ -2,8 +2,14 @@
 
 import {useTranslations} from "next-intl";
 
-export function AboutMissionStrip() {
-  const t = useTranslations("about.mission");
+import type {AboutAudience} from "@/domains/marketing/components/about-audience";
+
+type AboutMissionStripProps = Readonly<{
+  audience: AboutAudience;
+}>;
+
+export function AboutMissionStrip({audience}: AboutMissionStripProps) {
+  const t = useTranslations(`about.mission.${audience}`);
 
   return (
     <section className="border-b bg-muted/20 px-4 py-8 sm:px-6 md:py-10">

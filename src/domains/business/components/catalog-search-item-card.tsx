@@ -25,24 +25,22 @@ export function CatalogSearchItemCard({
   onAddToCart,
   isInCart = false,
 }: CatalogSearchItemCardProps) {
-  const tHome = useTranslations("home");
   const tBusiness = useTranslations("business");
   const isService = "service" in hit;
   const item = isService ? hit.service : hit.product;
   const { business } = hit;
-  const imageFallback = (
-    <div className="h-full w-full bg-gradient-to-br from-brand-accent/20 via-neutral-100 to-neutral-200" />
-  );
+  const formattedPrice = formatCataloguePrice(item.price) ?? item.price;
+  const imageFallback = <div className="h-full w-full bg-neutral-100" aria-hidden />;
 
   return (
     <Link
       href={buildCatalogItemDeepLinkHrefFromHit(hit)}
       className={cn(
-        "business-card group flex h-full flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
+        "business-card group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
         className,
       )}
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-100">
+      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-neutral-100">
         {onAddToCart ? (
           <button
             type="button"
@@ -52,7 +50,7 @@ export function CatalogSearchItemCard({
               onAddToCart();
             }}
             className={cn(
-              "absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-black/70",
+              "absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-black/70",
               isInCart && "bg-black/60 text-brand-icon-highlight",
             )}
             aria-label={
@@ -64,7 +62,7 @@ export function CatalogSearchItemCard({
           >
             <ShoppingCart
               className={cn(
-                "h-4 w-4",
+                "h-5 w-5",
                 isInCart && "fill-current text-brand-icon-highlight",
               )}
               aria-hidden
@@ -84,20 +82,18 @@ export function CatalogSearchItemCard({
         )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-2 p-4">
-        <h3 className="line-clamp-2 text-base font-semibold leading-snug text-foreground">
-          {item.name}
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          {tHome("fromSeller", { name: business.name })}
-        </p>
-        <p className="mt-auto text-sm font-medium tabular-nums text-foreground">
-          {tHome("price", {
-            price: formatCataloguePrice(item.price) ?? item.price,
-          })}
-        </p>
+      <div className="flex flex-col gap-2 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="min-w-0 flex-1 line-clamp-2 text-base font-semibold leading-snug text-foreground">
+            {item.name}
+          </h3>
+          <span className="shrink-0 text-2xl font-semibold tracking-tight tabular-nums text-price">
+            {formattedPrice}
+          </span>
+        </div>
+        <p className="line-clamp-1 text-sm text-muted-foreground">{business.name}</p>
         {item.category ? (
-          <p className="text-sm text-muted-foreground">{item.category}</p>
+          <span className="catalog-category-pill">{item.category}</span>
         ) : null}
       </div>
     </Link>

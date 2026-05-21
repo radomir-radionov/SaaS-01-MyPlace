@@ -28,9 +28,7 @@ export function CatalogSearchBusinessCard({
   const t = useTranslations("home.card");
   const tBusiness = useTranslations("business");
   const heroUrl = business.banner ?? business.logo;
-  const imageFallback = (
-    <div className="h-full w-full bg-gradient-to-br from-brand-accent/25 via-neutral-200 to-neutral-300" />
-  );
+  const imageFallback = <div className="h-full w-full bg-neutral-100" aria-hidden />;
   const hasRating = hasCatalogueItemRating({
     averageRating: business.averageRating,
     reviewCount: business.reviewCount,
@@ -40,11 +38,11 @@ export function CatalogSearchBusinessCard({
     <Link
       href={`/business/${business.slug}`}
       className={cn(
-        "business-card group flex h-full flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
+        "business-card group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
         className,
       )}
     >
-      <div className="relative aspect-[4/3] w-full overflow-hidden bg-neutral-100">
+      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-neutral-100">
         {follow ? (
           <button
             type="button"
@@ -86,9 +84,9 @@ export function CatalogSearchBusinessCard({
         )}
       </div>
 
-      <div className="flex flex-1 flex-col gap-2 p-4">
+      <div className="flex flex-col gap-2 p-4">
         <div className="flex items-start justify-between gap-3">
-          <h3 className="line-clamp-2 text-base font-semibold leading-snug text-foreground">
+          <h3 className="min-w-0 flex-1 line-clamp-2 text-base font-semibold leading-snug text-foreground">
             {business.name}
           </h3>
           {hasRating && business.averageRating != null ? (
@@ -110,7 +108,7 @@ export function CatalogSearchBusinessCard({
         <p className="line-clamp-2 text-sm text-muted-foreground">
           {business.address}
         </p>
-        <p className="text-sm text-muted-foreground">
+        <p className="line-clamp-1 text-sm text-muted-foreground">
           <span>{business.category}</span>
           <span className="px-1.5" aria-hidden>
             •

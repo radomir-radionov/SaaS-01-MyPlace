@@ -48,7 +48,7 @@ function CatalogueTagPill({
         "inline-flex w-fit rounded-full border px-3 py-1 font-mono text-[10px] font-black uppercase tracking-widest",
         variant === "primary"
           ? "border-brand-border bg-neutral-50 text-brand-muted"
-          : "border-brand-accent/30 bg-brand-accent/5 text-brand-accent",
+          : "catalog-category-pill border-primary/15 px-3 py-1 font-mono text-[10px] font-black uppercase tracking-widest",
       )}
     >
       {children}

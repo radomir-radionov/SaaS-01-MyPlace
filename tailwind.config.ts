@@ -23,6 +23,7 @@ const config: Config = {
           foreground: "hsl(var(--popover-foreground))",
         },
         primary: { DEFAULT: "hsl(var(--primary))", foreground: "hsl(var(--primary-foreground))" },
+        price: "hsl(var(--price))",
         secondary: { DEFAULT: "hsl(var(--secondary))", foreground: "hsl(var(--secondary-foreground))" },
         muted: { DEFAULT: "hsl(var(--muted))", foreground: "hsl(var(--muted-foreground))" },
         accent: { DEFAULT: "hsl(var(--accent))", foreground: "hsl(var(--accent-foreground))" },
@@ -53,11 +54,11 @@ const config: Config = {
         "edit-pulse": {
           "0%, 100%": {
             boxShadow:
-              "0 0 0 0 rgba(13, 124, 102, 0.4), 0 0 0 1px rgba(13, 124, 102, 0.12), 0 1px 2px rgba(0, 0, 0, 0.06)",
+              "0 0 0 0 rgba(203, 17, 171, 0.4), 0 0 0 1px rgba(203, 17, 171, 0.12), 0 1px 2px rgba(0, 0, 0, 0.06)",
           },
           "50%": {
             boxShadow:
-              "0 0 0 8px rgba(13, 124, 102, 0), 0 0 0 1px rgba(13, 124, 102, 0.28), 0 4px 14px rgba(13, 124, 102, 0.12)",
+              "0 0 0 8px rgba(203, 17, 171, 0), 0 0 0 1px rgba(203, 17, 171, 0.28), 0 4px 14px rgba(203, 17, 171, 0.12)",
           },
         },
       },

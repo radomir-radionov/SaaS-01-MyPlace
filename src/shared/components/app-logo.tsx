@@ -1,7 +1,7 @@
 import { Link } from "@/shared/i18n/navigation";
 import { cn } from "@/shared/lib/utils";
 
-const BRAND_TEAL = "#0D7C66";
+const MONOCHROME_LOGO_FILL = "#171717";
 const DOORWAY_SCALE = 0.38;
 
 export type AppLogoProps = Readonly<{
@@ -10,15 +10,21 @@ export type AppLogoProps = Readonly<{
   /** Applied to the wordmark when visible. */
   labelClassName?: string;
   className?: string;
+  logoVariant?: "brand" | "monochrome";
 }>;
 
 type BrandLogoIconProps = Readonly<{
   size?: number;
   className?: string;
+  variant?: "brand" | "monochrome";
 }>;
 
-/** Teal squircle with doorway cut + white M. */
-export function BrandLogoIcon({ size = 32, className }: BrandLogoIconProps) {
+/** Squircle with doorway cut + white M — brand gradient or monochrome for navigation chrome. */
+export function BrandLogoIcon({
+  size = 32,
+  className,
+  variant = "brand",
+}: BrandLogoIconProps) {
   const fontSize = Math.round(size * 0.42);
   const radius = Math.round(size * 0.28);
   const cut = Math.round(size * DOORWAY_SCALE);
@@ -27,13 +33,15 @@ export function BrandLogoIcon({ size = 32, className }: BrandLogoIconProps) {
     <span
       className={cn(
         "relative flex shrink-0 items-center justify-center overflow-hidden font-black text-white",
+        variant === "brand" &&
+          "bg-gradient-to-r from-primary to-price shadow-[var(--shadow-primary)]",
         className,
       )}
       style={{
         width: size,
         height: size,
         borderRadius: radius,
-        backgroundColor: BRAND_TEAL,
+        backgroundColor: variant === "monochrome" ? MONOCHROME_LOGO_FILL : undefined,
         fontSize,
       }}
       aria-hidden
@@ -54,10 +62,11 @@ export function BrandLogoIcon({ size = 32, className }: BrandLogoIconProps) {
 function AppLogoContent({
   showLabel,
   labelClassName,
-}: Pick<AppLogoProps, "showLabel" | "labelClassName">) {
+  logoVariant = "brand",
+}: Pick<AppLogoProps, "showLabel" | "labelClassName" | "logoVariant">) {
   return (
     <>
-      <BrandLogoIcon size={32} className="shrink-0" />
+      <BrandLogoIcon size={32} className="shrink-0" variant={logoVariant} />
       <p
         className={cn(
           "truncate font-bold tracking-tight text-foreground transition-[margin,opacity,width] duration-200 ease-out",
@@ -78,6 +87,7 @@ export function AppLogo({
   showLabel = true,
   labelClassName,
   className,
+  logoVariant = "brand",
 }: AppLogoProps) {
   return (
     <Link
@@ -85,7 +95,11 @@ export function AppLogo({
       className={cn("flex min-w-0 items-center gap-3", className)}
       title="MyPlace"
     >
-      <AppLogoContent showLabel={showLabel} labelClassName={labelClassName} />
+      <AppLogoContent
+        showLabel={showLabel}
+        labelClassName={labelClassName}
+        logoVariant={logoVariant}
+      />
     </Link>
   );
 }

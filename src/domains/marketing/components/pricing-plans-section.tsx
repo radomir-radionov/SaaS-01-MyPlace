@@ -42,9 +42,19 @@ type PricingCardProps = Readonly<{
   isPlanActionPending?: boolean;
 }>;
 
-function PlanTopBadge({ label }: Readonly<{ label: string }>) {
+function PlanTopBadge({
+  label,
+  emphasis = "gradient",
+}: Readonly<{ label: string; emphasis?: "gradient" | "muted" }>) {
   return (
-    <div className="absolute -top-4 left-1/2 -translate-x-1/2 rounded-full bg-primary px-4 py-1 text-sm font-bold text-primary-foreground shadow-lg">
+    <div
+      className={cn(
+        "absolute -top-4 left-1/2 z-10 -translate-x-1/2 rounded-full px-4 py-1 text-sm font-bold shadow-sm",
+        emphasis === "gradient"
+          ? "brand-cta-gradient shadow-lg"
+          : "border border-border bg-muted text-muted-foreground",
+      )}
+    >
       {label}
     </div>
   );
@@ -72,18 +82,17 @@ function PricingCard({
       ? mostPopularLabel
       : null;
 
-  return (
-    <div
-      className={cn(
-        "relative flex flex-col rounded-2xl border bg-card p-8",
-        isCurrent
-          ? "border-primary/50 shadow-md ring-1 ring-primary/20"
-          : isPopular && !isCurrent
-            ? "z-10 scale-105 border-primary shadow-xl"
-            : "shadow-sm",
-      )}
-    >
-      {topBadgeLabel ? <PlanTopBadge label={topBadgeLabel} /> : null}
+  /** Only the promoted upgrade target gets the magenta ring — not the current plan card. */
+  const useGradientBorder = isPopular && !isCurrent;
+
+  const cardContent = (
+    <>
+      {topBadgeLabel ? (
+        <PlanTopBadge
+          label={topBadgeLabel}
+          emphasis={isCurrent ? "muted" : "gradient"}
+        />
+      ) : null}
 
       <div className="mb-8">
         <h3 className="mb-2 text-2xl font-bold">{title}</h3>
@@ -100,7 +109,7 @@ function PricingCard({
         {features.map((feature) => (
           <li key={feature} className="flex items-start gap-3 text-sm">
             <Check
-              className="mt-0.5 size-4 shrink-0 text-primary"
+              className="mt-0.5 size-4 shrink-0 text-price"
               strokeWidth={2.5}
               aria-hidden
             />
@@ -121,11 +130,8 @@ function PricingCard({
       ) : onSelectPlan ? (
         <Button
           type="button"
-          variant={ctaVariant}
-          className={cn(
-            "h-12 w-full rounded-full text-lg",
-            ctaVariant === "default" && "bg-primary hover:bg-primary/90",
-          )}
+          variant={ctaVariant === "default" ? "gradient" : ctaVariant}
+          className="h-12 w-full text-lg"
           disabled={isPlanActionPending}
           onClick={onSelectPlan}
         >
@@ -141,16 +147,33 @@ function PricingCard({
       ) : (
         <Link href="/sign-up">
           <Button
-            variant={ctaVariant}
-            className={cn(
-              "h-12 w-full rounded-full text-lg",
-              ctaVariant === "default" && "bg-primary hover:bg-primary/90",
-            )}
+            variant={ctaVariant === "default" ? "gradient" : ctaVariant}
+            className="h-12 w-full text-lg"
           >
             {cta}
           </Button>
         </Link>
       )}
+    </>
+  );
+
+  if (useGradientBorder) {
+    return (
+      <div
+        className={cn(
+          "relative z-10 scale-105 rounded-2xl brand-cta-gradient-border",
+        )}
+      >
+        <div className="relative flex flex-col rounded-[calc(1rem-2px)] bg-card p-8">
+          {cardContent}
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="relative flex flex-col rounded-2xl border border-border bg-card p-8 shadow-sm">
+      {cardContent}
     </div>
   );
 }

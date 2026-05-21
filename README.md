@@ -56,7 +56,8 @@ Page-Builder/
 - **Why not `src/app/domains/.../route.ts`?** Nesting Route Handlers under arbitrary `app/` paths would change URL structure. Keeping `api/` at `src/app/api/` preserves stable `/api/*` URLs while domains stay as plain TypeScript folders.
 - **Shared UI** lives in `src/shared/components/ui`; **shared utilities** in `src/shared/lib` (including Supabase admin client and TanStack root provider). **Business** Zod schemas and DTO types live in `src/domains/business/schemas/`.
 - Full rule set: [.cursor/rules/architecture.mdc](.cursor/rules/architecture.mdc).
-- User roles and access (client / owner / admin): [docs/user-roles-and-access.md](docs/user-roles-and-access.md).
+- Feature flows + REST (auth, business, reviews, marketing, consumer): [.cursor/rules/features/](.cursor/rules/features/).
+- User roles and access (client / owner / admin): [.cursor/rules/features/roles.mdc](.cursor/rules/features/roles.mdc) · [consumer.mdc](.cursor/rules/features/consumer.mdc) (router: [feature-context.mdc](.cursor/rules/feature-context.mdc)).
 
 ## Data Model
 

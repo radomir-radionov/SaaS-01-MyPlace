@@ -38,13 +38,7 @@ export function readStoredAboutAudience(
   if (typeof window === "undefined") return defaultAudience;
   const stored = sessionStorage.getItem(ABOUT_AUDIENCE_STORAGE_KEY);
   if (!isAboutAudience(stored)) return defaultAudience;
-  if (
-    defaultAudience === "owner" &&
-    stored === "client" &&
-    !isExplicitAboutAudienceChoice()
-  ) {
-    return "owner";
-  }
+  if (!isExplicitAboutAudienceChoice()) return defaultAudience;
   return stored;
 }
 
