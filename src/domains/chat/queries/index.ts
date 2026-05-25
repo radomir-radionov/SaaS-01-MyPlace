@@ -15,6 +15,7 @@ export function useConversations(
     queryFn: () => fetchChatAPI<ConversationThread[]>("/conversations"),
     enabled,
     refetchInterval: options?.refetchInterval ?? false,
+    refetchOnWindowFocus: false,
   });
 }
 

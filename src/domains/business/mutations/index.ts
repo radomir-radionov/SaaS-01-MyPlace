@@ -54,6 +54,19 @@ export function useCreateBusiness() {
   });
 }
 
+export function useActivateBusinessPage() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (businessId: number) =>
+      fetchAPI<{ success: true }>(`/businesses/${businessId}/page-active`, {
+        method: "POST",
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["my-businesses"] });
+    },
+  });
+}
+
 export function useDeleteBusiness() {
   const queryClient = useQueryClient();
   return useMutation({

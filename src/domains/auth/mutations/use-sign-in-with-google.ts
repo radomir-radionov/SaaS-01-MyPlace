@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 
 export function useSignInWithGoogle() {
   return useMutation({
-    mutationFn: async (input: { locale: string }) => {
+    mutationFn: async (input: { locale: string; next?: string }) => {
       const res = await fetch("/api/auth/sign-in-google", {
         method: "POST",
         credentials: "include",

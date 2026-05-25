@@ -29,6 +29,7 @@ export const signInPasswordSchema = z.object({
 
 export const signInGoogleSchema = z.object({
   locale: localeEnum,
+  next: z.string().optional(),
 });
 
 export const forgotPasswordSchema = z.object({

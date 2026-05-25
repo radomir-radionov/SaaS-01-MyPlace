@@ -11,7 +11,9 @@
   "filters": {
     "typeLabel": "Show",
     "typeAll": "All results",
+    "typePages": "Pages",
     "typeBusinesses": "Seller pages",
+    "typeBusinessesShort": "Pages",
     "typeServices": "Services",
     "typeProducts": "Products",
     "categoryLabel": "Category",
@@ -25,7 +27,15 @@
     "locationGeolocationDenied": "Location access was denied. Allow it in your browser settings or enter a place manually.",
     "locationGeolocationFailed": "Could not detect your location. Try again or enter a place manually.",
     "locationReverseGeocodeFailed": "Could not resolve your location. Enter a city or area manually.",
-    "clearAll": "Clear search and filters"
+    "clearAll": "Clear search and filters",
+    "clearShort": "Clear",
+    "toggle": "Filters",
+    "activeCount": "{count, plural, one {# filter active} other {# filters active}}",
+    "removeChip": "Remove {filter}"
+  },
+  "status": {
+    "searching": "Results for “{query}”",
+    "browsing": "Browsing {type}"
   },
   "browseTitle": "Seller pages",
   "browseLoading": "Loading pages…",
@@ -45,6 +55,7 @@
   },
   "viewPage": "View page",
   "duration": "{minutes} min",
+  "scrollToTop": "Scroll to top",
   "pagination": {
     "previous": "Previous",
     "next": "Next",

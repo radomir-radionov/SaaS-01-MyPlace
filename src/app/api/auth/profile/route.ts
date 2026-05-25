@@ -17,6 +17,7 @@ import {
   readRoleFromUserMetadata,
   upsertUserProfile,
 } from "@/domains/auth/server/user-profile";
+import { syncActivePagesForSubscriptionTier } from "@/domains/business/server/page-active";
 import { createClient } from "@/utils/supabase/server";
 
 export const runtime = "nodejs";
@@ -106,6 +107,10 @@ export async function PATCH(request: Request) {
     }
     try {
       await upsertUserProfile(authUser.id, profileRow.role, parsed.data.subscriptionTier);
+      await syncActivePagesForSubscriptionTier(
+        authUser.id,
+        parsed.data.subscriptionTier,
+      );
     } catch (profileError) {
       console.error("[profile] Failed to update subscription tier:", profileError);
       return Response.json(

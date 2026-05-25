@@ -25,6 +25,7 @@ export type Business = {
   telegram: string | null;
   socialLinks: SocialLink[] | null;
   catalogCategories: CatalogCategories | null;
+  pageActive: boolean;
 };
 
 export type BusinessPublic = Omit<Business, "password">;

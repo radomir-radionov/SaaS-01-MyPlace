@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { authKeys } from "@/domains/auth/queries/keys";
+import type { PublicUser } from "@/domains/auth/types/public-user";
 
 export function useSignInWithPassword() {
   const queryClient = useQueryClient();
@@ -14,13 +15,21 @@ export function useSignInWithPassword() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(input),
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
+      const data = (await res.json().catch(() => ({}))) as {
+        error?: string;
+        user?: PublicUser;
+      };
       if (!res.ok) {
         throw new Error(data.error || "Sign-in failed");
       }
+      if (!data.user) {
+        throw new Error("Failed to load signed-in user");
+      }
+      return data.user;
     },
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: authKeys.currentUser() });
+    onSuccess: (user) => {
+      queryClient.setQueryData(authKeys.currentUser(), user);
+      void queryClient.invalidateQueries({ queryKey: authKeys.currentUser() });
     },
   });
 }

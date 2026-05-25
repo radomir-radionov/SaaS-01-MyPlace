@@ -2,19 +2,19 @@
 
 import { ShoppingCart } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/shared/i18n/navigation";
 import type {
   CatalogSearchProductHit,
   CatalogSearchServiceHit,
 } from "@/domains/business/schemas";
 import { formatCataloguePrice } from "@/domains/business/components/business-catalogue-utils";
-import { buildCatalogItemDeepLinkHrefFromHit } from "@/domains/business/lib/catalog-item-deep-link";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
+import { CatalogSearchCardImageCta } from "@/domains/business/components/catalog-search-card-image-cta";
 import { cn } from "@/shared/lib/utils";
 
 type CatalogSearchItemCardProps = Readonly<{
   hit: CatalogSearchServiceHit | CatalogSearchProductHit;
+  onSelect: () => void;
   className?: string;
   onAddToCart?: () => void;
   isInCart?: boolean;
@@ -22,6 +22,7 @@ type CatalogSearchItemCardProps = Readonly<{
 
 export function CatalogSearchItemCard({
   hit,
+  onSelect,
   className,
   onAddToCart,
   isInCart = false,
@@ -31,13 +32,23 @@ export function CatalogSearchItemCard({
   const item = isService ? hit.service : hit.product;
   const { business } = hit;
   const formattedPrice = formatCataloguePrice(item.price) ?? item.price;
-  const imageFallback = <CatalogMediaPlaceholder variant="item" />;
+  const imageFallback = (
+    <CatalogMediaPlaceholder variant={isService ? "service" : "product"} />
+  );
 
   return (
-    <Link
-      href={buildCatalogItemDeepLinkHrefFromHit(hit)}
+    <article
+      role="button"
+      tabIndex={0}
+      onClick={onSelect}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          onSelect();
+        }
+      }}
       className={cn(
-        "business-card group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
+        "business-card group flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] outline-none transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
         className,
       )}
     >
@@ -81,6 +92,7 @@ export function CatalogSearchItemCard({
         ) : (
           imageFallback
         )}
+        <CatalogSearchCardImageCta label={tBusiness("catalogue.viewDetails")} />
       </div>
 
       <div className="flex flex-col gap-2 p-4">
@@ -97,6 +109,6 @@ export function CatalogSearchItemCard({
           <span className="catalog-category-pill">{item.category}</span>
         ) : null}
       </div>
-    </Link>
+    </article>
   );
 }

@@ -7,6 +7,8 @@ import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
 import {
   canAccessMessages,
   canAccessOwnerOverview,
+  canAddToCart,
+  canFollowBusiness,
   hasOwnerNavAccess,
   isBrowseShellUser,
 } from "@/domains/auth/user-role";
@@ -38,7 +40,7 @@ import {
 } from "lucide-react";
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
 import { useClientCart } from "@/domains/business/hooks/use-client-cart";
-import { resolveUserRoleFromPublicUser } from "@/domains/auth/user-role";
+import { usePruneStaleFollows } from "@/domains/business/hooks/use-prune-stale-follows";
 import {
   Sheet,
   SheetContent,
@@ -310,23 +312,18 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const showOwnerMyPage = hasOwnerNavAccess(user);
   const showOwnerOverview = canAccessOwnerOverview(user);
   const isBrowseShell = user == null || isBrowseShellUser(user);
-  const browseShellRole =
-    user == null ? null : resolveUserRoleFromPublicUser(user);
-  const showFollowingNav =
-    browseShellRole == null ||
-    browseShellRole === "client" ||
-    browseShellRole === "owner";
-  const showCartNav =
-    browseShellRole == null || browseShellRole === "client";
-  const showMessagesNav =
-    user == null ||
-    resolveUserRoleFromPublicUser(user) === "client" ||
-    resolveUserRoleFromPublicUser(user) === "owner";
+  const showFollowingNav = canFollowBusiness(user);
+  usePruneStaleFollows(
+    followedSlugs,
+    showFollowingNav && user != null && !sessionLoading,
+  );
+  const showCartNav = canAddToCart(user);
+  const showMessagesNav = canAccessMessages(user);
   const canPollUnreadMessages = canAccessMessages(user);
   const { data: conversationThreads } = useConversations(
     canPollUnreadMessages,
     {
-      refetchInterval: canPollUnreadMessages ? 10_000 : false,
+      refetchInterval: canPollUnreadMessages ? 30_000 : false,
     },
   );
   const unreadMessagesCount = countUnreadConversations(conversationThreads);

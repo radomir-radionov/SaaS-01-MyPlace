@@ -1,21 +1,14 @@
 "use client";
 
-import { LogIn, LogOut, User } from "lucide-react";
+import { LogIn } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { ProfileAvatar } from "@/domains/auth/components/profile-avatar";
+import { UserAccountMenuDropdown } from "@/domains/auth/components/user-account-menu-dropdown";
 import { getProfileDisplayName } from "@/domains/auth/profile-display";
-import { useSignOut } from "@/domains/auth/mutations/use-sign-out";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { Button } from "@/shared/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/shared/components/ui/dropdown-menu";
-import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
+import { Link, usePathname } from "@/shared/i18n/navigation";
 import { sanitizeNextPath } from "@/shared/i18n/auth-paths";
 import { cn } from "@/shared/lib/utils";
 
@@ -30,9 +23,7 @@ export function BusinessPublicHeaderAccount({
   const tLayout = useTranslations("dashboard.layout");
   const locale = useLocale();
   const pathname = usePathname();
-  const router = useRouter();
   const { data: user, isLoading } = useCurrentUser();
-  const signOut = useSignOut();
 
   const nextPath = sanitizeNextPath(pathname, locale);
   const signInHref = nextPath
@@ -71,18 +62,12 @@ export function BusinessPublicHeaderAccount({
   const displayName =
     getProfileDisplayName(user) || tLayout("userMenu.unnamedAccount");
 
-  function handleSignOut() {
-    signOut.mutate(undefined, {
-      onSuccess: () => {
-        router.replace("/");
-        router.refresh();
-      },
-    });
-  }
-
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+    <UserAccountMenuDropdown
+      user={user}
+      align="end"
+      showLogOut={false}
+      trigger={
         <button
           type="button"
           className={cn(
@@ -94,30 +79,7 @@ export function BusinessPublicHeaderAccount({
         >
           <ProfileAvatar user={user} className="size-10" />
         </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <div className="px-3 py-2">
-          <p className="truncate text-sm font-semibold">{displayName}</p>
-        </div>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild className="cursor-pointer">
-          <Link href="/profile">
-            <User className="size-4" />
-            {tLayout("profile")}
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem
-          className="cursor-pointer text-destructive focus:bg-destructive/10 focus:text-destructive"
-          disabled={signOut.isPending}
-          onSelect={(e) => {
-            e.preventDefault();
-            handleSignOut();
-          }}
-        >
-          <LogOut className="size-4" />
-          {tLayout("logOut")}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
+      }
+    />
   );
 }

@@ -1,19 +1,36 @@
 "use client";
 
-import { Package, Store } from "lucide-react";
+import { ClipboardList, Package, Store, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/shared/lib/utils";
 
-export type CatalogMediaPlaceholderVariant = "business" | "item";
+export type CatalogMediaPlaceholderVariant =
+  | "business"
+  | "service"
+  | "product"
+  /** @deprecated Use `"product"` */
+  | "item";
+
+const PLACEHOLDER_ICONS: Record<
+  CatalogMediaPlaceholderVariant,
+  LucideIcon
+> = {
+  business: Store,
+  service: ClipboardList,
+  product: Package,
+  item: Package,
+};
 
 export function CatalogMediaPlaceholder({
   variant = "business",
   className,
+  iconClassName,
 }: Readonly<{
   variant?: CatalogMediaPlaceholderVariant;
   className?: string;
+  iconClassName?: string;
 }>) {
-  const Icon = variant === "item" ? Package : Store;
+  const Icon = PLACEHOLDER_ICONS[variant];
 
   return (
     <div
@@ -23,7 +40,10 @@ export function CatalogMediaPlaceholder({
       )}
       aria-hidden
     >
-      <Icon className="size-14 opacity-55 sm:size-16" strokeWidth={1.35} />
+      <Icon
+        className={cn("size-14 opacity-55 sm:size-16", iconClassName)}
+        strokeWidth={1.35}
+      />
     </div>
   );
 }

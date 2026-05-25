@@ -5,9 +5,13 @@ import {
 } from "@/domains/auth/server/user-profile";
 import type { UserRole } from "@/domains/auth/schemas/user-profile";
 import { isBusinessOwnedByUser } from "@/domains/business/server/ownership";
+import { isBusinessPageActive } from "@/domains/business/server/page-active";
 import { NextResponse } from "next/server";
 
-export type BusinessAccessAction = "update_business" | "mutate_catalog";
+export type BusinessAccessAction =
+  | "update_business"
+  | "mutate_catalog"
+  | "delete_business";
 
 export async function requireSessionUser(): Promise<
   | { ok: true; userId: string }
@@ -48,6 +52,23 @@ export async function requireBusinessAccess(
 
   const role = await resolveUserRole(session.userId);
 
+  if (action === "delete_business") {
+    if (role !== "owner") {
+      return {
+        ok: false,
+        response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
+      };
+    }
+    const owns = await isBusinessOwnedByUser(businessId, session.userId);
+    if (!owns) {
+      return {
+        ok: false,
+        response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
+      };
+    }
+    return { ok: true, userId: session.userId, role };
+  }
+
   if (action === "mutate_catalog") {
     if (role === "admin") {
       return { ok: true, userId: session.userId, role };
@@ -55,6 +76,19 @@ export async function requireBusinessAccess(
     if (role === "owner") {
       const owns = await isBusinessOwnedByUser(businessId, session.userId);
       if (owns) {
+        const active = await isBusinessPageActive(businessId);
+        if (!active) {
+          return {
+            ok: false,
+            response: NextResponse.json(
+              {
+                error: "This page is inactive on your plan. Activate it from Pages to edit.",
+                code: "OWNER_PAGE_INACTIVE",
+              },
+              { status: 403 },
+            ),
+          };
+        }
         return { ok: true, userId: session.userId, role };
       }
     }
@@ -76,6 +110,19 @@ export async function requireBusinessAccess(
     return {
       ok: false,
       response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
+    };
+  }
+  const active = await isBusinessPageActive(businessId);
+  if (!active) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error: "This page is inactive on your plan. Activate it from Pages to edit.",
+          code: "OWNER_PAGE_INACTIVE",
+        },
+        { status: 403 },
+      ),
     };
   }
   return { ok: true, userId: session.userId, role };

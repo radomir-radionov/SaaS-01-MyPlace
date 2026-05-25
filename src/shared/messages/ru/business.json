@@ -30,7 +30,9 @@
     "mapAlt": "Превью карты",
     "mapAttribution": "© OpenStreetMap · CARTO",
     "openMapAria": "Открыть карту: {address}",
-    "mapUnavailable": "Карта недоступна"
+    "mapUnavailable": "Карта недоступна",
+    "locationNotProvided": "Не указано",
+    "portfolioNotProvided": "Не указано"
   },
   "catalogue": {
     "title": "Каталог",
@@ -47,10 +49,9 @@
     "addedToCart": "Добавлено в корзину",
     "removedFromCart": "Удалено из корзины",
     "alreadyInCart": "Уже в корзине",
-    "noRatingYet": "Пока нет оценки",
+    "noRatingYet": "Пока нет отзывов",
     "ratingCount": "{count, plural, one {# отзыв} few {# отзыва} many {# отзывов} other {# отзыва}}",
     "empty": "Нет позиций по выбранному фильтру.",
-    "reset": "Сбросить фильтр",
     "categoryCount": "{count, plural, one {# позиция} few {# позиции} many {# позиций} other {# позиции}}",
     "expandCategory": "Показать {category}",
     "collapseCategory": "Скрыть {category}",
@@ -61,6 +62,7 @@
       "next": "Далее",
       "pageOf": "Страница {current} из {total}"
     },
+    "viewDetails": "Подробнее",
     "dragHandle": "Перетащите для изменения порядка",
     "dropOnPreviousPage": "Переместить на предыдущую страницу",
     "dropOnNextPage": "Переместить на следующую страницу",
@@ -118,6 +120,7 @@
     "submit": "Отправить отзыв",
     "submitting": "Отправка…",
     "loading": "Загрузка…",
+    "noRatingYet": "Пока нет отзывов",
     "empty": "Пока нет отзывов. Станьте первым.",
     "loadMore": "Показать ещё",
     "anonymous": "Анонимно",

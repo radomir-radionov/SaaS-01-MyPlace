@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, MessageSquare, MoreHorizontal } from "lucide-react";
+import { MapPin, MessageSquare, Share2 } from "lucide-react";
 import { cn } from "@/shared/lib/utils";
 import {
   PageWorkspaceEditBadge,
@@ -72,7 +72,7 @@ export type BusinessProfileCardProps = {
   onFollow: () => void;
   isFollowing?: boolean;
   onMessage: () => void;
-  onMore: () => void;
+  onShare: () => void;
   /** When false, hide the message control (role-gated). */
   showMessage?: boolean;
   editable?: boolean;
@@ -89,7 +89,7 @@ export function BusinessProfileCard({
   onFollow,
   isFollowing = false,
   onMessage,
-  onMore,
+  onShare,
   showMessage = true,
   editable = false,
   basicsDraft,
@@ -107,6 +107,7 @@ export function BusinessProfileCard({
     editable && basicsDraft ? basicsDraft.description : business.description;
   const address =
     editable && basicsDraft ? basicsDraft.address : business.address;
+  const addressLabel = address?.trim() || null;
   const avatarLogo = logoUrl !== undefined ? logoUrl : business.logo;
 
   return (
@@ -143,6 +144,11 @@ export function BusinessProfileCard({
                 <span>@{business.slug}</span>
                 <span aria-hidden>&bull;</span>
                 <span>{category}</span>
+                <span aria-hidden>&bull;</span>
+                <BusinessProfileRatingStat
+                  businessId={business.id}
+                  slug={slug}
+                />
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -157,6 +163,14 @@ export function BusinessProfileCard({
               >
                 {isFollowing ? t("profile.following") : t("profile.follow")}
               </button>
+              <button
+                type="button"
+                onClick={onShare}
+                className="business-btn-secondary flex shrink-0 items-center gap-2 !px-4 !py-2"
+              >
+                <Share2 className="h-4 w-4" aria-hidden />
+                <span className="hidden sm:inline">{t("share")}</span>
+              </button>
               {showMessage ? (
                 <button
                   type="button"
@@ -167,14 +181,6 @@ export function BusinessProfileCard({
                   <MessageSquare className="h-4 w-4" />
                 </button>
               ) : null}
-              <button
-                type="button"
-                onClick={onMore}
-                className="business-btn-secondary flex h-10 w-10 items-center justify-center !p-0"
-                aria-label={t("share")}
-              >
-                <MoreHorizontal className="h-4 w-4" />
-              </button>
             </div>
           </div>
 
@@ -182,13 +188,14 @@ export function BusinessProfileCard({
             {description}
           </p>
 
-          <div className="flex flex-wrap items-center gap-6 pt-2">
-            <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-semibold text-brand-muted">
-              <MapPin className="h-4 w-4 shrink-0" />
-              {address}
+          {addressLabel ? (
+            <div className="flex flex-wrap items-center gap-6 pt-2">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-semibold text-brand-muted">
+                <MapPin className="h-4 w-4 shrink-0" aria-hidden />
+                {addressLabel}
+              </div>
             </div>
-            <BusinessProfileRatingStat businessId={business.id} slug={slug} />
-          </div>
+          ) : null}
         </div>
       </div>
     </div>

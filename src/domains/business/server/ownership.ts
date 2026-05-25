@@ -108,10 +108,12 @@ export async function listBusinessesOwnedByUser(
       if (ownerId !== userId) continue;
       const b = await getBusinessById(businessId);
       if (b) {
+        const { isBusinessPageActive } = await import("./page-active");
         out.push({
           businessId: b.id,
           slug: b.slug,
           name: b.name,
+          pageActive: await isBusinessPageActive(b.id),
         });
       }
     }
@@ -119,15 +121,21 @@ export async function listBusinessesOwnedByUser(
   }
   const { data, error } = await sb
     .from("businesses")
-    .select("id, slug, name")
+    .select("id, slug, name, page_active")
     .eq("owner_user_id", userId)
     .order("id", { ascending: true });
   if (error) throw new Error(error.message);
-  return ((data ?? []) as { id: number; slug: string; name: string }[]).map(
-    (row) => ({
-      businessId: row.id,
-      slug: row.slug,
-      name: row.name,
-    }),
-  );
+  return (
+    (data ?? []) as {
+      id: number;
+      slug: string;
+      name: string;
+      page_active: boolean;
+    }[]
+  ).map((row) => ({
+    businessId: row.id,
+    slug: row.slug,
+    name: row.name,
+    pageActive: row.page_active,
+  }));
 }

@@ -1,59 +1,57 @@
 "use client";
 
 import * as React from "react";
-import { Link, useRouter } from "@/shared/i18n/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { toast } from "sonner";
+
 import {
   AuthFormDivider,
   AuthFormShell,
 } from "@/domains/auth/components/auth-form-shell";
 import { GoogleSignInButton } from "@/domains/auth/components/google-sign-in-button";
 import { PasswordInput } from "@/domains/auth/components/password-input";
+import { useSignInWithGoogle } from "@/domains/auth/mutations/use-sign-in-with-google";
+import { useSignInWithPassword } from "@/domains/auth/mutations/use-sign-in-with-password";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
-import {
-  nextParamToAppHref,
-  sanitizeNextPath,
-} from "@/shared/i18n/auth-paths";
-import { useSignInWithGoogle } from "@/domains/auth/mutations/use-sign-in-with-google";
-import { useSignInWithPassword } from "@/domains/auth/mutations/use-sign-in-with-password";
-import { useLocale, useTranslations } from "next-intl";
-import { useSearchParams } from "next/navigation";
-import { toast } from "sonner";
+import { Link, useRouter } from "@/shared/i18n/navigation";
 
-export default function SignInPage() {
-  const [email, setEmail] = React.useState("");
-  const [password, setPassword] = React.useState("");
+type SignInFormClientProps = Readonly<{
+  authError: boolean;
+  nextHref: string;
+}>;
+
+export function SignInFormClient({
+  authError,
+  nextHref,
+}: SignInFormClientProps) {
+  const [credentials, setCredentials] = React.useState({
+    email: "",
+    password: "",
+  });
   const t = useTranslations("Auth");
   const locale = useLocale();
   const router = useRouter();
-  const searchParams = useSearchParams();
   const authErrorToastShown = React.useRef(false);
   const signInMutation = useSignInWithPassword();
   const googleMutation = useSignInWithGoogle();
 
   React.useEffect(() => {
-    if (searchParams.get("error") !== "auth") return;
+    if (!authError) return;
     if (authErrorToastShown.current) return;
     authErrorToastShown.current = true;
     toast.error(t("authErrorGeneric"));
     router.replace("/sign-in");
-  }, [searchParams, router, t]);
-
-  function postSignInHref(): string {
-    const raw = searchParams.get("next");
-    const safe = raw ? sanitizeNextPath(raw, locale) : null;
-    if (safe) return nextParamToAppHref(safe);
-    return "/";
-  }
+  }, [authError, router, t]);
 
   function handleEmailSignIn(e: React.FormEvent) {
     e.preventDefault();
     signInMutation.mutate(
-      { email: email.trim(), password },
+      { email: credentials.email.trim(), password: credentials.password },
       {
         onSuccess: () => {
-          router.replace(postSignInHref());
+          router.replace(nextHref);
         },
         onError: (err) => {
           toast.error(err instanceof Error ? err.message : t("authErrorGeneric"));
@@ -64,7 +62,7 @@ export default function SignInPage() {
 
   function handleGoogleSignIn() {
     googleMutation.mutate(
-      { locale },
+      { locale, next: nextHref === "/" ? undefined : nextHref },
       {
         onError: (err) => {
           toast.error(err instanceof Error ? err.message : t("authErrorGeneric"));
@@ -97,8 +95,13 @@ export default function SignInPage() {
             type="email"
             autoComplete="email"
             placeholder={t("emailPlaceholder")}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            value={credentials.email}
+            onChange={(e) =>
+              setCredentials((current) => ({
+                ...current,
+                email: e.target.value,
+              }))
+            }
             required
           />
         </div>
@@ -116,8 +119,13 @@ export default function SignInPage() {
             id="password"
             autoComplete="current-password"
             placeholder={t("passwordPlaceholder")}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            value={credentials.password}
+            onChange={(e) =>
+              setCredentials((current) => ({
+                ...current,
+                password: e.target.value,
+              }))
+            }
             required
           />
         </div>

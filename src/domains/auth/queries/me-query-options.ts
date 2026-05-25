@@ -10,6 +10,8 @@ export function meQueryOptions(snapshot?: ServerAuthSnapshot) {
     queryKey: authKeys.currentUser(),
     queryFn: fetchAuthMe,
     staleTime: 30 * 1000,
+    // One failed /me (e.g. dev compile glitch) must not fan out into 4 network calls.
+    retry: false,
     // RSC already resolved the session; remounting the navbar would otherwise
     // refetch `/api/auth/me` for guests (`initialData: null` is still "success").
     refetchOnMount: hydratedFromServer ? false : true,

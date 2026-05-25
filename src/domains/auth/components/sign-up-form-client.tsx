@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
-import { Link, useRouter } from "@/shared/i18n/navigation";
+import { useLocale, useTranslations } from "next-intl";
+import { toast } from "sonner";
+
 import {
   AccountKindPicker,
   type AccountKind,
@@ -13,21 +15,26 @@ import {
 import { GoogleSignInButton } from "@/domains/auth/components/google-sign-in-button";
 import { PasswordInput } from "@/domains/auth/components/password-input";
 import { PasswordSuggestButton } from "@/domains/auth/components/password-suggestions";
-import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
-import { Label } from "@/shared/components/ui/label";
 import { useSignInWithGoogle } from "@/domains/auth/mutations/use-sign-in-with-google";
 import { useSignUp } from "@/domains/auth/mutations/use-sign-up";
 import type { SignUpRequestBody } from "@/domains/auth/schemas";
-import { useLocale, useTranslations } from "next-intl";
-import { toast } from "sonner";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
+import { Link, useRouter } from "@/shared/i18n/navigation";
 
-export default function SignUpPage() {
-  const [name, setName] = React.useState("");
-  const [email, setEmail] = React.useState("");
-  const [password, setPassword] = React.useState("");
-  const [confirmPassword, setConfirmPassword] = React.useState("");
-  const [accountKind, setAccountKind] = React.useState<AccountKind>("client");
+type SignUpFormClientProps = Readonly<{
+  nextHref: string;
+}>;
+
+export function SignUpFormClient({ nextHref }: SignUpFormClientProps) {
+  const [form, setForm] = React.useState({
+    name: "",
+    email: "",
+    password: "",
+    confirmPassword: "",
+    accountKind: "client" as AccountKind,
+  });
   const t = useTranslations("Auth");
   const locale = useLocale();
   const router = useRouter();
@@ -36,22 +43,22 @@ export default function SignUpPage() {
 
   function handleEmailSignUp(e: React.FormEvent) {
     e.preventDefault();
-    if (password !== confirmPassword) {
+    if (form.password !== form.confirmPassword) {
       toast.error(t("passwordMismatch"));
       return;
     }
     const payload: SignUpRequestBody = {
-      name: name.trim(),
-      email: email.trim(),
-      password,
+      name: form.name.trim(),
+      email: form.email.trim(),
+      password: form.password,
       locale,
-      accountKind,
+      accountKind: form.accountKind,
     };
 
     signUpMutation.mutate(payload, {
       onSuccess: (hasSession) => {
         if (hasSession) {
-          router.replace("/");
+          router.replace(nextHref);
           return;
         }
         toast.success(t("checkEmailToConfirm"));
@@ -64,7 +71,7 @@ export default function SignUpPage() {
 
   function handleGoogleSignUp() {
     googleMutation.mutate(
-      { locale },
+      { locale, next: nextHref === "/" ? undefined : nextHref },
       {
         onError: (err) => {
           toast.error(err instanceof Error ? err.message : t("authErrorGeneric"));
@@ -96,8 +103,10 @@ export default function SignUpPage() {
             type="text"
             autoComplete="name"
             placeholder={t("namePlaceholder")}
-            value={name}
-            onChange={(e) => setName(e.target.value)}
+            value={form.name}
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, name: e.target.value }))
+            }
             required
             maxLength={120}
           />
@@ -109,8 +118,10 @@ export default function SignUpPage() {
             type="email"
             autoComplete="email"
             placeholder={t("emailPlaceholder")}
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            value={form.email}
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, email: e.target.value }))
+            }
             required
           />
         </div>
@@ -119,8 +130,11 @@ export default function SignUpPage() {
             <Label htmlFor="password">{t("password")}</Label>
             <PasswordSuggestButton
               onPasswordGenerated={(value) => {
-                setPassword(value);
-                setConfirmPassword(value);
+                setForm((prev) => ({
+                  ...prev,
+                  password: value,
+                  confirmPassword: value,
+                }));
               }}
             />
           </div>
@@ -128,8 +142,10 @@ export default function SignUpPage() {
             id="password"
             autoComplete="new-password"
             placeholder={t("passwordPlaceholder")}
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            value={form.password}
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, password: e.target.value }))
+            }
             required
             minLength={8}
           />
@@ -140,16 +156,20 @@ export default function SignUpPage() {
             id="confirmPassword"
             autoComplete="new-password"
             placeholder={t("confirmPasswordPlaceholder")}
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
+            value={form.confirmPassword}
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, confirmPassword: e.target.value }))
+            }
             required
             minLength={8}
           />
         </div>
 
         <AccountKindPicker
-          value={accountKind}
-          onChange={setAccountKind}
+          value={form.accountKind}
+          onChange={(accountKind) =>
+            setForm((prev) => ({ ...prev, accountKind }))
+          }
           disabled={isSubmitting || isGoogleLoading}
         />
 

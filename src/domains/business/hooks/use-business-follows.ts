@@ -37,5 +37,17 @@ export function useBusinessFollows() {
     return nextState;
   }, []);
 
-  return { followedSlugs, isFollowing, toggleFollow };
+  const removeFollows = useCallback((slugs: readonly string[]): void => {
+    if (slugs.length === 0) return;
+    followsStore.mutate((prev) => {
+      const next = new Set(prev);
+      let changed = false;
+      for (const slug of slugs) {
+        if (next.delete(slug)) changed = true;
+      }
+      return changed ? next : prev;
+    });
+  }, []);
+
+  return { followedSlugs, isFollowing, toggleFollow, removeFollows };
 }

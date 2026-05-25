@@ -2,6 +2,7 @@
 
 import { useCallback } from "react";
 import { useParams } from "next/navigation";
+import { Share2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link } from "@/shared/i18n/navigation";
@@ -54,7 +55,6 @@ export default function BusinessReviewsPage() {
   return (
     <div className="flex min-h-screen flex-col bg-brand-bg pb-20 font-sans">
       <BusinessPublicChrome
-        onShare={handleShare}
         showBack
         backHref={profileHref}
         backLabel={tr("backToProfile")}
@@ -63,11 +63,23 @@ export default function BusinessReviewsPage() {
       <div className="pt-16">
         <BusinessProfileBanner banner={business.banner} />
         <main className="relative mx-auto max-w-5xl -mt-12 px-6 pb-20 sm:-mt-16">
-          <div className="business-card mb-8 p-6 text-center sm:px-10 sm:py-8">
-            <h1 className="text-3xl font-bold tracking-tight text-brand-text">
-              {business.name}
-            </h1>
-            <p className="mt-2 text-sm text-brand-muted">{tr("pageSubtitle")}</p>
+          <div className="business-card relative mb-8 p-6 sm:px-10 sm:py-8">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="min-w-0 text-center sm:text-left">
+                <h1 className="text-3xl font-bold tracking-tight text-brand-text">
+                  {business.name}
+                </h1>
+                <p className="mt-2 text-sm text-brand-muted">{tr("pageSubtitle")}</p>
+              </div>
+              <button
+                type="button"
+                onClick={handleShare}
+                className="business-btn-secondary mx-auto flex shrink-0 items-center gap-2 !px-4 !py-2 sm:mx-0"
+              >
+                <Share2 className="h-4 w-4" aria-hidden />
+                <span>{t("share")}</span>
+              </button>
+            </div>
           </div>
           <BusinessReviewsSection businessId={business.id} slug={slug} />
         </main>

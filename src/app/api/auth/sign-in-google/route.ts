@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 
 import { signInGoogleSchema } from "@/domains/auth/schemas";
-import { withLocalePrefix } from "@/shared/i18n/auth-paths";
+import { sanitizeNextPath, withLocalePrefix } from "@/shared/i18n/auth-paths";
 import { createClient } from "@/utils/supabase/server";
 
 export const runtime = "nodejs";
@@ -28,12 +28,17 @@ export async function POST(request: Request) {
     );
   }
 
-  const { locale } = parsed.data;
+  const { locale, next } = parsed.data;
   const origin = requestOrigin(request);
-  const redirectTo = new URL(
+  const redirectUrl = new URL(
     withLocalePrefix(locale, "/auth/callback"),
     origin,
-  ).toString();
+  );
+  const safeNext = next ? sanitizeNextPath(next, locale) : null;
+  if (safeNext) {
+    redirectUrl.searchParams.set("next", safeNext);
+  }
+  const redirectTo = redirectUrl.toString();
 
   const cookieStore = await cookies();
   const supabase = createClient(cookieStore);

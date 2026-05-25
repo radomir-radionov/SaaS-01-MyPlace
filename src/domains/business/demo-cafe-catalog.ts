@@ -1,7 +1,8 @@
 /**
- * Demo Cafe catalog seed (~30 services, ~20 products).
+ * Demo Cafe catalog seed (~30 services, ~50 products).
  * Kept in sync with supabase/migrations/20260517140000_seed_demo_cafe_catalog_expansion.sql
  * and 20260517150000_seed_demo_cafe_beverages_expansion.sql
+ * and 20260522113000_seed_demo_cafe_store_expansion.sql
  */
 
 export type DemoCafeServiceSeed = {
@@ -363,5 +364,185 @@ export const DEMO_CAFE_PRODUCTS: DemoCafeProductSeed[] = [
     description: "Small-batch, salted caramel coating.",
     price: "7.00",
     category: "Pantry",
+  },
+  {
+    name: "Espresso tonic cans",
+    description: "Four-pack of sparkling espresso tonic.",
+    price: "10.50",
+    category: "Retail",
+  },
+  {
+    name: "Oat milk carton",
+    description: "Barista oat milk for home espresso.",
+    price: "4.50",
+    category: "Retail",
+  },
+  {
+    name: "Vanilla syrup bottle",
+    description: "House vanilla syrup in a 250ml bottle.",
+    price: "9.00",
+    category: "Retail",
+  },
+  {
+    name: "Caramel syrup bottle",
+    description: "Small-batch caramel syrup for lattes.",
+    price: "9.00",
+    category: "Retail",
+  },
+  {
+    name: "Paper filter pack",
+    description: "Natural paper filters for V60 brewers.",
+    price: "8.00",
+    category: "Equipment",
+  },
+  {
+    name: "Digital scale",
+    description: "Compact brewing scale with timer.",
+    price: "32.00",
+    category: "Equipment",
+  },
+  {
+    name: "Milk frothing pitcher",
+    description: "Stainless pitcher for latte art practice.",
+    price: "18.00",
+    category: "Equipment",
+  },
+  {
+    name: "Knock box",
+    description: "Countertop espresso puck knock box.",
+    price: "24.00",
+    category: "Equipment",
+  },
+  {
+    name: "Tamping mat",
+    description: "Silicone corner mat for home baristas.",
+    price: "14.00",
+    category: "Equipment",
+  },
+  {
+    name: "Coffee scoop",
+    description: "Stainless scoop with bag clip.",
+    price: "11.00",
+    category: "Equipment",
+  },
+  {
+    name: "Travel brewer",
+    description: "Lightweight immersion brewer for trips.",
+    price: "36.00",
+    category: "Equipment",
+  },
+  {
+    name: "Chemex filters",
+    description: "Pre-folded filters for six-cup brewers.",
+    price: "13.00",
+    category: "Equipment",
+  },
+  {
+    name: "Canvas tote",
+    description: "Heavy cotton tote with cafe artwork.",
+    price: "16.00",
+    category: "Merch",
+  },
+  {
+    name: "Enamel pin set",
+    description: "Three coffee-themed enamel pins.",
+    price: "12.00",
+    category: "Merch",
+  },
+  {
+    name: "Cafe sticker pack",
+    description: "Six vinyl stickers for laptops and bottles.",
+    price: "6.00",
+    category: "Merch",
+  },
+  {
+    name: "Ribbed beanie",
+    description: "Soft knit beanie with woven logo tag.",
+    price: "20.00",
+    category: "Merch",
+  },
+  {
+    name: "Barista apron",
+    description: "Canvas apron with cross-back straps.",
+    price: "39.00",
+    category: "Merch",
+  },
+  {
+    name: "Seasonal jam",
+    description: "Small-batch fruit jam for pastries.",
+    price: "7.50",
+    category: "Pantry",
+  },
+  {
+    name: "Biscotti box",
+    description: "Almond biscotti baked for coffee pairing.",
+    price: "10.00",
+    category: "Pantry",
+  },
+  {
+    name: "Hazelnut spread",
+    description: "Roasted hazelnut cocoa spread.",
+    price: "8.50",
+    category: "Pantry",
+  },
+  {
+    name: "Granola refill",
+    description: "500g bag of house granola.",
+    price: "11.00",
+    category: "Pantry",
+  },
+  {
+    name: "Lemon loaf",
+    description: "Whole citrus loaf for sharing.",
+    price: "18.00",
+    category: "Pantry",
+  },
+  {
+    name: "Espresso brownie box",
+    description: "Four dense espresso brownies.",
+    price: "13.00",
+    category: "Pantry",
+  },
+  {
+    name: "Breakfast bundle",
+    description: "Granola, jam, and house blend beans.",
+    price: "31.00",
+    category: "Pantry",
+  },
+  {
+    name: "Rwanda single origin",
+    description: "Red fruit and black tea notes. 250g.",
+    price: "23.00",
+    category: "Coffee",
+  },
+  {
+    name: "Guatemala Antigua",
+    description: "Chocolate, orange peel, and almond. 250g.",
+    price: "22.00",
+    category: "Coffee",
+  },
+  {
+    name: "Sumatra Mandheling",
+    description: "Full body with cedar and spice. 250g.",
+    price: "21.00",
+    category: "Coffee",
+  },
+  {
+    name: "Espresso sample flight",
+    description: "Four 100g espresso roasts with brew notes.",
+    price: "34.00",
+    category: "Coffee",
+  },
+  {
+    name: "Subscription starter kit",
+    description: "Two bags, filters, and a brew guide.",
+    price: "48.00",
+    category: "Coffee",
+  },
+  {
+    name: "Coffee gift card",
+    description: "Digital store credit for cafe pickup.",
+    price: "25.00",
+    category: "Retail",
   },
 ];

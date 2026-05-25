@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
 import { UserMinus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
 import type { BusinessPublic } from "@/domains/business/schemas";
+import { CatalogImage } from "@/domains/business/components/catalog-image";
+import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
 
@@ -20,9 +21,13 @@ export function ConsumerFollowedBusinessRow({
   className,
 }: ConsumerFollowedBusinessRowProps) {
   const t = useTranslations("dashboard.consumer");
-  const [imageFailed, setImageFailed] = useState(false);
   const heroUrl = business.banner ?? business.logo;
-  const showImage = Boolean(heroUrl) && !imageFailed;
+  const imageFallback = (
+    <CatalogMediaPlaceholder
+      variant="business"
+      className="[&_svg]:size-9"
+    />
+  );
 
   return (
     <div
@@ -33,19 +38,20 @@ export function ConsumerFollowedBusinessRow({
     >
       <Link
         href={`/business/${business.slug}`}
-        className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-neutral-100"
+        className="relative h-20 w-28 shrink-0 overflow-hidden rounded-lg bg-muted/30"
       >
-        {showImage && heroUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+        {heroUrl ? (
+          <CatalogImage
             src={heroUrl}
             alt=""
-            referrerPolicy="no-referrer"
+            width={112}
+            height={80}
+            sizes="112px"
             className="h-full w-full object-cover"
-            onError={() => setImageFailed(true)}
+            fallback={imageFallback}
           />
         ) : (
-          <div className="h-full w-full bg-gradient-to-br from-brand-accent/20 to-neutral-200" />
+          imageFallback
         )}
       </Link>
       <div className="flex min-w-0 flex-1 flex-col justify-center gap-1">

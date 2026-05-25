@@ -1,14 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArrowLeft, Share2, ShoppingCart } from "lucide-react";
+import { ArrowLeft, ShoppingCart } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/shared/i18n/navigation";
 import { AppLogo } from "@/shared/components/app-logo";
 import { cn } from "@/shared/lib/utils";
 
 export type BusinessPublicChromeProps = {
-  onShare: () => void;
   showBack?: boolean;
   backHref?: string;
   backLabel?: string;
@@ -24,7 +23,6 @@ const iconButtonClassName =
   "business-btn-secondary relative flex h-10 w-10 shrink-0 items-center justify-center !p-0";
 
 export function BusinessPublicChrome({
-  onShare,
   showBack = false,
   backHref,
   backLabel,
@@ -43,15 +41,6 @@ export function BusinessPublicChrome({
         <AppLogo labelClassName="hidden sm:block" />
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <button
-            type="button"
-            onClick={onShare}
-            className="business-btn-secondary flex shrink-0 items-center gap-2 !px-4 !py-2"
-          >
-            <Share2 className="size-4" />
-            <span className="hidden sm:inline">{t("share")}</span>
-          </button>
-
           {showCart ? (
             <button
               type="button"

@@ -30,7 +30,9 @@
     "mapAlt": "Map preview",
     "mapAttribution": "© OpenStreetMap · CARTO",
     "openMapAria": "Open map for {address}",
-    "mapUnavailable": "Map unavailable"
+    "mapUnavailable": "Map unavailable",
+    "locationNotProvided": "Not provided",
+    "portfolioNotProvided": "Not provided"
   },
   "catalogue": {
     "title": "Catalogue",
@@ -47,10 +49,9 @@
     "addedToCart": "Added to your cart",
     "removedFromCart": "Removed from your cart",
     "alreadyInCart": "Already in your cart",
-    "noRatingYet": "No rating yet",
+    "noRatingYet": "No reviews yet",
     "ratingCount": "{count, plural, one {# review} other {# reviews}}",
     "empty": "No items match the current filter.",
-    "reset": "Reset view",
     "categoryCount": "{count, plural, one {# item} other {# items}}",
     "expandCategory": "Show {category}",
     "collapseCategory": "Hide {category}",
@@ -61,6 +62,7 @@
       "next": "Next",
       "pageOf": "Page {current} of {total}"
     },
+    "viewDetails": "View details",
     "dragHandle": "Drag to reorder",
     "dropOnPreviousPage": "Move to previous page",
     "dropOnNextPage": "Move to next page",
@@ -118,6 +120,7 @@
     "submit": "Submit review",
     "submitting": "Submitting…",
     "loading": "Loading…",
+    "noRatingYet": "No reviews yet",
     "empty": "No reviews yet. Be the first to share your experience.",
     "loadMore": "Load more",
     "anonymous": "Anonymous",

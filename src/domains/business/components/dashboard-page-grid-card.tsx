@@ -18,16 +18,24 @@ const pageCardShellClass = cn(
   "rounded-2xl border border-border/50 bg-card shadow-none",
   "shadow-[0_1px_2px_hsl(0_0%_0%/0.04)]",
   "transition-[transform,box-shadow,border-color] duration-300 ease-out",
-  "hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
+  "hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
 );
 
 const pageCardIconActionClass = cn(
   "inline-flex size-8 shrink-0 items-center justify-center rounded-full",
   "bg-muted/60 text-muted-foreground backdrop-blur-sm",
   "transition-all duration-200",
-  "hover:bg-background hover:text-foreground hover:shadow-sm hover:ring-1 hover:ring-border/70",
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+  "hover:bg-neutral-100 hover:text-neutral-900 hover:shadow-sm hover:ring-1 hover:ring-neutral-200",
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2",
   "disabled:pointer-events-none disabled:opacity-50",
+);
+
+const pageCardViewLiveClass = cn(
+  "inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full",
+  "bg-blue-50 text-blue-700 backdrop-blur-sm",
+  "transition-all duration-200",
+  "hover:bg-blue-100 hover:text-blue-800 hover:shadow-sm hover:ring-1 hover:ring-blue-200",
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:ring-offset-2",
 );
 
 type DashboardPageGridCardProps = Readonly<{
@@ -37,7 +45,12 @@ type DashboardPageGridCardProps = Readonly<{
   description?: string;
   imageUrl?: string | null;
   badge?: string;
+  badgeVariant?: "secondary" | "success";
   isExample?: boolean;
+  isInactive?: boolean;
+  activateLabel?: string;
+  onActivate?: () => void;
+  isActivating?: boolean;
   editHref?: string;
   editLabel?: string;
   viewHref: string;
@@ -54,7 +67,12 @@ export function DashboardPageGridCard({
   description,
   imageUrl,
   badge,
+  badgeVariant = "secondary",
   isExample = false,
+  isInactive = false,
+  activateLabel,
+  onActivate,
+  isActivating = false,
   editHref,
   editLabel,
   viewHref,
@@ -67,7 +85,8 @@ export function DashboardPageGridCard({
     <Card
       className={cn(
         pageCardShellClass,
-        isExample && "ring-1 ring-accent/20",
+        isExample && "ring-1 ring-neutral-200 hover:ring-neutral-300",
+        isInactive && "opacity-90 saturate-[0.92]",
       )}
     >
       <div className="flex flex-1 flex-col gap-3 p-4">
@@ -80,12 +99,8 @@ export function DashboardPageGridCard({
               </p>
               {badge ? (
                 <Badge
-                  variant="secondary"
-                  className={cn(
-                    "shrink-0 rounded-full px-2 text-[10px] font-medium",
-                    isExample &&
-                      "border-accent/20 bg-accent/10 text-accent",
-                  )}
+                  variant={badgeVariant}
+                  className="shrink-0 rounded-full px-2 text-[10px] font-medium"
                 >
                   {badge}
                 </Badge>
@@ -103,13 +118,16 @@ export function DashboardPageGridCard({
         ) : null}
 
         <PageCardActions
-          editHref={editHref}
+          editHref={isInactive ? undefined : editHref}
           editLabel={editLabel}
           viewHref={viewHref}
           viewLabel={viewLabel}
           deleteLabel={deleteLabel}
           onDelete={onDelete}
           isDeleting={isDeleting}
+          activateLabel={isInactive ? activateLabel : undefined}
+          onActivate={isInactive ? onActivate : undefined}
+          isActivating={isActivating}
         />
       </div>
     </Card>
@@ -143,15 +161,15 @@ export function DashboardPageCreateCard({
           "border border-dashed border-border/60 bg-muted/30 shadow-none",
           "transition-[transform,box-shadow,border-color,background-color] duration-300 ease-out",
           !disabled &&
-            "hover:-translate-y-0.5 hover:border-accent/25 hover:bg-accent/5 hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.06)]",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+            "hover:-translate-y-0.5 hover:border-neutral-400 hover:bg-neutral-50 hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.06)]",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2",
         )}
       >
         <span
           className={cn(
             "flex size-12 items-center justify-center rounded-full",
             "bg-muted text-muted-foreground",
-            "transition-colors group-hover:bg-accent/10 group-hover:text-accent",
+            "transition-colors group-hover:bg-neutral-200 group-hover:text-neutral-900",
           )}
         >
           <Plus className="size-6" aria-hidden />
@@ -180,7 +198,7 @@ function PageAvatar({
       aria-hidden
       className={cn(
         "flex size-11 shrink-0 items-center justify-center rounded-full",
-        "bg-accent/10 text-sm font-semibold text-accent ring-2 ring-background",
+        "bg-neutral-100 text-sm font-semibold text-neutral-700 ring-2 ring-background",
       )}
     >
       {initial}
@@ -196,6 +214,9 @@ function PageCardActions({
   deleteLabel,
   onDelete,
   isDeleting,
+  activateLabel,
+  onActivate,
+  isActivating,
 }: Readonly<{
   editHref?: string;
   editLabel?: string;
@@ -204,7 +225,53 @@ function PageCardActions({
   deleteLabel?: string;
   onDelete?: () => void;
   isDeleting: boolean;
+  activateLabel?: string;
+  onActivate?: () => void;
+  isActivating?: boolean;
 }>) {
+  if (activateLabel && onActivate) {
+    return (
+      <div className="mt-auto flex items-center justify-between gap-3 pt-1">
+        <button
+          type="button"
+          className={cn(
+            "inline-flex min-w-0 items-center gap-0.5 text-sm font-medium text-foreground",
+            "transition-colors hover:text-neutral-900",
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 rounded-sm",
+            "disabled:pointer-events-none disabled:opacity-50",
+          )}
+          onClick={onActivate}
+          disabled={isActivating}
+        >
+          <span className="truncate">
+            {isActivating ? "…" : activateLabel}
+          </span>
+        </button>
+        <div className="flex shrink-0 items-center gap-1">
+          {onDelete && deleteLabel ? (
+            <button
+              type="button"
+              title={deleteLabel}
+              aria-label={deleteLabel}
+              className={cn(
+                pageCardIconActionClass,
+                "hover:bg-destructive/10 hover:text-destructive hover:ring-destructive/25",
+              )}
+              onClick={onDelete}
+              disabled={isDeleting}
+            >
+              {isDeleting ? (
+                <Loader2 className="size-3.5 animate-spin" aria-hidden />
+              ) : (
+                <Trash2 className="size-3.5" aria-hidden />
+              )}
+            </button>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
   const primaryHref = editHref ?? viewHref;
   const primaryLabel = editLabel ?? viewLabel;
   const primaryOpensNewTab = editHref == null;
@@ -218,8 +285,8 @@ function PageCardActions({
           : {})}
         className={cn(
           "inline-flex min-w-0 items-center gap-0.5 text-sm font-medium text-foreground",
-          "transition-colors hover:text-accent",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm",
+          "transition-colors hover:text-neutral-900",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 rounded-sm",
         )}
       >
         <span className="truncate">{primaryLabel}</span>
@@ -235,7 +302,7 @@ function PageCardActions({
           rel="noopener noreferrer"
           title={viewLabel}
           aria-label={viewLabel}
-          className={pageCardIconActionClass}
+          className={pageCardViewLiveClass}
         >
           <ExternalLink className="size-3.5" aria-hidden />
         </Link>

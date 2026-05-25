@@ -1,4 +1,4 @@
-import { listBusinessesOwnedByUser } from "@/domains/business/server/ownership";
+import { countActivePagesOwnedByUser } from "@/domains/business/server/page-active";
 import {
   getProductsByBusinessId,
   getServicesByBusinessId,
@@ -7,8 +7,10 @@ import type { OwnerUsage } from "@/domains/auth/owner-subscription-limits";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
 
 export async function getOwnerCatalogUsage(userId: string): Promise<OwnerUsage> {
+  const { listBusinessesOwnedByUser } = await import("./ownership");
   const owned = await listBusinessesOwnedByUser(userId);
   const businessIds = owned.map((row) => row.businessId);
+  const activeBusinessCount = await countActivePagesOwnedByUser(userId);
 
   if (businessIds.length === 0) {
     return { businesses: 0, services: 0, products: 0 };
@@ -27,7 +29,7 @@ export async function getOwnerCatalogUsage(userId: string): Promise<OwnerUsage> 
       products += productList.length;
     }
     return {
-      businesses: businessIds.length,
+      businesses: activeBusinessCount,
       services,
       products,
     };
@@ -48,7 +50,7 @@ export async function getOwnerCatalogUsage(userId: string): Promise<OwnerUsage> 
   if (productsResult.error) throw new Error(productsResult.error.message);
 
   return {
-    businesses: businessIds.length,
+    businesses: activeBusinessCount,
     services: servicesResult.count ?? 0,
     products: productsResult.count ?? 0,
   };
