@@ -11,7 +11,9 @@
   "filters": {
     "typeLabel": "Показать",
     "typeAll": "Все результаты",
+    "typePages": "Страницы",
     "typeBusinesses": "Страницы продавцов",
+    "typeBusinessesShort": "Страницы",
     "typeServices": "Услуги",
     "typeProducts": "Товары",
     "categoryLabel": "Категория",
@@ -25,7 +27,15 @@
     "locationGeolocationDenied": "Доступ к геолокации запрещён. Разрешите его в настройках браузера или введите место вручную.",
     "locationGeolocationFailed": "Не удалось определить местоположение. Попробуйте снова или введите место вручную.",
     "locationReverseGeocodeFailed": "Не удалось определить город. Введите город или район вручную.",
-    "clearAll": "Сбросить поиск и фильтры"
+    "clearAll": "Сбросить поиск и фильтры",
+    "clearShort": "Сбросить",
+    "toggle": "Фильтры",
+    "activeCount": "{count, plural, one {Активен # фильтр} few {Активно # фильтра} many {Активно # фильтров} other {Активно # фильтра}}",
+    "removeChip": "Убрать фильтр: {filter}"
+  },
+  "status": {
+    "searching": "Результаты по запросу «{query}»",
+    "browsing": "Просмотр: {type}"
   },
   "browseTitle": "Страницы продавцов",
   "browseLoading": "Загружаем страницы…",
@@ -45,6 +55,7 @@
   },
   "viewPage": "Открыть страницу",
   "duration": "{minutes} мин",
+  "scrollToTop": "Наверх",
   "pagination": {
     "previous": "Назад",
     "next": "Далее",

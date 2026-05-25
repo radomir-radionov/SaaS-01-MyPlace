@@ -11,10 +11,13 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
 import { Check, ChevronDown, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/shared/lib/utils";
+
+/** Grayscale helper action in dropdown footers (e.g. “Can't find your category?”). */
+export const searchableSelectFooterActionClass =
+  "w-full cursor-pointer rounded-sm px-2 py-1.5 text-left text-sm font-medium text-muted-foreground hover:text-neutral-900 hover:underline";
 
 type SearchableSelectProps = Readonly<{
   value: string;
@@ -49,10 +52,9 @@ type SearchableSelectProps = Readonly<{
   onOpenChange?: (open: boolean) => void;
 }>;
 
-type ListPosition = Readonly<{
-  top: number;
-  left: number;
-  width: number;
+type ListLayout = Readonly<{
+  maxHeight: number;
+  placement: "bottom" | "top";
 }>;
 
 type ListEntry =
@@ -73,13 +75,11 @@ function resolveDisplayLabel(
   return placeholder ?? "";
 }
 
-function useAnchoredPosition(
+function useListLayout(
   open: boolean,
   anchorRef: React.RefObject<HTMLElement | null>,
-  listMinWidth: number | undefined,
-  listAlign: "start" | "end",
 ) {
-  const [position, setPosition] = useState<ListPosition | null>(null);
+  const [layout, setLayout] = useState<ListLayout | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -88,22 +88,26 @@ function useAnchoredPosition(
       const anchor = anchorRef.current;
       if (!anchor) return;
       const rect = anchor.getBoundingClientRect();
-      const width =
-        listMinWidth != null
-          ? Math.max(rect.width, listMinWidth)
-          : rect.width;
-      const unclampedLeft =
-        listAlign === "end" ? rect.right - width : rect.left;
+      if (rect.width === 0 && rect.height === 0) {
+        setLayout(null);
+        return;
+      }
       const margin = 8;
-      const left = Math.min(
-        Math.max(unclampedLeft, margin),
-        window.innerWidth - width - margin,
+      const gap = 4;
+      const viewportBottomInset = 12;
+      const preferredMaxHeight = Math.min(384, window.innerHeight * 0.7);
+      const spaceBelow =
+        window.innerHeight - rect.bottom - gap - margin - viewportBottomInset;
+      const spaceAbove = rect.top - gap - margin;
+      const placement: ListLayout["placement"] =
+        spaceBelow < 160 && spaceAbove > spaceBelow ? "top" : "bottom";
+      const available =
+        placement === "bottom" ? spaceBelow : spaceAbove;
+      const maxHeight = Math.max(
+        120,
+        Math.min(preferredMaxHeight, available),
       );
-      setPosition({
-        top: rect.bottom + 4,
-        left,
-        width,
-      });
+      setLayout({ maxHeight, placement });
     };
 
     update();
@@ -113,9 +117,9 @@ function useAnchoredPosition(
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
-  }, [anchorRef, listAlign, listMinWidth, open]);
+  }, [anchorRef, open]);
 
-  return open ? position : null;
+  return open ? layout : null;
 }
 
 function renderLucideIcon(
@@ -165,15 +169,10 @@ export function SearchableSelect({
   const [query, setQuery] = useState("");
   const [highlightIndex, setHighlightIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
+  const listScrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
-  const listPosition = useAnchoredPosition(
-    open,
-    containerRef,
-    listMinWidth,
-    listAlign,
-  );
+  const listLayout = useListLayout(open, containerRef);
 
   const displayLabel = resolveDisplayLabel(
     value,
@@ -297,11 +296,7 @@ export function SearchableSelect({
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (
-        containerRef.current?.contains(target) ||
-        listRef.current?.contains(target)
-      ) {
+      if (containerRef.current?.contains(event.target as Node)) {
         return;
       }
       close();
@@ -309,6 +304,14 @@ export function SearchableSelect({
     document.addEventListener("mousedown", onPointerDown);
     return () => document.removeEventListener("mousedown", onPointerDown);
   }, [close, open]);
+
+  useEffect(() => {
+    if (!open || !listScrollRef.current) return;
+    const highlighted = listScrollRef.current.querySelector(
+      `[id="${listId}-${activeHighlightIndex}"]`,
+    );
+    highlighted?.scrollIntoView({ block: "nearest" });
+  }, [activeHighlightIndex, listId, open]);
 
   const openList = useCallback(() => {
     if (disabled) return;
@@ -364,20 +367,30 @@ export function SearchableSelect({
     displayLabel || placeholder || "";
   const showClosedDisplay = !open && closedDisplayText.length > 0;
 
+  const listMinWidthStyle =
+    listMinWidth != null ? { minWidth: listMinWidth } : undefined;
+
   const listbox =
-    open && listPosition ? (
-      <ul
-        ref={listRef}
-        id={listId}
-        role="listbox"
+    open && listLayout ? (
+      <div
+        ref={listScrollRef}
         style={{
-          position: "fixed",
-          top: listPosition.top,
-          left: listPosition.left,
-          width: listPosition.width,
+          maxHeight: listLayout.maxHeight,
+          ...listMinWidthStyle,
         }}
-        className="z-[100] max-h-[min(24rem,70vh)] overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
+        className={cn(
+          "absolute z-[100] min-h-0 w-full overflow-y-auto overscroll-y-contain rounded-md border bg-popover text-popover-foreground shadow-md [scrollbar-gutter:stable]",
+          listLayout.placement === "bottom"
+            ? "top-full mt-1"
+            : "bottom-full mb-1",
+          listAlign === "end" && "left-auto right-0",
+        )}
       >
+        <ul
+          id={listId}
+          role="listbox"
+          className="p-1 pb-2"
+        >
         {listEntries.length === 0 ? (
           <li className="px-2 py-2 text-sm text-muted-foreground">{emptyMessage}</li>
         ) : (
@@ -396,17 +409,16 @@ export function SearchableSelect({
                 role="option"
                 aria-selected={selected}
                 className={cn(
-                  "relative flex cursor-default select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none",
+                  "relative flex cursor-pointer select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none transition-colors duration-150",
                   isFirstPinned && index > 0 && "mt-1 border-t border-border pt-2",
-                  highlighted && "bg-accent text-accent-foreground",
-                  !highlighted && "hover:bg-accent hover:text-accent-foreground",
+                  highlighted && "bg-neutral-100 text-foreground",
+                  !highlighted && "hover:bg-neutral-100 hover:text-foreground",
                   entry.kind === "custom" && "text-muted-foreground",
                 )}
                 onMouseEnter={() => setHighlightIndex(index)}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => {
+                onPointerDown={(event) => {
+                  event.preventDefault();
                   selectEntry(entry);
-                  inputRef.current?.blur();
                 }}
               >
                 <span className="flex min-w-0 items-center gap-2">
@@ -430,7 +442,8 @@ export function SearchableSelect({
             {listFooter}
           </li>
         ) : null}
-      </ul>
+        </ul>
+      </div>
     ) : null;
 
   return (
@@ -446,7 +459,7 @@ export function SearchableSelect({
         className={cn(
           "flex h-9 w-full items-center gap-1.5 rounded-md border border-input bg-background py-2 text-sm shadow-sm ring-offset-background",
           triggerFitContent ? "px-2.5" : "px-3",
-          "focus-within:ring-1 focus-within:ring-ring",
+          "focus-within:ring-1 focus-within:ring-neutral-400",
           disabled && "cursor-not-allowed opacity-50",
         )}
       >
@@ -467,6 +480,7 @@ export function SearchableSelect({
             ref={inputRef}
             id={id}
             type="text"
+            autoComplete="off"
             role="combobox"
             aria-expanded={open}
             aria-controls={listId}
@@ -516,9 +530,7 @@ export function SearchableSelect({
         </button>
       </div>
 
-      {typeof document !== "undefined" && listbox
-        ? createPortal(listbox, document.body)
-        : null}
+      {listbox}
     </div>
   );
 }

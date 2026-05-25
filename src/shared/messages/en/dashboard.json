@@ -2,11 +2,11 @@
   "metaTitle": "Dashboard — MyPlace",
   "metaDescription": "Manage your seller page and presence.",
   "limits": {
-    "businesses": "You've reached the page limit on your plan. Upgrade to Pro for more pages.",
+    "businesses": "You've reached the active page limit on your plan. Upgrade to Pro for more active pages.",
     "services": "You've reached the service limit on your plan. Upgrade to Pro for a larger catalog.",
     "products": "You've reached the product limit on your plan. Upgrade to Pro for a larger catalog.",
     "upgradeCta": "View plans",
-    "usagePages": "{current} of {limit} pages used"
+    "usagePages": "{current} of {limit} active pages"
   },
   "layout": {
     "overview": "Overview",
@@ -69,6 +69,7 @@
       "emptyGuestDescription": "Sign in as a client or owner to follow businesses. Your list is saved on this device until sync is available.",
       "signInCta": "Sign in",
       "browseCta": "Browse catalog",
+      "unresolvedBusiness": "Unavailable page",
       "notAvailableTitle": "Not available",
       "notAvailableDescription": "Following is for signed-in clients and owners browsing the marketplace."
     },
@@ -226,6 +227,13 @@
     "deletePageDialogCancel": "Cancel",
     "deletePageDialogConfirm": "Delete page",
     "deletePageError": "Could not delete page",
+    "activeBadge": "Active",
+    "inactiveBadge": "Inactive",
+    "inactiveDescription": "Your Free plan includes one active page. Activate this page to edit and publish it (your other pages will be paused).",
+    "activatePage": "Make active",
+    "activatingPage": "Activating…",
+    "activatePageError": "Could not activate page",
+    "activatePageSuccess": "Page is now active",
     "createDialogTitle": "Create a new page",
     "createDialogDescription": "Give your business a name. You can fill in the rest after.",
     "createNameLabel": "Business name",
@@ -262,6 +270,8 @@
       "claimDemoTakenDescription": "Another account is editing this shared example. You can still view it live, or create your own page from the Pages list.",
       "claimDemoCreatePage": "Create your own page",
       "previewModeBanner": "Preview only — you can try the editor, but changes are not saved.",
+      "inactivePageBanner": "This page is inactive on your plan. View-only until you make it your active page from Pages.",
+      "inactivePageActivate": "Make active page",
       "previewSaveNotice": "Preview only — nothing was saved.",
       "sectionBasics": "Basics",
       "sectionBrand": "Brand",

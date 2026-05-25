@@ -19,7 +19,10 @@ import {
   EXAMPLE_DEMO_PAGE_SLUG,
 } from "@/domains/business/example-demo-page";
 import type { MyBusinessRow } from "@/domains/business/schemas";
-import { useDeleteBusiness } from "@/domains/business/mutations";
+import {
+  useActivateBusinessPage,
+  useDeleteBusiness,
+} from "@/domains/business/mutations";
 import { useRouter } from "@/shared/i18n/navigation";
 
 export function DashboardPagesContent() {
@@ -40,7 +43,11 @@ export function DashboardPagesContent() {
   const [deletingBusinessId, setDeletingBusinessId] = useState<number | null>(
     null,
   );
+  const [activatingBusinessId, setActivatingBusinessId] = useState<
+    number | null
+  >(null);
   const deleteBusiness = useDeleteBusiness();
+  const activatePage = useActivateBusinessPage();
 
   const canAccess = hasOwnerNavAccess(user);
 
@@ -65,6 +72,22 @@ export function DashboardPagesContent() {
       setDeletingBusinessId(null);
     }
   }, [deleteBusiness, pageToDelete, refetch, tPages]);
+
+  const handleActivatePage = useCallback(
+    async (page: MyBusinessRow) => {
+      setActivatingBusinessId(page.businessId);
+      try {
+        await activatePage.mutateAsync(page.businessId);
+        await refetch();
+        toast.success(tPages("activatePageSuccess"));
+      } catch {
+        toast.error(tPages("activatePageError"));
+      } finally {
+        setActivatingBusinessId(null);
+      }
+    },
+    [activatePage, refetch, tPages],
+  );
 
   if (sessionLoading || workspaceLoading) {
     return (
@@ -106,14 +129,6 @@ export function DashboardPagesContent() {
           {tPages("title")}
         </h1>
         <p className="text-muted-foreground">{tPages("intro")}</p>
-        {subscription ? (
-          <p className="text-sm text-muted-foreground">
-            {tLimits("usagePages", {
-              current: subscription.usage.businesses,
-              limit: subscription.limits.maxBusinesses,
-            })}
-          </p>
-        ) : null}
       </div>
 
       <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -145,10 +160,27 @@ export function DashboardPagesContent() {
             key={page.businessId}
             name={page.name}
             slug={page.slug}
+            badge={
+              page.pageActive
+                ? tPages("activeBadge")
+                : tPages("inactiveBadge")
+            }
+            badgeVariant={page.pageActive ? "success" : "secondary"}
+            description={
+              page.pageActive ? undefined : tPages("inactiveDescription")
+            }
+            isInactive={!page.pageActive}
             editHref={`/pages/${page.slug}`}
             editLabel={tPages("editPage")}
             viewHref={`/business/${page.slug}`}
             viewLabel={tPages("viewLivePage")}
+            activateLabel={
+              activatingBusinessId === page.businessId
+                ? tPages("activatingPage")
+                : tPages("activatePage")
+            }
+            onActivate={() => void handleActivatePage(page)}
+            isActivating={activatingBusinessId === page.businessId}
             deleteLabel={
               deletingBusinessId === page.businessId
                 ? tPages("deletingPage")

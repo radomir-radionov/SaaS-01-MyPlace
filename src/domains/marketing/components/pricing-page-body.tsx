@@ -51,9 +51,6 @@ export function PricingPageBody({ variant = "shell" }: PricingPageBodyProps) {
           >
             {t("subtitle")}
           </p>
-          <p className="mx-auto mt-4 max-w-2xl text-sm text-muted-foreground">
-            {t("audienceNote")}
-          </p>
         </div>
 
         <div className={cn(!isShell && "container px-4", "mt-8 md:mt-10")}>

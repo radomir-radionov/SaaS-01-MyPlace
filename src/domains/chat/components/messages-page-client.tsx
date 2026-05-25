@@ -22,7 +22,7 @@ export function MessagesPageClient() {
   const { data: user, isLoading: sessionLoading } = useCurrentUser();
   const canAccess = canAccessMessages(user);
   const { data: threads = [], isLoading: threadsLoading, isError } =
-    useConversations(canAccess, { refetchInterval: 10_000 });
+    useConversations(canAccess);
 
   const selectedId = useMemo(() => {
     if (conversationFromUrl) return conversationFromUrl;

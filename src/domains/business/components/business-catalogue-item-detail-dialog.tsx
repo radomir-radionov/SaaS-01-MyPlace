@@ -20,6 +20,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
+import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { cn } from "@/shared/lib/utils";
 
 export type BusinessCatalogueItemDetailDialogProps = {
@@ -31,7 +32,7 @@ export type BusinessCatalogueItemDetailDialogProps = {
   formatCategory: (category: string) => string;
   onEdit?: () => void;
   editLabel?: string;
-  /** Add service/product to cart (client-only at call site). */
+  /** Add service/product to cart when `canAddToCart` (signed-in client or owner). */
   onAddToCart?: (entry: CatalogueItem) => void;
 };
 
@@ -147,9 +148,9 @@ export function BusinessCatalogueItemDetailDialog({
                   onError={() => setImageFailed(true)}
                 />
               ) : (
-                <span className="flex h-full items-center justify-center px-6 text-center text-sm font-medium text-brand-muted">
-                  {t("noPhotoYet")}
-                </span>
+                <CatalogMediaPlaceholder
+                  variant={isService ? "service" : "product"}
+                />
               )}
             </div>
 

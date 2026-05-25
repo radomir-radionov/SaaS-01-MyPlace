@@ -113,7 +113,7 @@ export function CatalogLocationFilter({
   const listFooter = (
     <button
       type="button"
-      className="flex w-full items-center gap-2 whitespace-nowrap rounded-sm px-2 py-1.5 text-sm outline-none hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-50"
+      className="flex w-full items-center gap-2 whitespace-nowrap rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-neutral-100 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
       disabled={locating || disabled}
       onClick={useCurrentLocation}
     >
@@ -143,6 +143,7 @@ export function CatalogLocationFilter({
       listFooter={listFooter}
       listMinWidth={240}
       listAlign="end"
+      triggerFitContent
       className={cn("bg-background", className)}
     />
   );

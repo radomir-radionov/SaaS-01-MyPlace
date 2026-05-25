@@ -2,6 +2,8 @@ import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
 
 import type { SupportContactBody } from "@/domains/marketing/schemas/contact";
 
+import type { SupportContactAttachmentStored } from "@/domains/marketing/server/support-contact-upload";
+
 export type InsertSupportMessageInput = SupportContactBody & {
   userId?: string | null;
 };
@@ -29,4 +31,22 @@ export async function insertSupportMessage(
   }
 
   return { id: data.id as number };
+}
+
+export async function patchSupportMessageAttachments(
+  messageId: number,
+  attachments: readonly SupportContactAttachmentStored[],
+): Promise<void> {
+  const supabase = getSupabaseAdmin();
+  if (!supabase) {
+    throw new Error("support_messages table is not available");
+  }
+  const { error } = await supabase
+    .from("support_messages")
+    .update({ attachments })
+    .eq("id", messageId);
+
+  if (error) {
+    throw new Error(error.message || "Failed to save attachment metadata");
+  }
 }

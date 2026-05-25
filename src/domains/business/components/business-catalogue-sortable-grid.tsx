@@ -24,6 +24,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { BUSINESS_CATALOGUE_GRID_CLASS } from "@/domains/business/components/business-catalogue-grid";
 import { BusinessCatalogueItemCard } from "@/domains/business/components/business-catalogue-item-card";
 import {
   CATALOGUE_PAGE_SIZE,
@@ -93,6 +94,7 @@ type BusinessCatalogueSortableGridProps = Readonly<{
   onEdit?: (entry: CatalogueItem) => void;
   editLabel?: string;
   isEntryEditing?: (entry: CatalogueItem) => boolean;
+  formatCategory?: (category: string) => string;
 }>;
 
 export function BusinessCatalogueSortableGrid({
@@ -108,6 +110,7 @@ export function BusinessCatalogueSortableGrid({
   onEdit,
   editLabel,
   isEntryEditing,
+  formatCategory,
 }: BusinessCatalogueSortableGridProps) {
   const t = useTranslations("business");
   const [activeEntry, setActiveEntry] = useState<CatalogueItem | null>(null);
@@ -239,7 +242,7 @@ export function BusinessCatalogueSortableGrid({
       <SortableContext items={sortableIds} strategy={rectSortingStrategy}>
         <div
           ref={gridRef}
-          className="scroll-mt-20 grid grid-cols-1 items-start gap-5 md:grid-cols-2"
+          className={BUSINESS_CATALOGUE_GRID_CLASS}
         >
           {pageItems.map((entry) => (
             <SortableCatalogueCard
@@ -250,6 +253,7 @@ export function BusinessCatalogueSortableGrid({
               onEdit={onEdit}
               editLabel={editLabel}
               isEditing={isEntryEditing?.(entry) ?? false}
+              formatCategory={formatCategory}
             />
           ))}
         </div>
@@ -304,6 +308,7 @@ export function BusinessCatalogueSortableGrid({
               onSelect={() => undefined}
               editable={Boolean(editLabel)}
               editLabel={editLabel}
+              formatCategory={formatCategory}
             />
           </div>
         ) : null}
@@ -319,6 +324,7 @@ function SortableCatalogueCard({
   onEdit,
   editLabel,
   isEditing = false,
+  formatCategory,
 }: {
   id: string;
   entry: CatalogueItem;
@@ -326,6 +332,7 @@ function SortableCatalogueCard({
   onEdit?: (entry: CatalogueItem) => void;
   editLabel?: string;
   isEditing?: boolean;
+  formatCategory?: (category: string) => string;
 }) {
   const t = useTranslations("business");
   const {
@@ -343,9 +350,15 @@ function SortableCatalogueCard({
   };
 
   return (
-    <div ref={setNodeRef} style={style} className={cn(isDragging && "z-10 opacity-40")}>
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={cn("flex h-full", isDragging && "z-10 opacity-40")}
+    >
       <BusinessCatalogueItemCard
         entry={entry}
+        className="h-full"
+        formatCategory={formatCategory}
         onSelect={onSelect}
         onEdit={onEdit}
         editable={Boolean(editLabel)}

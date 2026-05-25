@@ -1,20 +1,25 @@
 "use client";
 
-import { ChevronRight, GripVertical, ShoppingCart } from "lucide-react";
+import { GripVertical, ShoppingCart } from "lucide-react";
+import { motion } from "framer-motion";
+import { useTranslations } from "next-intl";
 import { Button } from "@/shared/components/ui/button";
 import {
   PageWorkspaceEditButton,
   editableCatalogueItemShellClasses,
 } from "@/domains/business/components/page-workspace-edit-control";
 import { cn } from "@/shared/lib/utils";
-import { motion } from "framer-motion";
-import { useTranslations } from "next-intl";
 import { CatalogueItemRating } from "@/domains/business/components/catalogue-item-rating";
 import {
   formatCataloguePrice,
+  getCatalogueItemCategory,
+  UNCATEGORIZED,
   type CatalogueItem,
 } from "@/domains/business/components/business-catalogue-utils";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
+import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
+import { CatalogSearchCardImageCta } from "@/domains/business/components/catalog-search-card-image-cta";
+
 export type BusinessCatalogueItemCardProps = {
   entry: CatalogueItem;
   onSelect: (entry: CatalogueItem) => void;
@@ -26,6 +31,8 @@ export type BusinessCatalogueItemCardProps = {
   isEditing?: boolean;
   onAddToCart?: (entry: CatalogueItem) => void;
   isInCart?: boolean;
+  formatCategory?: (category: string) => string;
+  className?: string;
 };
 
 export function BusinessCatalogueItemCard({
@@ -39,126 +46,129 @@ export function BusinessCatalogueItemCard({
   isEditing = false,
   onAddToCart,
   isInCart = false,
+  formatCategory,
+  className,
 }: BusinessCatalogueItemCardProps) {
   const t = useTranslations("business");
   const { item } = entry;
   const isService = entry.kind === "service";
-  const ctaLabel = isService ? t("catalogue.book") : t("catalogue.purchase");
-  const formattedPrice = formatCataloguePrice(item.price);
+  const formattedPrice = formatCataloguePrice(item.price) ?? item.price;
+  const category = getCatalogueItemCategory(entry);
+  const categoryLabel =
+    category === UNCATEGORIZED
+      ? t("otherCategory")
+      : formatCategory
+        ? formatCategory(category)
+        : category;
   const imageFallback = (
-    <span className="flex h-full items-center justify-center px-2 text-center text-[10px] font-medium text-brand-muted">
-      {t("noPhotoYet")}
-    </span>
+    <CatalogMediaPlaceholder variant={isService ? "service" : "product"} />
   );
 
+  const openDetail = () => onSelect(entry);
+
   return (
-    <motion.div
-      whileHover={{ y: -2 }}
+    <motion.article
+      whileHover={editable ? undefined : { y: -2 }}
       role="button"
       tabIndex={0}
-      onClick={() => onSelect(entry)}
+      onClick={openDetail}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
-          onSelect(entry);
+          openDetail();
         }
       }}
       className={cn(
-        "business-card group relative flex cursor-pointer items-stretch gap-5 p-4 outline-none transition-[transform,box-shadow,border-color,background-color] duration-300",
+        "business-card group flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] outline-none transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
         editableCatalogueItemShellClasses(editable, isEditing),
-        !editable &&
-          "hover:border-neutral-300 hover:bg-neutral-50/80 hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
+        className,
       )}
     >
-      {dragHandleProps ? (
-        <button
-          type="button"
-          className="absolute left-3 top-3 z-10 flex h-8 w-8 cursor-grab items-center justify-center rounded-full bg-white/90 text-brand-muted shadow-sm active:cursor-grabbing hover:bg-white hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2"
-          aria-label={dragHandleLabel}
-          {...dragHandleProps}
-          onClick={(e) => {
-            e.stopPropagation();
-            dragHandleProps.onClick?.(e);
-          }}
-        >
-          <GripVertical className="size-4" aria-hidden />
-        </button>
-      ) : null}
-      <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-xl border border-brand-border bg-neutral-100">
+      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-muted/30">
+        {dragHandleProps ? (
+          <button
+            type="button"
+            className="absolute left-2 top-2 z-10 flex h-9 w-9 cursor-grab items-center justify-center rounded-full bg-white/90 text-brand-muted shadow-sm active:cursor-grabbing hover:bg-white hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2"
+            aria-label={dragHandleLabel}
+            {...dragHandleProps}
+            onClick={(e) => {
+              e.stopPropagation();
+              dragHandleProps.onClick?.(e);
+            }}
+          >
+            <GripVertical className="size-4" aria-hidden />
+          </button>
+        ) : null}
+        {onAddToCart ? (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.stopPropagation();
+              onAddToCart(entry);
+            }}
+            className={cn(
+              "absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-black/70",
+              isInCart && "bg-black/60 text-brand-icon-highlight",
+            )}
+            aria-label={
+              isInCart
+                ? t("catalogue.removeFromCart")
+                : t("catalogue.addToCart")
+            }
+            aria-pressed={isInCart}
+          >
+            <ShoppingCart
+              className={cn(
+                "h-5 w-5",
+                isInCart && "fill-current text-brand-icon-highlight",
+              )}
+              aria-hidden
+            />
+          </button>
+        ) : null}
         {item.image ? (
           <CatalogImage
             src={item.image}
-            width={96}
-            height={96}
-            sizes="96px"
-            className="h-full w-full object-cover transition-transform group-hover:scale-105"
+            fill
+            sizes="(max-width: 768px) 50vw, 25vw"
+            className="transition-transform duration-300 group-hover:scale-[1.02]"
             fallback={imageFallback}
           />
         ) : (
           imageFallback
         )}
+        <CatalogSearchCardImageCta label={t("catalogue.viewDetails")} />
       </div>
-      <div className="flex min-h-0 flex-1 flex-col py-1">
-        <div className="mb-2 flex items-start justify-between gap-3">
-          <h4
-            className={cn(
-              "text-lg font-bold tracking-tight text-brand-text transition-colors",
-              !isEditing && "group-hover:text-brand-muted",
-            )}
-          >
+
+      <div className="flex flex-1 flex-col gap-2 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <h3 className="min-w-0 flex-1 line-clamp-2 text-base font-semibold leading-snug text-foreground">
             {item.name}
-          </h4>
-          {formattedPrice ? (
-            <span className="shrink-0 font-bold text-brand-text">{formattedPrice}</span>
-          ) : null}
+          </h3>
+          <span className="shrink-0 text-2xl font-semibold tracking-tight tabular-nums text-price">
+            {formattedPrice}
+          </span>
         </div>
-        <p className="mb-2 line-clamp-2 flex-1 text-sm leading-relaxed text-brand-muted">
-          {item.description}
-        </p>
         <CatalogueItemRating
           averageRating={item.averageRating}
           reviewCount={item.reviewCount}
-          className="mb-3"
+          className="text-sm"
         />
-        <div
-          className={cn(
-            "mt-auto flex items-center gap-2",
-            onAddToCart ? "justify-between" : "justify-end",
-          )}
-        >
-          {onAddToCart ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="business-btn-secondary h-8 shrink-0 cursor-pointer text-[10px] font-bold uppercase tracking-widest group-hover:border-neutral-300 group-hover:bg-white"
-              disabled={isInCart}
-              onClick={(e) => {
-                e.stopPropagation();
-                onAddToCart(entry);
-              }}
-            >
-              <ShoppingCart className="mr-1 size-3.5" aria-hidden />
-              {isInCart ? t("catalogue.inCart") : t("catalogue.addToCart")}
-            </Button>
-          ) : null}
-          <div className="flex items-center gap-2">
-            {editable && editLabel && onEdit ? (
-              <PageWorkspaceEditButton
-                label={editLabel}
-                placement="inline"
-                stopPropagation
-                onClick={() => onEdit(entry)}
-                aria-label={editLabel}
-              />
-            ) : null}
-            <span className="flex items-center gap-1 text-[10px] font-black uppercase tracking-widest text-brand-muted transition-all group-hover:gap-2 group-hover:text-brand-text">
-              {ctaLabel}
-              <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-            </span>
+        {categoryLabel ? (
+          <span className="catalog-category-pill w-fit">{categoryLabel}</span>
+        ) : null}
+        {editable && editLabel && onEdit ? (
+          <div className="mt-auto pt-1" onClick={(e) => e.stopPropagation()}>
+            <PageWorkspaceEditButton
+              label={editLabel}
+              placement="inline"
+              stopPropagation
+              onClick={() => onEdit(entry)}
+              aria-label={editLabel}
+            />
           </div>
-        </div>
+        ) : null}
       </div>
-    </motion.div>
+    </motion.article>
   );
 }

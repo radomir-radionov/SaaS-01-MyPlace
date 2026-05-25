@@ -1,18 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { Link } from "@/shared/i18n/navigation";
-import { AuthFormShell } from "@/domains/auth/components/auth-form-shell";
-import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
-import { Label } from "@/shared/components/ui/label";
-import { useForgotPassword } from "@/domains/auth/mutations/use-forgot-password";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-export default function ForgotPasswordPage() {
-  const [email, setEmail] = React.useState("");
-  const [sent, setSent] = React.useState(false);
+import { AuthFormShell } from "@/domains/auth/components/auth-form-shell";
+import { useForgotPassword } from "@/domains/auth/mutations/use-forgot-password";
+import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
+import { Link } from "@/shared/i18n/navigation";
+
+export function ForgotPasswordFormClient() {
+  const [form, setForm] = React.useState({ email: "", sent: false });
   const t = useTranslations("Auth");
   const locale = useLocale();
   const forgotMutation = useForgotPassword();
@@ -20,10 +20,10 @@ export default function ForgotPasswordPage() {
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     forgotMutation.mutate(
-      { email: email.trim(), locale },
+      { email: form.email.trim(), locale },
       {
         onSuccess: () => {
-          setSent(true);
+          setForm((prev) => ({ ...prev, sent: true }));
           toast.success(t("resetSent"));
         },
         onError: (err) => {
@@ -48,7 +48,7 @@ export default function ForgotPasswordPage() {
         </p>
       }
     >
-      {sent ? (
+      {form.sent ? (
         <p className="text-center text-sm leading-relaxed text-muted-foreground">
           {t("resetSentDetail")}
         </p>
@@ -61,8 +61,10 @@ export default function ForgotPasswordPage() {
               type="email"
               autoComplete="email"
               placeholder={t("emailPlaceholder")}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              value={form.email}
+              onChange={(e) =>
+                setForm((prev) => ({ ...prev, email: e.target.value }))
+              }
               required
             />
           </div>

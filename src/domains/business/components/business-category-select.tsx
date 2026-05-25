@@ -9,7 +9,10 @@ import {
   orderBusinessCategoriesForSelect,
 } from "@/domains/business/business-categories";
 import { getBusinessCategoryIcon } from "@/domains/business/business-category-icons";
-import { SearchableSelect } from "@/shared/components/ui/searchable-select";
+import {
+  SearchableSelect,
+  searchableSelectFooterActionClass,
+} from "@/shared/components/ui/searchable-select";
 import { cn } from "@/shared/lib/utils";
 
 type BusinessCategorySelectProps = Readonly<{
@@ -71,7 +74,7 @@ export function BusinessCategorySelect({
       listFooter={
         <button
           type="button"
-          className="w-full rounded-sm px-2 py-1.5 text-left text-sm font-medium text-primary hover:underline"
+          className={searchableSelectFooterActionClass}
           onClick={() => {
             const input = document.getElementById(inputId) as HTMLInputElement | null;
             input?.focus();

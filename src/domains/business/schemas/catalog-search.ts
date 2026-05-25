@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const CATALOG_SEARCH_QUERY_MIN = 2;
+export const CATALOG_SEARCH_QUERY_MIN = 1;
 export const CATALOG_SEARCH_QUERY_MAX = 120;
 
 export const catalogSearchKindValues = [

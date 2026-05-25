@@ -1,7 +1,15 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
-import { Clock, Globe, Mail, MapPin, Phone } from "lucide-react";
+import {
+  Clock,
+  Globe,
+  Images,
+  Mail,
+  MapPin,
+  Phone,
+  type LucideIcon,
+} from "lucide-react";
 import {
   PageWorkspaceEditBadge,
   editableWorkspaceShellClasses,
@@ -29,6 +37,23 @@ export type BusinessLocationExperienceSectionProps = {
   onEditPortfolio?: () => void;
   editLabel?: string;
 };
+
+function ExperienceEmptyState({
+  icon: Icon,
+  message,
+}: {
+  icon: LucideIcon;
+  message: string;
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 text-center">
+      <div className="rounded-lg bg-neutral-100 p-2">
+        <Icon className="size-4 text-brand-muted" strokeWidth={2} aria-hidden />
+      </div>
+      <p className="text-sm text-brand-muted">{message}</p>
+    </div>
+  );
+}
 
 function ConnectLinkIcon({
   brand,
@@ -84,8 +109,6 @@ export function BusinessLocationExperienceSection({
     [business, slug, services, products, t, tLoc],
   );
 
-  if (!data && !editable) return null;
-
   const {
     address,
     areaLabel,
@@ -95,7 +118,7 @@ export function BusinessLocationExperienceSection({
     connectLinks,
     galleryImages,
   } = data ?? {
-    address: business.address || null,
+    address: business.address?.trim() || null,
     areaLabel: null,
     mapCenter: null,
     directionsUrl: null,
@@ -104,27 +127,24 @@ export function BusinessLocationExperienceSection({
     galleryImages: [],
   };
 
-  const showLocation = Boolean(address);
+  const hasAddress = Boolean(address);
   const showHours = openingHours.length > 0;
   const showConnect = connectLinks.length > 0;
-  const showGallery = editable || galleryImages.length > 0;
-  const showLeft = editable || showLocation || showHours || showConnect;
+  const locationEmptyMessage = tLoc("locationNotProvided");
+  const portfolioEmptyMessage = tLoc("portfolioNotProvided");
 
   return (
     <section className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-      {showLeft ? (
-        <LocationLeftCard
-          editable={editable}
-          onEditContact={onEditContact}
-          editLabel={editLabel}
-        >
-          <div className="space-y-6">
-            {editable && !showLocation && !showHours && !showConnect ? (
-              <p className="text-sm text-brand-muted">{editLabel}</p>
-            ) : null}
-            {showLocation ? (
-              <div>
-                <h2 className="business-section-label mb-3">{tLoc("locationTitle")}</h2>
+      <LocationLeftCard
+        editable={editable}
+        onEditContact={onEditContact}
+        editLabel={editLabel}
+      >
+        <div className="space-y-6">
+          <div>
+            <h2 className="business-section-label mb-3">{tLoc("locationTitle")}</h2>
+            {hasAddress ? (
+              <>
                 <div className="mb-4 flex items-start gap-3">
                   <div className="rounded-lg bg-neutral-100 p-2">
                     <MapPin className="size-4 text-brand-muted" aria-hidden />
@@ -146,15 +166,19 @@ export function BusinessLocationExperienceSection({
                   directionsUrl={directionsUrl}
                   disableDirectionsLink={editable}
                 />
+              </>
+            ) : (
+              <div className="flex min-h-28 items-center justify-center">
+                <ExperienceEmptyState
+                  icon={MapPin}
+                  message={locationEmptyMessage}
+                />
               </div>
-            ) : null}
+            )}
+          </div>
 
             {showHours ? (
-              <div
-                className={
-                  showLocation ? "border-t border-brand-border pt-6" : undefined
-                }
-              >
+              <div className="border-t border-brand-border pt-6">
                 <h2 className="business-section-label mb-3">
                   {tLoc("openingHoursTitle")}
                 </h2>
@@ -198,13 +222,7 @@ export function BusinessLocationExperienceSection({
             ) : null}
 
             {showConnect ? (
-              <div
-                className={
-                  showLocation || showHours
-                    ? "border-t border-brand-border pt-6"
-                    : undefined
-                }
-              >
+              <div className="border-t border-brand-border pt-6">
                 <h2 className="business-section-label mb-3">{tLoc("connectTitle")}</h2>
                 <div className="flex flex-wrap gap-2">
                   {connectLinks.map((link) => {
@@ -247,18 +265,20 @@ export function BusinessLocationExperienceSection({
             ) : null}
           </div>
         </LocationLeftCard>
-      ) : null}
 
-      {showGallery ? (
-        <EditableSectionCard
-          editable={editable}
-          onEdit={onEditPortfolio}
-          editLabel={editLabel}
-          className="business-card flex flex-col justify-between p-5 md:col-span-2"
-        >
-          <div>
-            <h2 className="business-section-label mb-4">{tLoc("galleryTitle")}</h2>
-            {galleryImages.length > 0 ? (
+      <EditableSectionCard
+        editable={editable}
+        onEdit={onEditPortfolio}
+        editLabel={editLabel}
+        className={cn(
+          "business-card flex flex-col p-5 md:col-span-2",
+          galleryImages.length > 0 ? "justify-between" : "min-h-64",
+        )}
+      >
+        {galleryImages.length > 0 ? (
+          <>
+            <div>
+              <h2 className="business-section-label mb-4">{tLoc("galleryTitle")}</h2>
               <div className="grid grid-cols-3 gap-3">
                 {galleryImages.map((url, index) => (
                   <button
@@ -280,31 +300,37 @@ export function BusinessLocationExperienceSection({
                   </button>
                 ))}
               </div>
-            ) : (
-              <p className="text-sm text-brand-muted">{editLabel}</p>
-            )}
-          </div>
-          {galleryImages.length > 0 ? (
-            <>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setGalleryOpen(true);
-                }}
-                className="mt-6 flex h-9 w-full items-center justify-center rounded-lg border border-brand-border text-[10px] font-black uppercase tracking-widest text-brand-muted transition-colors hover:bg-neutral-50"
-              >
-                {tLoc("viewFullGallery")}
-              </button>
-              <BusinessGalleryDialog
-                images={galleryImages}
-                open={galleryOpen}
-                onOpenChange={setGalleryOpen}
+            </div>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setGalleryOpen(true);
+              }}
+              className="mt-6 flex h-9 w-full items-center justify-center rounded-lg border border-brand-border text-[10px] font-black uppercase tracking-widest text-brand-muted transition-colors hover:bg-neutral-50"
+            >
+              {tLoc("viewFullGallery")}
+            </button>
+            <BusinessGalleryDialog
+              images={galleryImages}
+              open={galleryOpen}
+              onOpenChange={setGalleryOpen}
+            />
+          </>
+        ) : (
+          <>
+            <h2 className="business-section-label mb-4 shrink-0">
+              {tLoc("galleryTitle")}
+            </h2>
+            <div className="flex flex-1 items-center justify-center">
+              <ExperienceEmptyState
+                icon={Images}
+                message={portfolioEmptyMessage}
               />
-            </>
-          ) : null}
-        </EditableSectionCard>
-      ) : null}
+            </div>
+          </>
+        )}
+      </EditableSectionCard>
     </section>
   );
 }

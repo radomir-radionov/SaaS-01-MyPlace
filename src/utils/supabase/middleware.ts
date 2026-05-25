@@ -6,6 +6,7 @@ import {
   isProtectedPath,
   legacyShellRedirectPath,
   parseLocalePathname,
+  resolveAuthRedirectTarget,
   sanitizeNextPath,
   signedInShouldLeaveAuthSurface,
   withLocalePrefix,
@@ -106,10 +107,11 @@ export async function updateSession(
 
   if (user) {
     if (signedInShouldLeaveAuthSurface(pathWithoutLocale)) {
-      const url = request.nextUrl.clone();
-      url.pathname = withLocalePrefix(locale, "/");
-      url.search = "";
-      const redirect = NextResponse.redirect(url);
+      const destination = resolveAuthRedirectTarget(
+        request.nextUrl.searchParams.get("next"),
+        locale,
+      );
+      const redirect = NextResponse.redirect(new URL(destination, request.url));
       copySetCookieHeaders(response, redirect);
       return redirect;
     }

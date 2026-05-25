@@ -10,7 +10,10 @@ import { hasOwnerNavAccess } from "@/domains/auth/user-role";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { BusinessPublicPageContent } from "@/domains/business/components/business-public-page-content";
 import { EXAMPLE_DEMO_PAGE_SLUG } from "@/domains/business/example-demo-page";
-import { useClaimDemoBusiness } from "@/domains/business/mutations";
+import {
+  useActivateBusinessPage,
+  useClaimDemoBusiness,
+} from "@/domains/business/mutations";
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 import { useBusinessBySlug } from "@/domains/business/queries";
 import { Button } from "@/shared/components/ui/button";
@@ -24,6 +27,7 @@ export function DashboardPageWorkspaceContent({
   slug,
 }: DashboardPageWorkspaceContentProps) {
   const t = useTranslations("dashboard");
+  const tPages = useTranslations("dashboard.pages");
   const tWs = useTranslations("dashboard.pages.workspace");
   const tLimits = useTranslations("dashboard.limits");
   const router = useRouter();
@@ -37,9 +41,12 @@ export function DashboardPageWorkspaceContent({
   } = useDashboardWorkspace();
   const { data: business, isLoading, error } = useBusinessBySlug(slug);
   const claimDemo = useClaimDemoBusiness(slug);
+  const activatePage = useActivateBusinessPage();
 
   const canAccess = hasOwnerNavAccess(user);
-  const ownsPage = ownedBusinesses.some((b) => b.slug === slug);
+  const ownedPage = ownedBusinesses.find((b) => b.slug === slug);
+  const ownsPage = ownedPage != null;
+  const pageIsInactive = ownedPage != null && !ownedPage.pageActive;
   const isDemoSlug = slug === EXAMPLE_DEMO_PAGE_SLUG;
   const isDemoPreview =
     isDemoSlug && !ownsPage && demoPageClaimStatus === "taken";
@@ -157,8 +164,39 @@ export function DashboardPageWorkspaceContent({
 
   const publicHref = `/business/${slug}`;
 
+  async function handleActivatePage() {
+    if (!ownedPage) return;
+    try {
+      await activatePage.mutateAsync(ownedPage.businessId);
+      await refetch();
+      toast.success(tPages("activatePageSuccess"));
+    } catch {
+      toast.error(tPages("activatePageError"));
+    }
+  }
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 pt-2">
+      {pageIsInactive ? (
+        <div
+          role="status"
+          className="flex shrink-0 flex-col gap-3 rounded-lg border border-amber-200/80 bg-amber-50 px-3 py-3 text-sm text-amber-950 sm:flex-row sm:items-center sm:justify-between dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-100"
+        >
+          <p>{tWs("inactivePageBanner")}</p>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="shrink-0 border-amber-300/80 bg-white/80 hover:bg-white"
+            onClick={() => void handleActivatePage()}
+            disabled={activatePage.isPending}
+          >
+            {activatePage.isPending
+              ? tPages("activatingPage")
+              : tWs("inactivePageActivate")}
+          </Button>
+        </div>
+      ) : null}
       {isDemoPreview ? (
         <p
           role="status"
@@ -184,11 +222,17 @@ export function DashboardPageWorkspaceContent({
             <Copy className="mr-1 size-4" aria-hidden />
             {tWs("copyLink")}
           </Button>
-          <Button variant="default" size="sm" asChild>
+          <Button
+            variant="default"
+            size="sm"
+            asChild
+            className="bg-neutral-900 text-white shadow-none hover:bg-neutral-800 focus-visible:ring-neutral-400"
+          >
             <Link
               href={publicHref}
               target="_blank"
               rel="noopener noreferrer"
+              className="cursor-pointer"
             >
               {tWs("viewLivePage")}
               <ExternalLink className="ml-1 size-4" aria-hidden />
@@ -201,8 +245,8 @@ export function DashboardPageWorkspaceContent({
         <BusinessPublicPageContent
           slug={slug}
           embedded
-          editable
-          previewOnly={isDemoPreview}
+          editable={!pageIsInactive}
+          previewOnly={isDemoPreview || pageIsInactive}
         />
       </div>
     </div>

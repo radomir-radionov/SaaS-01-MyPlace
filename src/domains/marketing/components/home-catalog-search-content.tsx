@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useId, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import {
   BUSINESS_CATEGORY_OTHER,
   orderBusinessCategoriesForSelect,
@@ -10,19 +18,14 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/components/ui/select";
-import { SearchableSelect } from "@/shared/components/ui/searchable-select";
+  SearchableSelect,
+  searchableSelectFooterActionClass,
+} from "@/shared/components/ui/searchable-select";
 import {
   CATALOG_LOCATION_ALL,
   CatalogLocationFilter,
 } from "@/domains/business/components/catalog-location-filter";
-import { CATALOG_RESULT_PAGE_SIZE } from "@/domains/business/components/business-catalogue-utils";
-import { CatalogResultCarousel } from "@/domains/business/components/catalog-result-carousel";
+import { CatalogResultGridSkeleton } from "@/domains/business/components/catalog-search-card-skeleton";
 import { CatalogSearchBusinessCard } from "@/domains/business/components/catalog-search-business-card";
 import { CatalogSearchItemCard } from "@/domains/business/components/catalog-search-item-card";
 import {
@@ -30,30 +33,52 @@ import {
   useCatalogPages,
   useCatalogSearch,
 } from "@/domains/business/queries";
+import { cn } from "@/shared/lib/utils";
 import {
   CATALOG_SEARCH_QUERY_MIN,
-  catalogSearchKindValues,
   type CatalogSearchKind,
   type CatalogSearchProductHit,
   type CatalogSearchResponse,
   type CatalogSearchServiceHit,
 } from "@/domains/business/schemas/catalog-search";
-import { Loader2, Search, X } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowUp, Loader2, Search, SlidersHorizontal, X } from "lucide-react";
 import { toast } from "sonner";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { catalogSearchHitToCatalogueItem } from "@/domains/business/catalog-search-hit";
+import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
 import { useClientCart } from "@/domains/business/hooks/use-client-cart";
 import { useRouter } from "@/shared/i18n/navigation";
 
 const SEARCH_DEBOUNCE_MS = 350;
+const SCROLL_TO_TOP_THRESHOLD_PX = 520;
 const CATEGORY_ALL = "__all__";
+
+/** Home browse/search modes (no combined “all” tab). */
+const CATALOG_BROWSE_KINDS = [
+  "businesses",
+  "services",
+  "products",
+] as const satisfies readonly CatalogSearchKind[];
+
+type CatalogBrowseKind = (typeof CATALOG_BROWSE_KINDS)[number];
 
 type CatalogGridItem =
   | { type: "business"; key: string; business: CatalogSearchResponse["businesses"][number] }
   | { type: "service"; key: string; hit: CatalogSearchResponse["services"][number] }
   | { type: "product"; key: string; hit: CatalogSearchResponse["products"][number] };
+
+type CatalogItemDetailTarget = Readonly<{
+  entry: CatalogueItem;
+  businessId: number;
+  slug: string;
+}>;
+
+type CatalogSearchItemHit =
+  | CatalogSearchResponse["services"][number]
+  | CatalogSearchResponse["products"][number];
 
 type CatalogGridLayout = "business" | "item";
 
@@ -187,9 +212,33 @@ export function HomeCatalogSearchContent() {
 
   const [input, setInput] = useState("");
   const [debounced, setDebounced] = useState("");
-  const [kind, setKind] = useState<CatalogSearchKind>("all");
+  const [kind, setKind] = useState<CatalogBrowseKind>("businesses");
   const [category, setCategory] = useState(CATEGORY_ALL);
   const [location, setLocation] = useState(CATALOG_LOCATION_ALL);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+  const [catalogDetail, setCatalogDetail] = useState<CatalogItemDetailTarget | null>(
+    null,
+  );
+  const [catalogDetailOpen, setCatalogDetailOpen] = useState(false);
+
+  const formatCategory = useCallback(
+    (category: string) => category,
+    [],
+  );
+
+  const handleOpenItemDetail = useCallback((hit: CatalogSearchItemHit) => {
+    setCatalogDetail({
+      entry: catalogSearchHitToCatalogueItem(hit),
+      businessId: hit.business.id,
+      slug: hit.business.slug,
+    });
+    setCatalogDetailOpen(true);
+  }, []);
+
+  const handleCatalogDetailOpenChange = useCallback((open: boolean) => {
+    setCatalogDetailOpen(open);
+    if (!open) setCatalogDetail(null);
+  }, []);
 
   const { data: facets, isLoading: facetsLoading } = useCatalogFacets();
 
@@ -198,12 +247,33 @@ export function HomeCatalogSearchContent() {
     return () => window.clearTimeout(id);
   }, [input]);
 
+  useEffect(() => {
+    const handleScroll = () => {
+      const shouldShow = window.scrollY > SCROLL_TO_TOP_THRESHOLD_PX;
+      setShowScrollTop((current) =>
+        current === shouldShow ? current : shouldShow,
+      );
+    };
+
+    const frame = window.requestAnimationFrame(handleScroll);
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", handleScroll);
+    };
+  }, []);
+
   const resetCatalogSearch = useCallback(() => {
     setInput("");
     setDebounced("");
-    setKind("all");
+    setKind("businesses");
     setCategory(CATEGORY_ALL);
     setLocation(CATALOG_LOCATION_ALL);
+  }, []);
+
+  const scrollToTop = useCallback(() => {
+    document.scrollingElement?.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }, []);
 
   const trimmedDebounced = debounced.trim();
@@ -255,12 +325,13 @@ export function HomeCatalogSearchContent() {
     browseData != null &&
     browseCount === 0;
 
-  const kindLabels: Record<CatalogSearchKind, string> = {
-    all: t("filters.typeAll"),
-    businesses: t("filters.typeBusinesses"),
+  const browseKindLabels: Record<CatalogBrowseKind, string> = {
+    businesses: t("filters.typePages"),
     services: t("filters.typeServices"),
     products: t("filters.typeProducts"),
   };
+
+  const toolbarLoading = showLoading || showBrowseLoading;
 
   return (
     <div className="mx-auto w-full max-w-none">
@@ -288,18 +359,16 @@ export function HomeCatalogSearchContent() {
               onInputChange={setInput}
               searchLabel={t("searchLabel")}
               searchPlaceholder={t("searchPlaceholder")}
-              kind={kind}
+              isLoading={toolbarLoading}
+              loadingLabel={t("loading")}
               category={category}
               location={location}
               facetsLoading={facetsLoading}
               categories={facets?.categories ?? []}
               locations={facets?.locations ?? []}
               popularLocations={facets?.popularLocations ?? []}
-              kindLabels={kindLabels}
-              onKindChange={setKind}
               onCategoryChange={setCategory}
               onLocationChange={setLocation}
-              typeLabel={t("filters.typeLabel")}
               categoryLabel={t("filters.categoryLabel")}
               categoryAllLabel={t("filters.categoryAll")}
               categoryEmptyLabel={t("filters.categoryEmpty")}
@@ -311,18 +380,26 @@ export function HomeCatalogSearchContent() {
               geolocationDeniedMessage={t("filters.locationGeolocationDenied")}
               geolocationFailedMessage={t("filters.locationGeolocationFailed")}
               reverseGeocodeFailedMessage={t("filters.locationReverseGeocodeFailed")}
+              filtersToggleLabel={t("filters.toggle")}
               clearAllLabel={t("filters.clearAll")}
+              clearShortLabel={t("filters.clearShort")}
               onClearAll={resetCatalogSearch}
+              kind={kind}
+              onKindChange={setKind}
+              browseKindLabels={browseKindLabels}
+              browseKindAriaLabel={t("filters.typeLabel")}
+              canSearch={canSearch}
+              debouncedQuery={trimmedDebounced}
             />
       </div>
 
-      <div className="space-y-7 pt-7">
-            {showLoading ? (
-              <p className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
-                <Loader2 className="size-5 animate-spin" aria-hidden />
-                {t("loading")}
-              </p>
-            ) : null}
+      <div
+        className={cn(
+          "space-y-7 pt-4 transition-[padding] duration-300 ease-out",
+          showScrollTop && "pb-20 sm:pb-24",
+        )}
+      >
+            {showLoading ? <CatalogResultGridSkeleton kind={kind} /> : null}
 
             {canSearch && isError ? (
               <p className="py-8 text-center text-sm text-destructive" role="alert">
@@ -342,15 +419,11 @@ export function HomeCatalogSearchContent() {
                 onToggleBusinessFollow={handleToggleBusinessFollow}
                 isInCart={clientCart.isInCart}
                 onAddToCart={handleAddToCart}
+                onOpenItemDetail={handleOpenItemDetail}
               />
             ) : null}
 
-            {showBrowseLoading ? (
-              <p className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
-                <Loader2 className="size-5 animate-spin" aria-hidden />
-                {t("browseLoading")}
-              </p>
-            ) : null}
+            {showBrowseLoading ? <CatalogResultGridSkeleton kind={kind} /> : null}
 
             {!canSearch && browseError ? (
               <p className="py-8 text-center text-sm text-destructive" role="alert">
@@ -372,9 +445,49 @@ export function HomeCatalogSearchContent() {
                 onToggleBusinessFollow={handleToggleBusinessFollow}
                 isInCart={clientCart.isInCart}
                 onAddToCart={handleAddToCart}
+                onOpenItemDetail={handleOpenItemDetail}
               />
             ) : null}
       </div>
+
+      <BusinessCatalogueItemDetailDialog
+        businessId={catalogDetail?.businessId ?? 0}
+        slug={catalogDetail?.slug ?? ""}
+        entry={catalogDetail?.entry ?? null}
+        open={catalogDetailOpen}
+        onOpenChange={handleCatalogDetailOpenChange}
+        formatCategory={formatCategory}
+        onAddToCart={
+          access.canAddToCart && catalogDetail
+            ? handleAddToCart
+            : undefined
+        }
+      />
+
+      <AnimatePresence>
+        {showScrollTop ? (
+          <motion.div
+            key="catalog-scroll-top"
+            initial={{ opacity: 0, y: 12, scale: 0.92 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.92 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="fixed bottom-20 right-5 z-50 sm:right-6"
+          >
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              className="size-11 rounded-full border-neutral-300/80 bg-neutral-900 text-white shadow-lg hover:bg-neutral-800 hover:text-white"
+              onClick={scrollToTop}
+              aria-label={t("scrollToTop")}
+            >
+              <ArrowUp className="size-5" aria-hidden />
+              <span className="sr-only">{t("scrollToTop")}</span>
+            </Button>
+          </motion.div>
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }
@@ -385,12 +498,14 @@ function CatalogGridCard({
   onToggleBusinessFollow,
   isInCart,
   onAddToCart,
+  onOpenItemDetail,
 }: {
   item: CatalogGridItem;
   isFollowing: (slug: string) => boolean;
   onToggleBusinessFollow: (slug: string) => void;
   isInCart: (entry: CatalogueItem) => boolean;
   onAddToCart: (entry: CatalogueItem) => void;
+  onOpenItemDetail: (hit: CatalogSearchItemHit) => void;
 }) {
   if (item.type === "business") {
     return (
@@ -408,6 +523,7 @@ function CatalogGridCard({
   return (
     <CatalogSearchItemCard
       hit={item.hit}
+      onSelect={() => onOpenItemDetail(item.hit)}
       isInCart={isInCart(entry)}
       onAddToCart={() => onAddToCart(entry)}
     />
@@ -421,6 +537,7 @@ function CatalogResultGrid({
   onToggleBusinessFollow,
   isInCart,
   onAddToCart,
+  onOpenItemDetail,
 }: {
   items: CatalogGridItem[];
   layout: CatalogGridLayout;
@@ -428,25 +545,8 @@ function CatalogResultGrid({
   onToggleBusinessFollow: (slug: string) => void;
   isInCart: (entry: CatalogueItem) => boolean;
   onAddToCart: (entry: CatalogueItem) => void;
+  onOpenItemDetail: (hit: CatalogSearchItemHit) => void;
 }) {
-  if (items.length > CATALOG_RESULT_PAGE_SIZE) {
-    return (
-      <CatalogResultCarousel
-        items={items}
-        layout={layout}
-        renderItem={(item) => (
-          <CatalogGridCard
-            item={item}
-            isFollowing={isFollowing}
-            onToggleBusinessFollow={onToggleBusinessFollow}
-            isInCart={isInCart}
-            onAddToCart={onAddToCart}
-          />
-        )}
-      />
-    );
-  }
-
   return (
     <ul className={CATALOG_GRID_CLASS[layout]}>
       {items.map((item) => (
@@ -457,6 +557,7 @@ function CatalogResultGrid({
             onToggleBusinessFollow={onToggleBusinessFollow}
             isInCart={isInCart}
             onAddToCart={onAddToCart}
+            onOpenItemDetail={onOpenItemDetail}
           />
         </li>
       ))}
@@ -471,6 +572,7 @@ function CatalogResultSections({
   onToggleBusinessFollow,
   isInCart,
   onAddToCart,
+  onOpenItemDetail,
 }: {
   data: CatalogSearchResponse;
   kind: CatalogSearchKind;
@@ -478,20 +580,14 @@ function CatalogResultSections({
   onToggleBusinessFollow: (slug: string) => void;
   isInCart: (entry: CatalogueItem) => boolean;
   onAddToCart: (entry: CatalogueItem) => void;
+  onOpenItemDetail: (hit: CatalogSearchItemHit) => void;
 }) {
   const t = useTranslations("home");
 
   if (kind !== "all") {
     const items = buildCatalogGridItems(data);
-    const headingId = `catalog-section-${kind}`;
     return (
-      <section aria-labelledby={headingId} className="space-y-4">
-        <h2
-          id={headingId}
-          className="text-lg font-semibold tracking-tight text-foreground"
-        >
-          {t(browseHeadingKey(kind))}
-        </h2>
+      <section className="space-y-4" aria-label={t(browseHeadingKey(kind))}>
         <CatalogResultGrid
           items={items}
           layout={catalogGridLayoutForItems(items, kind)}
@@ -499,6 +595,7 @@ function CatalogResultSections({
           onToggleBusinessFollow={onToggleBusinessFollow}
           isInCart={isInCart}
           onAddToCart={onAddToCart}
+          onOpenItemDetail={onOpenItemDetail}
         />
       </section>
     );
@@ -565,10 +662,136 @@ function CatalogResultSections({
             onToggleBusinessFollow={onToggleBusinessFollow}
             isInCart={isInCart}
             onAddToCart={onAddToCart}
+            onOpenItemDetail={onOpenItemDetail}
           />
         </section>
       ))}
     </div>
+  );
+}
+
+function CatalogBrowseKindToggle({
+  value,
+  onChange,
+  labels,
+  ariaLabel,
+  className,
+}: {
+  value: CatalogBrowseKind;
+  onChange: (value: CatalogBrowseKind) => void;
+  labels: Record<CatalogBrowseKind, string>;
+  ariaLabel: string;
+  className?: string;
+}) {
+  const tabRefs = useRef<Partial<Record<CatalogBrowseKind, HTMLButtonElement>>>(
+    {},
+  );
+
+  const focusKind = (kind: CatalogBrowseKind) => {
+    tabRefs.current[kind]?.focus();
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const index = CATALOG_BROWSE_KINDS.indexOf(value);
+    if (index < 0) return;
+
+    let nextIndex: number | null = null;
+    switch (event.key) {
+      case "ArrowRight":
+      case "ArrowDown":
+        nextIndex = (index + 1) % CATALOG_BROWSE_KINDS.length;
+        break;
+      case "ArrowLeft":
+      case "ArrowUp":
+        nextIndex =
+          (index - 1 + CATALOG_BROWSE_KINDS.length) % CATALOG_BROWSE_KINDS.length;
+        break;
+      case "Home":
+        nextIndex = 0;
+        break;
+      case "End":
+        nextIndex = CATALOG_BROWSE_KINDS.length - 1;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    const nextKind = CATALOG_BROWSE_KINDS[nextIndex];
+    onChange(nextKind);
+    focusKind(nextKind);
+  };
+
+  return (
+    <div
+      className={cn("min-w-0 shrink-0", className)}
+      role="tablist"
+      aria-label={ariaLabel}
+      onKeyDown={handleKeyDown}
+    >
+      <div className="business-segmented-control w-full min-w-0 max-w-full sm:w-fit">
+        {CATALOG_BROWSE_KINDS.map((kind) => (
+          <button
+            key={kind}
+            ref={(node) => {
+              if (node) tabRefs.current[kind] = node;
+              else delete tabRefs.current[kind];
+            }}
+            type="button"
+            role="tab"
+            aria-selected={value === kind}
+            tabIndex={value === kind ? 0 : -1}
+            onClick={() => onChange(kind)}
+            className={cn(
+              "business-segment-item business-segment-item-compact min-w-0 flex-1 sm:flex-none",
+              value === kind
+                ? "business-segment-item-active"
+                : "business-segment-item-inactive",
+            )}
+          >
+            {labels[kind]}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const LG_MIN_WIDTH_PX = 1024;
+
+function useIsLargeScreen() {
+  const [isLarge, setIsLarge] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia(`(min-width: ${LG_MIN_WIDTH_PX}px)`);
+    const update = () => setIsLarge(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
+  return isLarge;
+}
+
+function CatalogFilterChip({
+  label,
+  onRemove,
+  removeLabel,
+}: {
+  label: string;
+  onRemove: () => void;
+  removeLabel: string;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onRemove}
+      className="inline-flex max-w-full items-center gap-1 rounded-full border border-border bg-muted/50 py-0.5 pl-2.5 pr-1.5 text-xs font-medium text-foreground transition-colors hover:bg-muted"
+      aria-label={removeLabel}
+    >
+      <span className="truncate">{label}</span>
+      <X className="size-3 shrink-0 text-muted-foreground" aria-hidden />
+    </button>
   );
 }
 
@@ -577,6 +800,8 @@ function SearchToolbar({
   onInputChange,
   searchLabel,
   searchPlaceholder,
+  isLoading,
+  loadingLabel,
   kind,
   category,
   location,
@@ -584,11 +809,8 @@ function SearchToolbar({
   categories,
   locations,
   popularLocations,
-  kindLabels,
-  onKindChange,
   onCategoryChange,
   onLocationChange,
-  typeLabel,
   categoryLabel,
   categoryAllLabel,
   categoryEmptyLabel,
@@ -600,25 +822,36 @@ function SearchToolbar({
   geolocationDeniedMessage,
   geolocationFailedMessage,
   reverseGeocodeFailedMessage,
+  filtersToggleLabel,
   clearAllLabel,
+  clearShortLabel,
   onClearAll,
+  onKindChange,
+  browseKindLabels,
+  browseKindAriaLabel,
+  canSearch,
+  debouncedQuery,
 }: {
   input: string;
   onInputChange: (value: string) => void;
   searchLabel: string;
   searchPlaceholder: string;
-  kind: CatalogSearchKind;
+  isLoading: boolean;
+  loadingLabel: string;
+  kind: CatalogBrowseKind;
+  onKindChange: (value: CatalogBrowseKind) => void;
+  browseKindLabels: Record<CatalogBrowseKind, string>;
+  browseKindAriaLabel: string;
+  canSearch: boolean;
+  debouncedQuery: string;
   category: string;
   location: string;
   facetsLoading: boolean;
   categories: string[];
   locations: string[];
   popularLocations: string[];
-  kindLabels: Record<CatalogSearchKind, string>;
-  onKindChange: (value: CatalogSearchKind) => void;
   onCategoryChange: (value: string) => void;
   onLocationChange: (value: string) => void;
-  typeLabel: string;
   categoryLabel: string;
   categoryAllLabel: string;
   categoryEmptyLabel: string;
@@ -630,13 +863,25 @@ function SearchToolbar({
   geolocationDeniedMessage: string;
   geolocationFailedMessage: string;
   reverseGeocodeFailedMessage: string;
+  filtersToggleLabel: string;
   clearAllLabel: string;
+  clearShortLabel: string;
   onClearAll: () => void;
 }) {
-  const categoryInputId = useId();
-  const [openFilter, setOpenFilter] = useState<
-    "kind" | "category" | "location" | null
-  >(null);
+  const t = useTranslations("home");
+  const categoryInputIdMobile = useId();
+  const categoryInputIdDesktop = useId();
+  const [openFilter, setOpenFilter] = useState<"category" | "location" | null>(
+    null,
+  );
+  const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const isLargeScreen = useIsLargeScreen();
+
+  useEffect(() => {
+    if (!isLargeScreen && !mobileFiltersOpen && openFilter !== null) {
+      setOpenFilter(null);
+    }
+  }, [isLargeScreen, mobileFiltersOpen, openFilter]);
 
   const categoryOptions = useMemo(
     () =>
@@ -654,58 +899,63 @@ function SearchToolbar({
     [categories, categoryOtherLabel],
   );
 
+  const trimmedInput = input.trim();
+
   const hasActiveSearchOrFilters =
-    input.trim() !== "" ||
-    kind !== "all" ||
+    trimmedInput !== "" ||
+    kind !== "businesses" ||
     category !== CATEGORY_ALL ||
     location !== CATALOG_LOCATION_ALL;
 
-  return (
-    <div className="flex w-full min-w-0 flex-col gap-2.5 rounded-lg border border-border bg-card p-2.5 shadow-xs lg:flex-row lg:items-center lg:gap-3">
-      <label className="relative min-w-0 w-full flex-1 lg:min-w-[12rem]">
-        <span className="sr-only">{searchLabel}</span>
-        <Search
-          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-          aria-hidden
-        />
-        <Input
-          id="catalog-search"
-          name="q"
-          type="search"
-          value={input}
-          onChange={(e) => onInputChange(e.target.value)}
-          placeholder={searchPlaceholder}
-          className="h-9 w-full border-0 bg-transparent pl-9 shadow-none focus-visible:ring-0"
-          autoComplete="off"
-        />
-      </label>
+  const activeFilterCount =
+    (category !== CATEGORY_ALL ? 1 : 0) +
+    (location !== CATALOG_LOCATION_ALL ? 1 : 0) +
+    (kind !== "businesses" ? 1 : 0);
 
-      <div className="grid min-w-0 grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:shrink-0 lg:gap-2">
-        <div className="min-w-0 lg:w-[8.75rem] xl:w-[9.75rem]">
-          <Select
-            value={kind}
-            open={openFilter === "kind"}
-            onOpenChange={(next) => setOpenFilter(next ? "kind" : null)}
-            onValueChange={(value) => onKindChange(value as CatalogSearchKind)}
-          >
-            <SelectTrigger className="h-9 w-full bg-background" aria-label={typeLabel}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {catalogSearchKindValues.map((value) => (
-                <SelectItem key={value} value={value}>
-                  {kindLabels[value]}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+  const categoryChipLabel =
+    category === CATEGORY_ALL
+      ? null
+      : category === BUSINESS_CATEGORY_OTHER
+        ? categoryOtherLabel
+        : category;
 
-        <div className="min-w-0 lg:w-max lg:max-w-xs">
+  const locationChipLabel =
+    location === CATALOG_LOCATION_ALL ? null : location;
+
+  const kindChipLabel =
+    kind === "businesses" ? null : browseKindLabels[kind];
+
+  const hasActiveFilters = activeFilterCount > 0;
+
+  const statusMessage = canSearch
+    ? t("status.searching", { query: debouncedQuery })
+    : t("status.browsing", { type: browseKindLabels[kind] });
+
+  const renderCategoryLocationFilters = (
+    categoryInputId: string,
+    layout: "mobile" | "desktop",
+  ) => {
+    const isActiveLayout = isLargeScreen
+      ? layout === "desktop"
+      : layout === "mobile" && mobileFiltersOpen;
+
+    const categoryWidthClass =
+      layout === "desktop"
+        ? "shrink-0"
+        : "min-w-0 w-full sm:w-auto sm:min-w-[9.5rem] sm:max-w-xs";
+
+    const locationWidthClass =
+      layout === "desktop"
+        ? "shrink-0"
+        : "min-w-0 w-full sm:w-auto sm:min-w-[8.75rem] sm:max-w-[9.75rem]";
+
+    return (
+      <>
+        <div className={categoryWidthClass}>
           <SearchableSelect
             id={categoryInputId}
             value={category}
-            open={openFilter === "category"}
+            open={openFilter === "category" && isActiveLayout}
             onOpenChange={(next) => setOpenFilter(next ? "category" : null)}
             onValueChange={onCategoryChange}
             options={categoryOptions}
@@ -725,12 +975,12 @@ function SearchToolbar({
             listFooter={
               <button
                 type="button"
-                className="w-full rounded-sm px-2 py-1.5 text-left text-sm font-medium text-primary hover:underline"
+                className={searchableSelectFooterActionClass}
                 onClick={() => {
-                  const input = document.getElementById(
+                  const categoryField = document.getElementById(
                     categoryInputId,
                   ) as HTMLInputElement | null;
-                  input?.focus();
+                  categoryField?.focus();
                 }}
               >
                 {categoryNotListedLabel}
@@ -739,10 +989,10 @@ function SearchToolbar({
           />
         </div>
 
-        <div className="min-w-0 lg:w-[8.75rem] xl:w-[9.75rem]">
+        <div className={locationWidthClass}>
           <CatalogLocationFilter
             value={location}
-            open={openFilter === "location"}
+            open={openFilter === "location" && isActiveLayout}
             onOpenChange={(next) => setOpenFilter(next ? "location" : null)}
             onValueChange={onLocationChange}
             locations={locations}
@@ -756,19 +1006,144 @@ function SearchToolbar({
             reverseGeocodeFailedMessage={reverseGeocodeFailedMessage}
           />
         </div>
+      </>
+    );
+  };
+
+  return (
+    <div className="flex w-full min-w-0 flex-col gap-2 rounded-lg border border-border bg-card p-2.5 shadow-xs">
+      <div className="flex min-w-0 items-center gap-2">
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">{searchLabel}</span>
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            id="catalog-search"
+            name="q"
+            type="search"
+            value={input}
+            onChange={(e) => onInputChange(e.target.value)}
+            placeholder={searchPlaceholder}
+            className="h-9 w-full border-0 bg-transparent pl-9 pr-2 shadow-none focus-visible:ring-0"
+            autoComplete="off"
+          />
+        </label>
+
+        {isLoading ? (
+          <span
+            className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
+            role="status"
+            aria-live="polite"
+          >
+            <Loader2 className="size-4 animate-spin" aria-hidden />
+            <span className="hidden sm:inline">{loadingLabel}</span>
+          </span>
+        ) : null}
+
+        {hasActiveSearchOrFilters ? (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-9 shrink-0 gap-1.5 rounded-full border-border bg-background px-2.5 shadow-xs sm:px-3"
+            onClick={onClearAll}
+            aria-label={clearAllLabel}
+          >
+            <X className="size-4 shrink-0" aria-hidden />
+            <span className="hidden sm:inline">{clearShortLabel}</span>
+          </Button>
+        ) : null}
       </div>
 
-      <Button
-        type="button"
-        variant="outline"
-        size="icon"
-        className="h-9 w-9 shrink-0 rounded-full bg-background border-border shadow-xs"
-        onClick={onClearAll}
-        disabled={!hasActiveSearchOrFilters}
-        aria-label={clearAllLabel}
+      <div className="flex min-w-0 items-center gap-2 lg:hidden">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="h-9 shrink-0 gap-1.5 border-border bg-background shadow-xs"
+          aria-expanded={mobileFiltersOpen}
+          aria-controls="catalog-mobile-filters"
+          aria-label={filtersToggleLabel}
+          onClick={() => setMobileFiltersOpen((open) => !open)}
+        >
+          <SlidersHorizontal className="size-4 shrink-0" aria-hidden />
+          {filtersToggleLabel}
+          {activeFilterCount > 0 ? (
+            <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground">
+              {activeFilterCount}
+            </span>
+          ) : null}
+        </Button>
+        <CatalogBrowseKindToggle
+          value={kind}
+          onChange={onKindChange}
+          labels={browseKindLabels}
+          ariaLabel={browseKindAriaLabel}
+          className="min-w-0 flex-1"
+        />
+      </div>
+
+      {hasActiveFilters ? (
+        <div className="flex min-w-0 flex-wrap items-center gap-1.5 lg:hidden">
+          {categoryChipLabel ? (
+            <CatalogFilterChip
+              label={categoryChipLabel}
+              onRemove={() => onCategoryChange(CATEGORY_ALL)}
+              removeLabel={t("filters.removeChip", { filter: categoryChipLabel })}
+            />
+          ) : null}
+          {locationChipLabel ? (
+            <CatalogFilterChip
+              label={locationChipLabel}
+              onRemove={() => onLocationChange(CATALOG_LOCATION_ALL)}
+              removeLabel={t("filters.removeChip", { filter: locationChipLabel })}
+            />
+          ) : null}
+          {kindChipLabel ? (
+            <CatalogFilterChip
+              label={kindChipLabel}
+              onRemove={() => onKindChange("businesses")}
+              removeLabel={t("filters.removeChip", { filter: kindChipLabel })}
+            />
+          ) : null}
+        </div>
+      ) : null}
+
+      <div
+        id="catalog-mobile-filters"
+        className={cn(
+          "flex min-w-0 flex-col gap-2 lg:hidden",
+          !mobileFiltersOpen && "hidden",
+        )}
       >
-        <X className="size-4" aria-hidden />
-      </Button>
+        {renderCategoryLocationFilters(categoryInputIdMobile, "mobile")}
+        {hasActiveFilters ? (
+          <p className="text-xs text-muted-foreground">
+            {t("filters.activeCount", { count: activeFilterCount })}
+          </p>
+        ) : null}
+      </div>
+
+      <div className="hidden min-w-0 items-center gap-2 lg:flex">
+        <div className="flex shrink-0 items-center gap-1.5">
+          {renderCategoryLocationFilters(categoryInputIdDesktop, "desktop")}
+        </div>
+        <CatalogBrowseKindToggle
+          value={kind}
+          onChange={onKindChange}
+          labels={browseKindLabels}
+          ariaLabel={browseKindAriaLabel}
+        />
+      </div>
+
+      <p
+        className="border-t border-border/60 pt-2 text-xs text-muted-foreground lg:hidden"
+        aria-live="polite"
+      >
+        {statusMessage}
+      </p>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   Check,
@@ -16,9 +16,12 @@ import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { Button } from "@/shared/components/ui/button";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { cn } from "@/shared/lib/utils";
-import { useConversationMessages } from "@/domains/chat/queries";
+import {
+  useConversationMessages,
+  type ConversationThread,
+} from "@/domains/chat/queries";
 import { useSendConversationMessage } from "@/domains/chat/mutations";
-import type { ConversationMessage, ConversationThread } from "@/domains/chat/schemas";
+import type { ConversationMessage } from "@/domains/chat/schemas";
 import {
   extForConversationImageMime,
   MAX_CONVERSATION_IMAGE_BYTES,
@@ -201,33 +204,62 @@ export function ConversationMessagePanel({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
-  const [attachmentPreviewUrl, setAttachmentPreviewUrl] = useState<string | null>(
-    null,
-  );
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  const attachmentPreviewUrl = useMemo(() => {
+    if (!attachedFile) return null;
+    return URL.createObjectURL(attachedFile);
+  }, [attachedFile]);
+
+  useEffect(() => {
+    if (!attachmentPreviewUrl) return;
+    return () => URL.revokeObjectURL(attachmentPreviewUrl);
+  }, [attachmentPreviewUrl]);
 
   const { data, isLoading, isError } = useConversationMessages(thread?.id, {
     enabled: thread != null,
     refetchInterval: thread != null ? 5000 : false,
   });
 
-  const latestMessageId = data?.messages.at(-1)?.id;
+  const latestMessage = data?.messages.at(-1);
+  const latestMessageId = latestMessage?.id;
+
+  const lastSyncedReadRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    lastSyncedReadRef.current = null;
+  }, [thread?.id]);
 
   useEffect(() => {
     if (!thread || isLoading || latestMessageId == null) return;
-    void queryClient.invalidateQueries({ queryKey: ["conversations"] });
-  }, [thread?.id, isLoading, latestMessageId, queryClient]);
+    if (lastSyncedReadRef.current === latestMessageId) return;
+    lastSyncedReadRef.current = latestMessageId;
 
-  useEffect(() => {
-    if (!attachedFile) {
-      setAttachmentPreviewUrl(null);
-      return;
-    }
-
-    const previewUrl = URL.createObjectURL(attachedFile);
-    setAttachmentPreviewUrl(previewUrl);
-    return () => URL.revokeObjectURL(previewUrl);
-  }, [attachedFile]);
+    queryClient.setQueryData<ConversationThread[]>(["conversations"], (old) => {
+      if (!old) return old;
+      return old.map((row) => {
+        if (row.id !== thread.id) return row;
+        return {
+          ...row,
+          hasUnread: false,
+          lastMessage: latestMessage
+            ? {
+                body: latestMessage.body,
+                imageUrl: latestMessage.imageUrl,
+                senderUserId: latestMessage.senderUserId,
+                createdAt: latestMessage.createdAt,
+              }
+            : row.lastMessage,
+        };
+      });
+    });
+  }, [
+    thread,
+    isLoading,
+    latestMessage,
+    latestMessageId,
+    queryClient,
+  ]);
 
   const sendMessage = useSendConversationMessage(thread?.id);
 
@@ -414,7 +446,7 @@ export function ConversationMessagePanel({
             <Button
               type="submit"
               size="icon"
-              className="shrink-0 self-end"
+              className="shrink-0 cursor-pointer self-end bg-neutral-900 text-white shadow-none hover:bg-neutral-800 focus-visible:ring-neutral-400 disabled:opacity-50"
               disabled={!canSend || sendMessage.isPending}
               aria-label={t("send")}
             >

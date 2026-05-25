@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { getOwnerLimitCodeFromError } from "@/domains/auth/owner-limit-error";
-import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { DEFAULT_BUSINESS_CATEGORY } from "@/domains/business/business-categories";
 import { BusinessCategorySelect } from "@/domains/business/components/business-category-select";
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
@@ -52,7 +51,6 @@ export function DashboardCreatePageDialog({
   const t = useTranslations("dashboard.pages");
   const tLimits = useTranslations("dashboard.limits");
   const router = useRouter();
-  const { data: user } = useCurrentUser();
   const { subscription } = useDashboardWorkspace();
   const createBusiness = useCreateBusiness();
   const [name, setName] = useState("");
@@ -82,7 +80,8 @@ export function DashboardCreatePageDialog({
     }
 
     const slug = uniqueSlug(slugify(trimmed));
-    const email = user?.email ?? `owner-${slug}@example.com`;
+    // One contact email per listing (DB unique index) — never reuse the auth account email.
+    const email = `owner-${slug}@example.com`;
 
     try {
       const business = await createBusiness.mutateAsync({
@@ -154,11 +153,16 @@ export function DashboardCreatePageDialog({
             <Button
               type="button"
               variant="outline"
+              className="focus-visible:ring-neutral-400"
               onClick={() => handleOpenChange(false)}
             >
               {t("workspace.cancel")}
             </Button>
-            <Button type="submit" disabled={createBusiness.isPending}>
+            <Button
+              type="submit"
+              disabled={createBusiness.isPending}
+              className="bg-neutral-900 text-white shadow-none hover:bg-neutral-800 focus-visible:ring-neutral-400"
+            >
               {createBusiness.isPending ? t("creating") : t("createSubmit")}
             </Button>
           </DialogFooter>

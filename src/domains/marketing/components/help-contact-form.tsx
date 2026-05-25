@@ -1,31 +1,88 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
+import { PaperclipIcon, XIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
-import { useSubmitSupportContact } from "@/domains/marketing/mutations/use-submit-support-contact";
+import { SUPPORT_CONTACT_MAX_FILES } from "@/domains/marketing/constants/support-contact-attachments";
+import {
+  useSubmitSupportContact,
+  validateSupportContactFiles,
+} from "@/domains/marketing/mutations/use-submit-support-contact";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
+
+function formatFileBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 export function HelpContactForm() {
   const t = useTranslations("help");
   const locale = useLocale();
   const { data: user } = useCurrentUser();
   const submitMutation = useSubmitSupportContact();
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [email, setEmail] = useState("");
+  const [emailOverride, setEmailOverride] = useState<string | null>(null);
+  const prefilledEmail = user?.email?.trim() ?? "";
+  const email =
+    emailOverride !== null ? emailOverride : prefilledEmail;
+
   const [message, setMessage] = useState("");
+  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
 
-  useEffect(() => {
-    const accountEmail = user?.email?.trim();
-    if (accountEmail) {
-      setEmail(accountEmail);
+  function toastAttachmentIssue(
+    code: NonNullable<ReturnType<typeof validateSupportContactFiles>>,
+  ) {
+    switch (code) {
+      case "tooManyFiles":
+        toast.error(
+          t("attachmentsTooMany", { max: SUPPORT_CONTACT_MAX_FILES }),
+        );
+        return;
+      case "emptyFile":
+        toast.error(t("attachmentsEmpty"));
+        return;
+      case "fileTooLarge":
+        toast.error(t("attachmentsTooLarge"));
+        return;
+      case "typeNotAllowed":
+      default:
+        toast.error(t("attachmentsDisallowedType"));
     }
-  }, [user?.email]);
+  }
+
+  function addAttachmentFiles(files: File[]) {
+    if (files.length === 0) return;
+
+    let next = [...attachedFiles, ...files];
+    if (next.length > SUPPORT_CONTACT_MAX_FILES) {
+      toast.error(
+        t("attachmentsTooMany", { max: SUPPORT_CONTACT_MAX_FILES }),
+      );
+      next = next.slice(0, SUPPORT_CONTACT_MAX_FILES);
+    }
+
+    const code = validateSupportContactFiles(next);
+    if (code) {
+      toastAttachmentIssue(code);
+      return;
+    }
+
+    setAttachedFiles(next);
+  }
+
+  function removeAttachment(index: number) {
+    setAttachedFiles((prev) => prev.filter((_, i) => i !== index));
+  }
+
+
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -41,12 +98,26 @@ export function HelpContactForm() {
       return;
     }
 
+    const fileCheck = validateSupportContactFiles(attachedFiles);
+    if (fileCheck) {
+      toastAttachmentIssue(fileCheck);
+      return;
+    }
+
     submitMutation.mutate(
-      { email: trimmedEmail, message: trimmedMessage, locale },
+      {
+        email: trimmedEmail,
+        message: trimmedMessage,
+        locale,
+        files: attachedFiles.length > 0 ? attachedFiles : undefined,
+      },
       {
         onSuccess: () => {
           setMessage("");
-          if (!user?.email) setEmail("");
+          setAttachedFiles([]);
+          if (fileInputRef.current) fileInputRef.current.value = "";
+          if (!user?.email) setEmailOverride("");
+          else setEmailOverride(null);
           toast.success(t("submitSuccess"));
         },
         onError: (err) => {
@@ -60,6 +131,7 @@ export function HelpContactForm() {
 
   const emailId = "help-contact-email";
   const messageId = "help-contact-message";
+  const attachmentsInputId = "help-contact-attachments-input";
 
   return (
     <form onSubmit={handleSubmit} className="mx-auto max-w-lg space-y-4">
@@ -70,7 +142,7 @@ export function HelpContactForm() {
           type="email"
           autoComplete="email"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => setEmailOverride(e.target.value)}
           placeholder={t("contactEmailPlaceholder")}
           required
           maxLength={320}
@@ -89,6 +161,71 @@ export function HelpContactForm() {
           rows={5}
         />
       </div>
+
+      <div className="space-y-2">
+        <Label htmlFor={attachmentsInputId}>{t("attachmentsLabel")}</Label>
+        <p className="text-xs text-muted-foreground">
+          {t("attachmentsHint", { max: SUPPORT_CONTACT_MAX_FILES })}
+        </p>
+        <input
+          ref={fileInputRef}
+          id={attachmentsInputId}
+          type="file"
+          className="sr-only"
+          multiple
+          accept="image/jpeg,image/png,image/gif,image/webp,application/pdf,text/plain,.doc,.docx"
+          onChange={(event) => {
+            const picked = Array.from(event.target.files ?? []);
+            event.target.value = "";
+            addAttachmentFiles(picked);
+          }}
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="gap-2"
+            disabled={
+              attachedFiles.length >= SUPPORT_CONTACT_MAX_FILES ||
+              submitMutation.isPending
+            }
+            onClick={() => fileInputRef.current?.click()}
+          >
+            <PaperclipIcon aria-hidden className="size-4" />
+            {t("attachmentsAdd")}
+          </Button>
+        </div>
+        {attachedFiles.length > 0 ? (
+          <ul className="space-y-2 rounded-md border border-border p-3 text-sm">
+            {attachedFiles.map((file, index) => (
+              <li
+                key={`${file.name}-${file.size}-${index}`}
+                className="flex items-center gap-2"
+              >
+                <span className="min-w-0 flex-1 truncate" title={file.name}>
+                  {file.name}
+                </span>
+                <span className="shrink-0 text-muted-foreground">
+                  {formatFileBytes(file.size)}
+                </span>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="size-8 shrink-0"
+                  aria-label={t("attachmentRemoveAria", { name: file.name })}
+                  onClick={() => removeAttachment(index)}
+                  disabled={submitMutation.isPending}
+                >
+                  <XIcon aria-hidden className="size-4" />
+                </Button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+
       <Button type="submit" disabled={submitMutation.isPending}>
         {submitMutation.isPending ? t("sending") : t("sendMessage")}
       </Button>

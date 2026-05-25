@@ -69,6 +69,7 @@ type BusinessRow = {
   telegram: string | null;
   social_links: unknown;
   catalog_categories: unknown;
+  page_active?: boolean;
 };
 
 function parseCatalogCategories(v: unknown): CatalogCategories | null {
@@ -111,6 +112,7 @@ function mapBusiness(row: BusinessRow): Business {
     telegram: row.telegram,
     socialLinks: parseSocialLinks(row.social_links),
     catalogCategories: parseCatalogCategories(row.catalog_categories),
+    pageActive: row.page_active ?? true,
   });
 }
 
@@ -417,6 +419,7 @@ demoBusinesses.push({
   telegram: DEMO_CAFE_MEDIA.telegram,
   socialLinks: [...DEMO_CAFE_MEDIA.socialLinks] satisfies SocialLink[],
   catalogCategories: null,
+  pageActive: true,
 } as Business);
 
 demoBusinesses.push({
@@ -437,6 +440,7 @@ demoBusinesses.push({
   telegram: null,
   socialLinks: null,
   catalogCategories: null,
+  pageActive: true,
 } as Business);
 
 const demoServiceSortByCategory = new Map<string, number>();
@@ -557,11 +561,14 @@ export async function createBusiness(
           ? (business.socialLinks as SocialLink[]).slice()
           : null,
       catalogCategories: business.catalogCategories ?? null,
+      pageActive: true,
     };
     demoBusinesses.push(created);
     if (ownerUserId) {
       const { setDemoBusinessOwner } = await import("./ownership");
+      const { setDemoBusinessPageActive } = await import("./page-active");
       setDemoBusinessOwner(created.id, ownerUserId);
+      setDemoBusinessPageActive(created.id, true);
     }
     return created;
   }
@@ -584,6 +591,7 @@ export async function createBusiness(
       social_links: business.socialLinks ?? null,
       catalog_categories: business.catalogCategories ?? null,
       owner_user_id: ownerUserId ?? null,
+      page_active: true,
     })
     .select()
     .single();
@@ -1055,7 +1063,7 @@ export async function getProductsByBusinessId(
     .map((g) => applyDemoCafeProductImage(slug, g));
 }
 
-const CATALOG_LIST_LIMIT = 60;
+const CATALOG_LIST_LIMIT = 50;
 const CATALOG_SEARCH_LIMIT = CATALOG_LIST_LIMIT;
 const CATALOG_BROWSE_LIMIT = CATALOG_LIST_LIMIT;
 
@@ -1337,6 +1345,7 @@ export async function listPublicCatalogPages(
       const { data, error } = await sb
         .from("businesses")
         .select("*")
+        .eq("page_active", true)
         .order("name", { ascending: true })
         .limit(limit * 3);
       if (error) throw new Error(error.message);
@@ -1352,9 +1361,10 @@ export async function listPublicCatalogPages(
       const { data: sRows, error: sErr } = await sb
         .from("services")
         .select(
-          "id, business_id, name, description, price, category, image, active, businesses!inner(slug, name, logo, category, address)",
+          "id, business_id, name, description, price, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)",
         )
         .eq("active", true)
+        .eq("businesses.page_active", true)
         .order("name", { ascending: true })
         .limit(limit * 3);
       if (sErr) throw new Error(sErr.message);
@@ -1373,9 +1383,10 @@ export async function listPublicCatalogPages(
       const { data: gRows, error: gErr } = await sb
         .from("products")
         .select(
-          "id, business_id, name, description, price, category, image, active, businesses!inner(slug, name, logo, category, address)",
+          "id, business_id, name, description, price, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)",
         )
         .eq("active", true)
+        .eq("businesses.page_active", true)
         .order("name", { ascending: true })
         .limit(limit * 3);
       if (gErr) throw new Error(gErr.message);
@@ -1521,6 +1532,7 @@ export async function searchPublicCatalog(
     const { data: bRows, error: bErr } = await sb
       .from("businesses")
       .select("*")
+      .eq("page_active", true)
       .or(orBusiness)
       .limit(CATALOG_SEARCH_LIMIT);
     if (bErr) throw new Error(bErr.message);
@@ -1538,9 +1550,10 @@ export async function searchPublicCatalog(
     const { data: sRows, error: sErr } = await sb
       .from("services")
       .select(
-        "id, business_id, name, description, price, category, image, active, businesses!inner(slug, name, logo, category, address)",
+        "id, business_id, name, description, price, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)",
       )
       .eq("active", true)
+      .eq("businesses.page_active", true)
       .or(orItem)
       .limit(CATALOG_SEARCH_LIMIT);
     if (sErr) throw new Error(sErr.message);
@@ -1598,9 +1611,10 @@ export async function searchPublicCatalog(
     const { data: gRows, error: gErr } = await sb
       .from("products")
       .select(
-        "id, business_id, name, description, price, category, image, active, businesses!inner(slug, name, logo, category, address)",
+        "id, business_id, name, description, price, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)",
       )
       .eq("active", true)
+      .eq("businesses.page_active", true)
       .or(orItem)
       .limit(CATALOG_SEARCH_LIMIT);
     if (gErr) throw new Error(gErr.message);

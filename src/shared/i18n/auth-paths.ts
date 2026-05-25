@@ -132,6 +132,13 @@ export function sanitizeNextPath(
   return withLocalePrefix(locale, normalizeAppPath(parsed.pathWithoutLocale));
 }
 
+export function resolveAuthRedirectTarget(
+  next: string | null,
+  locale: string,
+): string {
+  return sanitizeNextPath(next, locale) ?? withLocalePrefix(locale, "/");
+}
+
 /** Path for `next-intl` router (no locale prefix), from a stored `next` URL segment. */
 export function nextParamToAppHref(nextPath: string): string {
   const cleaned = stripOAuthParamsFromRelativePath(nextPath);

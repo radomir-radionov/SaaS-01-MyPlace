@@ -219,7 +219,7 @@ export function BusinessPublicPageContent({
           showMessage: access.canSendMessage || access.isGuest,
           onFollow: notifyComingSoon,
           onMessage: handleMessage,
-          onMore: handleShare,
+          onShare: handleShare,
           previewOnly,
         }
       : null;
@@ -228,7 +228,6 @@ export function BusinessPublicPageContent({
     <BusinessPublicPageRoot>
       {showChrome ? (
         <BusinessPublicChrome
-          onShare={handleShare}
           showBack
           cartCount={selectionCount}
           onCartClick={handleHeaderCartClick}
@@ -263,7 +262,7 @@ export function BusinessPublicPageContent({
           showMessage={access.canSendMessage || access.isGuest}
           onFollow={handleFollow}
           onMessage={handleMessage}
-          onMore={handleShare}
+          onShare={handleShare}
           selectionCount={selectionCount}
           onCheckout={handleCheckout}
           onAddToCart={handleAddToCart}
@@ -294,7 +293,7 @@ function ReadOnlyBusinessPageBody({
   showMessage,
   onFollow,
   onMessage,
-  onMore,
+  onShare,
   selectionCount,
   onCheckout,
   onAddToCart,
@@ -304,7 +303,7 @@ function ReadOnlyBusinessPageBody({
   showMessage: boolean;
   onFollow: () => void;
   onMessage: () => void;
-  onMore: () => void;
+  onShare: () => void;
   selectionCount: number;
   onCheckout: () => void;
   onAddToCart: (entry: CatalogueItem) => void;
@@ -322,7 +321,7 @@ function ReadOnlyBusinessPageBody({
             isFollowing={isFollowing}
             showMessage={showMessage}
             onMessage={onMessage}
-            onMore={onMore}
+            onShare={onShare}
           />
           <BusinessLocationExperienceSection
             business={business}

@@ -63,7 +63,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     if (!existing) {
       return Response.json({ error: "Business not found" }, { status: 404 });
     }
-    const authz = await requireBusinessAccess(numId, "update_business");
+    const authz = await requireBusinessAccess(numId, "delete_business");
     if (!authz.ok) return authz.response;
 
     await deleteBusiness(numId);

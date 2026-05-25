@@ -1,10 +1,27 @@
 import { getSessionUser } from "@/domains/auth/server/get-session-user";
+import {
+  SUPPORT_CONTACT_MAX_FILE_BYTES,
+  SUPPORT_CONTACT_MAX_FILES,
+  inferredSupportAttachmentMime,
+} from "@/domains/marketing/constants/support-contact-attachments";
+import type { SupportContactBody } from "@/domains/marketing/schemas/contact";
 import { supportContactBodySchema } from "@/domains/marketing/schemas/contact";
-import { insertSupportMessage } from "@/domains/marketing/server/support-messages";
+import {
+  insertSupportMessage,
+  patchSupportMessageAttachments,
+} from "@/domains/marketing/server/support-messages";
+import {
+  isAllowedSupportContactMime,
+  uploadSupportContactFiles,
+  type SupportContactValidatedFile,
+} from "@/domains/marketing/server/support-contact-upload";
+import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
 
 export const runtime = "nodejs";
 
-export async function POST(request: Request) {
+async function parseJsonContact(request: Request): Promise<
+  SupportContactBody | Response
+> {
   let body: unknown;
   try {
     body = await request.json();
@@ -20,28 +37,172 @@ export async function POST(request: Request) {
     );
   }
 
-  const sessionUser = await getSessionUser();
+  return parsed.data;
+}
 
+async function parseMultipartContact(request: Request): Promise<
+  | { fields: SupportContactBody; files: SupportContactValidatedFile[] }
+  | Response
+> {
+  let formData: FormData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return Response.json(
+      { error: "Expected multipart form data" },
+      { status: 400 },
+    );
+  }
+
+  const emailField = formData.get("email");
+  const messageField = formData.get("message");
+  const localeField = formData.get("locale");
+
+  const email = typeof emailField === "string" ? emailField : "";
+  const message = typeof messageField === "string" ? messageField : "";
+  const locale =
+    typeof localeField === "string" && localeField.trim().length > 0
+      ? localeField.trim().slice(0, 8)
+      : undefined;
+
+  const parsed = supportContactBodySchema.safeParse({
+    email,
+    message,
+    ...(locale !== undefined ? { locale } : {}),
+  });
+
+  if (!parsed.success) {
+    return Response.json(
+      { error: parsed.error.issues[0]?.message ?? "Invalid request" },
+      { status: 400 },
+    );
+  }
+
+  const rawFiles = formData
+    .getAll("files")
+    .filter(
+      (entry): entry is File =>
+        typeof entry !== "string" &&
+        typeof (entry as File).arrayBuffer === "function",
+    );
+
+  if (rawFiles.length > SUPPORT_CONTACT_MAX_FILES) {
+    return Response.json(
+      {
+        error: `Attach at most ${SUPPORT_CONTACT_MAX_FILES} files.`,
+      },
+      { status: 400 },
+    );
+  }
+
+  const validatedFiles: SupportContactValidatedFile[] = [];
+
+  for (const file of rawFiles) {
+    if (file.size === 0) {
+      return Response.json(
+        { error: "Attachments must not be empty files." },
+        { status: 400 },
+      );
+    }
+
+    if (file.size > SUPPORT_CONTACT_MAX_FILE_BYTES) {
+      return Response.json(
+        {
+          error: `Each file must be ${SUPPORT_CONTACT_MAX_FILE_BYTES / (1024 * 1024)} MB or smaller.`,
+        },
+        { status: 400 },
+      );
+    }
+
+    const rawMime =
+      typeof file.type === "string" ? file.type : "";
+    const contentType = inferredSupportAttachmentMime(
+      typeof file.name === "string" ? file.name : "file",
+      rawMime,
+    );
+
+    if (!isAllowedSupportContactMime(contentType)) {
+      return Response.json(
+        {
+          error:
+            "That file type is not allowed. Use images, PDF, plain text, or Word documents.",
+        },
+        { status: 400 },
+      );
+    }
+
+    validatedFiles.push({
+      buffer: Buffer.from(await file.arrayBuffer()),
+      originalFilename: typeof file.name === "string" ? file.name : "file",
+      contentType,
+      size: file.size,
+    });
+  }
+
+  return { fields: parsed.data, files: validatedFiles };
+}
+
+function submissionFailureResponse(message: string) {
+  const isSchema =
+    message.includes("support_messages") ||
+    message.includes("does not exist");
+  return Response.json(
+    {
+      error: isSchema
+        ? "Contact form is not available yet. Please try again later."
+        : "Failed to submit message",
+    },
+    { status: isSchema ? 503 : 500 },
+  );
+}
+
+async function persistContact(
+  fields: SupportContactBody,
+  validatedFiles: readonly SupportContactValidatedFile[],
+  userId: string | null,
+): Promise<Response> {
   try {
     const { id } = await insertSupportMessage({
-      ...parsed.data,
-      userId: sessionUser?.id ?? null,
+      ...fields,
+      userId,
     });
+
+    if (validatedFiles.length > 0) {
+      const supabase = getSupabaseAdmin();
+      if (!supabase) {
+        throw new Error("support_messages table is not available");
+      }
+
+      const metas = await uploadSupportContactFiles(
+        supabase,
+        id,
+        validatedFiles,
+      );
+      await patchSupportMessageAttachments(id, metas);
+    }
+
     return Response.json({ ok: true, id });
   } catch (err) {
     console.error("[marketing/contact]", err);
     const message =
       err instanceof Error ? err.message : "Failed to submit message";
-    const isSchema =
-      message.includes("support_messages") ||
-      message.includes("does not exist");
-    return Response.json(
-      {
-        error: isSchema
-          ? "Contact form is not available yet. Please try again later."
-          : "Failed to submit message",
-      },
-      { status: isSchema ? 503 : 500 },
-    );
+    return submissionFailureResponse(message);
   }
+}
+
+export async function POST(request: Request) {
+  const contentType = request.headers.get("content-type") ?? "";
+  const sessionUser = await getSessionUser();
+  const userId = sessionUser?.id ?? null;
+
+  if (contentType.includes("multipart/form-data")) {
+    const parsed = await parseMultipartContact(request);
+    if (parsed instanceof Response) return parsed;
+    return persistContact(parsed.fields, parsed.files, userId);
+  }
+
+  const fields = await parseJsonContact(request);
+  if (fields instanceof Response) return fields;
+
+  return persistContact(fields, [], userId);
 }

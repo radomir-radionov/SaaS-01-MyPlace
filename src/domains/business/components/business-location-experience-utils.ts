@@ -117,7 +117,7 @@ export function resolveLocationExperienceData(
   business: BusinessPublic,
   slug: string,
   options: ResolveLocationExperienceOptions,
-): LocationExperienceData | null {
+): LocationExperienceData {
   const demo = getDemoOverrides(slug);
   const address = business.address?.trim() || null;
   const areaLabel =
@@ -138,13 +138,6 @@ export function resolveLocationExperienceData(
   );
 
   const hasLocation = Boolean(address);
-  const hasContent =
-    hasLocation ||
-    openingHours.length > 0 ||
-    connectLinks.length > 0 ||
-    galleryImages.length > 0;
-
-  if (!hasContent) return null;
 
   const directionsUrl = address
     ? findMapsDirectionsUrl(business.socialLinks, address)

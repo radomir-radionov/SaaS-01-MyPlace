@@ -3,7 +3,10 @@
 import { useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 import type { BusinessPublic } from "@/domains/business/schemas";
-import { fetchAPI } from "@/domains/business/queries/api-client";
+import {
+  ApiError,
+  fetchAPI,
+} from "@/domains/business/queries/api-client";
 
 const MAX_FOLLOWS = 50;
 
@@ -12,6 +15,8 @@ export type ResolvedFollowedBusiness = Readonly<{
   business: BusinessPublic | null;
   isLoading: boolean;
   isError: boolean;
+  /** True when the public business API returned 404 for this slug. */
+  isNotFound: boolean;
 }>;
 
 export function useResolvedFollowedBusinesses(slugs: readonly string[]) {
@@ -32,12 +37,18 @@ export function useResolvedFollowedBusinesses(slugs: readonly string[]) {
 
   const items: ResolvedFollowedBusiness[] = useMemo(
     () =>
-      limitedSlugs.map((slug, index) => ({
-        slug,
-        business: queries[index]?.data ?? null,
-        isLoading: queries[index]?.isPending ?? false,
-        isError: queries[index]?.isError ?? false,
-      })),
+      limitedSlugs.map((slug, index) => {
+        const error = queries[index]?.error;
+        const isNotFound =
+          error instanceof ApiError && error.status === 404;
+        return {
+          slug,
+          business: queries[index]?.data ?? null,
+          isLoading: queries[index]?.isPending ?? false,
+          isError: queries[index]?.isError ?? false,
+          isNotFound,
+        };
+      }),
     [limitedSlugs, queries],
   );
 

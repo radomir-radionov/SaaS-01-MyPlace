@@ -153,8 +153,8 @@ export function formatCataloguePrice(price: string): string | null {
   return trimmed.startsWith("$") ? trimmed : `$${trimmed}`;
 }
 
-export const CATALOGUE_PAGE_SIZE = 10;
-export const CATALOG_RESULT_PAGE_SIZE = 20;
+export const CATALOGUE_PAGE_SIZE = 50;
+export const CATALOG_RESULT_PAGE_SIZE = 50;
 
 export type PaginatedItems<T> = {
   pageItems: T[];

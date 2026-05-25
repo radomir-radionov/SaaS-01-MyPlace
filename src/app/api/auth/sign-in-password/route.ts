@@ -1,6 +1,11 @@
 import { cookies } from "next/headers";
 
 import { signInPasswordSchema } from "@/domains/auth/schemas";
+import { toPublicUser } from "@/domains/auth/server/public-user";
+import {
+  getOrCreateUserProfile,
+  readRoleFromUserMetadata,
+} from "@/domains/auth/server/user-profile";
 import {
   createClient,
   isSupabaseAuthConfigured,
@@ -43,5 +48,20 @@ export async function POST(request: Request) {
     );
   }
 
-  return Response.json({ ok: true });
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+  if (userError || !user) {
+    return Response.json(
+      { error: "Failed to load signed-in user" },
+      { status: 500 },
+    );
+  }
+
+  const fallbackRole =
+    readRoleFromUserMetadata(user.user_metadata) ?? "client";
+  const profile = await getOrCreateUserProfile(user.id, fallbackRole);
+
+  return Response.json({ user: toPublicUser(user, profile) });
 }

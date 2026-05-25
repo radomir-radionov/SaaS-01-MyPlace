@@ -13,14 +13,29 @@ export function BusinessProfileRatingStat({
   slug: string;
 }) {
   const t = useTranslations("business.reviews");
-  const { data } = useBusinessReviews(businessId, {
+  const { data, isPending } = useBusinessReviews(businessId, {
     sort: "newest",
     limit: 1,
     offset: 0,
   });
 
-  if (!data || data.totalCount === 0 || data.averageRating == null) {
+  if (isPending || !data) {
     return null;
+  }
+
+  const hasRating = data.totalCount > 0 && data.averageRating != null;
+
+  if (!hasRating) {
+    return (
+      <Link
+        href={`/business/${slug}/reviews`}
+        className="flex items-center gap-1.5 text-xs font-semibold text-brand-muted"
+        aria-label={t("noRatingYet")}
+      >
+        <Star className="h-4 w-4 shrink-0" aria-hidden />
+        <span>{t("noRatingYet")}</span>
+      </Link>
+    );
   }
 
   const avg = data.averageRating;

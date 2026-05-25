@@ -2,7 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ClipboardList,
+  Package,
+  Plus,
+  type LucideIcon,
+} from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { catalogItemStorageKey } from "@/domains/business/catalog-item-storage-key";
@@ -25,6 +32,7 @@ import {
   UNCATEGORIZED,
   type CatalogueTab,
 } from "@/domains/business/components/business-catalogue-utils";
+import { BUSINESS_CATALOGUE_GRID_CLASS } from "@/domains/business/components/business-catalogue-grid";
 import { BusinessCatalogueItemCard } from "@/domains/business/components/business-catalogue-item-card";
 import { useCatalogReorder } from "@/domains/business/hooks/use-catalog-reorder";
 import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
@@ -223,7 +231,6 @@ export function BusinessCatalogueSection({
     setCurrentPage(view.page);
     setSelectedEntry(view.entry);
     setDetailOpen(true);
-    stripItemFromUrl();
   }, [
     businessId,
     deepLinkEnabled,
@@ -251,11 +258,6 @@ export function BusinessCatalogueSection({
 
   const selectCategory = (category: string) => {
     setActiveCategory(category);
-    setCurrentPage(1);
-  };
-
-  const resetView = () => {
-    setActiveTab("services");
     setCurrentPage(1);
   };
 
@@ -300,6 +302,8 @@ export function BusinessCatalogueSection({
     activeTab === "services" ? addServiceLabel : addProductLabel;
   const canAddActive =
     activeTab === "services" ? canAddService : canAddProduct;
+  const EmptyCatalogueIcon: LucideIcon =
+    activeTab === "services" ? ClipboardList : Package;
 
   return (
     <>
@@ -332,7 +336,7 @@ export function BusinessCatalogueSection({
               <Button
                 type="button"
                 size="sm"
-                className="shrink-0"
+                className="shrink-0 cursor-pointer bg-neutral-900 text-white shadow-none hover:bg-neutral-800 focus-visible:ring-neutral-400"
                 disabled={!canAddActive}
                 onClick={handleAddActive}
               >
@@ -371,8 +375,7 @@ export function BusinessCatalogueSection({
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
-                className="shrink-0"
+                className="shrink-0 cursor-pointer bg-neutral-900 text-white shadow-none hover:bg-neutral-800 focus-visible:ring-neutral-400"
                 onClick={() => onAddCategory(activeTab)}
               >
                 <Plus className="mr-1 size-4" aria-hidden />
@@ -398,17 +401,17 @@ export function BusinessCatalogueSection({
               onEdit={handleEditItem}
               editLabel={editLabel}
               isEntryEditing={isEntryEditing}
+              formatCategory={formatCategory}
             />
           ) : (
           <>
-            <div
-              ref={itemsGridRef}
-              className="scroll-mt-20 grid grid-cols-1 items-start gap-5 md:grid-cols-2"
-            >
+            <div ref={itemsGridRef} className={BUSINESS_CATALOGUE_GRID_CLASS}>
               {pagination.pageItems.map((entry) => (
                 <BusinessCatalogueItemCard
                   key={`${entry.kind}-${entry.item.id}`}
                   entry={entry}
+                  className="h-full"
+                  formatCategory={formatCategory}
                   onSelect={handleItemSelect}
                   onAddToCart={onAddToCart}
                   isInCart={isItemInCart?.(entry)}
@@ -457,27 +460,16 @@ export function BusinessCatalogueSection({
           )
         ) : (
           <div className="business-card border-dashed py-20 text-center">
-            <p className="italic text-brand-muted">{t("catalogue.empty")}</p>
-            {editable && addLabel ? (
-              <Button
-                type="button"
-                variant="link"
-                className="mt-4"
-                disabled={!canAddActive}
-                onClick={handleAddActive}
-              >
-                <Plus className="mr-1 size-4" aria-hidden />
-                {addLabel}
-              </Button>
-            ) : (
-              <button
-                type="button"
-                onClick={resetView}
-                className="mt-4 text-xs font-bold uppercase tracking-widest text-brand-muted hover:text-brand-text hover:underline"
-              >
-                {t("catalogue.reset")}
-              </button>
-            )}
+            <div className="mx-auto flex max-w-sm flex-col items-center gap-3">
+              <div className="rounded-lg bg-neutral-100 p-3">
+                <EmptyCatalogueIcon
+                  className="size-6 text-brand-muted"
+                  strokeWidth={1.75}
+                  aria-hidden
+                />
+              </div>
+              <p className="italic text-brand-muted">{t("catalogue.empty")}</p>
+            </div>
           </div>
         )}
       </div>

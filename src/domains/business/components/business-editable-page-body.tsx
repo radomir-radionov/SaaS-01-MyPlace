@@ -36,7 +36,7 @@ export type BusinessEditablePageBodyProps = Readonly<{
   showMessage: boolean;
   onFollow: () => void;
   onMessage: () => void;
-  onMore: () => void;
+  onShare: () => void;
   previewOnly?: boolean;
 }>;
 
@@ -52,7 +52,7 @@ export function BusinessEditablePageBody({
   showMessage,
   onFollow,
   onMessage,
-  onMore,
+  onShare,
   previewOnly = false,
 }: BusinessEditablePageBodyProps) {
   const tEdit = useTranslations("dashboard.pages.workspace");
@@ -122,7 +122,7 @@ export function BusinessEditablePageBody({
             isFollowing={isFollowing}
             showMessage={showMessage}
             onMessage={onMessage}
-            onMore={onMore}
+            onShare={onShare}
             editable
             basicsDraft={draft.basics}
             onEditBasics={() => setBasicsDialogOpen(true)}

@@ -10,6 +10,7 @@ import {
 } from "@/domains/business/components/catalogue-rating-utils";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
+import { CatalogSearchCardImageCta } from "@/domains/business/components/catalog-search-card-image-cta";
 import { cn } from "@/shared/lib/utils";
 
 type CatalogSearchBusinessCardProps = Readonly<{
@@ -27,6 +28,7 @@ export function CatalogSearchBusinessCard({
   follow,
 }: CatalogSearchBusinessCardProps) {
   const t = useTranslations("home.card");
+  const tHome = useTranslations("home");
   const tBusiness = useTranslations("business");
   const heroUrl = business.banner ?? business.logo;
   const imageFallback = <CatalogMediaPlaceholder variant="business" />;
@@ -34,6 +36,7 @@ export function CatalogSearchBusinessCard({
     averageRating: business.averageRating,
     reviewCount: business.reviewCount,
   });
+  const addressLabel = business.address?.trim() || null;
 
   return (
     <Link
@@ -55,7 +58,7 @@ export function CatalogSearchBusinessCard({
             className={cn(
               "absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full transition-colors",
               follow.isFollowing
-                ? "bg-accent text-accent-foreground shadow-md ring-1 ring-black/5 hover:bg-accent/90"
+                ? "bg-white text-foreground shadow-md ring-1 ring-black/10 hover:bg-white/95"
                 : "bg-black/50 text-white hover:bg-black/70",
             )}
             aria-label={
@@ -67,8 +70,10 @@ export function CatalogSearchBusinessCard({
           >
             <UserPlus
               className={cn(
-                "h-4 w-4 text-white",
-                follow.isFollowing && "fill-current text-accent-foreground",
+                "h-4 w-4",
+                follow.isFollowing
+                  ? "fill-current text-foreground"
+                  : "text-white",
               )}
               aria-hidden
             />
@@ -85,6 +90,7 @@ export function CatalogSearchBusinessCard({
         ) : (
           imageFallback
         )}
+        <CatalogSearchCardImageCta label={tHome("viewPage")} />
       </div>
 
       <div className="flex flex-col gap-2 p-4">
@@ -103,24 +109,25 @@ export function CatalogSearchBusinessCard({
               </span>
             </div>
           ) : (
-            <span className="shrink-0 text-xs text-muted-foreground">
-              {t("noRating")}
-            </span>
+            <div className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
+              <Star className="size-4 shrink-0" aria-hidden />
+              <span>{t("noRating")}</span>
+            </div>
           )}
         </div>
-        <p className="line-clamp-2 text-sm text-muted-foreground">
-          {business.address}
-        </p>
+        {addressLabel ? (
+          <p className="line-clamp-2 text-sm text-muted-foreground">{addressLabel}</p>
+        ) : null}
         <p className="line-clamp-1 text-sm text-muted-foreground">
           <span>{business.category}</span>
-          <span className="px-1.5" aria-hidden>
-            •
-          </span>
-          <span>
-            {hasRating
-              ? t("reviews", { count: business.reviewCount })
-              : t("noRating")}
-          </span>
+          {hasRating ? (
+            <>
+              <span className="px-1.5" aria-hidden>
+                •
+              </span>
+              <span>{t("reviews", { count: business.reviewCount })}</span>
+            </>
+          ) : null}
         </p>
       </div>
     </Link>
