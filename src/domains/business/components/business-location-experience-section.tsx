@@ -133,14 +133,19 @@ export function BusinessLocationExperienceSection({
   const locationEmptyMessage = tLoc("locationNotProvided");
   const portfolioEmptyMessage = tLoc("portfolioNotProvided");
 
+  const portfolioCardClass = cn(
+    "business-card flex h-full min-w-0 flex-col p-5 md:col-span-2",
+    galleryImages.length > 0 ? "justify-between" : "min-h-64",
+  );
+
   return (
-    <section className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-3">
-      <LocationLeftCard
+    <section className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-3 md:items-stretch">
+      <LocationSideCard
         editable={editable}
         onEditContact={onEditContact}
         editLabel={editLabel}
       >
-        <div className="space-y-6">
+        <div className="flex flex-1 flex-col space-y-6">
           <div>
             <h2 className="business-section-label mb-3">{tLoc("locationTitle")}</h2>
             {hasAddress ? (
@@ -177,8 +182,8 @@ export function BusinessLocationExperienceSection({
             )}
           </div>
 
-            {showHours ? (
-              <div className="border-t border-brand-border pt-6">
+          {showHours ? (
+            <div className="border-t border-brand-border pt-6">
                 <h2 className="business-section-label mb-3">
                   {tLoc("openingHoursTitle")}
                 </h2>
@@ -218,11 +223,11 @@ export function BusinessLocationExperienceSection({
                     );
                   })}
                 </div>
-              </div>
-            ) : null}
+            </div>
+          ) : null}
 
-            {showConnect ? (
-              <div className="border-t border-brand-border pt-6">
+          {showConnect ? (
+            <div className="border-t border-brand-border pt-6">
                 <h2 className="business-section-label mb-3">{tLoc("connectTitle")}</h2>
                 <div className="flex flex-wrap gap-2">
                   {connectLinks.map((link) => {
@@ -261,19 +266,16 @@ export function BusinessLocationExperienceSection({
                     );
                   })}
                 </div>
-              </div>
-            ) : null}
-          </div>
-        </LocationLeftCard>
+            </div>
+          ) : null}
+        </div>
+      </LocationSideCard>
 
       <EditableSectionCard
         editable={editable}
         onEdit={onEditPortfolio}
         editLabel={editLabel}
-        className={cn(
-          "business-card flex flex-col p-5 md:col-span-2",
-          galleryImages.length > 0 ? "justify-between" : "min-h-64",
-        )}
+        className={portfolioCardClass}
       >
         {galleryImages.length > 0 ? (
           <>
@@ -335,7 +337,7 @@ export function BusinessLocationExperienceSection({
   );
 }
 
-function LocationLeftCard({
+function LocationSideCard({
   editable,
   onEditContact,
   editLabel,
@@ -351,7 +353,7 @@ function LocationLeftCard({
       editable={editable}
       onEdit={onEditContact}
       editLabel={editLabel}
-      className="business-card group relative flex flex-col p-5 md:col-span-1"
+      className="business-card flex h-full min-w-0 flex-col p-5 md:col-span-1"
     >
       {children}
     </EditableSectionCard>

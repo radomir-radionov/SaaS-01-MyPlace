@@ -1,13 +1,22 @@
 "use client";
 
-import { useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import type { BusinessPublic } from "@/domains/business/schemas";
 import { mergeSocialLinksWithPortfolio } from "@/domains/business/lib/portfolio-gallery";
 import { useUpdateBusiness } from "@/domains/business/mutations";
+import { useUploadPortfolioImage } from "@/domains/business/mutations/use-upload-portfolio-image";
+import { portfolioImageFileError } from "@/domains/business/portfolio-image-constants";
+import { CatalogImage } from "@/domains/business/components/catalog-image";
+import {
+  dashboardDialogImageEmptyIconWrapClass,
+  dashboardDialogImageHoverOverlayClass,
+  dashboardDialogPortfolioRemoveButtonClass,
+  dashboardDialogPrimaryButtonClass,
+} from "@/domains/business/components/dashboard-dialog-styles";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -16,10 +25,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
-import { Input } from "@/shared/components/ui/input";
-import { Label } from "@/shared/components/ui/label";
+import { cn } from "@/shared/lib/utils";
 
 const MAX_IMAGES = 6;
+
+type PortfolioImageEntry = Readonly<{
+  url: string;
+  previewUrl?: string;
+  isUploading: boolean;
+}>;
 
 type DashboardPagePortfolioEditDialogProps = Readonly<{
   open: boolean;
@@ -30,6 +44,28 @@ type DashboardPagePortfolioEditDialogProps = Readonly<{
   previewOnly?: boolean;
 }>;
 
+function portfolioSlotClassName(hasImage: boolean) {
+  return cn(
+    "relative isolate flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg border bg-muted transition-[opacity,background-color]",
+    !hasImage && "border-dashed",
+    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+  );
+}
+
+function entriesFromUrls(urls: readonly string[]): PortfolioImageEntry[] {
+  return urls.slice(0, MAX_IMAGES).map((url) => ({ url, isUploading: false }));
+}
+
+function revokePreview(entry: PortfolioImageEntry) {
+  if (entry.previewUrl) {
+    URL.revokeObjectURL(entry.previewUrl);
+  }
+}
+
+function displayUrl(entry: PortfolioImageEntry) {
+  return entry.previewUrl ?? entry.url;
+}
+
 function DashboardPagePortfolioEditForm({
   onOpenChange,
   business,
@@ -39,95 +75,258 @@ function DashboardPagePortfolioEditForm({
 }: Omit<DashboardPagePortfolioEditDialogProps, "open">) {
   const t = useTranslations("dashboard.pages.workspace");
   const updateBusiness = useUpdateBusiness(business.id, slug);
-  const [urls, setUrls] = useState<string[]>(() =>
-    initialImages.length > 0 ? [...initialImages] : [""],
+  const uploadPortfolioImage = useUploadPortfolioImage(business.id);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const uploadTasksRef = useRef<Set<Promise<void>>>(new Set());
+  const [pendingUploadIndex, setPendingUploadIndex] = useState<number | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [entries, setEntries] = useState<PortfolioImageEntry[]>(() =>
+    entriesFromUrls(initialImages),
   );
+  const entriesRef = useRef(entries);
+  entriesRef.current = entries;
 
-  function updateUrl(index: number, value: string) {
-    setUrls((prev) => prev.map((url, i) => (i === index ? value : url)));
+  useEffect(() => {
+    return () => {
+      for (const entry of entriesRef.current) {
+        revokePreview(entry);
+      }
+    };
+  }, []);
+
+  const isSaving = updateBusiness.isPending || isSubmitting;
+
+  const canAddMore = entries.length < MAX_IMAGES;
+
+  function openFilePicker(index: number) {
+    if (previewOnly) {
+      toast.info(t("previewSaveNotice"));
+      return;
+    }
+    if (isSaving) return;
+    setPendingUploadIndex(index);
+    fileInputRef.current?.click();
   }
 
-  function addRow() {
-    setUrls((prev) => (prev.length >= MAX_IMAGES ? prev : [...prev, ""]));
+  function removeImage(index: number) {
+    setEntries((prev) => {
+      const entry = prev[index];
+      if (!entry) return prev;
+      revokePreview(entry);
+      return prev.filter((_, i) => i !== index);
+    });
   }
 
-  function removeRow(index: number) {
-    setUrls((prev) => {
-      const next = prev.filter((_, i) => i !== index);
-      return next.length > 0 ? next : [""];
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    const index = pendingUploadIndex;
+    setPendingUploadIndex(null);
+    if (!file || index == null) return;
+
+    const fileError = portfolioImageFileError(file);
+    if (fileError === "invalidType") {
+      toast.error(t("portfolioImageInvalidType"));
+      return;
+    }
+    if (fileError === "tooLarge") {
+      toast.error(t("portfolioImageTooLarge"));
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(file);
+    const previousEntry = entries[index];
+
+    setEntries((prev) => {
+      const next = [...prev];
+      const optimistic: PortfolioImageEntry = {
+        url: previousEntry?.url ?? previewUrl,
+        previewUrl,
+        isUploading: true,
+      };
+      if (index >= next.length) {
+        next.push(optimistic);
+      } else {
+        if (previousEntry) revokePreview(previousEntry);
+        next[index] = optimistic;
+      }
+      return next.slice(0, MAX_IMAGES);
+    });
+
+    const uploadTask = (async () => {
+      try {
+        const publicUrl = await uploadPortfolioImage.mutateAsync(file);
+        setEntries((prev) => {
+          const next = [...prev];
+          const current = next[index];
+          if (!current || current.previewUrl !== previewUrl) return prev;
+          revokePreview(current);
+          next[index] = { url: publicUrl, isUploading: false };
+          return next;
+        });
+      } catch (err) {
+        URL.revokeObjectURL(previewUrl);
+        setEntries((prev) => {
+          const next = [...prev];
+          const current = next[index];
+          if (!current || current.previewUrl !== previewUrl) return prev;
+          if (previousEntry) {
+            next[index] = previousEntry;
+          } else {
+            next.splice(index, 1);
+          }
+          return next;
+        });
+        toast.error(err instanceof Error ? err.message : t("portfolioImageUploadError"));
+      }
+    })();
+
+    uploadTasksRef.current.add(uploadTask);
+    void uploadTask.finally(() => {
+      uploadTasksRef.current.delete(uploadTask);
     });
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const images = urls.map((url) => url.trim()).filter(Boolean).slice(0, MAX_IMAGES);
     if (previewOnly) {
       toast.info(t("previewSaveNotice"));
       onOpenChange(false);
       return;
     }
+    setIsSubmitting(true);
     try {
+      await Promise.all([...uploadTasksRef.current]);
       await updateBusiness.mutateAsync({
-        socialLinks: mergeSocialLinksWithPortfolio(business.socialLinks, images),
+        socialLinks: mergeSocialLinksWithPortfolio(
+          business.socialLinks,
+          entriesRef.current.map((entry) => entry.url),
+        ),
       });
       toast.success(t("saveSuccess"));
       onOpenChange(false);
     } catch {
       toast.error(t("saveError"));
+    } finally {
+      setIsSubmitting(false);
     }
   }
 
   return (
     <form onSubmit={(e) => void handleSubmit(e)}>
-          <DialogHeader>
-            <DialogTitle>{t("sectionPortfolio")}</DialogTitle>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">{t("portfolioDialogHint")}</p>
-          <div className="grid gap-3 py-4">
-            {urls.map((url, index) => (
-              <div key={index} className="flex items-end gap-2">
-                <div className="grid flex-1 gap-2">
-                  <Label>
-                    {t("portfolioImageLabel", { index: index + 1 })}
-                  </Label>
-                  <Input
-                    value={url}
-                    onChange={(e) => updateUrl(index, e.target.value)}
-                    placeholder="https://…"
-                  />
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="shrink-0"
-                  aria-label={t("portfolioRemoveImage")}
-                  onClick={() => removeRow(index)}
-                  disabled={urls.length === 1 && !url.trim()}
-                >
-                  <Trash2 className="size-4 text-destructive" />
-                </Button>
-              </div>
-            ))}
-            {urls.length < MAX_IMAGES ? (
-              <Button type="button" variant="outline" size="sm" onClick={addRow}>
-                <Plus className="mr-1 size-4" aria-hidden />
-                {t("portfolioAddImage")}
-              </Button>
-            ) : null}
-          </div>
-          <DialogFooter>
-            <Button
+      <DialogHeader>
+        <DialogTitle>{t("sectionPortfolio")}</DialogTitle>
+      </DialogHeader>
+      <p className="text-sm text-muted-foreground">{t("portfolioDialogHint")}</p>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="sr-only"
+        disabled={isSaving}
+        onChange={(e) => void handleFileChange(e)}
+      />
+      <div className="grid grid-cols-2 gap-3 py-4 sm:gap-4 lg:grid-cols-3">
+        {entries.map((entry, index) => (
+          <div key={`portfolio-slot-${index}`} className="relative">
+            <button
               type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
+              className={cn(
+                portfolioSlotClassName(true),
+                "group",
+                !isSaving && "cursor-pointer hover:bg-muted/80",
+                isSaving && "cursor-not-allowed opacity-60",
+              )}
+              disabled={isSaving}
+              onClick={() => openFilePicker(index)}
+              aria-label={t("itemImageChange")}
             >
-              {t("cancel")}
-            </Button>
-            <Button type="submit" disabled={updateBusiness.isPending}>
-              {updateBusiness.isPending ? t("saving") : t("saveSection")}
-            </Button>
-          </DialogFooter>
+              <CatalogImage
+                src={displayUrl(entry)}
+                alt=""
+                width={480}
+                height={480}
+                className="size-full object-cover"
+              />
+              <span className={dashboardDialogImageHoverOverlayClass}>
+                <span className={cn(dashboardDialogImageEmptyIconWrapClass, "size-12")}>
+                  <ImagePlus
+                    className="size-6 text-neutral-700 sm:size-7"
+                    strokeWidth={2}
+                    aria-hidden
+                  />
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              className={dashboardDialogPortfolioRemoveButtonClass}
+              aria-label={t("portfolioRemoveImage")}
+              disabled={isSaving}
+              onClick={() => removeImage(index)}
+            >
+              <Trash2 className="size-4" aria-hidden />
+            </button>
+          </div>
+        ))}
+        {canAddMore ? (
+          <button
+            type="button"
+            className={cn(
+              portfolioSlotClassName(false),
+              "flex items-center justify-center px-3",
+              !isSaving && "cursor-pointer hover:bg-muted/80",
+              isSaving && "cursor-not-allowed opacity-60",
+            )}
+            disabled={isSaving}
+            onClick={() => openFilePicker(entries.length)}
+            aria-label={
+              entries.length === 0 ? t("portfolioAttachImage") : t("portfolioAddImage")
+            }
+          >
+            <span className={cn(dashboardDialogImageEmptyIconWrapClass, "size-14 sm:size-16")}>
+              {entries.length === 0 ? (
+                <ImagePlus
+                  className="size-7 text-neutral-700 sm:size-8"
+                  strokeWidth={2}
+                  aria-hidden
+                />
+              ) : (
+                <Plus
+                  className="size-7 text-neutral-700 sm:size-8"
+                  strokeWidth={2}
+                  aria-hidden
+                />
+              )}
+            </span>
+          </button>
+        ) : null}
+      </div>
+      <DialogFooter>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => onOpenChange(false)}
+          disabled={isSaving}
+        >
+          {t("cancel")}
+        </Button>
+        <Button
+          type="submit"
+          variant="outline"
+          className={dashboardDialogPrimaryButtonClass}
+          disabled={isSaving}
+        >
+          {isSaving ? (
+            <>
+              <Loader2 className="mr-1.5 size-4 animate-spin" aria-hidden />
+              {t("saving")}
+            </>
+          ) : (
+            t("saveSection")
+          )}
+        </Button>
+      </DialogFooter>
     </form>
   );
 }
@@ -140,7 +339,7 @@ export function DashboardPagePortfolioEditDialog({
 }: DashboardPagePortfolioEditDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl lg:max-w-3xl">
         {open ? (
           <DashboardPagePortfolioEditForm
             key={initialImages.join("\0")}

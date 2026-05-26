@@ -102,6 +102,9 @@ export const currentPalette: PaletteDefinition = {
 
 export const paletteOptions = [currentPalette] as const;
 
+/** Scoped wrapper for /about (and other marketing landings) — keeps WB colors off the shell. */
+export const MARKETING_PAGE_CLASS = "marketing-page";
+
 export function paletteToCssVars(palette: PaletteDefinition): CSSProperties {
   const { hsl, shadows, brand } = palette;
 
@@ -135,6 +138,8 @@ export function paletteToCssVars(palette: PaletteDefinition): CSSProperties {
     "--brand-border": brand.border,
     "--brand-text": brand.text,
     "--brand-muted": brand.muted,
+    "--logo-from": hsl.primary,
+    "--logo-to": hsl.price,
   } as CSSProperties;
 }
 

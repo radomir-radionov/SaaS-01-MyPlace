@@ -15,7 +15,13 @@ type NominatimSearchResult = {
 };
 
 type NominatimReverseResult = {
+  display_name?: string;
   address?: Record<string, string>;
+};
+
+export type ReverseGeocodeResult = {
+  locality: string;
+  formattedAddress: string;
 };
 
 export { buildOpenStreetMapEmbedUrl };
@@ -70,7 +76,7 @@ export function localityFromNominatimAddress(
 export async function reverseGeocodeCoordinates(
   lat: number,
   lon: number,
-): Promise<string | null> {
+): Promise<ReverseGeocodeResult | null> {
   if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
 
   const url = new URL(NOMINATIM_REVERSE_ENDPOINT);
@@ -90,5 +96,12 @@ export async function reverseGeocodeCoordinates(
 
   const result = (await response.json()) as NominatimReverseResult;
   const locality = localityFromNominatimAddress(result.address);
-  return locality || null;
+  const formattedAddress =
+    result.display_name?.trim() || locality.trim() || "";
+  if (!formattedAddress) return null;
+
+  return {
+    locality: locality || formattedAddress,
+    formattedAddress,
+  };
 }

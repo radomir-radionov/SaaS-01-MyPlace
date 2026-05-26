@@ -31,7 +31,7 @@ export function CatalogSearchItemCard({
   const isService = "service" in hit;
   const item = isService ? hit.service : hit.product;
   const { business } = hit;
-  const formattedPrice = formatCataloguePrice(item.price) ?? item.price;
+  const formattedPrice = formatCataloguePrice(item.price, undefined, item.currency) ?? item.price;
   const imageFallback = (
     <CatalogMediaPlaceholder variant={isService ? "service" : "product"} />
   );
@@ -62,8 +62,10 @@ export function CatalogSearchItemCard({
               onAddToCart();
             }}
             className={cn(
-              "absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-black/50 text-white transition-colors hover:bg-black/70",
-              isInCart && "bg-black/60 text-brand-icon-highlight",
+              "absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center rounded-full transition-colors",
+              isInCart
+                ? "bg-white text-foreground shadow-md ring-1 ring-black/10 hover:bg-white/95"
+                : "bg-black/50 text-white hover:bg-black/70",
             )}
             aria-label={
               isInCart
@@ -75,7 +77,7 @@ export function CatalogSearchItemCard({
             <ShoppingCart
               className={cn(
                 "h-5 w-5",
-                isInCart && "fill-current text-brand-icon-highlight",
+                isInCart ? "fill-current text-foreground" : "text-white",
               )}
               aria-hidden
             />

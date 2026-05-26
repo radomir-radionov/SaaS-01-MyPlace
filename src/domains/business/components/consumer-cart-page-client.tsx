@@ -11,6 +11,7 @@ import { useResolvedCatalogItemKeys } from "@/domains/business/hooks/use-resolve
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { ConsumerSavedEmptyState } from "@/domains/business/components/consumer-saved-empty-state";
 import { ConsumerCatalogItemRow } from "@/domains/business/components/consumer-catalog-item-row";
+import { ConsumerSavedNav } from "@/domains/business/components/consumer-saved-nav";
 import { useBusinessById } from "@/domains/business/queries";
 import { Button } from "@/shared/components/ui/button";
 
@@ -34,7 +35,7 @@ function CartBusinessGroup({
         ) : business ? (
           <Link
             href={`/business/${business.slug}`}
-            className="hover:text-brand-accent"
+            className="hover:text-neutral-700"
           >
             {business.name}
           </Link>
@@ -120,6 +121,7 @@ export function ConsumerCartPageClient() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
+      <ConsumerSavedNav />
       <PageHeader title={t("title")} description={t("description")} />
 
       {clientCart.itemKeys.length === 0 ? (
@@ -159,12 +161,14 @@ export function ConsumerCartPageClient() {
               />
             ))}
           </div>
-          <div className="flex flex-wrap gap-3 border-t pt-6">
-            <Button type="button" onClick={handleCheckout}>
+          <div className="flex flex-wrap items-center gap-3 border-t border-border/60 pt-6">
+            <Button
+              type="button"
+              size="lg"
+              className="min-w-[9.5rem] bg-neutral-900 font-semibold text-white hover:bg-neutral-800"
+              onClick={handleCheckout}
+            >
               {t("checkout")}
-            </Button>
-            <Button type="button" variant="secondary" asChild>
-              <Link href="/">{t("continueBrowsing")}</Link>
             </Button>
           </div>
         </>

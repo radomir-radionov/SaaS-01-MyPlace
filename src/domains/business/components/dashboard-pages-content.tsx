@@ -1,7 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -14,15 +14,11 @@ import {
   DashboardPageGridCard,
 } from "@/domains/business/components/dashboard-page-grid-card";
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
+import { useDeleteBusiness } from "@/domains/business/mutations";
 import {
   EXAMPLE_DEMO_PAGE,
   EXAMPLE_DEMO_PAGE_SLUG,
 } from "@/domains/business/example-demo-page";
-import type { MyBusinessRow } from "@/domains/business/schemas";
-import {
-  useActivateBusinessPage,
-  useDeleteBusiness,
-} from "@/domains/business/mutations";
 import { useRouter } from "@/shared/i18n/navigation";
 
 export function DashboardPagesContent() {
@@ -39,15 +35,11 @@ export function DashboardPagesContent() {
     subscription,
   } = useDashboardWorkspace();
   const [createOpen, setCreateOpen] = useState(false);
-  const [pageToDelete, setPageToDelete] = useState<MyBusinessRow | null>(null);
-  const [deletingBusinessId, setDeletingBusinessId] = useState<number | null>(
-    null,
-  );
-  const [activatingBusinessId, setActivatingBusinessId] = useState<
-    number | null
-  >(null);
+  const [deleteTarget, setDeleteTarget] = useState<{
+    businessId: number;
+    name: string;
+  } | null>(null);
   const deleteBusiness = useDeleteBusiness();
-  const activatePage = useActivateBusinessPage();
 
   const canAccess = hasOwnerNavAccess(user);
 
@@ -57,37 +49,6 @@ export function DashboardPagesContent() {
       router.replace("/");
     }
   }, [sessionLoading, workspaceLoading, user, canAccess, router]);
-
-  const confirmDeletePage = useCallback(async () => {
-    if (!pageToDelete) return;
-
-    setDeletingBusinessId(pageToDelete.businessId);
-    try {
-      await deleteBusiness.mutateAsync(pageToDelete.businessId);
-      await refetch();
-      setPageToDelete(null);
-    } catch {
-      toast.error(tPages("deletePageError"));
-    } finally {
-      setDeletingBusinessId(null);
-    }
-  }, [deleteBusiness, pageToDelete, refetch, tPages]);
-
-  const handleActivatePage = useCallback(
-    async (page: MyBusinessRow) => {
-      setActivatingBusinessId(page.businessId);
-      try {
-        await activatePage.mutateAsync(page.businessId);
-        await refetch();
-        toast.success(tPages("activatePageSuccess"));
-      } catch {
-        toast.error(tPages("activatePageError"));
-      } finally {
-        setActivatingBusinessId(null);
-      }
-    },
-    [activatePage, refetch, tPages],
-  );
 
   if (sessionLoading || workspaceLoading) {
     return (
@@ -122,6 +83,18 @@ export function DashboardPagesContent() {
     setCreateOpen(true);
   }
 
+  async function handleConfirmDelete() {
+    if (!deleteTarget) return;
+    try {
+      await deleteBusiness.mutateAsync(deleteTarget.businessId);
+      setDeleteTarget(null);
+      await refetch();
+      toast.success(tPages("deletePageSuccess"));
+    } catch {
+      toast.error(tPages("deletePageError"));
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="space-y-1">
@@ -143,11 +116,6 @@ export function DashboardPagesContent() {
                 : tPages("exampleDescription")
             }
             imageUrl={EXAMPLE_DEMO_PAGE.logo}
-            badge={
-              demoClaimedByOther
-                ? tPages("exampleTakenBadge")
-                : tPages("exampleBadge")
-            }
             isExample
             editHref={`/pages/${EXAMPLE_DEMO_PAGE.slug}`}
             editLabel={tPages("editExample")}
@@ -155,41 +123,40 @@ export function DashboardPagesContent() {
             viewLabel={tPages("viewExample")}
           />
         ) : null}
-        {ownedBusinesses.map((page) => (
+        {ownedBusinesses.map((page) => {
+          const isDemoPage = page.slug === EXAMPLE_DEMO_PAGE_SLUG;
+          return (
           <DashboardPageGridCard
             key={page.businessId}
             name={page.name}
             slug={page.slug}
             badge={
-              page.pageActive
-                ? tPages("activeBadge")
-                : tPages("inactiveBadge")
+              isDemoPage
+                ? undefined
+                : page.pageActive
+                  ? tPages("activeBadge")
+                  : tPages("inactiveBadge")
             }
-            badgeVariant={page.pageActive ? "success" : "secondary"}
-            description={
-              page.pageActive ? undefined : tPages("inactiveDescription")
+            badgeVariant={
+              isDemoPage ? undefined : page.pageActive ? "success" : "secondary"
             }
-            isInactive={!page.pageActive}
             editHref={`/pages/${page.slug}`}
             editLabel={tPages("editPage")}
             viewHref={`/business/${page.slug}`}
             viewLabel={tPages("viewLivePage")}
-            activateLabel={
-              activatingBusinessId === page.businessId
-                ? tPages("activatingPage")
-                : tPages("activatePage")
+            onDelete={
+              isDemoPage
+                ? undefined
+                : () =>
+                    setDeleteTarget({
+                      businessId: page.businessId,
+                      name: page.name,
+                    })
             }
-            onActivate={() => void handleActivatePage(page)}
-            isActivating={activatingBusinessId === page.businessId}
-            deleteLabel={
-              deletingBusinessId === page.businessId
-                ? tPages("deletingPage")
-                : tPages("deletePage")
-            }
-            onDelete={() => setPageToDelete(page)}
-            isDeleting={deletingBusinessId === page.businessId}
+            deleteLabel={isDemoPage ? undefined : tPages("deletePage")}
           />
-        ))}
+          );
+        })}
         <DashboardPageCreateCard
           ariaLabel={t("layout.createPage")}
           disabled={!canCreateBusiness}
@@ -207,13 +174,13 @@ export function DashboardPagesContent() {
       />
 
       <DashboardDeletePageDialog
-        open={pageToDelete != null}
-        pageName={pageToDelete?.name ?? null}
-        isDeleting={deletingBusinessId != null}
+        open={deleteTarget != null}
+        pageName={deleteTarget?.name ?? null}
+        isDeleting={deleteBusiness.isPending}
         onOpenChange={(open) => {
-          if (!open) setPageToDelete(null);
+          if (!open) setDeleteTarget(null);
         }}
-        onConfirm={() => void confirmDeletePage()}
+        onConfirm={() => void handleConfirmDelete()}
       />
     </div>
   );

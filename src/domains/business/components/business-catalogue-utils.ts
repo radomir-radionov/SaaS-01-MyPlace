@@ -3,6 +3,11 @@ import type {
   Product,
   Service,
 } from "@/domains/business/schemas";
+import {
+  DEFAULT_CATALOG_CURRENCY,
+  normalizeCatalogCurrency,
+  type CatalogCurrencyCode,
+} from "@/domains/business/lib/catalog-currencies";
 
 export const UNCATEGORIZED = "__uncategorized__";
 
@@ -41,6 +46,16 @@ export function catalogCategoriesForTab(
   return tab === "services" ? catalogCategories.services : catalogCategories.products;
 }
 
+/** Seller-defined category names for a tab (sorted, no empty strings). */
+export function listDefinedCatalogCategories(
+  catalogCategories: CatalogCategories | null | undefined,
+  tab: CatalogueTab,
+): string[] {
+  return catalogCategoriesForTab(catalogCategories, tab)
+    .map((name) => name.trim())
+    .filter((name) => name.length > 0)
+    .sort((a, b) => a.localeCompare(b));
+}
 
 export function filterCatalogueByCategory(
   items: CatalogueItem[],
@@ -135,22 +150,50 @@ export function applyOptimisticCatalogReorder<T extends CatalogSortableRow>(
   );
 }
 
+export const CATALOGUE_CURRENCY = DEFAULT_CATALOG_CURRENCY;
+
+/** Currency symbol for catalogue prices (matches `formatCataloguePrice`). */
+export function getCatalogueCurrencySymbol(
+  locale = "en-US",
+  currency: CatalogCurrencyCode = DEFAULT_CATALOG_CURRENCY,
+): string {
+  const part = new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency,
+    currencyDisplay: "narrowSymbol",
+  })
+    .formatToParts(1)
+    .find((p) => p.type === "currency");
+  return part?.value.trim() ?? "$";
+}
+
+/** Numeric string for price inputs (strips symbols and grouping). */
+export function stripPriceFormatting(price: string): string {
+  return price.trim().replace(/[^0-9.,-]/g, "").replace(",", ".");
+}
+
 /** Display price for catalogue cards and detail views. */
-export function formatCataloguePrice(price: string): string | null {
+export function formatCataloguePrice(
+  price: string,
+  locale = "en-US",
+  currency: CatalogCurrencyCode = DEFAULT_CATALOG_CURRENCY,
+): string | null {
   const trimmed = price.trim();
   if (!trimmed) return null;
 
-  const numeric = Number(trimmed.replace(/[^0-9.-]/g, ""));
+  const resolvedCurrency = normalizeCatalogCurrency(currency);
+  const numeric = Number(stripPriceFormatting(trimmed));
   if (Number.isFinite(numeric)) {
-    return new Intl.NumberFormat("en-US", {
+    return new Intl.NumberFormat(locale, {
       style: "currency",
-      currency: "USD",
+      currency: resolvedCurrency,
       minimumFractionDigits: 0,
       maximumFractionDigits: 2,
     }).format(numeric);
   }
 
-  return trimmed.startsWith("$") ? trimmed : `$${trimmed}`;
+  const symbol = getCatalogueCurrencySymbol(locale, resolvedCurrency);
+  return trimmed.startsWith(symbol) ? trimmed : `${symbol}${trimmed}`;
 }
 
 export const CATALOGUE_PAGE_SIZE = 50;

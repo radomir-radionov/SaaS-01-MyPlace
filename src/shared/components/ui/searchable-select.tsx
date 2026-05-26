@@ -11,6 +11,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { createPortal } from "react-dom";
 import { Check, ChevronDown, type LucideIcon } from "lucide-react";
 
 import { cn } from "@/shared/lib/utils";
@@ -55,6 +56,10 @@ type SearchableSelectProps = Readonly<{
 type ListLayout = Readonly<{
   maxHeight: number;
   placement: "bottom" | "top";
+  left: number;
+  width: number;
+  top?: number;
+  bottom?: number;
 }>;
 
 type ListEntry =
@@ -75,11 +80,23 @@ function resolveDisplayLabel(
   return placeholder ?? "";
 }
 
+function resolveListPortalRoot(
+  anchor: HTMLElement | null,
+): HTMLElement | null {
+  if (!anchor) return null;
+  const dialog = anchor.closest('[role="dialog"]');
+  return dialog instanceof HTMLElement ? dialog : document.body;
+}
+
 function useListLayout(
   open: boolean,
   anchorRef: React.RefObject<HTMLElement | null>,
+  listAlign: "start" | "end",
+  listMinWidth: number | undefined,
 ) {
-  const [layout, setLayout] = useState<ListLayout | null>(null);
+  const [layout, setLayout] = useState<
+    (ListLayout & { position: "fixed" | "absolute" }) | null
+  >(null);
 
   useEffect(() => {
     if (!open) return;
@@ -92,13 +109,20 @@ function useListLayout(
         setLayout(null);
         return;
       }
+      const portalRoot = resolveListPortalRoot(anchor);
+      if (!portalRoot) return;
+      const portalRect = portalRoot.getBoundingClientRect();
+      const position: "fixed" | "absolute" =
+        portalRoot === document.body ? "fixed" : "absolute";
+
       const margin = 8;
       const gap = 4;
-      const viewportBottomInset = 12;
+      const viewportBottomInset = 24;
+      const viewportTopInset = 12;
       const preferredMaxHeight = Math.min(384, window.innerHeight * 0.7);
       const spaceBelow =
         window.innerHeight - rect.bottom - gap - margin - viewportBottomInset;
-      const spaceAbove = rect.top - gap - margin;
+      const spaceAbove = rect.top - gap - margin - viewportTopInset;
       const placement: ListLayout["placement"] =
         spaceBelow < 160 && spaceAbove > spaceBelow ? "top" : "bottom";
       const available =
@@ -107,7 +131,39 @@ function useListLayout(
         120,
         Math.min(preferredMaxHeight, available),
       );
-      setLayout({ maxHeight, placement });
+      const width = Math.max(rect.width, listMinWidth ?? 0);
+      const viewportLeft =
+        listAlign === "end" ? rect.right - width : rect.left;
+      const left =
+        position === "fixed"
+          ? viewportLeft
+          : viewportLeft - portalRect.left;
+
+      setLayout(
+        placement === "bottom"
+          ? {
+              maxHeight,
+              placement,
+              left,
+              width,
+              position,
+              top:
+                position === "fixed"
+                  ? rect.bottom + gap
+                  : rect.bottom - portalRect.top + gap,
+            }
+          : {
+              maxHeight,
+              placement,
+              left,
+              width,
+              position,
+              bottom:
+                position === "fixed"
+                  ? window.innerHeight - rect.top + gap
+                  : portalRect.bottom - rect.top + gap,
+            },
+      );
     };
 
     update();
@@ -117,7 +173,7 @@ function useListLayout(
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
-  }, [anchorRef, open]);
+  }, [anchorRef, listAlign, listMinWidth, open]);
 
   return open ? layout : null;
 }
@@ -172,7 +228,21 @@ export function SearchableSelect({
   const listScrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
-  const listLayout = useListLayout(open, containerRef);
+  const [portalReady, setPortalReady] = useState(false);
+  const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
+  const listLayout = useListLayout(open, containerRef, listAlign, listMinWidth);
+
+  useEffect(() => {
+    if (!open) {
+      setPortalRoot(null);
+      return;
+    }
+    setPortalRoot(resolveListPortalRoot(containerRef.current));
+  }, [open]);
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
 
   const displayLabel = resolveDisplayLabel(
     value,
@@ -367,29 +437,26 @@ export function SearchableSelect({
     displayLabel || placeholder || "";
   const showClosedDisplay = !open && closedDisplayText.length > 0;
 
-  const listMinWidthStyle =
-    listMinWidth != null ? { minWidth: listMinWidth } : undefined;
-
   const listbox =
-    open && listLayout ? (
+    portalReady && open && listLayout && portalRoot ? (
       <div
         ref={listScrollRef}
         style={{
+          position: listLayout.position,
+          zIndex: 200,
           maxHeight: listLayout.maxHeight,
-          ...listMinWidthStyle,
+          width: listLayout.width,
+          left: listLayout.left,
+          top: listLayout.top,
+          bottom: listLayout.bottom,
         }}
-        className={cn(
-          "absolute z-[100] min-h-0 w-full overflow-y-auto overscroll-y-contain rounded-md border bg-popover text-popover-foreground shadow-md [scrollbar-gutter:stable]",
-          listLayout.placement === "bottom"
-            ? "top-full mt-1"
-            : "bottom-full mb-1",
-          listAlign === "end" && "left-auto right-0",
-        )}
+        className="min-h-0 overflow-y-auto overscroll-y-contain scroll-pb-4 rounded-md border bg-popover text-popover-foreground shadow-md [scrollbar-gutter:stable]"
+        onWheel={(event) => event.stopPropagation()}
       >
         <ul
           id={listId}
           role="listbox"
-          className="p-1 pb-2"
+          className="p-1 pb-4"
         >
         {listEntries.length === 0 ? (
           <li className="px-2 py-2 text-sm text-muted-foreground">{emptyMessage}</li>
@@ -436,7 +503,7 @@ export function SearchableSelect({
         )}
         {listFooter ? (
           <li
-            className="mt-1 list-none border-t border-border pt-1"
+            className="mt-1 list-none border-t border-border pt-1 pb-1"
             onMouseDown={(event) => event.preventDefault()}
           >
             {listFooter}
@@ -445,6 +512,11 @@ export function SearchableSelect({
         </ul>
       </div>
     ) : null;
+
+  const portaledListbox =
+    listbox != null && portalRoot
+      ? createPortal(listbox, portalRoot)
+      : null;
 
   return (
     <div
@@ -459,7 +531,7 @@ export function SearchableSelect({
         className={cn(
           "flex h-9 w-full items-center gap-1.5 rounded-md border border-input bg-background py-2 text-sm shadow-sm ring-offset-background",
           triggerFitContent ? "px-2.5" : "px-3",
-          "focus-within:ring-1 focus-within:ring-neutral-400",
+          "focus-within:ring-1 focus-within:ring-inset focus-within:ring-neutral-400",
           disabled && "cursor-not-allowed opacity-50",
         )}
       >
@@ -530,7 +602,7 @@ export function SearchableSelect({
         </button>
       </div>
 
-      {listbox}
+      {portaledListbox}
     </div>
   );
 }

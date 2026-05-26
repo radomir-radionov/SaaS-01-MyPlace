@@ -4,6 +4,11 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { BusinessCategorySelect } from "@/domains/business/components/business-category-select";
+import {
+  dashboardDialogContentScrollClass,
+  dashboardDialogFormStackClass,
+  dashboardDialogPrimaryButtonClass,
+} from "@/domains/business/components/dashboard-dialog-styles";
 import type { BusinessBasicsDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -13,9 +18,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
+import { BusinessAddressLocationPicker } from "@/domains/business/components/business-address-location-picker";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
+import { cn } from "@/shared/lib/utils";
 
 type DashboardPageBasicsEditDialogProps = Readonly<{
   open: boolean;
@@ -50,7 +57,7 @@ function DashboardPageBasicsEditForm({
           <DialogHeader>
             <DialogTitle>{t("sectionBasics")}</DialogTitle>
           </DialogHeader>
-          <div className="grid gap-3 py-4">
+          <div className={dashboardDialogFormStackClass}>
             <div className="grid gap-2">
               <Label>{t("nameLabel")}</Label>
               <Input
@@ -89,12 +96,14 @@ function DashboardPageBasicsEditForm({
               />
             </div>
             <div className="grid gap-2">
-              <Label>{t("addressLabel")}</Label>
-              <Input
+              <Label htmlFor="page-address">{t("addressLabel")}</Label>
+              <BusinessAddressLocationPicker
+                id="page-address"
                 value={local.address}
-                onChange={(e) =>
-                  setLocal((s) => ({ ...s, address: e.target.value }))
+                onChange={(address) =>
+                  setLocal((s) => ({ ...s, address }))
                 }
+                disabled={isSaving}
               />
             </div>
           </div>
@@ -106,7 +115,12 @@ function DashboardPageBasicsEditForm({
             >
               {t("cancel")}
             </Button>
-            <Button type="submit" disabled={isSaving}>
+            <Button
+              type="submit"
+              variant="outline"
+              className={dashboardDialogPrimaryButtonClass}
+              disabled={isSaving}
+            >
               {isSaving ? t("saving") : t("saveSection")}
             </Button>
           </DialogFooter>
@@ -121,7 +135,7 @@ export function DashboardPageBasicsEditDialog({
 }: DashboardPageBasicsEditDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
+      <DialogContent className={cn("max-w-lg", dashboardDialogContentScrollClass)}>
         {open ? (
           <DashboardPageBasicsEditForm
             key="editing"

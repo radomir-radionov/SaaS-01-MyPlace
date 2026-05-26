@@ -29,6 +29,7 @@ function buildSummary(
     usage,
     limits,
     canCreateBusiness: usage.businesses < limits.maxBusinesses,
+    canCreateCategory: usage.categories < limits.maxCategories,
     canCreateService: usage.services < limits.maxServices,
     canCreateProduct: usage.products < limits.maxProducts,
     canAccessOverview: isPro,
@@ -76,5 +77,16 @@ export function checkOwnerProductLimit(
     code: "OWNER_LIMIT_PRODUCTS",
     limit: summary.limits.maxProducts,
     current: summary.usage.products,
+  };
+}
+
+export function checkOwnerCategoryLimit(
+  summary: OwnerSubscriptionSummary,
+): OwnerLimitViolation | null {
+  if (summary.canCreateCategory) return null;
+  return {
+    code: "OWNER_LIMIT_CATEGORIES",
+    limit: summary.limits.maxCategories,
+    current: summary.usage.categories,
   };
 }

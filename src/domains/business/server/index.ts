@@ -25,6 +25,10 @@ import {
 } from "@/domains/business/schemas";
 import { mergeBusinessCategories } from "@/domains/business/business-categories";
 import {
+  DEFAULT_CATALOG_CURRENCY,
+  normalizeCatalogCurrency,
+} from "@/domains/business/lib/catalog-currencies";
+import {
   collectCatalogLocations,
   collectPopularCatalogLocations,
   locationMatchesFilter,
@@ -153,6 +157,7 @@ type ServiceRow = {
   name: string;
   description: string;
   price: string | number;
+  currency?: string | null;
   category: string | null;
   image: string | null;
   active: boolean;
@@ -172,6 +177,7 @@ function mapService(row: ServiceRow): Service {
     name: row.name,
     description: row.description,
     price: String(row.price),
+    currency: normalizeCatalogCurrency(row.currency),
     category: row.category,
     image: row.image,
     active: row.active,
@@ -187,6 +193,7 @@ type ProductRow = {
   name: string;
   description: string;
   price: string | number;
+  currency?: string | null;
   category: string | null;
   image: string | null;
   active: boolean;
@@ -206,6 +213,7 @@ function mapProduct(row: ProductRow): Product {
     name: row.name,
     description: row.description,
     price: String(row.price),
+    currency: normalizeCatalogCurrency(row.currency),
     category: row.category,
     image: row.image,
     active: row.active,
@@ -454,6 +462,7 @@ const demoServices: Service[] = DEMO_CAFE_SERVICES.map((seed, index) => {
     name: seed.name,
     description: seed.description,
     price: seed.price,
+    currency: DEFAULT_CATALOG_CURRENCY,
     category: seed.category,
     image: null,
     active: true,
@@ -506,6 +515,7 @@ const demoProducts: Product[] = DEMO_CAFE_PRODUCTS.map((seed, index) => {
     name: seed.name,
     description: seed.description,
     price: seed.price,
+    currency: DEFAULT_CATALOG_CURRENCY,
     category: seed.category,
     image: null,
     active: true,
@@ -530,6 +540,64 @@ function warnCatalogGrantMissingOnce(): void {
 
 function isCatalogTablePermissionDenied(message: string): boolean {
   return message.includes("permission denied for table");
+}
+
+/** Pre-migration DBs lack `currency` on services/products; PostgREST returns PGRST204. */
+function isMissingCatalogCurrencyColumnError(message: string): boolean {
+  return message.includes("Could not find the 'currency' column");
+}
+
+function withoutCatalogCurrencyColumn(
+  row: Record<string, unknown>,
+): Record<string, unknown> {
+  const { currency: _omit, ...rest } = row;
+  return rest;
+}
+
+type CatalogItemTable = "services" | "products";
+
+async function insertCatalogRow(
+  sb: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  table: CatalogItemTable,
+  row: Record<string, unknown>,
+): Promise<ServiceRow | ProductRow> {
+  let result = await sb.from(table).insert(row).select().single();
+  if (
+    result.error &&
+    row.currency !== undefined &&
+    isMissingCatalogCurrencyColumnError(result.error.message)
+  ) {
+    result = await sb
+      .from(table)
+      .insert(withoutCatalogCurrencyColumn(row))
+      .select()
+      .single();
+  }
+  if (result.error) throw new Error(result.error.message);
+  return result.data as ServiceRow | ProductRow;
+}
+
+async function updateCatalogRow(
+  sb: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  table: CatalogItemTable,
+  id: number,
+  row: Record<string, unknown>,
+): Promise<ServiceRow | ProductRow> {
+  let result = await sb.from(table).update(row).eq("id", id).select().single();
+  if (
+    result.error &&
+    row.currency !== undefined &&
+    isMissingCatalogCurrencyColumnError(result.error.message)
+  ) {
+    result = await sb
+      .from(table)
+      .update(withoutCatalogCurrencyColumn(row))
+      .eq("id", id)
+      .select()
+      .single();
+  }
+  if (result.error) throw new Error(result.error.message);
+  return result.data as ServiceRow | ProductRow;
 }
 
 export async function createBusiness(
@@ -760,6 +828,7 @@ export async function createService(service: InsertService): Promise<Service> {
       name: service.name,
       description: service.description,
       price: priceStr,
+      currency: normalizeCatalogCurrency(service.currency),
       category: service.category ?? null,
       image: service.image ?? null,
       active: service.active ?? true,
@@ -777,21 +846,17 @@ export async function createService(service: InsertService): Promise<Service> {
       service.category ?? null,
       "service",
     ));
-  const { data, error } = await sb
-    .from("services")
-    .insert({
-      business_id: service.businessId,
-      name: service.name,
-      description: service.description,
-      price: priceToDecimalInput(service.price)!,
-      category: service.category ?? null,
-      image: service.image ?? null,
-      active: service.active ?? true,
-      sort_order: sortOrder,
-    })
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
+  const data = await insertCatalogRow(sb, "services", {
+    business_id: service.businessId,
+    name: service.name,
+    description: service.description,
+    price: priceToDecimalInput(service.price)!,
+    currency: normalizeCatalogCurrency(service.currency),
+    category: service.category ?? null,
+    image: service.image ?? null,
+    active: service.active ?? true,
+    sort_order: sortOrder,
+  });
   return mapService(data as ServiceRow);
 }
 
@@ -877,16 +942,13 @@ export async function updateService(
   if (updates.price !== undefined) {
     row.price = priceToDecimalInput(updates.price);
   }
+  if (updates.currency !== undefined) {
+    row.currency = normalizeCatalogCurrency(updates.currency);
+  }
   if (updates.category !== undefined) row.category = updates.category;
   if (updates.image !== undefined) row.image = updates.image;
   if (updates.active !== undefined) row.active = updates.active;
-  const { data, error } = await sb
-    .from("services")
-    .update(row)
-    .eq("id", id)
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
+  const data = await updateCatalogRow(sb, "services", id, row);
   return mapService(data as ServiceRow);
 }
 
@@ -920,6 +982,7 @@ export async function createProduct(product: InsertProduct): Promise<Product> {
       name: product.name,
       description: product.description,
       price: priceStr,
+      currency: normalizeCatalogCurrency(product.currency),
       category: product.category ?? null,
       image: product.image ?? null,
       active: product.active ?? true,
@@ -937,21 +1000,17 @@ export async function createProduct(product: InsertProduct): Promise<Product> {
       product.category ?? null,
       "product",
     ));
-  const { data, error } = await sb
-    .from("products")
-    .insert({
-      business_id: product.businessId,
-      name: product.name,
-      description: product.description,
-      price: priceToDecimalInput(product.price)!,
-      category: product.category ?? null,
-      image: product.image ?? null,
-      active: product.active ?? true,
-      sort_order: sortOrder,
-    })
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
+  const data = await insertCatalogRow(sb, "products", {
+    business_id: product.businessId,
+    name: product.name,
+    description: product.description,
+    price: priceToDecimalInput(product.price)!,
+    currency: normalizeCatalogCurrency(product.currency),
+    category: product.category ?? null,
+    image: product.image ?? null,
+    active: product.active ?? true,
+    sort_order: sortOrder,
+  });
   return mapProduct(data as ProductRow);
 }
 
@@ -1007,16 +1066,13 @@ export async function updateProduct(
   if (updates.price !== undefined) {
     row.price = priceToDecimalInput(updates.price);
   }
+  if (updates.currency !== undefined) {
+    row.currency = normalizeCatalogCurrency(updates.currency);
+  }
   if (updates.category !== undefined) row.category = updates.category;
   if (updates.image !== undefined) row.image = updates.image;
   if (updates.active !== undefined) row.active = updates.active;
-  const { data, error } = await sb
-    .from("products")
-    .update(row)
-    .eq("id", id)
-    .select()
-    .single();
-  if (error) throw new Error(error.message);
+  const data = await updateCatalogRow(sb, "products", id, row);
   return mapProduct(data as ProductRow);
 }
 
@@ -1199,6 +1255,7 @@ function mapServiceRowsToCatalogHits(
         name: s.name,
         description: s.description,
         price: s.price,
+        currency: s.currency,
         category: s.category,
         image: s.image,
       },
@@ -1236,6 +1293,7 @@ function mapProductRowsToCatalogHits(
         name: g.name,
         description: g.description,
         price: g.price,
+        currency: g.currency,
         category: g.category,
         image: g.image,
       },
@@ -1290,6 +1348,7 @@ async function listPublicCatalogPagesDemo(
           name: s.name,
           description: s.description,
           price: s.price,
+          currency: s.currency,
           category: s.category,
           image: s.image,
         },
@@ -1311,6 +1370,7 @@ async function listPublicCatalogPagesDemo(
           name: g.name,
           description: g.description,
           price: g.price,
+          currency: g.currency,
           category: g.category,
           image: g.image,
         },
@@ -1361,7 +1421,7 @@ export async function listPublicCatalogPages(
       const { data: sRows, error: sErr } = await sb
         .from("services")
         .select(
-          "id, business_id, name, description, price, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)",
+          "id, business_id, name, description, price, currency, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)",
         )
         .eq("active", true)
         .eq("businesses.page_active", true)
@@ -1383,7 +1443,7 @@ export async function listPublicCatalogPages(
       const { data: gRows, error: gErr } = await sb
         .from("products")
         .select(
-          "id, business_id, name, description, price, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)",
+          "id, business_id, name, description, price, currency, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)",
         )
         .eq("active", true)
         .eq("businesses.page_active", true)
@@ -1464,6 +1524,7 @@ async function searchPublicCatalogDemo(
         name: s.name,
         description: s.description,
         price: s.price,
+        currency: s.currency,
         category: s.category,
         image: s.image,
       },
@@ -1498,6 +1559,7 @@ async function searchPublicCatalogDemo(
         name: g.name,
         description: g.description,
         price: g.price,
+        currency: g.currency,
         category: g.category,
         image: g.image,
       },
@@ -1550,7 +1612,7 @@ export async function searchPublicCatalog(
     const { data: sRows, error: sErr } = await sb
       .from("services")
       .select(
-        "id, business_id, name, description, price, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)",
+        "id, business_id, name, description, price, currency, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)",
       )
       .eq("active", true)
       .eq("businesses.page_active", true)
@@ -1596,6 +1658,7 @@ export async function searchPublicCatalog(
           name: s.name,
           description: s.description,
           price: s.price,
+          currency: s.currency,
           category: s.category,
           image: s.image,
         },
@@ -1611,7 +1674,7 @@ export async function searchPublicCatalog(
     const { data: gRows, error: gErr } = await sb
       .from("products")
       .select(
-        "id, business_id, name, description, price, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)",
+        "id, business_id, name, description, price, currency, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)",
       )
       .eq("active", true)
       .eq("businesses.page_active", true)
@@ -1641,6 +1704,7 @@ export async function searchPublicCatalog(
           name: g.name,
           description: g.description,
           price: g.price,
+          currency: g.currency,
           category: g.category,
           image: g.image,
         },

@@ -9,16 +9,16 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground shadow-[var(--shadow-primary)] hover:bg-primary/90 hover:shadow-[var(--shadow-primary-hover)]",
+          "border border-neutral-900 bg-neutral-900 text-white shadow-none hover:bg-neutral-800 hover:text-white focus-visible:ring-neutral-400",
         gradient: "brand-cta-gradient",
         destructive:
           "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
         outline:
-          "border border-border bg-background text-foreground shadow-sm hover:bg-muted/40 hover:text-foreground",
+          "border border-neutral-200 bg-background text-foreground shadow-sm hover:bg-neutral-50 hover:text-foreground",
         secondary:
-          "bg-accent text-accent-foreground shadow-[var(--shadow-accent)] hover:bg-accent/90 hover:shadow-[var(--shadow-accent-hover)]",
-        ghost: "text-foreground hover:bg-muted hover:text-foreground",
-        link: "h-auto min-h-0 p-0 text-primary shadow-none hover:text-primary/90 hover:no-underline",
+          "border border-neutral-200 bg-neutral-100 text-neutral-900 shadow-sm hover:bg-neutral-200",
+        ghost: "text-foreground hover:bg-neutral-100 hover:text-foreground",
+        link: "h-auto min-h-0 p-0 text-neutral-900 shadow-none hover:text-neutral-600 hover:no-underline",
       },
       size: {
         default: "h-10 px-5 py-2",

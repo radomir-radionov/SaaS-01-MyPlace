@@ -1,8 +1,22 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { toast } from "sonner";
 
+import { DashboardDialogImageAttachField } from "@/domains/business/components/dashboard-dialog-image-attach-field";
+import { dashboardDialogPrimaryButtonClass } from "@/domains/business/components/dashboard-dialog-styles";
+import {
+  getCatalogueCurrencySymbol,
+  stripPriceFormatting,
+} from "@/domains/business/components/business-catalogue-utils";
+import {
+  CATALOG_CURRENCY_CODES,
+  type CatalogCurrencyCode,
+} from "@/domains/business/lib/catalog-currencies";
 import type { CatalogFormState, CatalogKind } from "@/domains/business/hooks/use-dashboard-page-catalog-edit";
+import { useUploadPortfolioImage } from "@/domains/business/mutations/use-upload-portfolio-image";
+import { portfolioImageFileError } from "@/domains/business/portfolio-image-constants";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -13,11 +27,23 @@ import {
 } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/components/ui/select";
 import { Textarea } from "@/shared/components/ui/textarea";
+import { cn } from "@/shared/lib/utils";
 
+const dialogToggleSelectedClass =
+  "border-neutral-900 bg-neutral-900 text-white shadow-sm hover:bg-neutral-900 hover:text-white";
 type DashboardPageCatalogItemDialogProps = Readonly<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  businessId: number;
+  previewOnly?: boolean;
   kind: CatalogKind;
   editingId: number | null;
   form: CatalogFormState;
@@ -26,11 +52,15 @@ type DashboardPageCatalogItemDialogProps = Readonly<{
   onSubmit: (e: React.FormEvent) => void;
   onDelete?: () => void;
   isPending: boolean;
+  /** When set, category is chosen from this list only (seller catalogue categories). */
+  categoryOptions?: readonly string[];
 }>;
 
 export function DashboardPageCatalogItemDialog({
   open,
   onOpenChange,
+  businessId,
+  previewOnly = false,
   kind,
   editingId,
   form,
@@ -39,26 +69,104 @@ export function DashboardPageCatalogItemDialog({
   onSubmit,
   onDelete,
   isPending,
+  categoryOptions = [],
 }: DashboardPageCatalogItemDialogProps) {
   const t = useTranslations("dashboard.pages.workspace");
+  const uploadImage = useUploadPortfolioImage(businessId);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+
+  const resolvedCategoryOptions = useMemo(() => {
+    const names = categoryOptions.map((name) => name.trim()).filter(Boolean);
+    const current = form.category.trim();
+    if (
+      editingId != null &&
+      current &&
+      !names.some((name) => name.toLowerCase() === current.toLowerCase())
+    ) {
+      return [...names, current].sort((a, b) => a.localeCompare(b));
+    }
+    return names;
+  }, [categoryOptions, editingId, form.category]);
+
+  useEffect(() => {
+    if (!open || editingId != null || resolvedCategoryOptions.length === 0) return;
+    if (form.category.trim()) return;
+    setForm((f) => ({ ...f, category: resolvedCategoryOptions[0] }));
+  }, [editingId, form.category, open, resolvedCategoryOptions, setForm]);
+
+  function openImagePicker() {
+    if (previewOnly) {
+      toast.info(t("previewSaveNotice"));
+      return;
+    }
+    fileInputRef.current?.click();
+  }
+
+  async function handleImageFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    const fileError = portfolioImageFileError(file);
+    if (fileError === "invalidType") {
+      toast.error(t("portfolioImageInvalidType"));
+      return;
+    }
+    if (fileError === "tooLarge") {
+      toast.error(t("portfolioImageTooLarge"));
+      return;
+    }
+
+    setIsUploadingImage(true);
+    try {
+      const publicUrl = await uploadImage.mutateAsync(file);
+      setForm((f) => ({ ...f, image: publicUrl }));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("portfolioImageUploadError"));
+    } finally {
+      setIsUploadingImage(false);
+    }
+  }
+
+  const imageBusy = isUploadingImage || uploadImage.isPending;
+  const formBusy = isPending || imageBusy;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto">
-        <form onSubmit={onSubmit}>
+      <DialogContent className="max-h-[90vh] overflow-x-hidden overflow-y-auto">
+        <form className="min-w-0" onSubmit={onSubmit}>
           <DialogHeader>
             <DialogTitle>{dialogTitle}</DialogTitle>
           </DialogHeader>
-          <div className="grid gap-3 py-4">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="sr-only"
+            disabled={formBusy}
+            onChange={(e) => void handleImageFileChange(e)}
+          />
+          <div className="grid min-w-0 gap-3 py-4 pb-6">
+            <DashboardDialogImageAttachField
+              variant="item"
+              label={t("itemImage")}
+              labelId="catalog-item-image-label"
+              imageUrl={form.image}
+              disabled={formBusy}
+              isUploading={isUploadingImage}
+              onAttach={openImagePicker}
+            />
             <Field
               label={t("itemName")}
               value={form.name}
               onChange={(v) => setForm((f) => ({ ...f, name: v }))}
               required
             />
-            <div className="grid gap-2">
+            <div className="grid min-w-0 gap-2">
               <Label>{t("itemDescription")}</Label>
               <Textarea
+                className="min-w-0"
                 value={form.description}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, description: e.target.value }))
@@ -66,29 +174,61 @@ export function DashboardPageCatalogItemDialog({
                 rows={3}
               />
             </div>
-            <Field
+            <PriceField
               label={t("itemPrice")}
+              currencyLabel={t("itemCurrency")}
               value={form.price}
+              currency={form.currency}
               onChange={(v) => setForm((f) => ({ ...f, price: v }))}
+              onCurrencyChange={(currency) =>
+                setForm((f) => ({ ...f, currency }))
+              }
+              currencyOptions={CATALOG_CURRENCY_CODES.map((code) => ({
+                value: code,
+                label: t(`currencies.${code}`),
+              }))}
               required
             />
-            <Field
-              label={t("itemCategory")}
-              value={form.category}
-              onChange={(v) => setForm((f) => ({ ...f, category: v }))}
-            />
-            <Field
-              label={t("itemImage")}
-              value={form.image}
-              onChange={(v) => setForm((f) => ({ ...f, image: v }))}
-            />
+            {resolvedCategoryOptions.length > 0 ? (
+              <div className="grid gap-2">
+                <Label>{t("itemCategory")}</Label>
+                <Select
+                  value={
+                    resolvedCategoryOptions.includes(form.category)
+                      ? form.category
+                      : resolvedCategoryOptions[0]
+                  }
+                  onValueChange={(value) =>
+                    setForm((f) => ({ ...f, category: value }))
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder={t("categoryPlaceholder")} />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {resolvedCategoryOptions.map((category) => (
+                      <SelectItem key={category} value={category}>
+                        {category}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            ) : (
+              <Field
+                label={t("itemCategory")}
+                value={form.category}
+                onChange={(v) => setForm((f) => ({ ...f, category: v }))}
+              />
+            )}
             <div className="grid gap-2">
               <Label>{t("itemActive")}</Label>
               <div className="flex gap-2">
                 <Button
                   type="button"
                   size="sm"
-                  variant={form.active ? "default" : "outline"}
+                  variant="outline"
+                  className={cn(form.active && dialogToggleSelectedClass)}
                   onClick={() => setForm((f) => ({ ...f, active: true }))}
                 >
                   {t("itemActiveYes")}
@@ -96,7 +236,8 @@ export function DashboardPageCatalogItemDialog({
                 <Button
                   type="button"
                   size="sm"
-                  variant={!form.active ? "default" : "outline"}
+                  variant="outline"
+                  className={cn(!form.active && dialogToggleSelectedClass)}
                   onClick={() => setForm((f) => ({ ...f, active: false }))}
                 >
                   {t("itemActiveNo")}
@@ -104,28 +245,35 @@ export function DashboardPageCatalogItemDialog({
               </div>
             </div>
           </div>
-          <DialogFooter className="gap-2 sm:justify-between">
+          <DialogFooter className="min-w-0 flex-wrap gap-2 sm:justify-between">
             {editingId != null && onDelete ? (
               <Button
                 type="button"
-                variant="destructive"
+                variant="outline"
+                className="border-border text-foreground hover:bg-muted/60"
                 onClick={onDelete}
-                disabled={isPending}
+                disabled={formBusy}
               >
                 {t("deleteItem")}
               </Button>
             ) : (
-              <span />
+              <span className="hidden sm:block sm:flex-1" aria-hidden />
             )}
-            <div className="flex gap-2">
+            <div className="flex min-w-0 flex-wrap gap-2 sm:ml-auto sm:justify-end">
               <Button
                 type="button"
                 variant="outline"
                 onClick={() => onOpenChange(false)}
+                disabled={formBusy}
               >
                 {t("cancel")}
               </Button>
-              <Button type="submit" disabled={isPending}>
+              <Button
+                type="submit"
+                variant="outline"
+                className={dashboardDialogPrimaryButtonClass}
+                disabled={formBusy}
+              >
                 {editingId == null ? t("createItem") : t("updateItem")}
               </Button>
             </div>
@@ -150,14 +298,85 @@ function Field({
   type?: string;
 }>) {
   return (
-    <div className="grid gap-2">
+    <div className="grid min-w-0 gap-2">
       <Label>{label}</Label>
       <Input
+        className="min-w-0"
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         required={required}
       />
+    </div>
+  );
+}
+
+function PriceField({
+  label,
+  currencyLabel,
+  value,
+  currency,
+  onChange,
+  onCurrencyChange,
+  currencyOptions,
+  required,
+}: Readonly<{
+  label: string;
+  currencyLabel: string;
+  value: string;
+  currency: CatalogCurrencyCode;
+  onChange: (value: string) => void;
+  onCurrencyChange: (currency: CatalogCurrencyCode) => void;
+  currencyOptions: ReadonlyArray<{ value: CatalogCurrencyCode; label: string }>;
+  required?: boolean;
+}>) {
+  const locale = useLocale();
+  const currencySymbol = getCatalogueCurrencySymbol(locale, currency);
+  const inputValue = stripPriceFormatting(value);
+
+  return (
+    <div className="grid min-w-0 gap-2">
+      <Label>{label}</Label>
+      <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_9.5rem]">
+        <div className="relative min-w-0">
+          <span
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground tabular-nums"
+            aria-hidden
+          >
+            {currencySymbol}
+          </span>
+          <Input
+            className="min-w-0 pl-7 tabular-nums"
+            type="text"
+            inputMode="decimal"
+            autoComplete="off"
+            value={inputValue}
+            onChange={(e) => onChange(stripPriceFormatting(e.target.value))}
+            required={required}
+            aria-label={label}
+          />
+        </div>
+        <div className="grid min-w-0 gap-2">
+          <Label className="sr-only">{currencyLabel}</Label>
+          <Select
+            value={currency}
+            onValueChange={(next) =>
+              onCurrencyChange(next as CatalogCurrencyCode)
+            }
+          >
+            <SelectTrigger aria-label={currencyLabel}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {currencyOptions.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+      </div>
     </div>
   );
 }

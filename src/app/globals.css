@@ -4,56 +4,60 @@
 
 :root {
   /*
-   * Palette: Wildberries — magenta + bright lilac accent
-   * - primary — WB magenta (shell CTAs, gradient start)
-   * - price — bright fuchsia (catalog prices, gradient end)
-   * - accent — bright lilac (secondary fills, links on white, business-btn-primary)
-   * - accent-foreground — white (text on accent-filled buttons)
-   * - brand-* — public seller page shell (magenta highlights + soft surfaces)
+   * Shell palette — monochrome CTAs (black / white / gray)
+   * - primary / accent — neutral action fills and focus
+   * - price — fuchsia catalog prices only (text-price, not buttons)
+   * - brand-* — public seller page shell
    */
 
   /* Backgrounds & surfaces */
   --background: 0 0% 100%;
-  --foreground: 285 25% 12%;
+  --foreground: 0 0% 9%;
   --card: 0 0% 100%;
-  --card-foreground: 285 25% 12%;
+  --card-foreground: 0 0% 9%;
   --popover: 0 0% 100%;
-  --popover-foreground: 285 25% 12%;
+  --popover-foreground: 0 0% 9%;
 
-  /* Platform action — #CB11AB magenta */
-  --primary: 310 85% 43%;
+  /* Platform action — neutral-900 */
+  --primary: 0 0% 9%;
   --primary-foreground: 0 0% 100%;
 
-  /* Bright fuchsia price — #EC238D family */
+  /* Catalog price display — keep fuchsia; do not use on buttons */
   --price: 328 84% 53%;
 
-  /* Soft lilac surfaces */
-  --secondary: 300 15% 97%;
-  --secondary-foreground: 310 48% 52%;
+  /* Logo mark — original WB magenta → fuchsia (not tied to --primary) */
+  --logo-from: 310 85% 43%;
+  --logo-to: 328 84% 53%;
+  --shadow-logo: 0 2px 8px hsl(310 85% 43% / 0.28);
+  --shadow-logo-hover: 0 3px 12px hsl(310 85% 43% / 0.34);
+  --shadow-gradient-ring: 0 4px 20px hsl(310 85% 43% / 0.18);
+
+  /* Neutral surfaces */
+  --secondary: 0 0% 96%;
+  --secondary-foreground: 0 0% 9%;
 
   /* Muted backgrounds and text */
-  --muted: 300 12% 96%;
-  --muted-foreground: 285 10% 42%;
+  --muted: 0 0% 96%;
+  --muted-foreground: 0 0% 45%;
 
-  /* Bright lilac accent — secondary fills, business-btn-primary */
-  --accent: 310 48% 52%;
-  --accent-foreground: 0 0% 100%;
+  /* Secondary button fill — neutral-100 / neutral-900 text */
+  --accent: 0 0% 96%;
+  --accent-foreground: 0 0% 9%;
 
   /* Destructive / error */
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 98%;
 
   /* Borders, inputs, focus ring */
-  --border: 300 10% 92%;
-  --input: 300 10% 92%;
-  --ring: 310 85% 43%;
+  --border: 0 0% 90%;
+  --input: 0 0% 90%;
+  --ring: 0 0% 64%;
 
-  /* Button shadows — derived from primary / accent tokens */
-  --shadow-primary: 0 2px 8px hsl(var(--primary) / 0.28);
-  --shadow-primary-hover: 0 3px 12px hsl(var(--primary) / 0.34);
-  --shadow-accent: 0 2px 8px hsl(var(--accent) / 0.22);
-  --shadow-accent-hover: 0 3px 12px hsl(var(--accent) / 0.26);
-  --shadow-gradient-ring: 0 4px 20px hsl(var(--primary) / 0.18);
+  /* Button shadows — soft neutral */
+  --shadow-primary: 0 1px 2px rgb(0 0 0 / 0.06);
+  --shadow-primary-hover: 0 2px 8px rgb(0 0 0 / 0.1);
+  --shadow-accent: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-accent-hover: 0 2px 6px rgb(0 0 0 / 0.08);
 
   --radius: 0.75rem;
 
@@ -96,6 +100,35 @@
     -webkit-background-clip: border-box;
     background-clip: border-box;
     -webkit-text-fill-color: currentColor;
+  }
+
+  /* Marketing landings (/about) — Wildberries tokens; sync with currentPalette in palette-tokens.ts */
+  .marketing-page {
+    --foreground: 285 25% 12%;
+    --primary: 310 85% 43%;
+    --primary-foreground: 0 0% 100%;
+    --price: 328 84% 53%;
+    --secondary: 300 15% 97%;
+    --secondary-foreground: 310 48% 52%;
+    --muted: 300 12% 96%;
+    --muted-foreground: 285 10% 42%;
+    --accent: 310 48% 52%;
+    --accent-foreground: 0 0% 100%;
+    --border: 300 10% 92%;
+    --ring: 310 85% 43%;
+    --shadow-primary: 0 2px 8px hsl(310 85% 43% / 0.28);
+    --shadow-primary-hover: 0 3px 12px hsl(310 85% 43% / 0.34);
+    --shadow-accent: 0 2px 8px hsl(310 48% 52% / 0.22);
+    --shadow-accent-hover: 0 3px 12px hsl(310 48% 52% / 0.26);
+    --shadow-gradient-ring: 0 4px 20px hsl(310 85% 43% / 0.18);
+    --brand-accent: #cb11ab;
+    --brand-accent-rgb: 203 17 171;
+    --logo-from: 310 85% 43%;
+    --logo-to: 328 84% 53%;
+  }
+
+  .marketing-page .marketing-hero-highlight {
+    color: hsl(var(--price));
   }
 
   .dashboard-nav-link {
@@ -161,27 +194,32 @@
     @apply !cursor-pointer text-destructive focus:!bg-destructive/10 focus:!text-destructive data-[highlighted]:!bg-destructive/10 data-[highlighted]:!text-destructive [&_svg]:text-destructive;
   }
 
-  /* Magenta → fuchsia gradient (Upgrade to Pro, pricing CTAs) */
+  /* Magenta → fuchsia — Pro / upgrade CTAs (logo colors; not default shell buttons) */
   .brand-cta-gradient {
-    @apply border border-white/20 bg-gradient-to-r from-primary to-price text-primary-foreground transition-[filter,box-shadow] duration-300 hover:!bg-gradient-to-r hover:!from-primary hover:!to-price hover:brightness-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2;
-    box-shadow: var(--shadow-primary);
+    @apply border border-white/20 bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] text-white transition-[filter,box-shadow] duration-300 hover:!bg-gradient-to-r hover:!from-[hsl(var(--logo-from))] hover:!to-[hsl(var(--logo-to))] hover:brightness-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--logo-from)/0.4)] focus-visible:ring-offset-2;
+    box-shadow: var(--shadow-logo);
   }
 
   .brand-cta-gradient:hover {
-    box-shadow: var(--shadow-primary-hover);
+    box-shadow: var(--shadow-logo-hover);
   }
 
   .brand-cta-gradient-border {
-    @apply bg-gradient-to-r from-primary to-price p-[2px];
+    @apply bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] p-[2px];
     box-shadow: var(--shadow-gradient-ring);
   }
 
   .dashboard-upgrade-cta {
-    @apply mt-3 h-9 w-full justify-center gap-2 rounded-lg border border-neutral-900 bg-neutral-900 font-semibold text-white shadow-none hover:bg-neutral-800 hover:text-white;
+    @apply brand-cta-gradient mt-3 h-9 w-full justify-center gap-2 rounded-full font-semibold;
   }
 
   .dashboard-upgrade-cta svg {
     @apply text-white;
+  }
+
+  .brand-logo-gradient {
+    @apply bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))];
+    box-shadow: var(--shadow-logo);
   }
 
   .business-card {

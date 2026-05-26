@@ -42,7 +42,7 @@ export function AboutOwnerContent({
                 animate={{opacity: 1, y: 0}}
                 transition={{duration: 0.5}}
               >
-                <div className="mb-6 inline-flex items-center rounded-full border border-accent/20 bg-accent/5 px-4 py-1.5 text-sm font-semibold text-accent">
+                <div className="mb-6 inline-flex items-center rounded-full border border-price/25 bg-price/10 px-4 py-1.5 text-sm font-semibold text-price">
                   <Zap className="mr-2 size-4" aria-hidden />
                   {isAuthenticated ? t("member.pill") : t("pill")}
                 </div>
@@ -82,7 +82,8 @@ export function AboutOwnerContent({
                   <>
                     <Button
                       size="lg"
-                      className="h-12 w-full rounded-full bg-primary px-8 text-lg text-primary-foreground shadow-lg shadow-primary/20 hover:bg-primary/90 sm:w-auto"
+                      variant="gradient"
+                      className="h-12 w-full rounded-full px-8 text-lg sm:w-auto"
                       asChild
                     >
                       <Link href={memberPrimaryHref}>
@@ -93,7 +94,7 @@ export function AboutOwnerContent({
                     <Button
                       size="lg"
                       variant="outline"
-                      className="h-12 w-full rounded-full border-2 border-border px-8 text-lg hover:border-accent/40 hover:bg-accent/5 hover:text-accent sm:w-auto"
+                      className="h-12 w-full rounded-full border-2 border-border bg-background px-8 text-lg hover:border-price/40 hover:bg-price/5 hover:text-price sm:w-auto"
                       asChild
                     >
                       <Link href={`/business/${DEMO_SLUG}`}>{t("ctaDemo")}</Link>
@@ -103,7 +104,8 @@ export function AboutOwnerContent({
                   <>
                     <Button
                       size="lg"
-                      className="h-12 rounded-full bg-primary px-8 text-lg text-primary-foreground shadow-lg shadow-primary/20 hover:bg-primary/90"
+                      variant="gradient"
+                      className="h-12 rounded-full px-8 text-lg"
                       asChild
                     >
                       <Link href="/sign-up">
@@ -114,7 +116,7 @@ export function AboutOwnerContent({
                     <Button
                       size="lg"
                       variant="outline"
-                      className="h-12 rounded-full border-2 border-border px-8 text-lg hover:border-accent/40 hover:bg-accent/5 hover:text-accent"
+                      className="h-12 rounded-full border-2 border-border bg-background px-8 text-lg hover:border-price/40 hover:bg-price/5 hover:text-price"
                       asChild
                     >
                       <Link href={`/business/${DEMO_SLUG}`}>{t("ctaDemo")}</Link>
@@ -131,11 +133,11 @@ export function AboutOwnerContent({
                   transition={{duration: 0.5, delay: 0.3}}
                 >
                   <div className="flex items-center gap-2">
-                    <Check className="size-4 text-accent" aria-hidden />
+                    <Check className="size-4 text-price" aria-hidden />
                     {t("trustNoCard")}
                   </div>
                   <div className="flex items-center gap-2">
-                    <Check className="size-4 text-accent" aria-hidden />
+                    <Check className="size-4 text-price" aria-hidden />
                     {t("trustCancel")}
                   </div>
                 </motion.div>
@@ -153,8 +155,8 @@ export function AboutOwnerContent({
                 primaryLine={t("features.sellerPage.title")}
                 secondaryLine={t("features.servicesProducts.title")}
               />
-              <div className="absolute -right-10 -top-10 -z-10 h-64 w-64 rounded-full bg-accent/10 blur-3xl" />
-              <div className="absolute -bottom-10 -left-10 -z-10 h-72 w-72 rounded-full bg-accent/20 blur-3xl" />
+              <div className="absolute -right-10 -top-10 -z-10 h-64 w-64 rounded-full bg-price/10 blur-3xl" />
+              <div className="absolute -bottom-10 -left-10 -z-10 h-72 w-72 rounded-full bg-price/20 blur-3xl" />
             </motion.div>
           </div>
         </div>
@@ -168,17 +170,17 @@ export function AboutOwnerContent({
           </div>
           <div className="grid gap-8 md:grid-cols-3">
             <AboutFeatureCard
-              icon={<User className="size-8 text-accent" aria-hidden />}
+              icon={<User className="size-8 text-price" aria-hidden />}
               title={t("features.sellerPage.title")}
               description={t("features.sellerPage.description")}
             />
             <AboutFeatureCard
-              icon={<Calendar className="size-8 text-accent" aria-hidden />}
+              icon={<Calendar className="size-8 text-price" aria-hidden />}
               title={t("features.servicesProducts.title")}
               description={t("features.servicesProducts.description")}
             />
             <AboutFeatureCard
-              icon={<Shield className="size-8 text-accent" aria-hidden />}
+              icon={<Shield className="size-8 text-price" aria-hidden />}
               title={t("features.share.title")}
               description={t("features.share.description")}
             />

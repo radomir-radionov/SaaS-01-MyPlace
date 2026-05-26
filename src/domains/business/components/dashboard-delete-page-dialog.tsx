@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, Trash2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { Button } from "@/shared/components/ui/button";
@@ -39,9 +39,6 @@ export function DashboardDeletePageDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-md gap-0 overflow-hidden p-0 sm:rounded-xl">
         <DialogHeader className="space-y-3 px-6 pt-6 text-left">
-          <div className="flex size-11 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-            <Trash2 className="size-5" aria-hidden />
-          </div>
           <DialogTitle>{t("deletePageDialogTitle")}</DialogTitle>
           <DialogDescription>
             {pageName

@@ -1,4 +1,5 @@
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
+import { normalizeCatalogCurrency } from "@/domains/business/lib/catalog-currencies";
 import type {
   CatalogSearchProductHit,
   CatalogSearchServiceHit,
@@ -18,6 +19,7 @@ function catalogSearchItemBase(
     name: raw.name,
     description: raw.description,
     price: raw.price,
+    currency: normalizeCatalogCurrency(raw.currency),
     category: raw.category,
     image: raw.image,
     active: true,

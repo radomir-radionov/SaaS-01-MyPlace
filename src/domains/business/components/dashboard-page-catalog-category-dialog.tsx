@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import type { CatalogueTab } from "@/domains/business/components/business-catalogue-utils";
+import { dashboardDialogPrimaryButtonClass } from "@/domains/business/components/dashboard-dialog-styles";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -64,7 +65,12 @@ function DashboardPageCatalogCategoryForm({
             >
               {t("cancel")}
             </Button>
-            <Button type="submit" disabled={isSaving || !name.trim()}>
+            <Button
+              type="submit"
+              variant="outline"
+              className={dashboardDialogPrimaryButtonClass}
+              disabled={isSaving || !name.trim()}
+            >
               {isSaving ? t("saving") : t("createCategory")}
             </Button>
           </DialogFooter>

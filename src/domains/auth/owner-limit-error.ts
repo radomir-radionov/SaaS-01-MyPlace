@@ -3,6 +3,7 @@ import { ApiError } from "@/domains/business/queries/api-client";
 
 const OWNER_LIMIT_CODES = new Set<OwnerLimitCode>([
   "OWNER_LIMIT_BUSINESSES",
+  "OWNER_LIMIT_CATEGORIES",
   "OWNER_LIMIT_SERVICES",
   "OWNER_LIMIT_PRODUCTS",
 ]);

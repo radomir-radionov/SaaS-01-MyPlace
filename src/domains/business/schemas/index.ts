@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+import {
+  catalogCurrencySchema,
+  type CatalogCurrencyCode,
+} from "@/domains/business/lib/catalog-currencies";
+
 export type SocialLink = { name: string; url: string };
 
 export type CatalogCategories = {
@@ -41,6 +46,7 @@ export type Service = {
   name: string;
   description: string;
   price: string;
+  currency: CatalogCurrencyCode;
   category: string | null;
   image: string | null;
   active: boolean;
@@ -55,6 +61,7 @@ export type Product = {
   name: string;
   description: string;
   price: string;
+  currency: CatalogCurrencyCode;
   category: string | null;
   image: string | null;
   active: boolean;
@@ -109,6 +116,7 @@ export const insertServiceSchema = z.object({
   name: z.string(),
   description: z.string(),
   price: priceField,
+  currency: catalogCurrencySchema.optional(),
   category: z.string().optional().nullable(),
   image: z.string().optional().nullable(),
   active: z.boolean().optional(),
@@ -122,6 +130,7 @@ export const insertProductSchema = z.object({
   name: z.string(),
   description: z.string(),
   price: priceField,
+  currency: catalogCurrencySchema.optional(),
   category: z.string().optional().nullable(),
   image: z.string().optional().nullable(),
   active: z.boolean().optional(),

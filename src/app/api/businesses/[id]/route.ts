@@ -5,7 +5,10 @@ import {
   getBusinessById,
   updateBusiness,
 } from "@/domains/business/server";
+import { countDefinedCatalogCategorySlots } from "@/domains/business/lib/catalog-category-slots";
 import { requireBusinessAccess } from "@/app/api/_lib/business-access-auth";
+import { ownerLimitResponse } from "@/app/api/_lib/owner-subscription-guards";
+import { getOwnerSubscriptionSummary } from "@/domains/auth/server/owner-subscription";
 import { z } from "zod";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -39,6 +42,27 @@ export async function PUT(request: NextRequest, context: RouteContext) {
 
     const body = await request.json();
     const updates = insertBusinessSchema.partial().parse(body);
+
+    if (updates.catalogCategories !== undefined && authz.role === "owner") {
+      const existing = await getBusinessById(numId);
+      const previousSlots = countDefinedCatalogCategorySlots(
+        existing?.catalogCategories,
+      );
+      const nextSlots = countDefinedCatalogCategorySlots(updates.catalogCategories);
+      if (nextSlots > previousSlots) {
+        const summary = await getOwnerSubscriptionSummary(authz.userId, "owner");
+        const projectedCategories =
+          summary.usage.categories - previousSlots + nextSlots;
+        if (projectedCategories > summary.limits.maxCategories) {
+          return ownerLimitResponse({
+            code: "OWNER_LIMIT_CATEGORIES",
+            limit: summary.limits.maxCategories,
+            current: summary.usage.categories,
+          });
+        }
+      }
+    }
+
     const business = await updateBusiness(numId, updates);
     return Response.json(toBusinessPublic(business));
   } catch (error) {

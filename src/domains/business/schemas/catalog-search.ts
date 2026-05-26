@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { catalogCurrencySchema } from "@/domains/business/lib/catalog-currencies";
+
 export const CATALOG_SEARCH_QUERY_MIN = 1;
 export const CATALOG_SEARCH_QUERY_MAX = 120;
 
@@ -76,6 +78,7 @@ export const catalogSearchServiceHitSchema = z.object({
     name: z.string(),
     description: z.string(),
     price: z.string(),
+    currency: catalogCurrencySchema,
     category: z.string().nullable(),
     image: z.string().nullable(),
   }),
@@ -93,6 +96,7 @@ export const catalogSearchProductHitSchema = z.object({
     name: z.string(),
     description: z.string(),
     price: z.string(),
+    currency: catalogCurrencySchema,
     category: z.string().nullable(),
     image: z.string().nullable(),
   }),

@@ -445,8 +445,9 @@ export function ConversationMessagePanel({
             />
             <Button
               type="submit"
+              variant="gradient"
               size="icon"
-              className="shrink-0 cursor-pointer self-end bg-neutral-900 text-white shadow-none hover:bg-neutral-800 focus-visible:ring-neutral-400 disabled:opacity-50"
+              className="shrink-0 cursor-pointer self-end disabled:opacity-50"
               disabled={!canSend || sendMessage.isPending}
               aria-label={t("send")}
             >
