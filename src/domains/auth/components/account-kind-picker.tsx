@@ -51,7 +51,7 @@ export function AccountKindPicker({
                 ? "cursor-not-allowed opacity-60"
                 : "cursor-pointer",
               value === option.value
-                ? "border-primary bg-primary text-primary-foreground"
+                ? "border-neutral-900 bg-neutral-900 text-white"
                 : "border-input bg-background hover:bg-muted/50",
             )}
           >

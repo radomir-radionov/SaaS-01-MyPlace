@@ -6,10 +6,8 @@ import { getLocale } from "next-intl/server";
 import { getSiteUrl } from "@/shared/lib/site-url";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin", "cyrillic"],
-  variable: "--font-inter",
-});
+const interLatin = Inter({ subsets: ["latin"], variable: "--font-inter" });
+const interCyrillic = Inter({ subsets: ["cyrillic"], variable: "--font-inter" });
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
 
 export const metadata: Metadata = {
@@ -31,6 +29,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const locale = await getLocale();
+  const inter = locale === "ru" ? interCyrillic : interLatin;
   return (
     <html lang={locale} className={`${inter.variable} ${outfit.variable}`}>
       <body>

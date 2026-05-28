@@ -6,6 +6,7 @@
   "searchLabel": "Search",
   "searchPlaceholder": "Try “cafe”, “espresso”, or a business name…",
   "loading": "Searching…",
+  "loadingMore": "Loading more…",
   "error": "Something went wrong. Try again.",
   "empty": "No matches yet. Try another word.",
   "filters": {

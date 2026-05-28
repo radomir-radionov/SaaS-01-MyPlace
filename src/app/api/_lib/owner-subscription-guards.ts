@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import {
   checkOwnerBusinessLimit,
+  checkOwnerCategoryLimit,
   checkOwnerProductLimit,
   checkOwnerServiceLimit,
   getOwnerSubscriptionSummary,
@@ -16,6 +17,7 @@ import { getSessionUser } from "@/domains/auth/server/get-session-user";
 
 const LIMIT_MESSAGES: Record<OwnerLimitCode, string> = {
   OWNER_LIMIT_BUSINESSES: "Business page limit reached for your plan",
+  OWNER_LIMIT_CATEGORIES: "Catalog category limit reached for your plan",
   OWNER_LIMIT_SERVICES: "Service limit reached for your plan",
   OWNER_LIMIT_PRODUCTS: "Product limit reached for your plan",
 };
@@ -78,6 +80,20 @@ export async function requireOwnerWithinProductLimit(
 
   const summary = await ownerSummaryForUser(userId);
   const violation = checkOwnerProductLimit(summary);
+  if (violation) {
+    return { ok: false, response: ownerLimitResponse(violation) };
+  }
+  return { ok: true };
+}
+
+export async function requireOwnerWithinCategoryLimit(
+  userId: string,
+  role: string,
+): Promise<{ ok: true } | { ok: false; response: NextResponse }> {
+  if (role !== "owner") return { ok: true };
+
+  const summary = await ownerSummaryForUser(userId);
+  const violation = checkOwnerCategoryLimit(summary);
   if (violation) {
     return { ok: false, response: ownerLimitResponse(violation) };
   }

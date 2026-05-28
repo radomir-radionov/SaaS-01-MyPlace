@@ -1,14 +1,9 @@
 "use client";
 
-import {
-  ChevronRight,
-  ExternalLink,
-  Loader2,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { ChevronRight, ExternalLink, Loader2, Plus, Trash2 } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
+import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 import { Link } from "@/shared/i18n/navigation";
 import { cn } from "@/shared/lib/utils";
@@ -19,15 +14,6 @@ const pageCardShellClass = cn(
   "shadow-[0_1px_2px_hsl(0_0%_0%/0.04)]",
   "transition-[transform,box-shadow,border-color] duration-300 ease-out",
   "hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
-);
-
-const pageCardIconActionClass = cn(
-  "inline-flex size-8 shrink-0 items-center justify-center rounded-full",
-  "bg-muted/60 text-muted-foreground backdrop-blur-sm",
-  "transition-all duration-200",
-  "hover:bg-neutral-100 hover:text-neutral-900 hover:shadow-sm hover:ring-1 hover:ring-neutral-200",
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2",
-  "disabled:pointer-events-none disabled:opacity-50",
 );
 
 const pageCardViewLiveClass = cn(
@@ -47,17 +33,12 @@ type DashboardPageGridCardProps = Readonly<{
   badge?: string;
   badgeVariant?: "secondary" | "success";
   isExample?: boolean;
-  isInactive?: boolean;
-  activateLabel?: string;
-  onActivate?: () => void;
-  isActivating?: boolean;
-  editHref?: string;
-  editLabel?: string;
+  editHref: string;
+  editLabel: string;
   viewHref: string;
   viewLabel: string;
-  deleteLabel?: string;
   onDelete?: () => void;
-  isDeleting?: boolean;
+  deleteLabel?: string;
 }>;
 
 export function DashboardPageGridCard({
@@ -69,24 +50,18 @@ export function DashboardPageGridCard({
   badge,
   badgeVariant = "secondary",
   isExample = false,
-  isInactive = false,
-  activateLabel,
-  onActivate,
-  isActivating = false,
   editHref,
   editLabel,
   viewHref,
   viewLabel,
-  deleteLabel,
   onDelete,
-  isDeleting = false,
+  deleteLabel,
 }: DashboardPageGridCardProps) {
   return (
     <Card
       className={cn(
         pageCardShellClass,
         isExample && "ring-1 ring-neutral-200 hover:ring-neutral-300",
-        isInactive && "opacity-90 saturate-[0.92]",
       )}
     >
       <div className="flex flex-1 flex-col gap-3 p-4">
@@ -118,16 +93,12 @@ export function DashboardPageGridCard({
         ) : null}
 
         <PageCardActions
-          editHref={isInactive ? undefined : editHref}
+          editHref={editHref}
           editLabel={editLabel}
           viewHref={viewHref}
           viewLabel={viewLabel}
-          deleteLabel={deleteLabel}
           onDelete={onDelete}
-          isDeleting={isDeleting}
-          activateLabel={isInactive ? activateLabel : undefined}
-          onActivate={isInactive ? onActivate : undefined}
-          isActivating={isActivating}
+          deleteLabel={deleteLabel}
         />
       </div>
     </Card>
@@ -211,91 +182,46 @@ function PageCardActions({
   editLabel,
   viewHref,
   viewLabel,
-  deleteLabel,
   onDelete,
-  isDeleting,
-  activateLabel,
-  onActivate,
-  isActivating,
+  deleteLabel,
 }: Readonly<{
-  editHref?: string;
-  editLabel?: string;
+  editHref: string;
+  editLabel: string;
   viewHref: string;
   viewLabel: string;
-  deleteLabel?: string;
   onDelete?: () => void;
-  isDeleting: boolean;
-  activateLabel?: string;
-  onActivate?: () => void;
-  isActivating?: boolean;
+  deleteLabel?: string;
 }>) {
-  if (activateLabel && onActivate) {
-    return (
-      <div className="mt-auto flex items-center justify-between gap-3 pt-1">
-        <button
-          type="button"
-          className={cn(
-            "inline-flex min-w-0 items-center gap-0.5 text-sm font-medium text-foreground",
-            "transition-colors hover:text-neutral-900",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 rounded-sm",
-            "disabled:pointer-events-none disabled:opacity-50",
-          )}
-          onClick={onActivate}
-          disabled={isActivating}
-        >
-          <span className="truncate">
-            {isActivating ? "…" : activateLabel}
-          </span>
-        </button>
-        <div className="flex shrink-0 items-center gap-1">
-          {onDelete && deleteLabel ? (
-            <button
-              type="button"
-              title={deleteLabel}
-              aria-label={deleteLabel}
-              className={cn(
-                pageCardIconActionClass,
-                "hover:bg-destructive/10 hover:text-destructive hover:ring-destructive/25",
-              )}
-              onClick={onDelete}
-              disabled={isDeleting}
-            >
-              {isDeleting ? (
-                <Loader2 className="size-3.5 animate-spin" aria-hidden />
-              ) : (
-                <Trash2 className="size-3.5" aria-hidden />
-              )}
-            </button>
-          ) : null}
-        </div>
-      </div>
-    );
-  }
-
-  const primaryHref = editHref ?? viewHref;
-  const primaryLabel = editLabel ?? viewLabel;
-  const primaryOpensNewTab = editHref == null;
-
   return (
     <div className="mt-auto flex items-center justify-between gap-3 pt-1">
       <Link
-        href={primaryHref}
-        {...(primaryOpensNewTab
-          ? { target: "_blank", rel: "noopener noreferrer" }
-          : {})}
+        href={editHref}
         className={cn(
           "inline-flex min-w-0 items-center gap-0.5 text-sm font-medium text-foreground",
           "transition-colors hover:text-neutral-900",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 rounded-sm",
         )}
       >
-        <span className="truncate">{primaryLabel}</span>
+        <span className="truncate">{editLabel}</span>
         <ChevronRight
           className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
           aria-hidden
         />
       </Link>
-      <div className="flex shrink-0 items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1.5">
+        {onDelete && deleteLabel ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-8 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+            onClick={onDelete}
+            aria-label={deleteLabel}
+            title={deleteLabel}
+          >
+            <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden />
+          </Button>
+        ) : null}
         <Link
           href={viewHref}
           target="_blank"
@@ -306,25 +232,6 @@ function PageCardActions({
         >
           <ExternalLink className="size-3.5" aria-hidden />
         </Link>
-        {onDelete && deleteLabel ? (
-          <button
-            type="button"
-            title={deleteLabel}
-            aria-label={deleteLabel}
-            className={cn(
-              pageCardIconActionClass,
-              "hover:bg-destructive/10 hover:text-destructive hover:ring-destructive/25",
-            )}
-            onClick={onDelete}
-            disabled={isDeleting}
-          >
-            {isDeleting ? (
-              <Loader2 className="size-3.5 animate-spin" aria-hidden />
-            ) : (
-              <Trash2 className="size-3.5" aria-hidden />
-            )}
-          </button>
-        ) : null}
       </div>
     </div>
   );

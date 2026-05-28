@@ -19,8 +19,9 @@
 | --- | :---: | :---: |
 | **Price** | $0 | $10 / mo *(target)* |
 | **Business pages** | 1 | 3 |
-| **Services** | ~3 max | 100+ |
-| **Products** | ~10 max | 100+ |
+| **Catalog categories** | ~3 max | 20 |
+| **Services** | ~6 max | 100+ |
+| **Products** | ~6 max | 100+ |
 | **Overview dashboard** (`/overview`) | − | + |
 | **Follow other businesses** | + | + |
 | **Notifications** (email / in-app) | + | + |
@@ -39,8 +40,9 @@
 | | **Free** | **Pro** |
 | --- | --- | --- |
 | Pages | **1** | **3** |
-| Services | **3** | **100+** |
-| Products | **10** | **100+** |
+| Catalog categories | **3** | **20** |
+| Services | **6** | **100+** |
+| Products | **6** | **100+** |
 | Follow others | Yes | Yes |
 | Overview | No | Yes |
 | Support | Standard | Priority |

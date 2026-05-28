@@ -1,7 +1,24 @@
 import { z } from "zod";
 
+import { catalogCurrencySchema } from "@/domains/business/lib/catalog-currencies";
+
 export const CATALOG_SEARCH_QUERY_MIN = 1;
 export const CATALOG_SEARCH_QUERY_MAX = 120;
+
+/** Home catalog browse/search page size (initial load and each “load more”). */
+export const CATALOG_HOME_PAGE_SIZE = 40;
+
+export const CATALOG_HOME_MAX_PAGE_SIZE = 40;
+
+export const catalogPaginationQuerySchema = z.object({
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1)
+    .max(CATALOG_HOME_MAX_PAGE_SIZE)
+    .optional(),
+  offset: z.coerce.number().int().min(0).optional(),
+});
 
 export const catalogSearchKindValues = [
   "all",
@@ -37,15 +54,18 @@ export const catalogSearchLocationParamSchema = z
 
 export type CatalogSearchOptions = {
   kind?: CatalogSearchKind;
-  category?: string;
-  location?: string;
+  category?: string[];
+  location?: string[];
+  limit?: number;
+  offset?: number;
 };
 
 export type CatalogBrowseOptions = {
   kind?: CatalogSearchKind;
-  category?: string;
-  location?: string;
+  category?: string[];
+  location?: string[];
   limit?: number;
+  offset?: number;
 };
 
 /** Public business row returned from catalog search (matches `BusinessPublic` + review stats). */
@@ -76,6 +96,7 @@ export const catalogSearchServiceHitSchema = z.object({
     name: z.string(),
     description: z.string(),
     price: z.string(),
+    currency: catalogCurrencySchema,
     category: z.string().nullable(),
     image: z.string().nullable(),
   }),
@@ -93,6 +114,7 @@ export const catalogSearchProductHitSchema = z.object({
     name: z.string(),
     description: z.string(),
     price: z.string(),
+    currency: catalogCurrencySchema,
     category: z.string().nullable(),
     image: z.string().nullable(),
   }),

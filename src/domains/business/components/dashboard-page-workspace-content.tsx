@@ -46,8 +46,9 @@ export function DashboardPageWorkspaceContent({
   const canAccess = hasOwnerNavAccess(user);
   const ownedPage = ownedBusinesses.find((b) => b.slug === slug);
   const ownsPage = ownedPage != null;
-  const pageIsInactive = ownedPage != null && !ownedPage.pageActive;
   const isDemoSlug = slug === EXAMPLE_DEMO_PAGE_SLUG;
+  const pageIsInactive =
+    ownedPage != null && !ownedPage.pageActive && !isDemoSlug;
   const isDemoPreview =
     isDemoSlug && !ownsPage && demoPageClaimStatus === "taken";
   const canClaimDemo = subscription?.canCreateBusiness ?? true;
@@ -205,7 +206,7 @@ export function DashboardPageWorkspaceContent({
           {tWs("previewModeBanner")}
         </p>
       ) : null}
-      <header className="sticky top-16 z-20 -mx-3 flex min-h-20 shrink-0 items-center justify-between gap-3 border-b bg-muted/30 px-3 backdrop-blur-sm supports-[backdrop-filter]:bg-muted/80 md:top-0 md:-mx-5 md:px-5">
+      <header className="sticky top-16 z-20 -mx-3 flex min-h-20 shrink-0 items-center justify-between gap-3 border-b px-3 md:top-0 md:-mx-5 md:px-5">
         <div className="min-w-0">
           <h1 className="truncate text-xl font-heading font-bold tracking-tight">
             {business.name}

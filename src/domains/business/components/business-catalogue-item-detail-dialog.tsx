@@ -4,6 +4,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
+  catalogPriceDetailClassName,
   formatCataloguePrice,
   getCatalogueItemCategory,
   UNCATEGORIZED,
@@ -93,7 +94,7 @@ export function BusinessCatalogueItemDetailDialog({
     ? t("catalogue.detail.typeService")
     : t("catalogue.detail.typeProduct");
   const showImage = Boolean(item.image) && !imageFailed;
-  const formattedPrice = formatCataloguePrice(item.price);
+  const formattedPrice = formatCataloguePrice(item.price, undefined, item.currency);
 
   const handleBuy = () => {
     if (onAddToCart) {
@@ -165,7 +166,7 @@ export function BusinessCatalogueItemDetailDialog({
                     {item.name}
                   </DialogTitle>
                   {formattedPrice ? (
-                    <span className="shrink-0 text-xl font-bold text-brand-text">
+                    <span className={catalogPriceDetailClassName}>
                       {formattedPrice}
                     </span>
                   ) : null}

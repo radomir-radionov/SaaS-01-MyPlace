@@ -10,6 +10,7 @@ import {
   BusinessProfileCard,
 } from "@/domains/business/components/business-profile-hero";
 import { BusinessCatalogueSection } from "@/domains/business/components/business-catalogue-section";
+import { listDefinedCatalogCategories } from "@/domains/business/components/business-catalogue-utils";
 import { BusinessLocationExperienceSection } from "@/domains/business/components/business-location-experience-section";
 import { resolveGalleryImages } from "@/domains/business/components/business-location-experience-utils";
 import { useDashboardPageBusinessDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
@@ -90,7 +91,10 @@ export function BusinessEditablePageBody({
   }
 
   function handleAddService(category?: string) {
-    if (subscription && !subscription.canCreateService) {
+    if (
+      subscription &&
+      services.length >= subscription.limits.maxServices
+    ) {
       showCatalogLimitToast("service");
       return;
     }
@@ -98,7 +102,10 @@ export function BusinessEditablePageBody({
   }
 
   function handleAddProduct(category?: string) {
-    if (subscription && !subscription.canCreateProduct) {
+    if (
+      subscription &&
+      productsList.length >= subscription.limits.maxProducts
+    ) {
       showCatalogLimitToast("product");
       return;
     }
@@ -149,8 +156,6 @@ export function BusinessEditablePageBody({
             editable
             onAddService={handleAddService}
             onAddProduct={handleAddProduct}
-            canAddService={subscription?.canCreateService ?? true}
-            canAddProduct={subscription?.canCreateProduct ?? true}
             onEditItem={(entry) =>
               catalog.openEdit(
                 entry.kind === "service" ? "service" : "product",
@@ -178,6 +183,8 @@ export function BusinessEditablePageBody({
       <DashboardPageBrandEditDialog
         open={brandDialogOpen}
         onOpenChange={setBrandDialogOpen}
+        businessId={business.id}
+        previewOnly={previewOnly}
         draft={draft.brand}
         onDraftChange={draft.setBrand}
         onSave={draft.submitBrand}
@@ -218,10 +225,16 @@ export function BusinessEditablePageBody({
       <DashboardPageCatalogItemDialog
         open={catalog.dialogOpen}
         onOpenChange={catalog.setDialogOpen}
+        businessId={business.id}
+        previewOnly={previewOnly}
         kind={catalog.kind}
         editingId={catalog.editingId}
         form={catalog.form}
         setForm={catalog.setForm}
+        categoryOptions={listDefinedCatalogCategories(
+          business.catalogCategories,
+          catalog.kind === "service" ? "services" : "shop",
+        )}
         dialogTitle={catalog.dialogTitle}
         onSubmit={catalog.handleSave}
         onDelete={

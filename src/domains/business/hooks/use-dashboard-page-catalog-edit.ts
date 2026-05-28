@@ -7,6 +7,11 @@ import { toast } from "sonner";
 import { useRouter } from "@/shared/i18n/navigation";
 
 import { getOwnerLimitCodeFromError } from "@/domains/auth/owner-limit-error";
+import {
+  DEFAULT_CATALOG_CURRENCY,
+  normalizeCatalogCurrency,
+  type CatalogCurrencyCode,
+} from "@/domains/business/lib/catalog-currencies";
 import type { Product, Service } from "@/domains/business/schemas";
 import {
   useCreateProduct,
@@ -23,6 +28,7 @@ export type CatalogFormState = {
   name: string;
   description: string;
   price: string;
+  currency: CatalogCurrencyCode;
   category: string;
   image: string;
   active: boolean;
@@ -32,6 +38,7 @@ const emptyForm = (): CatalogFormState => ({
   name: "",
   description: "",
   price: "",
+  currency: DEFAULT_CATALOG_CURRENCY,
   category: "",
   image: "",
   active: true,
@@ -76,6 +83,7 @@ export function useDashboardPageCatalogEdit(
       name: item.name,
       description: item.description,
       price: item.price,
+      currency: normalizeCatalogCurrency(item.currency),
       category: item.category ?? "",
       image: item.image ?? "",
       active: item.active,
@@ -104,6 +112,7 @@ export function useDashboardPageCatalogEdit(
             name: form.name.trim(),
             description: form.description.trim(),
             price,
+            currency: form.currency,
             category: form.category.trim() || null,
             image: form.image.trim() || null,
             active: form.active,
@@ -119,6 +128,7 @@ export function useDashboardPageCatalogEdit(
             name: form.name.trim(),
             description: form.description.trim(),
             price,
+            currency: form.currency,
             category: form.category.trim() || null,
             image: form.image.trim() || null,
             active: form.active,

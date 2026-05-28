@@ -16,13 +16,14 @@
       "cta": "Start for Free",
       "features": {
         "f1": "1 business page",
-        "f2": "Up to 3 services",
-        "f3": "Up to 10 products",
-        "f4": "Public page with shareable link",
-        "f5": "Messages and reviews from clients",
-        "f6": "Follow other businesses",
-        "f7": "Notifications",
-        "f8": "Standard support"
+        "f2": "Up to 3 categories",
+        "f3": "Up to 6 services",
+        "f4": "Up to 6 products",
+        "f5": "Public page with shareable link",
+        "f6": "Messages and reviews from clients",
+        "f7": "Follow other businesses",
+        "f8": "Notifications",
+        "f9": "Standard support"
       }
     },
     "pro": {
@@ -36,9 +37,11 @@
       "features": {
         "f1": "Everything in Free",
         "f2": "3 business pages",
-        "f3": "100+ services and products",
-        "f4": "Overview dashboard",
-        "f5": "Priority support"
+        "f3": "20 categories",
+        "f4": "100+ services",
+        "f5": "100+ products",
+        "f6": "Overview dashboard",
+        "f7": "Priority support"
       }
     }
   },
@@ -49,7 +52,7 @@
     },
     "limits": {
       "question": "What counts as a service or product?",
-      "answer": "Each row in your catalog editor counts toward the limit. Free allows up to 3 services and 10 products per account."
+      "answer": "Each row in your catalog editor counts toward the limit. Free allows up to 3 categories, 6 services, and 6 products per account."
     },
     "freeTrial": {
       "question": "Do you offer a free trial for Pro?",

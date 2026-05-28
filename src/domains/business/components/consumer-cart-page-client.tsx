@@ -34,7 +34,7 @@ function CartBusinessGroup({
         ) : business ? (
           <Link
             href={`/business/${business.slug}`}
-            className="hover:text-brand-accent"
+            className="hover:text-neutral-700"
           >
             {business.name}
           </Link>
@@ -159,12 +159,14 @@ export function ConsumerCartPageClient() {
               />
             ))}
           </div>
-          <div className="flex flex-wrap gap-3 border-t pt-6">
-            <Button type="button" onClick={handleCheckout}>
+          <div className="flex flex-wrap items-center gap-3 border-t border-border/60 pt-6">
+            <Button
+              type="button"
+              size="lg"
+              className="min-w-[9.5rem] bg-neutral-900 font-semibold text-white hover:bg-neutral-800"
+              onClick={handleCheckout}
+            >
               {t("checkout")}
-            </Button>
-            <Button type="button" variant="secondary" asChild>
-              <Link href="/">{t("continueBrowsing")}</Link>
             </Button>
           </div>
         </>

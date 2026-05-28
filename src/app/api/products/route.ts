@@ -5,13 +5,25 @@ import { requireBusinessAccess } from "@/app/api/_lib/business-access-auth";
 import { requireOwnerWithinProductLimit } from "@/app/api/_lib/owner-subscription-guards";
 import { z } from "zod";
 
+const productsQuerySchema = z.object({
+  businessId: z.coerce.number().int().positive(),
+  limit: z.coerce.number().int().min(1).max(40).optional(),
+  offset: z.coerce.number().int().min(0).optional(),
+});
+
 export async function GET(request: NextRequest) {
   try {
-    const businessId = parseInt(request.nextUrl.searchParams.get("businessId") ?? "", 10);
-    if (Number.isNaN(businessId)) {
-      return Response.json({ error: "Invalid business ID" }, { status: 400 });
+    const parsed = productsQuerySchema.safeParse(
+      Object.fromEntries(request.nextUrl.searchParams.entries()),
+    );
+    if (!parsed.success) {
+      return Response.json(
+        { error: "Invalid query params", details: parsed.error.errors },
+        { status: 400 },
+      );
     }
-    const list = await getProductsByBusinessId(businessId);
+    const { businessId, limit, offset } = parsed.data;
+    const list = await getProductsByBusinessId(businessId, { limit, offset });
     return Response.json(list);
   } catch {
     return Response.json({ error: "Failed to fetch products" }, { status: 500 });

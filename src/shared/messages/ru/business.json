@@ -1,5 +1,6 @@
 {
   "loading": "Загрузка...",
+  "loadingSkeletonAria": "Загрузка страницы бизнеса",
   "notFound": "Бизнес не найден",
   "backHome": "На главную",
   "back": "Назад",
@@ -16,7 +17,8 @@
   "profile": {
     "follow": "Подписаться",
     "following": "Вы подписаны",
-    "message": "Написать"
+    "message": "Написать",
+    "followers": "{count, plural, one {# подписчик} few {# подписчика} many {# подписчиков} other {# подписчика}}"
   },
   "locationExperience": {
     "locationTitle": "Наше местоположение",
@@ -93,6 +95,8 @@
     "followSignInRequired": "Войдите как клиент, чтобы подписаться.",
     "followSignInCta": "Войти",
     "followNotAllowed": "Подписка недоступна для этого аккаунта.",
+    "followSyncFailed": "Не удалось обновить подписку. Попробуйте снова.",
+    "followCountsUnavailable": "Счётчик подписчиков пока не настроен. Выполните `supabase db push` и подпишитесь снова.",
     "messageNotAllowed": "Сообщения доступны только клиентам.",
     "messageSignInRequired": "Войдите как клиент, чтобы написать этому бизнесу.",
     "messageSignInCta": "Войти",
@@ -128,7 +132,8 @@
     "toastDuplicate": "Вы недавно уже оставляли отзыв. Попробуйте позже.",
     "toastError": "Не удалось отправить отзыв. Попробуйте снова.",
     "validationComment": "Напишите короткий комментарий.",
-    "signInToReview": "Войдите как клиент, чтобы оставить отзыв.",
-    "signInToReviewCta": "Войти"
+    "signInToReview": "Войдите, чтобы оставить отзыв.",
+    "signInToReviewCta": "Войти",
+    "reviewsNotAllowedAdmin": "Администраторы не могут оставлять отзывы."
   }
 }

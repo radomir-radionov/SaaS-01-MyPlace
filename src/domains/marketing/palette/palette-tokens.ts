@@ -62,7 +62,7 @@ export const currentPalette: PaletteDefinition = {
   bestForAction: "Browse → add to cart → checkout",
   heroGradient: true,
   rationale:
-    "Signature magenta CTAs drive shopping reflex. Deep violet anchors links and nav; fuchsia prices feel promotional without screaming sale.",
+    "Signature magenta CTAs drive shopping reflex. Deep violet anchors links and nav; logo-magenta prices match the app mark.",
   hsl: {
     background: "0 0% 100%",
     foreground: "285 25% 12%",
@@ -70,7 +70,7 @@ export const currentPalette: PaletteDefinition = {
     cardForeground: "285 25% 12%",
     primary: "310 85% 43%",
     primaryForeground: "0 0% 100%",
-    price: "328 84% 53%",
+    price: "310 85% 43%",
     secondary: "300 15% 97%",
     secondaryForeground: "310 48% 52%",
     muted: "300 12% 96%",
@@ -101,6 +101,9 @@ export const currentPalette: PaletteDefinition = {
 };
 
 export const paletteOptions = [currentPalette] as const;
+
+/** Scoped wrapper for /about (and other marketing landings) — keeps WB colors off the shell. */
+export const MARKETING_PAGE_CLASS = "marketing-page";
 
 export function paletteToCssVars(palette: PaletteDefinition): CSSProperties {
   const { hsl, shadows, brand } = palette;
@@ -135,6 +138,8 @@ export function paletteToCssVars(palette: PaletteDefinition): CSSProperties {
     "--brand-border": brand.border,
     "--brand-text": brand.text,
     "--brand-muted": brand.muted,
+    "--logo-from": hsl.primary,
+    "--logo-to": hsl.price,
   } as CSSProperties;
 }
 

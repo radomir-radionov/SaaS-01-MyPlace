@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { getOwnerLimitCodeFromError } from "@/domains/auth/owner-limit-error";
 import { DEFAULT_BUSINESS_CATEGORY } from "@/domains/business/business-categories";
 import { BusinessCategorySelect } from "@/domains/business/components/business-category-select";
+import { dashboardDialogPrimaryButtonClass } from "@/domains/business/components/dashboard-dialog-styles";
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 import { useCreateBusiness } from "@/domains/business/mutations";
 import { Button } from "@/shared/components/ui/button";
@@ -160,8 +161,9 @@ export function DashboardCreatePageDialog({
             </Button>
             <Button
               type="submit"
+              variant="outline"
+              className={dashboardDialogPrimaryButtonClass}
               disabled={createBusiness.isPending}
-              className="bg-neutral-900 text-white shadow-none hover:bg-neutral-800 focus-visible:ring-neutral-400"
             >
               {createBusiness.isPending ? t("creating") : t("createSubmit")}
             </Button>

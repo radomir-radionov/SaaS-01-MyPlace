@@ -33,8 +33,7 @@ export function BrandLogoIcon({
     <span
       className={cn(
         "relative flex shrink-0 items-center justify-center overflow-hidden font-black text-white",
-        variant === "brand" &&
-          "bg-gradient-to-r from-primary to-price shadow-[var(--shadow-primary)]",
+        variant === "brand" && "brand-logo-gradient",
         className,
       )}
       style={{

@@ -18,6 +18,23 @@ type CatalogReorderContext = {
   previousProducts: Product[] | undefined;
 };
 
+export function useSyncBusinessFollow(businessId: number | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ follow }: { follow: boolean }) =>
+      fetchAPI<{ count: number }>(`/businesses/${businessId}/followers`, {
+        method: follow ? "POST" : "DELETE",
+      }),
+    onSuccess: (payload) => {
+      if (businessId == null) return;
+      queryClient.setQueryData(
+        ["business-followers", businessId],
+        payload,
+      );
+    },
+  });
+}
+
 export function useSubmitBusinessReview(
   businessId: number | undefined,
   slug: string,

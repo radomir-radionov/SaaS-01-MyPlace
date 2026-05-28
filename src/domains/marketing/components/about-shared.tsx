@@ -7,7 +7,7 @@ import {Button} from "@/shared/components/ui/button";
 import {Link} from "@/shared/i18n/navigation";
 import {cn} from "@/shared/lib/utils";
 
-/** Single-color hero emphasis (teal). Do not use gradient text utilities here. */
+/** Solid brand accent for hero emphasis — color comes from scoped marketing tokens. */
 export function MarketingHeroHighlight({
   children,
 }: Readonly<{children: ReactNode}>) {
@@ -25,10 +25,10 @@ export function AboutFeatureCard({
 }>) {
   return (
     <div className="group rounded-2xl border border-slate-100 bg-white p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-500/5">
-      <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-accent/5 transition-transform duration-300 group-hover:scale-110">
+      <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-price/10 transition-transform duration-300 group-hover:scale-110">
         {icon}
       </div>
-      <h3 className="mb-3 text-xl font-bold text-slate-900 transition-colors group-hover:text-accent">
+      <h3 className="mb-3 text-xl font-bold text-slate-900 transition-colors group-hover:text-price">
         {title}
       </h3>
       <p className="leading-relaxed text-slate-500">{description}</p>
@@ -61,13 +61,11 @@ function AboutCtaBandCard({
       </p>
       <Button
         size="lg"
-        variant={variant === "outline" ? "outline" : "default"}
+        variant={variant === "outline" ? "outline" : "gradient"}
         className={cn(
           "h-12 w-full rounded-full text-base sm:w-auto sm:min-w-[11rem]",
-          variant === "primary" &&
-            "bg-primary text-primary-foreground shadow-md shadow-primary/15 hover:bg-primary/90",
           variant === "outline" &&
-            "border-2 border-border hover:border-accent/40 hover:bg-accent/5 hover:text-accent",
+            "border-2 border-border bg-background hover:border-price/40 hover:bg-price/5 hover:text-price",
         )}
         asChild
       >
@@ -105,7 +103,8 @@ export function AboutCtaBand({
         </p>
         <Button
           size="lg"
-          className="h-12 rounded-full bg-primary px-8 text-base text-primary-foreground shadow-md shadow-primary/15 hover:bg-primary/90"
+          variant="gradient"
+          className="h-12 rounded-full px-8 text-base"
           asChild
         >
           <Link href={buttonHref}>{buttonLabel}</Link>
@@ -180,8 +179,8 @@ export function AboutPreviewMockup({
   secondaryLine: string;
 }>) {
   return (
-    <div className="relative z-10 w-full rounded-[28px] border border-slate-200/80 bg-white/70 p-3 shadow-2xl shadow-accent/15 backdrop-blur-md sm:p-4">
-      <div className="relative flex min-h-[280px] w-full flex-col justify-between overflow-hidden rounded-[22px] bg-gradient-to-br from-slate-50 via-white to-accent/[0.08] ring-1 ring-inset ring-slate-900/[0.06] sm:min-h-[320px] min-[1600px]:min-h-[360px]">
+    <div className="relative z-10 w-full rounded-[28px] border border-slate-200/80 bg-white/70 p-3 shadow-2xl shadow-price/15 backdrop-blur-md sm:p-4">
+      <div className="relative flex min-h-[280px] w-full flex-col justify-between overflow-hidden rounded-[22px] bg-gradient-to-br from-slate-50 via-white to-price/[0.08] ring-1 ring-inset ring-slate-900/[0.06] sm:min-h-[320px] min-[1600px]:min-h-[360px]">
         <div className="flex items-center gap-2 border-b border-slate-200/80 bg-white/60 px-4 py-3 sm:px-5">
           <span className="size-2.5 rounded-full bg-red-400/90" aria-hidden />
           <span className="size-2.5 rounded-full bg-amber-400/90" aria-hidden />

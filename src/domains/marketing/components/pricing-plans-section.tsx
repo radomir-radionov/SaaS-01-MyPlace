@@ -97,7 +97,7 @@ function PricingCard({
       <div className="mb-8">
         <h3 className="mb-2 text-2xl font-bold">{title}</h3>
         <div className="mb-4 flex items-baseline gap-1">
-          <span className="text-4xl font-bold">{price}</span>
+          <span className="text-4xl font-bold tabular-nums text-price">{price}</span>
           {period ? (
             <span className="text-muted-foreground">{period}</span>
           ) : null}
@@ -174,8 +174,18 @@ function PricingCard({
   );
 }
 
-const FREE_FEATURE_KEYS = ["f1", "f2", "f3", "f4", "f5", "f6", "f7", "f8"] as const;
-const PRO_FEATURE_KEYS = ["f1", "f2", "f3", "f4", "f5"] as const;
+const FREE_FEATURE_KEYS = [
+  "f1",
+  "f2",
+  "f3",
+  "f4",
+  "f5",
+  "f6",
+  "f7",
+  "f8",
+  "f9",
+] as const;
+const PRO_FEATURE_KEYS = ["f1", "f2", "f3", "f4", "f5", "f6", "f7"] as const;
 
 export function PricingPlansSection() {
   const t = useTranslations("pricing");

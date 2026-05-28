@@ -7,7 +7,6 @@ import {
 import type { CatalogueItem, CatalogueTab } from "@/domains/business/components/business-catalogue-utils";
 import {
   buildCatalogueItems,
-  CATALOGUE_PAGE_SIZE,
   filterCatalogueByCategory,
   filterCatalogueByTab,
   getCatalogueItemCategory,
@@ -25,7 +24,6 @@ export type CatalogueItemView = Readonly<{
   entry: CatalogueItem;
   tab: CatalogueTab;
   category: string;
-  page: number;
 }>;
 
 export function buildCatalogItemDeepLinkHref(
@@ -72,12 +70,9 @@ export function findCatalogueItemView(
   );
   if (index < 0) return null;
 
-  const page = Math.floor(index / CATALOGUE_PAGE_SIZE) + 1;
-
   return {
     entry,
     tab,
     category,
-    page,
   };
 }

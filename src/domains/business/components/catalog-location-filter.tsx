@@ -4,14 +4,12 @@ import { useCallback, useMemo, useState } from "react";
 import { Loader2, LocateFixed } from "lucide-react";
 import { toast } from "sonner";
 
-import { SearchableSelect } from "@/shared/components/ui/searchable-select";
+import { MultiSearchableSelect } from "@/shared/components/ui/multi-searchable-select";
 import { cn } from "@/shared/lib/utils";
 
-export const CATALOG_LOCATION_ALL = "__all__";
-
 type CatalogLocationFilterProps = {
-  value: string;
-  onValueChange: (value: string) => void;
+  values: readonly string[];
+  onValuesChange: (values: string[]) => void;
   locations: string[];
   popularLocations: string[];
   disabled?: boolean;
@@ -27,8 +25,8 @@ type CatalogLocationFilterProps = {
 };
 
 export function CatalogLocationFilter({
-  value,
-  onValueChange,
+  values,
+  onValuesChange,
   locations,
   popularLocations,
   disabled = false,
@@ -46,14 +44,14 @@ export function CatalogLocationFilter({
 
   const options = useMemo(() => {
     const merged = new Set(locations);
-    if (value !== CATALOG_LOCATION_ALL) {
-      const trimmed = value.trim();
+    for (const entry of values) {
+      const trimmed = entry.trim();
       if (trimmed) merged.add(trimmed);
     }
     return [...merged].sort((a, b) =>
       a.localeCompare(b, undefined, { sensitivity: "base" }),
     );
-  }, [locations, value]);
+  }, [locations, values]);
 
   const suggestedOptions = useMemo(
     () => popularLocations.slice(0, 3),
@@ -86,7 +84,7 @@ export function CatalogLocationFilter({
             toast.error(reverseGeocodeFailedMessage);
             return;
           }
-          onValueChange(data.locality.trim());
+          onValuesChange([...new Set([...values, data.locality.trim()])]);
         } catch {
           toast.error(reverseGeocodeFailedMessage);
         } finally {
@@ -106,8 +104,9 @@ export function CatalogLocationFilter({
   }, [
     geolocationDeniedMessage,
     geolocationFailedMessage,
-    onValueChange,
+    onValuesChange,
     reverseGeocodeFailedMessage,
+    values,
   ]);
 
   const listFooter = (
@@ -127,17 +126,15 @@ export function CatalogLocationFilter({
   );
 
   return (
-    <SearchableSelect
-      value={value}
+    <MultiSearchableSelect
+      values={values}
       open={open}
       onOpenChange={onOpenChange}
-      onValueChange={onValueChange}
+      onValuesChange={onValuesChange}
       options={options}
       disabled={disabled}
       aria-label={ariaLabel}
       placeholder={allLabel}
-      allValue={CATALOG_LOCATION_ALL}
-      allLabel={allLabel}
       suggestedOptions={suggestedOptions}
       allowCustomValue
       listFooter={listFooter}

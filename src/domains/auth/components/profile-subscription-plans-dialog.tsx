@@ -40,9 +40,18 @@ function tierFeatureKeys(tier: SelectableTier): readonly string[] {
         "feature6",
         "feature7",
         "feature8",
+        "feature9",
       ];
     case "pro":
-      return ["feature1", "feature2", "feature3", "feature4", "feature5"];
+      return [
+        "feature1",
+        "feature2",
+        "feature3",
+        "feature4",
+        "feature5",
+        "feature6",
+        "feature7",
+      ];
   }
 }
 
@@ -181,7 +190,7 @@ export function ProfileSubscriptionPlansDialog({
                 className={cn(
                   "flex h-full flex-col rounded-lg border border-neutral-200 bg-background p-4 shadow-sm",
                   isCurrent && "bg-neutral-50",
-                  !isCurrent && rankDiff > 0 && "border-primary/35",
+                  !isCurrent && rankDiff > 0 && "border-[hsl(var(--logo-from)/0.35)]",
                 )}
               >
                 <div>
@@ -192,13 +201,13 @@ export function ProfileSubscriptionPlansDialog({
                     {t(`tiers.${tier}.subtitle` as Parameters<typeof t>[0])}
                   </p>
                 </div>
-                <p className="mt-2 font-heading text-xl font-bold">
+                <p className="mt-2 font-heading text-xl font-bold tabular-nums text-price">
                   {tierPriceLabel(tier, billingPeriod, t)}
                 </p>
                 <ul className="mt-3 min-h-0 flex-1 space-y-1.5 text-sm text-muted-foreground">
                   {features.map((line) => (
                     <li key={line} className="flex gap-1.5">
-                      <Check className="mt-0.5 size-3.5 shrink-0 text-primary" aria-hidden />
+                      <Check className="mt-0.5 size-3.5 shrink-0 text-price" aria-hidden />
                       <span>{line}</span>
                     </li>
                   ))}

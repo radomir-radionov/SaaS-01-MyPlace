@@ -21,15 +21,15 @@ export async function GET(request: Request) {
   }
 
   try {
-    const locality = await reverseGeocodeCoordinates(
+    const result = await reverseGeocodeCoordinates(
       parsed.data.lat,
       parsed.data.lon,
     );
-    if (!locality) {
+    if (!result) {
       return Response.json({ error: "Location not found" }, { status: 404 });
     }
 
-    return Response.json({ locality });
+    return Response.json(result);
   } catch (error) {
     console.error("[api/maps/reverse-geocode] GET failed:", error);
     return Response.json({ error: "Reverse geocoding failed" }, { status: 500 });

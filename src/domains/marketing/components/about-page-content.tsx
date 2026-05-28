@@ -19,6 +19,8 @@ import { AboutClientContent } from "@/domains/marketing/components/about-client-
 import { AboutMissionStrip } from "@/domains/marketing/components/about-mission-strip";
 import { AboutOwnerContent } from "@/domains/marketing/components/about-owner-content";
 import { resolveAboutMemberPrimaryHref } from "@/domains/marketing/components/resolve-about-member-href";
+import { MARKETING_PAGE_CLASS } from "@/domains/marketing/palette/palette-tokens";
+import { cn } from "@/shared/lib/utils";
 
 export function AboutPageContent() {
   const { data, isPending, isError } = useCurrentUser();
@@ -56,7 +58,7 @@ export function AboutPageContent() {
   const isAuthenticated = authResolved && data != null;
 
   return (
-    <div className="flex flex-col font-sans">
+    <div className={cn(MARKETING_PAGE_CLASS, "flex flex-col font-sans")}>
       <section className="border-b bg-background/80 pb-4 pt-2 md:pb-5 md:pt-3">
         <div>
           <AboutAudiencePicker value={audience} onChange={handleAudienceChange} />

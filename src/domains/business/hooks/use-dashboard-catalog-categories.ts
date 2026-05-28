@@ -10,6 +10,7 @@ import {
   listCatalogueCategories,
   type CatalogueTab,
 } from "@/domains/business/components/business-catalogue-utils";
+import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 import { useUpdateBusiness } from "@/domains/business/mutations";
 import type {
   BusinessPublic,
@@ -17,6 +18,7 @@ import type {
   Product,
   Service,
 } from "@/domains/business/schemas";
+import { useRouter } from "@/shared/i18n/navigation";
 
 function emptyCatalogCategories(): CatalogCategories {
   return { services: [], products: [] };
@@ -38,6 +40,9 @@ export function useDashboardCatalogCategories(
   previewOnly = false,
 ) {
   const t = useTranslations("dashboard.pages.workspace");
+  const tLimits = useTranslations("dashboard.limits");
+  const router = useRouter();
+  const { subscription } = useDashboardWorkspace();
   const updateBusiness = useUpdateBusiness(business.id, slug);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [pendingTab, setPendingTab] = useState<CatalogueTab>("services");
@@ -67,6 +72,19 @@ export function useDashboardCatalogCategories(
         return;
       }
 
+      if (
+        subscription &&
+        subscription.usage.categories >= subscription.limits.maxCategories
+      ) {
+        toast.error(tLimits("categories"), {
+          action: {
+            label: tLimits("upgradeCta"),
+            onClick: () => router.push("/pricing"),
+          },
+        });
+        return;
+      }
+
       if (previewOnly) {
         toast.info(t("previewSaveNotice"));
         setDialogOpen(false);
@@ -87,7 +105,18 @@ export function useDashboardCatalogCategories(
         toast.error(t("saveError"));
       }
     },
-    [business.catalogCategories, pendingTab, previewOnly, products, services, t, updateBusiness],
+    [
+      business.catalogCategories,
+      pendingTab,
+      previewOnly,
+      products,
+      router,
+      services,
+      subscription,
+      t,
+      tLimits,
+      updateBusiness,
+    ],
   );
 
   const clearPreferredCategory = useCallback(() => {

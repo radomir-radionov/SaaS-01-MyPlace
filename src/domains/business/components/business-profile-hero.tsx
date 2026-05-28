@@ -1,6 +1,7 @@
 "use client";
 
 import { MapPin, MessageSquare, Share2 } from "lucide-react";
+import Image from "next/image";
 import { cn } from "@/shared/lib/utils";
 import {
   PageWorkspaceEditBadge,
@@ -10,6 +11,7 @@ import {
 import { useTranslations } from "next-intl";
 import type { BusinessPublic } from "@/domains/business/schemas";
 import type { BusinessBasicsDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
+import { BusinessProfileFollowersStat } from "@/domains/business/components/business-profile-followers-stat";
 import { BusinessProfileRatingStat } from "@/domains/business/components/business-profile-rating-stat";
 
 export type BusinessProfileBannerProps = {
@@ -28,12 +30,15 @@ export function BusinessProfileBanner({
   const content = (
     <>
       {banner ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <Image
           src={banner}
           alt=""
+          aria-hidden
           referrerPolicy="no-referrer"
-          className="h-full w-full object-cover"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover"
         />
       ) : (
         <div className="app-soft-gradient h-full w-full" />
@@ -71,6 +76,9 @@ export type BusinessProfileCardProps = {
   slug: string;
   onFollow: () => void;
   isFollowing?: boolean;
+  isFollowPending?: boolean;
+  followersCount?: number;
+  isFollowersCountPending?: boolean;
   onMessage: () => void;
   onShare: () => void;
   /** When false, hide the message control (role-gated). */
@@ -88,6 +96,9 @@ export function BusinessProfileCard({
   slug,
   onFollow,
   isFollowing = false,
+  isFollowPending = false,
+  followersCount,
+  isFollowersCountPending = false,
   onMessage,
   onShare,
   showMessage = true,
@@ -149,17 +160,24 @@ export function BusinessProfileCard({
                   businessId={business.id}
                   slug={slug}
                 />
+                <BusinessProfileFollowersStat
+                  businessId={business.id}
+                  count={followersCount}
+                  isPending={isFollowersCountPending}
+                />
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={onFollow}
+                disabled={isFollowPending}
                 className={cn(
                   "business-btn-primary",
                   isFollowing && "bg-neutral-700 text-white hover:bg-neutral-600",
                 )}
                 aria-pressed={isFollowing}
+                aria-busy={isFollowPending}
               >
                 {isFollowing ? t("profile.following") : t("profile.follow")}
               </button>
