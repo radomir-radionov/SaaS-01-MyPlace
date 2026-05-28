@@ -9,13 +9,17 @@ export function extractCatalogLocation(address: string): string {
 
 export function locationMatchesFilter(
   address: string,
-  filterLocation: string | undefined,
+  filterLocation: string[] | undefined,
 ): boolean {
-  if (!filterLocation?.trim()) return true;
-  const needle = filterLocation.trim().toLowerCase();
-  const location = extractCatalogLocation(address).toLowerCase();
-  if (location === needle) return true;
-  return address.trim().toLowerCase().includes(needle);
+  if (!filterLocation?.length) return true;
+  const location = extractCatalogLocation(address).trim().toLowerCase();
+  const addressValue = address.trim().toLowerCase();
+  return filterLocation.some((raw) => {
+    const needle = raw.trim().toLowerCase();
+    if (!needle) return false;
+    if (location && location === needle) return true;
+    return addressValue.includes(needle);
+  });
 }
 
 export function collectCatalogLocations(addresses: string[]): string[] {

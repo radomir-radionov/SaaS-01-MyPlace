@@ -12,6 +12,7 @@ import { BusinessPublicChrome } from "@/domains/business/components/business-pub
 import { BusinessPublicHeaderAccount } from "@/domains/business/components/business-public-header-account";
 import { BusinessProfileBanner } from "@/domains/business/components/business-profile-hero";
 import { BusinessReviewsSection } from "@/domains/business/components/business-reviews-section";
+import { pageMainReviewsClassName } from "@/domains/business/components/business-public-page-layout";
 
 export default function BusinessReviewsPage() {
   const t = useTranslations("business");
@@ -62,7 +63,7 @@ export default function BusinessReviewsPage() {
       />
       <div className="pt-16">
         <BusinessProfileBanner banner={business.banner} />
-        <main className="relative mx-auto max-w-5xl -mt-12 px-6 pb-20 sm:-mt-16">
+        <main className={pageMainReviewsClassName()}>
           <div className="business-card relative mb-8 p-6 sm:px-10 sm:py-8">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div className="min-w-0 text-center sm:text-left">

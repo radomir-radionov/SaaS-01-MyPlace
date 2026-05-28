@@ -1,6 +1,6 @@
 "use client";
 
-import { GripVertical, ShoppingCart } from "lucide-react";
+import { GripVertical } from "lucide-react";
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { Button } from "@/shared/components/ui/button";
@@ -11,6 +11,7 @@ import {
 import { cn } from "@/shared/lib/utils";
 import { CatalogueItemRating } from "@/domains/business/components/catalogue-item-rating";
 import {
+  catalogPriceClassName,
   formatCataloguePrice,
   getCatalogueItemCategory,
   UNCATEGORIZED,
@@ -19,6 +20,10 @@ import {
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { CatalogSearchCardImageCta } from "@/domains/business/components/catalog-search-card-image-cta";
+import {
+  BUSINESS_CATALOGUE_CARD_IMAGE_CLASS,
+  BUSINESS_CATALOGUE_CARD_SIZE_CLASS,
+} from "@/domains/business/components/business-catalogue-grid";
 
 export type BusinessCatalogueItemCardProps = {
   entry: CatalogueItem;
@@ -29,8 +34,6 @@ export type BusinessCatalogueItemCardProps = {
   dragHandleProps?: React.HTMLAttributes<HTMLButtonElement>;
   dragHandleLabel?: string;
   isEditing?: boolean;
-  onAddToCart?: (entry: CatalogueItem) => void;
-  isInCart?: boolean;
   formatCategory?: (category: string) => string;
   className?: string;
 };
@@ -44,8 +47,6 @@ export function BusinessCatalogueItemCard({
   dragHandleProps,
   dragHandleLabel,
   isEditing = false,
-  onAddToCart,
-  isInCart = false,
   formatCategory,
   className,
 }: BusinessCatalogueItemCardProps) {
@@ -79,12 +80,18 @@ export function BusinessCatalogueItemCard({
         }
       }}
       className={cn(
-        "business-card group flex h-full w-full cursor-pointer flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] outline-none transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
+        "business-card group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] outline-none transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
+        BUSINESS_CATALOGUE_CARD_SIZE_CLASS,
         editableCatalogueItemShellClasses(editable, isEditing),
         className,
       )}
     >
-      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-muted/30">
+      <div
+        className={cn(
+          "relative w-full shrink-0 overflow-hidden bg-muted/30",
+          BUSINESS_CATALOGUE_CARD_IMAGE_CLASS,
+        )}
+      >
         {dragHandleProps ? (
           <button
             type="button"
@@ -99,40 +106,11 @@ export function BusinessCatalogueItemCard({
             <GripVertical className="size-4" aria-hidden />
           </button>
         ) : null}
-        {onAddToCart ? (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.stopPropagation();
-              onAddToCart(entry);
-            }}
-            className={cn(
-              "absolute right-2 top-2 z-10 flex h-10 w-10 items-center justify-center rounded-full transition-colors",
-              isInCart
-                ? "bg-white text-foreground shadow-md ring-1 ring-black/10 hover:bg-white/95"
-                : "bg-black/50 text-white hover:bg-black/70",
-            )}
-            aria-label={
-              isInCart
-                ? t("catalogue.removeFromCart")
-                : t("catalogue.addToCart")
-            }
-            aria-pressed={isInCart}
-          >
-            <ShoppingCart
-              className={cn(
-                "h-5 w-5",
-                isInCart ? "fill-current text-foreground" : "text-white",
-              )}
-              aria-hidden
-            />
-          </button>
-        ) : null}
         {item.image ? (
           <CatalogImage
             src={item.image}
             fill
-            sizes="(max-width: 768px) 50vw, 25vw"
+            sizes="210px"
             className="transition-transform duration-300 group-hover:scale-[1.02]"
             fallback={imageFallback}
           />
@@ -142,34 +120,34 @@ export function BusinessCatalogueItemCard({
         <CatalogSearchCardImageCta label={t("catalogue.viewDetails")} />
       </div>
 
-      <div className="flex flex-1 flex-col gap-2 p-4">
+      <div className="flex min-h-0 flex-1 flex-col gap-1.5 p-4">
         <div className="flex items-start justify-between gap-3">
           <h3 className="min-w-0 flex-1 line-clamp-2 text-base font-semibold leading-snug text-foreground">
             {item.name}
           </h3>
-          <span className="shrink-0 text-2xl font-semibold tracking-tight tabular-nums text-price">
-            {formattedPrice}
-          </span>
+          <span className={catalogPriceClassName}>{formattedPrice}</span>
         </div>
         <CatalogueItemRating
           averageRating={item.averageRating}
           reviewCount={item.reviewCount}
           className="text-sm"
         />
-        {categoryLabel ? (
-          <span className="catalog-category-pill w-fit">{categoryLabel}</span>
-        ) : null}
-        {editable && editLabel && onEdit ? (
-          <div className="mt-auto pt-1" onClick={(e) => e.stopPropagation()}>
-            <PageWorkspaceEditButton
-              label={editLabel}
-              placement="inline"
-              stopPropagation
-              onClick={() => onEdit(entry)}
-              aria-label={editLabel}
-            />
-          </div>
-        ) : null}
+        <div className="mt-auto flex flex-col gap-2 pt-1">
+          {categoryLabel ? (
+            <span className="catalog-category-pill w-fit">{categoryLabel}</span>
+          ) : null}
+          {editable && editLabel && onEdit ? (
+            <div onClick={(e) => e.stopPropagation()}>
+              <PageWorkspaceEditButton
+                label={editLabel}
+                placement="inline"
+                stopPropagation
+                onClick={() => onEdit(entry)}
+                aria-label={editLabel}
+              />
+            </div>
+          ) : null}
+        </div>
       </div>
     </motion.article>
   );

@@ -11,7 +11,6 @@ import { useResolvedFollowedBusinesses } from "@/domains/business/hooks/use-reso
 import { usePruneStaleFollows } from "@/domains/business/hooks/use-prune-stale-follows";
 import { ConsumerSavedEmptyState } from "@/domains/business/components/consumer-saved-empty-state";
 import { ConsumerFollowedBusinessRow } from "@/domains/business/components/consumer-followed-business-row";
-import { ConsumerSavedNav } from "@/domains/business/components/consumer-saved-nav";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
@@ -72,7 +71,6 @@ export function ConsumerFollowingPageClient() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
-      <ConsumerSavedNav />
       <PageHeader title={t("title")} description={t("description")} />
 
       {followedSlugs.length === 0 ? (

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
+  catalogPriceDetailClassName,
   formatCataloguePrice,
   getCatalogueItemCategory,
   UNCATEGORIZED,
@@ -165,7 +166,7 @@ export function BusinessCatalogueItemDetailDialog({
                     {item.name}
                   </DialogTitle>
                   {formattedPrice ? (
-                    <span className="shrink-0 text-xl font-bold tabular-nums text-price">
+                    <span className={catalogPriceDetailClassName}>
                       {formattedPrice}
                     </span>
                   ) : null}

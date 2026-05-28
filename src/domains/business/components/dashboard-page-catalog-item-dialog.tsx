@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { DashboardDialogImageAttachField } from "@/domains/business/components/dashboard-dialog-image-attach-field";
 import { dashboardDialogPrimaryButtonClass } from "@/domains/business/components/dashboard-dialog-styles";
 import {
+  catalogPriceCompactClassName,
   getCatalogueCurrencySymbol,
   stripPriceFormatting,
 } from "@/domains/business/components/business-catalogue-utils";
@@ -340,13 +341,16 @@ function PriceField({
       <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_9.5rem]">
         <div className="relative min-w-0">
           <span
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground tabular-nums"
+            className={cn(
+              catalogPriceCompactClassName,
+              "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2",
+            )}
             aria-hidden
           >
             {currencySymbol}
           </span>
           <Input
-            className="min-w-0 pl-7 tabular-nums"
+            className={cn(catalogPriceCompactClassName, "min-w-0 pl-7")}
             type="text"
             inputMode="decimal"
             autoComplete="off"

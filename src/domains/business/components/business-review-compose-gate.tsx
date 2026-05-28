@@ -22,7 +22,8 @@ export function BusinessReviewComposeGate({
   title,
 }: BusinessReviewComposeGateProps) {
   const t = useTranslations("business.reviews");
-  const { isLoading, canSubmitReview: allowReview } = useConsumerAccess();
+  const { isLoading, canSubmitReview: allowReview, isGuest } =
+    useConsumerAccess();
 
   if (isLoading) {
     return (
@@ -46,15 +47,25 @@ export function BusinessReviewComposeGate({
     );
   }
 
+  const blockedMessage = isGuest
+    ? t("signInToReview")
+    : t("reviewsNotAllowedAdmin");
+
+  const blockedCta = isGuest
+    ? { href: "/sign-in" as const, label: t("signInToReviewCta") }
+    : null;
+
   return (
     <div className="rounded-lg border border-dashed border-brand-border bg-muted/30 px-4 py-5 text-sm">
       {title ? (
         <h3 className="mb-2 font-semibold text-brand-text">{title}</h3>
       ) : null}
-      <p className="text-brand-muted">{t("signInToReview")}</p>
-      <Button variant="default" size="sm" className="mt-3" asChild>
-        <Link href="/sign-in">{t("signInToReviewCta")}</Link>
-      </Button>
+      <p className="text-brand-muted">{blockedMessage}</p>
+      {blockedCta ? (
+        <Button variant="default" size="sm" className="mt-3" asChild>
+          <Link href={blockedCta.href}>{blockedCta.label}</Link>
+        </Button>
+      ) : null}
     </div>
   );
 }

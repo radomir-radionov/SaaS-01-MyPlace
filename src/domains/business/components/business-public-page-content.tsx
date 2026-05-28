@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import { useCallback } from "react";
 import dynamic from "next/dynamic";
-import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link, useRouter } from "@/shared/i18n/navigation";
@@ -11,12 +10,14 @@ import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { useCreateOrOpenConversation } from "@/domains/chat/mutations";
 import { ChatApiError } from "@/domains/chat/queries/api-client";
 import { NO_BUSINESS_OWNER_ERROR } from "@/domains/chat/schemas";
-import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
+import { useOptimisticBusinessFollow } from "@/domains/business/hooks/use-optimistic-business-follow";
 import { useClientCart } from "@/domains/business/hooks/use-client-cart";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { Button } from "@/shared/components/ui/button";
 import {
   useBusinessBySlug,
+  useInfiniteProductsByBusinessId,
+  useInfiniteServicesByBusinessId,
   useServicesByBusinessId,
   useProductsByBusinessId,
 } from "@/domains/business/queries";
@@ -30,8 +31,8 @@ import {
 } from "@/domains/business/components/business-profile-hero";
 import { BusinessCatalogueSection } from "@/domains/business/components/business-catalogue-section";
 import { BusinessLocationExperienceSection } from "@/domains/business/components/business-location-experience-section";
-import { BusinessSelectionBar } from "@/domains/business/components/business-selection-bar";
 import { pageMainClassName } from "@/domains/business/components/business-public-page-layout";
+import { BusinessPublicPageSkeleton } from "@/domains/business/components/business-public-page-skeleton";
 import type { BusinessEditablePageBodyProps } from "@/domains/business/components/business-editable-page-body";
 
 const BusinessEditablePageBody = dynamic(
@@ -41,11 +42,7 @@ const BusinessEditablePageBody = dynamic(
     ),
   {
     ssr: false,
-    loading: () => (
-      <div className="flex min-h-[50vh] items-center justify-center py-16">
-        <Loader2 className="size-6 animate-spin text-brand-muted" aria-hidden />
-      </div>
-    ),
+    loading: () => <BusinessPublicPageSkeleton showChrome={false} />,
   },
 );
 
@@ -67,17 +64,38 @@ export function BusinessPublicPageContent({
   const router = useRouter();
   const access = useConsumerAccess();
   const createConversation = useCreateOrOpenConversation();
-  const { isFollowing, toggleFollow } = useBusinessFollows();
   const clientCart = useClientCart();
   const { data: business, isLoading, error } = useBusinessBySlug(slug);
-  const { data: services = [] } = useServicesByBusinessId(business?.id);
-  const { data: productsList = [] } = useProductsByBusinessId(business?.id);
+  const {
+    isFollowing: businessIsFollowing,
+    followersCount,
+    isFollowersCountPending,
+    toggleFollow: toggleBusinessFollow,
+    isTogglePending: isFollowTogglePending,
+  } = useOptimisticBusinessFollow({
+    businessId: business?.id,
+    slug: business?.slug,
+    canFollow: access.canFollowBusiness,
+    enabled: Boolean(business && access.canFollowBusiness && !access.isGuest),
+  });
+
+  const servicesAll = useServicesByBusinessId(business?.id);
+  const productsAll = useProductsByBusinessId(business?.id);
+  const servicesInfinite = useInfiniteServicesByBusinessId(business?.id, {
+    enabled: !editable,
+  });
+  const productsInfinite = useInfiniteProductsByBusinessId(business?.id, {
+    enabled: !editable,
+  });
+
+  const services = editable
+    ? (servicesAll.data ?? [])
+    : (servicesInfinite.data?.pages.flat() ?? []);
+  const productsList = editable
+    ? (productsAll.data ?? [])
+    : (productsInfinite.data?.pages.flat() ?? []);
 
   const selectionCount = clientCart.itemKeys.length;
-  const businessIsFollowing =
-    business && access.canFollowBusiness
-      ? isFollowing(business.slug)
-      : false;
 
   const formatCategory = useCallback(
     (c: string) => (c === UNCATEGORIZED ? t("otherCategory") : c),
@@ -103,11 +121,15 @@ export function BusinessPublicPageContent({
       toast.error(t("toast.followNotAllowed"));
       return;
     }
-    const added = toggleFollow(business.slug);
-    toast.success(
-      added ? t("toast.followAdded") : t("toast.followRemoved"),
-    );
-  }, [access.canFollowBusiness, access.isGuest, business, router, t, toggleFollow]);
+    toggleBusinessFollow();
+  }, [
+    access.canFollowBusiness,
+    access.isGuest,
+    business,
+    router,
+    t,
+    toggleBusinessFollow,
+  ]);
 
   const handleMessage = useCallback(() => {
     if (!business) return;
@@ -174,7 +196,8 @@ export function BusinessPublicPageContent({
         return;
       }
       if (clientCart.isInCart(entry)) {
-        toast.info(t("catalogue.alreadyInCart"));
+        clientCart.removeFromCart(entry);
+        toast.success(t("catalogue.removedFromCart"));
         return;
       }
       clientCart.addToCart(entry);
@@ -182,19 +205,6 @@ export function BusinessPublicPageContent({
     },
     [access.canAddToCart, access.isGuest, clientCart, t],
   );
-
-  const handleCheckout = useCallback(() => {
-    if (!access.canAddToCart) {
-      if (access.isGuest) {
-        toast.error(t("toast.cartSignInRequired"));
-      } else {
-        toast.error(t("toast.cartNotAllowed"));
-      }
-      return;
-    }
-    notifyComingSoon();
-    clientCart.clearCart();
-  }, [access.canAddToCart, access.isGuest, clientCart, notifyComingSoon, t]);
 
   const handleHeaderCartClick = useCallback(() => {
     if (selectionCount === 0) {
@@ -236,9 +246,7 @@ export function BusinessPublicPageContent({
       ) : null}
 
       {isLoading ? (
-        <div className="flex min-h-[50vh] items-center justify-center py-16">
-          <p className="text-brand-muted">{t("loading")}</p>
-        </div>
+        <BusinessPublicPageSkeleton showChrome={showChrome} />
       ) : error || !business ? (
         <div className="flex min-h-[50vh] items-center justify-center py-16">
           <div className="text-center">
@@ -258,15 +266,31 @@ export function BusinessPublicPageContent({
           services={services}
           productsList={productsList}
           formatCategory={formatCategory}
+          loadMoreServices={
+            servicesInfinite.hasNextPage && !servicesInfinite.isFetchingNextPage
+              ? () => void servicesInfinite.fetchNextPage()
+              : undefined
+          }
+          loadMoreProducts={
+            productsInfinite.hasNextPage && !productsInfinite.isFetchingNextPage
+              ? () => void productsInfinite.fetchNextPage()
+              : undefined
+          }
+          hasMoreServices={servicesInfinite.hasNextPage}
+          hasMoreProducts={productsInfinite.hasNextPage}
+          isLoadingServices={servicesInfinite.isLoading}
+          isLoadingProducts={productsInfinite.isLoading}
+          isLoadingMoreServices={servicesInfinite.isFetchingNextPage}
+          isLoadingMoreProducts={productsInfinite.isFetchingNextPage}
           isFollowing={businessIsFollowing}
+          followersCount={followersCount}
+          isFollowersCountPending={isFollowersCountPending}
+          isFollowPending={isFollowTogglePending}
           showMessage={access.canSendMessage || access.isGuest}
           onFollow={handleFollow}
           onMessage={handleMessage}
           onShare={handleShare}
-          selectionCount={selectionCount}
-          onCheckout={handleCheckout}
           onAddToCart={handleAddToCart}
-          isItemInCart={clientCart.isInCart}
         />
       )}
     </BusinessPublicPageRoot>
@@ -280,6 +304,14 @@ type PageBodyProps = Readonly<{
   services: Service[];
   productsList: Product[];
   formatCategory: (category: string) => string;
+  loadMoreServices?: () => void;
+  loadMoreProducts?: () => void;
+  hasMoreServices?: boolean;
+  hasMoreProducts?: boolean;
+  isLoadingServices?: boolean;
+  isLoadingProducts?: boolean;
+  isLoadingMoreServices?: boolean;
+  isLoadingMoreProducts?: boolean;
 }>;
 
 function ReadOnlyBusinessPageBody({
@@ -289,25 +321,33 @@ function ReadOnlyBusinessPageBody({
   services,
   productsList,
   formatCategory,
+  loadMoreServices,
+  loadMoreProducts,
+  hasMoreServices,
+  hasMoreProducts,
+  isLoadingServices,
+  isLoadingProducts,
+  isLoadingMoreServices,
+  isLoadingMoreProducts,
   isFollowing,
+  followersCount,
+  isFollowersCountPending,
+  isFollowPending,
   showMessage,
   onFollow,
   onMessage,
   onShare,
-  selectionCount,
-  onCheckout,
   onAddToCart,
-  isItemInCart,
 }: PageBodyProps & {
   isFollowing: boolean;
+  followersCount: number;
+  isFollowersCountPending: boolean;
+  isFollowPending: boolean;
   showMessage: boolean;
   onFollow: () => void;
   onMessage: () => void;
   onShare: () => void;
-  selectionCount: number;
-  onCheckout: () => void;
   onAddToCart: (entry: CatalogueItem) => void;
-  isItemInCart: (entry: CatalogueItem) => boolean;
 }) {
   return (
     <>
@@ -319,6 +359,9 @@ function ReadOnlyBusinessPageBody({
             slug={slug}
             onFollow={onFollow}
             isFollowing={isFollowing}
+            isFollowPending={isFollowPending}
+            followersCount={followersCount}
+            isFollowersCountPending={isFollowersCountPending}
             showMessage={showMessage}
             onMessage={onMessage}
             onShare={onShare}
@@ -335,12 +378,18 @@ function ReadOnlyBusinessPageBody({
             services={services}
             products={productsList}
             formatCategory={formatCategory}
+            loadMoreServices={loadMoreServices}
+            loadMoreProducts={loadMoreProducts}
+            hasMoreServices={hasMoreServices}
+            hasMoreProducts={hasMoreProducts}
+            isLoadingServices={isLoadingServices}
+            isLoadingProducts={isLoadingProducts}
+            isLoadingMoreServices={isLoadingMoreServices}
+            isLoadingMoreProducts={isLoadingMoreProducts}
             onAddToCart={onAddToCart}
-            isItemInCart={isItemInCart}
           />
         </main>
       </div>
-      <BusinessSelectionBar count={selectionCount} onCheckout={onCheckout} />
     </>
   );
 }

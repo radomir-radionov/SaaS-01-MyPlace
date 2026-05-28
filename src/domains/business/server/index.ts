@@ -22,6 +22,7 @@ import {
   type CatalogCategories,
   type BusinessPublic,
   toBusinessPublic,
+  CATALOG_HOME_PAGE_SIZE,
 } from "@/domains/business/schemas";
 import { mergeBusinessCategories } from "@/domains/business/business-categories";
 import {
@@ -862,25 +863,33 @@ export async function createService(service: InsertService): Promise<Service> {
 
 export async function getServicesByBusinessId(
   businessId: number,
+  options: { limit?: number; offset?: number } = {},
 ): Promise<Service[]> {
+  const { limit, offset = 0 } = options;
   const sb = getSupabaseAdmin();
   if (!sb) {
-    return demoServices
+    const list = demoServices
       .filter((s) => s.businessId === businessId && s.active)
       .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
+    return limit ? list.slice(offset, offset + limit) : list;
   }
-  const { data, error } = await sb
+  let query = sb
     .from("services")
     .select("*")
     .eq("business_id", businessId)
     .order("sort_order", { ascending: true })
     .order("id", { ascending: true });
+  if (limit) {
+    query = query.range(offset, offset + limit - 1);
+  }
+  const { data, error } = await query;
   if (error) {
     if (isCatalogTablePermissionDenied(error.message)) {
       warnCatalogGrantMissingOnce();
-      return demoServices
+      const list = demoServices
         .filter((s) => s.businessId === businessId && s.active)
         .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
+      return limit ? list.slice(offset, offset + limit) : list;
     }
     throw new Error(error.message);
   }
@@ -1091,25 +1100,33 @@ export async function deleteProduct(id: number): Promise<void> {
 
 export async function getProductsByBusinessId(
   businessId: number,
+  options: { limit?: number; offset?: number } = {},
 ): Promise<Product[]> {
+  const { limit, offset = 0 } = options;
   const sb = getSupabaseAdmin();
   if (!sb) {
-    return demoProducts
+    const list = demoProducts
       .filter((g) => g.businessId === businessId && g.active)
       .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
+    return limit ? list.slice(offset, offset + limit) : list;
   }
-  const { data, error } = await sb
+  let query = sb
     .from("products")
     .select("*")
     .eq("business_id", businessId)
     .order("sort_order", { ascending: true })
     .order("id", { ascending: true });
+  if (limit) {
+    query = query.range(offset, offset + limit - 1);
+  }
+  const { data, error } = await query;
   if (error) {
     if (isCatalogTablePermissionDenied(error.message)) {
       warnCatalogGrantMissingOnce();
-      return demoProducts
+      const list = demoProducts
         .filter((g) => g.businessId === businessId && g.active)
         .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
+      return limit ? list.slice(offset, offset + limit) : list;
     }
     throw new Error(error.message);
   }
@@ -1119,9 +1136,24 @@ export async function getProductsByBusinessId(
     .map((g) => applyDemoCafeProductImage(slug, g));
 }
 
-const CATALOG_LIST_LIMIT = 50;
-const CATALOG_SEARCH_LIMIT = CATALOG_LIST_LIMIT;
-const CATALOG_BROWSE_LIMIT = CATALOG_LIST_LIMIT;
+/** DB batch size when scanning services/products for home browse pagination. */
+const CATALOG_BROWSE_FETCH_PAGE_SIZE = 200;
+
+function resolveCatalogPageParams(options: {
+  limit?: number;
+  offset?: number;
+}): { limit: number; offset: number } {
+  return {
+    limit: options.limit ?? CATALOG_HOME_PAGE_SIZE,
+    offset: options.offset ?? 0,
+  };
+}
+
+const SERVICE_BROWSE_SELECT =
+  "id, business_id, name, description, price, currency, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)";
+
+const PRODUCT_BROWSE_SELECT =
+  "id, business_id, name, description, price, currency, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)";
 
 function escapeIlikePattern(raw: string): string {
   return raw.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
@@ -1129,12 +1161,15 @@ function escapeIlikePattern(raw: string): string {
 
 function categoryMatchesFilter(
   businessCategory: string,
-  filterCategory: string | undefined,
+  filterCategory: string[] | undefined,
 ): boolean {
-  if (!filterCategory?.trim()) return true;
-  return (
-    businessCategory.trim().toLowerCase() === filterCategory.trim().toLowerCase()
-  );
+  if (!filterCategory?.length) return true;
+  const business = businessCategory.trim().toLowerCase();
+  return filterCategory.some((raw) => {
+    const needle = raw.trim().toLowerCase();
+    if (!needle) return false;
+    return business === needle;
+  });
 }
 
 function applyCatalogSearchKind(
@@ -1210,7 +1245,7 @@ export function listPublicCatalogCategories(): Promise<CatalogFacetsResponse> {
 
 function businessMatchesCatalogFilters(
   business: { category: string; address: string },
-  options: { category?: string; location?: string },
+  options: { category?: string[]; location?: string[] },
 ): boolean {
   return (
     categoryMatchesFilter(business.category, options.category) &&
@@ -1233,80 +1268,157 @@ function embedCatalogBusiness(
   return Array.isArray(v) ? v[0] : v;
 }
 
-function mapServiceRowsToCatalogHits(
-  rows: Array<
-    ServiceRow & {
-      businesses: CatalogEmbedBusiness | CatalogEmbedBusiness[];
-    }
-  >,
-  filters: { category?: string; location?: string },
+type ServiceBrowseRow = ServiceRow & {
+  businesses: CatalogEmbedBusiness | CatalogEmbedBusiness[];
+};
+
+type ProductBrowseRow = ProductRow & {
+  businesses: CatalogEmbedBusiness | CatalogEmbedBusiness[];
+};
+
+async function fetchActiveServiceBrowseHits(
+  sb: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  filters: { category?: string[]; location?: string[] },
   limit: number,
-): CatalogSearchServiceHit[] {
+  offset: number,
+): Promise<CatalogSearchServiceHit[]> {
   const hits: CatalogSearchServiceHit[] = [];
-  for (const raw of rows) {
-    const s = mapService(raw);
-    const biz = embedCatalogBusiness(raw.businesses);
-    if (!biz || !businessMatchesCatalogFilters(biz, filters)) {
-      continue;
+  let skipped = 0;
+  let from = 0;
+  while (hits.length < limit) {
+    const { data, error } = await sb
+      .from("services")
+      .select(SERVICE_BROWSE_SELECT)
+      .eq("active", true)
+      .eq("businesses.page_active", true)
+      .order("name", { ascending: true })
+      .range(from, from + CATALOG_BROWSE_FETCH_PAGE_SIZE - 1);
+    if (error) throw new Error(error.message);
+    const batch = (data as ServiceBrowseRow[] | null) ?? [];
+    for (const raw of batch) {
+      const s = mapService(raw);
+      const biz = embedCatalogBusiness(raw.businesses);
+      if (!biz || !businessMatchesCatalogFilters(biz, filters)) {
+        continue;
+      }
+      if (skipped < offset) {
+        skipped += 1;
+        continue;
+      }
+      hits.push({
+        service: {
+          id: s.id,
+          name: s.name,
+          description: s.description,
+          price: s.price,
+          currency: s.currency,
+          category: s.category,
+          image: s.image,
+        },
+        business: {
+          id: s.businessId,
+          slug: biz.slug,
+          name: biz.name,
+          logo: biz.logo,
+        },
+      });
+      if (hits.length >= limit) return hits;
     }
-    hits.push({
-      service: {
-        id: s.id,
-        name: s.name,
-        description: s.description,
-        price: s.price,
-        currency: s.currency,
-        category: s.category,
-        image: s.image,
-      },
-      business: {
-        id: s.businessId,
-        slug: biz.slug,
-        name: biz.name,
-        logo: biz.logo,
-      },
-    });
-    if (hits.length >= limit) break;
+    if (batch.length < CATALOG_BROWSE_FETCH_PAGE_SIZE) break;
+    from += CATALOG_BROWSE_FETCH_PAGE_SIZE;
   }
   return hits;
 }
 
-function mapProductRowsToCatalogHits(
-  rows: Array<
-    ProductRow & {
-      businesses: CatalogEmbedBusiness | CatalogEmbedBusiness[];
-    }
-  >,
-  filters: { category?: string; location?: string },
+async function fetchActiveProductBrowseHits(
+  sb: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  filters: { category?: string[]; location?: string[] },
   limit: number,
-): CatalogSearchProductHit[] {
+  offset: number,
+): Promise<CatalogSearchProductHit[]> {
   const hits: CatalogSearchProductHit[] = [];
-  for (const raw of rows) {
-    const g = mapProduct(raw);
-    const biz = embedCatalogBusiness(raw.businesses);
-    if (!biz || !businessMatchesCatalogFilters(biz, filters)) {
-      continue;
+  let skipped = 0;
+  let from = 0;
+  while (hits.length < limit) {
+    const { data, error } = await sb
+      .from("products")
+      .select(PRODUCT_BROWSE_SELECT)
+      .eq("active", true)
+      .eq("businesses.page_active", true)
+      .order("name", { ascending: true })
+      .range(from, from + CATALOG_BROWSE_FETCH_PAGE_SIZE - 1);
+    if (error) throw new Error(error.message);
+    const batch = (data as ProductBrowseRow[] | null) ?? [];
+    for (const raw of batch) {
+      const g = mapProduct(raw);
+      const biz = embedCatalogBusiness(raw.businesses);
+      if (!biz || !businessMatchesCatalogFilters(biz, filters)) {
+        continue;
+      }
+      if (skipped < offset) {
+        skipped += 1;
+        continue;
+      }
+      hits.push({
+        product: {
+          id: g.id,
+          name: g.name,
+          description: g.description,
+          price: g.price,
+          currency: g.currency,
+          category: g.category,
+          image: g.image,
+        },
+        business: {
+          id: g.businessId,
+          slug: biz.slug,
+          name: biz.name,
+          logo: biz.logo,
+        },
+      });
+      if (hits.length >= limit) return hits;
     }
-    hits.push({
-      product: {
-        id: g.id,
-        name: g.name,
-        description: g.description,
-        price: g.price,
-        currency: g.currency,
-        category: g.category,
-        image: g.image,
-      },
-      business: {
-        id: g.businessId,
-        slug: biz.slug,
-        name: biz.name,
-        logo: biz.logo,
-      },
-    });
-    if (hits.length >= limit) break;
+    if (batch.length < CATALOG_BROWSE_FETCH_PAGE_SIZE) break;
+    from += CATALOG_BROWSE_FETCH_PAGE_SIZE;
   }
   return hits;
+}
+
+async function fetchActiveBusinessBrowseHits(
+  sb: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  filters: { category?: string[]; location?: string[] },
+  limit: number,
+  offset: number,
+): Promise<CatalogSearchBusinessHit[]> {
+  const matched: BusinessPublic[] = [];
+  let skipped = 0;
+  let from = 0;
+  const fetchSize = Math.max(limit * 3, CATALOG_BROWSE_FETCH_PAGE_SIZE);
+  while (matched.length < limit) {
+    const { data, error } = await sb
+      .from("businesses")
+      .select("*")
+      .eq("page_active", true)
+      .order("name", { ascending: true })
+      .range(from, from + fetchSize - 1);
+    if (error) throw new Error(error.message);
+    const batch = (data as BusinessRow[] | null) ?? [];
+    for (const row of batch) {
+      const business = toBusinessPublic(mapBusiness(row));
+      if (!businessMatchesCatalogFilters(business, filters)) continue;
+      if (skipped < offset) {
+        skipped += 1;
+        continue;
+      }
+      matched.push(business);
+      if (matched.length >= limit) {
+        return enrichBusinessSearchHits(matched);
+      }
+    }
+    if (batch.length < fetchSize) break;
+    from += fetchSize;
+  }
+  return enrichBusinessSearchHits(matched);
 }
 
 function browseIncludesKind(
@@ -1324,24 +1436,36 @@ async function listPublicCatalogPagesDemo(
     category: categoryFilter,
     location: locationFilter,
   } = options;
-  const limit = options.limit ?? CATALOG_BROWSE_LIMIT;
+  const { limit, offset } = resolveCatalogPageParams(options);
   const filters = { category: categoryFilter, location: locationFilter };
 
   let businesses: CatalogSearchBusinessHit[] = [];
   if (browseIncludesKind(kind, "businesses")) {
-    const matched = demoBusinesses
-      .filter((b) => businessMatchesCatalogFilters(b, filters))
-      .slice(0, limit)
-      .map((b) => toBusinessPublic(b));
+    const matched: BusinessPublic[] = [];
+    let skipped = 0;
+    for (const b of demoBusinesses) {
+      if (!businessMatchesCatalogFilters(b, filters)) continue;
+      if (skipped < offset) {
+        skipped += 1;
+        continue;
+      }
+      matched.push(toBusinessPublic(b));
+      if (matched.length >= limit) break;
+    }
     businesses = await enrichBusinessSearchHits(matched);
   }
 
   const services: CatalogSearchServiceHit[] = [];
   if (browseIncludesKind(kind, "services")) {
+    let skipped = 0;
     for (const s of demoServices) {
       if (!s.active) continue;
       const b = demoBusinesses.find((x) => x.id === s.businessId);
       if (!b || !businessMatchesCatalogFilters(b, filters)) continue;
+      if (skipped < offset) {
+        skipped += 1;
+        continue;
+      }
       services.push({
         service: {
           id: s.id,
@@ -1360,10 +1484,15 @@ async function listPublicCatalogPagesDemo(
 
   const products: CatalogSearchProductHit[] = [];
   if (browseIncludesKind(kind, "products")) {
+    let skipped = 0;
     for (const g of demoProducts) {
       if (!g.active) continue;
       const b = demoBusinesses.find((x) => x.id === g.businessId);
       if (!b || !businessMatchesCatalogFilters(b, filters)) continue;
+      if (skipped < offset) {
+        skipped += 1;
+        continue;
+      }
       products.push({
         product: {
           id: g.id,
@@ -1396,68 +1525,23 @@ export async function listPublicCatalogPages(
     category: categoryFilter,
     location: locationFilter,
   } = options;
-  const limit = options.limit ?? CATALOG_BROWSE_LIMIT;
+  const { limit, offset } = resolveCatalogPageParams(options);
   const filters = { category: categoryFilter, location: locationFilter };
 
   try {
     let businesses: CatalogSearchBusinessHit[] = [];
     if (browseIncludesKind(kind, "businesses")) {
-      const { data, error } = await sb
-        .from("businesses")
-        .select("*")
-        .eq("page_active", true)
-        .order("name", { ascending: true })
-        .limit(limit * 3);
-      if (error) throw new Error(error.message);
-      const matched = ((data as BusinessRow[] | null) ?? [])
-        .map((row) => toBusinessPublic(mapBusiness(row)))
-        .filter((b) => businessMatchesCatalogFilters(b, filters))
-        .slice(0, limit);
-      businesses = await enrichBusinessSearchHits(matched);
+      businesses = await fetchActiveBusinessBrowseHits(sb, filters, limit, offset);
     }
 
     let services: CatalogSearchServiceHit[] = [];
     if (browseIncludesKind(kind, "services")) {
-      const { data: sRows, error: sErr } = await sb
-        .from("services")
-        .select(
-          "id, business_id, name, description, price, currency, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)",
-        )
-        .eq("active", true)
-        .eq("businesses.page_active", true)
-        .order("name", { ascending: true })
-        .limit(limit * 3);
-      if (sErr) throw new Error(sErr.message);
-      type ServiceBrowseRow = ServiceRow & {
-        businesses: CatalogEmbedBusiness | CatalogEmbedBusiness[];
-      };
-      services = mapServiceRowsToCatalogHits(
-        (sRows as ServiceBrowseRow[] | null) ?? [],
-        filters,
-        limit,
-      );
+      services = await fetchActiveServiceBrowseHits(sb, filters, limit, offset);
     }
 
     let products: CatalogSearchProductHit[] = [];
     if (browseIncludesKind(kind, "products")) {
-      const { data: gRows, error: gErr } = await sb
-        .from("products")
-        .select(
-          "id, business_id, name, description, price, currency, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)",
-        )
-        .eq("active", true)
-        .eq("businesses.page_active", true)
-        .order("name", { ascending: true })
-        .limit(limit * 3);
-      if (gErr) throw new Error(gErr.message);
-      type ProductBrowseRow = ProductRow & {
-        businesses: CatalogEmbedBusiness | CatalogEmbedBusiness[];
-      };
-      products = mapProductRowsToCatalogHits(
-        (gRows as ProductBrowseRow[] | null) ?? [],
-        filters,
-        limit,
-      );
+      products = await fetchActiveProductBrowseHits(sb, filters, limit, offset);
     }
 
     return applyCatalogSearchKind({ businesses, services, products }, kind);
@@ -1477,182 +1561,186 @@ async function searchPublicCatalogDemo(
 ): Promise<CatalogSearchResponse> {
   const { kind = "all", category: categoryFilter, location: locationFilter } =
     options;
+  const { limit, offset } = resolveCatalogPageParams(options);
+  const filters = { category: categoryFilter, location: locationFilter };
   const q = trimmedQuery.toLowerCase();
   const fieldMatch = (v: string | null | undefined) =>
     (v ?? "").toLowerCase().includes(q);
 
-  const matchedBusinesses = demoBusinesses
-    .filter(
-      (b) =>
-        (fieldMatch(b.name) ||
+  let businesses: CatalogSearchBusinessHit[] = [];
+  if (browseIncludesKind(kind, "businesses")) {
+    const matched: BusinessPublic[] = [];
+    let skipped = 0;
+    for (const b of demoBusinesses) {
+      if (
+        !(
+          fieldMatch(b.name) ||
           fieldMatch(b.slug) ||
           fieldMatch(b.description) ||
-          fieldMatch(b.category)) &&
-        businessMatchesCatalogFilters(b, {
-          category: categoryFilter,
-          location: locationFilter,
-        }),
-    )
-    .slice(0, CATALOG_SEARCH_LIMIT)
-    .map((b) => toBusinessPublic(b));
-
-  const businesses = await enrichBusinessSearchHits(matchedBusinesses);
+          fieldMatch(b.category)
+        ) ||
+        !businessMatchesCatalogFilters(b, filters)
+      ) {
+        continue;
+      }
+      if (skipped < offset) {
+        skipped += 1;
+        continue;
+      }
+      matched.push(toBusinessPublic(b));
+      if (matched.length >= limit) break;
+    }
+    businesses = await enrichBusinessSearchHits(matched);
+  }
 
   const services: CatalogSearchServiceHit[] = [];
-  for (const s of demoServices) {
-    if (!s.active) continue;
-    if (
-      !fieldMatch(s.name) &&
-      !fieldMatch(s.description) &&
-      !fieldMatch(s.category)
-    ) {
-      continue;
+  if (browseIncludesKind(kind, "services")) {
+    let skipped = 0;
+    for (const s of demoServices) {
+      if (!s.active) continue;
+      if (
+        !fieldMatch(s.name) &&
+        !fieldMatch(s.description) &&
+        !fieldMatch(s.category)
+      ) {
+        continue;
+      }
+      const b = demoBusinesses.find((x) => x.id === s.businessId);
+      if (!b || !businessMatchesCatalogFilters(b, filters)) {
+        continue;
+      }
+      if (skipped < offset) {
+        skipped += 1;
+        continue;
+      }
+      services.push({
+        service: {
+          id: s.id,
+          name: s.name,
+          description: s.description,
+          price: s.price,
+          currency: s.currency,
+          category: s.category,
+          image: s.image,
+        },
+        business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
+      });
+      if (services.length >= limit) break;
     }
-    const b = demoBusinesses.find((x) => x.id === s.businessId);
-    if (
-      !b ||
-      !businessMatchesCatalogFilters(b, {
-        category: categoryFilter,
-        location: locationFilter,
-      })
-    ) {
-      continue;
-    }
-    services.push({
-      service: {
-        id: s.id,
-        name: s.name,
-        description: s.description,
-        price: s.price,
-        currency: s.currency,
-        category: s.category,
-        image: s.image,
-      },
-      business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
-    });
-    if (services.length >= CATALOG_SEARCH_LIMIT) break;
   }
 
   const products: CatalogSearchProductHit[] = [];
-  for (const g of demoProducts) {
-    if (!g.active) continue;
-    if (
-      !fieldMatch(g.name) &&
-      !fieldMatch(g.description) &&
-      !fieldMatch(g.category)
-    ) {
-      continue;
+  if (browseIncludesKind(kind, "products")) {
+    let skipped = 0;
+    for (const g of demoProducts) {
+      if (!g.active) continue;
+      if (
+        !fieldMatch(g.name) &&
+        !fieldMatch(g.description) &&
+        !fieldMatch(g.category)
+      ) {
+        continue;
+      }
+      const b = demoBusinesses.find((x) => x.id === g.businessId);
+      if (!b || !businessMatchesCatalogFilters(b, filters)) {
+        continue;
+      }
+      if (skipped < offset) {
+        skipped += 1;
+        continue;
+      }
+      products.push({
+        product: {
+          id: g.id,
+          name: g.name,
+          description: g.description,
+          price: g.price,
+          currency: g.currency,
+          category: g.category,
+          image: g.image,
+        },
+        business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
+      });
+      if (products.length >= limit) break;
     }
-    const b = demoBusinesses.find((x) => x.id === g.businessId);
-    if (
-      !b ||
-      !businessMatchesCatalogFilters(b, {
-        category: categoryFilter,
-        location: locationFilter,
-      })
-    ) {
-      continue;
-    }
-    products.push({
-      product: {
-        id: g.id,
-        name: g.name,
-        description: g.description,
-        price: g.price,
-        currency: g.currency,
-        category: g.category,
-        image: g.image,
-      },
-      business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
-    });
-    if (products.length >= CATALOG_SEARCH_LIMIT) break;
   }
 
   return applyCatalogSearchKind({ businesses, services, products }, kind);
 }
 
-export async function searchPublicCatalog(
-  query: string,
-  options: CatalogSearchOptions = {},
-): Promise<CatalogSearchResponse> {
-  const trimmed = query.trim();
-  const {
-    kind = "all",
-    category: categoryFilter,
-    location: locationFilter,
-  } = options;
-  const sb = getSupabaseAdmin();
-  if (!sb) {
-    return searchPublicCatalogDemo(trimmed, options);
-  }
-
-  const pat = `%${escapeIlikePattern(trimmed)}%`;
+async function searchBusinessCatalogHits(
+  sb: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  trimmedQuery: string,
+  filters: { category?: string[]; location?: string[] },
+  limit: number,
+  offset: number,
+): Promise<CatalogSearchBusinessHit[]> {
+  const pat = `%${escapeIlikePattern(trimmedQuery)}%`;
   const orBusiness = `name.ilike.${pat},slug.ilike.${pat},description.ilike.${pat},category.ilike.${pat}`;
-  const orItem = `name.ilike.${pat},description.ilike.${pat},category.ilike.${pat}`;
-
-  try {
-    const { data: bRows, error: bErr } = await sb
+  const matched: BusinessPublic[] = [];
+  let skipped = 0;
+  let from = 0;
+  const fetchSize = Math.max(limit * 3, CATALOG_BROWSE_FETCH_PAGE_SIZE);
+  while (matched.length < limit) {
+    const { data, error } = await sb
       .from("businesses")
       .select("*")
       .eq("page_active", true)
       .or(orBusiness)
-      .limit(CATALOG_SEARCH_LIMIT);
-    if (bErr) throw new Error(bErr.message);
-    const businessRows = (bRows as BusinessRow[] | null) ?? [];
-    const matchedBusinesses = businessRows
-      .map((row) => toBusinessPublic(mapBusiness(row)))
-      .filter((b) =>
-        businessMatchesCatalogFilters(b, {
-          category: categoryFilter,
-          location: locationFilter,
-        }),
-      );
-    const businesses = await enrichBusinessSearchHits(matchedBusinesses);
+      .order("name", { ascending: true })
+      .range(from, from + fetchSize - 1);
+    if (error) throw new Error(error.message);
+    const batch = (data as BusinessRow[] | null) ?? [];
+    for (const row of batch) {
+      const business = toBusinessPublic(mapBusiness(row));
+      if (!businessMatchesCatalogFilters(business, filters)) continue;
+      if (skipped < offset) {
+        skipped += 1;
+        continue;
+      }
+      matched.push(business);
+      if (matched.length >= limit) {
+        return enrichBusinessSearchHits(matched);
+      }
+    }
+    if (batch.length < fetchSize) break;
+    from += fetchSize;
+  }
+  return enrichBusinessSearchHits(matched);
+}
 
-    const { data: sRows, error: sErr } = await sb
+async function searchServiceCatalogHits(
+  sb: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  trimmedQuery: string,
+  filters: { category?: string[]; location?: string[] },
+  limit: number,
+  offset: number,
+): Promise<CatalogSearchServiceHit[]> {
+  const pat = `%${escapeIlikePattern(trimmedQuery)}%`;
+  const orItem = `name.ilike.${pat},description.ilike.${pat},category.ilike.${pat}`;
+  const hits: CatalogSearchServiceHit[] = [];
+  let skipped = 0;
+  let from = 0;
+  while (hits.length < limit) {
+    const { data, error } = await sb
       .from("services")
-      .select(
-        "id, business_id, name, description, price, currency, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)",
-      )
+      .select(SERVICE_BROWSE_SELECT)
       .eq("active", true)
       .eq("businesses.page_active", true)
       .or(orItem)
-      .limit(CATALOG_SEARCH_LIMIT);
-    if (sErr) throw new Error(sErr.message);
-
-    type CatalogEmbedBusiness = {
-      slug: string;
-      name: string;
-      logo: string | null;
-      category: string;
-      address: string;
-    };
-
-    type ServiceSearchRow = ServiceRow & {
-      businesses: CatalogEmbedBusiness | CatalogEmbedBusiness[];
-    };
-
-    function embedBusiness(
-      v: CatalogEmbedBusiness | CatalogEmbedBusiness[] | null | undefined,
-    ): CatalogEmbedBusiness | undefined {
-      if (v == null) return undefined;
-      return Array.isArray(v) ? v[0] : v;
-    }
-
-    const services: CatalogSearchServiceHit[] = [];
-    for (const raw of (sRows as ServiceSearchRow[] | null) ?? []) {
+      .order("name", { ascending: true })
+      .range(from, from + CATALOG_BROWSE_FETCH_PAGE_SIZE - 1);
+    if (error) throw new Error(error.message);
+    const batch = (data as ServiceBrowseRow[] | null) ?? [];
+    for (const raw of batch) {
       const s = mapService(raw);
-      const biz = embedBusiness(raw.businesses);
-      if (
-        !biz ||
-        !businessMatchesCatalogFilters(biz, {
-          category: categoryFilter,
-          location: locationFilter,
-        })
-      ) {
+      const biz = embedCatalogBusiness(raw.businesses);
+      if (!biz || !businessMatchesCatalogFilters(biz, filters)) continue;
+      if (skipped < offset) {
+        skipped += 1;
         continue;
       }
-      services.push({
+      hits.push({
         service: {
           id: s.id,
           name: s.name,
@@ -1669,36 +1757,46 @@ export async function searchPublicCatalog(
           logo: biz.logo,
         },
       });
+      if (hits.length >= limit) return hits;
     }
+    if (batch.length < CATALOG_BROWSE_FETCH_PAGE_SIZE) break;
+    from += CATALOG_BROWSE_FETCH_PAGE_SIZE;
+  }
+  return hits;
+}
 
-    const { data: gRows, error: gErr } = await sb
+async function searchProductCatalogHits(
+  sb: NonNullable<ReturnType<typeof getSupabaseAdmin>>,
+  trimmedQuery: string,
+  filters: { category?: string[]; location?: string[] },
+  limit: number,
+  offset: number,
+): Promise<CatalogSearchProductHit[]> {
+  const pat = `%${escapeIlikePattern(trimmedQuery)}%`;
+  const orItem = `name.ilike.${pat},description.ilike.${pat},category.ilike.${pat}`;
+  const hits: CatalogSearchProductHit[] = [];
+  let skipped = 0;
+  let from = 0;
+  while (hits.length < limit) {
+    const { data, error } = await sb
       .from("products")
-      .select(
-        "id, business_id, name, description, price, currency, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)",
-      )
+      .select(PRODUCT_BROWSE_SELECT)
       .eq("active", true)
       .eq("businesses.page_active", true)
       .or(orItem)
-      .limit(CATALOG_SEARCH_LIMIT);
-    if (gErr) throw new Error(gErr.message);
-
-    type ProductSearchRow = ProductRow & {
-      businesses: CatalogEmbedBusiness | CatalogEmbedBusiness[];
-    };
-    const products: CatalogSearchProductHit[] = [];
-    for (const raw of (gRows as ProductSearchRow[] | null) ?? []) {
+      .order("name", { ascending: true })
+      .range(from, from + CATALOG_BROWSE_FETCH_PAGE_SIZE - 1);
+    if (error) throw new Error(error.message);
+    const batch = (data as ProductBrowseRow[] | null) ?? [];
+    for (const raw of batch) {
       const g = mapProduct(raw);
-      const biz = embedBusiness(raw.businesses);
-      if (
-        !biz ||
-        !businessMatchesCatalogFilters(biz, {
-          category: categoryFilter,
-          location: locationFilter,
-        })
-      ) {
+      const biz = embedCatalogBusiness(raw.businesses);
+      if (!biz || !businessMatchesCatalogFilters(biz, filters)) continue;
+      if (skipped < offset) {
+        skipped += 1;
         continue;
       }
-      products.push({
+      hits.push({
         product: {
           id: g.id,
           name: g.name,
@@ -1715,6 +1813,63 @@ export async function searchPublicCatalog(
           logo: biz.logo,
         },
       });
+      if (hits.length >= limit) return hits;
+    }
+    if (batch.length < CATALOG_BROWSE_FETCH_PAGE_SIZE) break;
+    from += CATALOG_BROWSE_FETCH_PAGE_SIZE;
+  }
+  return hits;
+}
+
+export async function searchPublicCatalog(
+  query: string,
+  options: CatalogSearchOptions = {},
+): Promise<CatalogSearchResponse> {
+  const trimmed = query.trim();
+  const {
+    kind = "all",
+    category: categoryFilter,
+    location: locationFilter,
+  } = options;
+  const { limit, offset } = resolveCatalogPageParams(options);
+  const filters = { category: categoryFilter, location: locationFilter };
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    return searchPublicCatalogDemo(trimmed, options);
+  }
+
+  try {
+    let businesses: CatalogSearchBusinessHit[] = [];
+    if (browseIncludesKind(kind, "businesses")) {
+      businesses = await searchBusinessCatalogHits(
+        sb,
+        trimmed,
+        filters,
+        limit,
+        offset,
+      );
+    }
+
+    let services: CatalogSearchServiceHit[] = [];
+    if (browseIncludesKind(kind, "services")) {
+      services = await searchServiceCatalogHits(
+        sb,
+        trimmed,
+        filters,
+        limit,
+        offset,
+      );
+    }
+
+    let products: CatalogSearchProductHit[] = [];
+    if (browseIncludesKind(kind, "products")) {
+      products = await searchProductCatalogHits(
+        sb,
+        trimmed,
+        filters,
+        limit,
+        offset,
+      );
     }
 
     return applyCatalogSearchKind({ businesses, services, products }, kind);
@@ -1945,3 +2100,9 @@ export async function createReviewForBusiness(
 }
 
 export * from "./ownership";
+export {
+  followBusinessByFingerprint,
+  getBusinessFollowersCount,
+  getRequestFingerprint,
+  unfollowBusinessByFingerprint,
+} from "./follows";

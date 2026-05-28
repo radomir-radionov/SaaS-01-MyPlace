@@ -71,11 +71,12 @@ export function isGuestUser(
   return user == null;
 }
 
-/** Post a review on a business (signed-in client only). */
+/** Post a review on a business (signed-in client or owner). */
 export function canSubmitReview(
   user: PublicUser | null | undefined,
 ): boolean {
-  return user != null && user.role === "client";
+  if (user == null) return false;
+  return user.role === "client" || user.role === "owner";
 }
 
 /** Follow a seller/business page (signed-in client or owner). */

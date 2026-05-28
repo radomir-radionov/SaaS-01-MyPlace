@@ -11,6 +11,16 @@ import {
 
 export const UNCATEGORIZED = "__uncategorized__";
 
+/** Catalogue price labels — same magenta as the app logo mark (`--logo-from`). */
+export const catalogPriceClassName =
+  "catalog-price shrink-0 text-2xl font-bold tracking-tight tabular-nums";
+
+export const catalogPriceDetailClassName =
+  "catalog-price shrink-0 text-xl font-bold tabular-nums";
+
+export const catalogPriceCompactClassName =
+  "catalog-price text-sm font-semibold tabular-nums";
+
 export type CatalogueTab = "services" | "shop";
 
 export type CatalogueItem =
@@ -196,8 +206,8 @@ export function formatCataloguePrice(
   return trimmed.startsWith(symbol) ? trimmed : `${symbol}${trimmed}`;
 }
 
-export const CATALOGUE_PAGE_SIZE = 50;
-export const CATALOG_RESULT_PAGE_SIZE = 50;
+export const CATALOGUE_PAGE_SIZE = 40;
+export const CATALOG_RESULT_PAGE_SIZE = 40;
 
 export type PaginatedItems<T> = {
   pageItems: T[];

@@ -23,7 +23,8 @@ export function BusinessProfileRatingStat({
     return null;
   }
 
-  const hasRating = data.totalCount > 0 && data.averageRating != null;
+  const avg = data.averageRating;
+  const hasRating = data.totalCount > 0 && avg != null;
 
   if (!hasRating) {
     return (
@@ -38,7 +39,6 @@ export function BusinessProfileRatingStat({
     );
   }
 
-  const avg = data.averageRating;
   const formatted =
     Math.abs(avg - Math.round(avg)) < 0.05
       ? String(Math.round(avg))

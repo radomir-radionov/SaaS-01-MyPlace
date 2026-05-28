@@ -66,7 +66,7 @@ function MessageMeta({
 }: MessageMetaProps) {
   const statusIconClassName = cn(
     "size-3.5 shrink-0",
-    isRead ? "text-primary" : "text-primary/40",
+    isRead ? "text-price" : "text-price/45",
   );
 
   return (
@@ -123,7 +123,7 @@ function MessageBubble({
       className={cn(
         "max-w-[85%] overflow-hidden rounded-2xl text-sm",
         isOwn
-          ? "bg-primary/15 text-foreground ring-1 ring-primary/10"
+          ? "bg-price/10 text-foreground ring-1 ring-price/20"
           : "bg-muted text-foreground",
         hasImage ? "p-1" : "px-3 py-2",
       )}

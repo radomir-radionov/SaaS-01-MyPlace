@@ -62,7 +62,7 @@ export const currentPalette: PaletteDefinition = {
   bestForAction: "Browse → add to cart → checkout",
   heroGradient: true,
   rationale:
-    "Signature magenta CTAs drive shopping reflex. Deep violet anchors links and nav; fuchsia prices feel promotional without screaming sale.",
+    "Signature magenta CTAs drive shopping reflex. Deep violet anchors links and nav; logo-magenta prices match the app mark.",
   hsl: {
     background: "0 0% 100%",
     foreground: "285 25% 12%",
@@ -70,7 +70,7 @@ export const currentPalette: PaletteDefinition = {
     cardForeground: "285 25% 12%",
     primary: "310 85% 43%",
     primaryForeground: "0 0% 100%",
-    price: "328 84% 53%",
+    price: "310 85% 43%",
     secondary: "300 15% 97%",
     secondaryForeground: "310 48% 52%",
     muted: "300 12% 96%",

@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
-  ChevronLeft,
-  ChevronRight,
   ClipboardList,
   Package,
   Plus,
@@ -27,12 +25,12 @@ import {
   filterCatalogueByTab,
   listCatalogueCategories,
   listDefinedCatalogCategories,
-  paginateCatalogueItems,
   sortCatalogueItems,
   UNCATEGORIZED,
   type CatalogueTab,
 } from "@/domains/business/components/business-catalogue-utils";
 import { BUSINESS_CATALOGUE_GRID_CLASS } from "@/domains/business/components/business-catalogue-grid";
+import { BusinessCatalogueGridSkeleton } from "@/domains/business/components/catalog-search-card-skeleton";
 import { BusinessCatalogueItemCard } from "@/domains/business/components/business-catalogue-item-card";
 import { useCatalogReorder } from "@/domains/business/hooks/use-catalog-reorder";
 import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
@@ -70,7 +68,14 @@ export type BusinessCatalogueSectionProps = {
   activeCatalogEdit?: { kind: CatalogKind; id: number } | null;
   previewOnly?: boolean;
   onAddToCart?: (entry: CatalogueItem) => void;
-  isItemInCart?: (entry: CatalogueItem) => boolean;
+  loadMoreServices?: () => void;
+  loadMoreProducts?: () => void;
+  hasMoreServices?: boolean;
+  hasMoreProducts?: boolean;
+  isLoadingServices?: boolean;
+  isLoadingProducts?: boolean;
+  isLoadingMoreServices?: boolean;
+  isLoadingMoreProducts?: boolean;
 };
 
 export function BusinessCatalogueSection({
@@ -94,7 +99,14 @@ export function BusinessCatalogueSection({
   activeCatalogEdit = null,
   previewOnly = false,
   onAddToCart,
-  isItemInCart,
+  loadMoreServices,
+  loadMoreProducts,
+  hasMoreServices = false,
+  hasMoreProducts = false,
+  isLoadingServices = false,
+  isLoadingProducts = false,
+  isLoadingMoreServices = false,
+  isLoadingMoreProducts = false,
 }: BusinessCatalogueSectionProps) {
   const t = useTranslations("business");
   const router = useRouter();
@@ -103,10 +115,10 @@ export function BusinessCatalogueSection({
   const deepLinkEnabled = !editable && !previewOnly;
   const consumedDeepLinkRef = useRef<string | null>(null);
   const itemsGridRef = useRef<HTMLDivElement>(null);
-  const scrollToItemsOnPageChange = useRef(false);
+  const scrollToCatalogueItems = useRef(false);
+  const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
   const [activeTab, setActiveTab] = useState<CatalogueTab>("services");
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
   const [selectedEntry, setSelectedEntry] = useState<CatalogueItem | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
 
@@ -165,10 +177,30 @@ export function BusinessCatalogueSection({
     return filterCatalogueByCategory(tabFilteredItems, effectiveCategory);
   }, [effectiveCategory, tabFilteredItems]);
 
-  const pagination = useMemo(
-    () => paginateCatalogueItems(visibleItems, currentPage),
-    [visibleItems, currentPage],
-  );
+  const infiniteEnabled = !editable;
+  const canLoadMore =
+    activeTab === "services" ? hasMoreServices : activeTab === "shop" ? hasMoreProducts : false;
+  const isLoadingInitial =
+    activeTab === "services"
+      ? isLoadingServices
+      : activeTab === "shop"
+        ? isLoadingProducts
+        : false;
+  const isLoadingMore =
+    activeTab === "services"
+      ? isLoadingMoreServices
+      : activeTab === "shop"
+        ? isLoadingMoreProducts
+        : false;
+
+  const requestMore = useCallback(() => {
+    if (!infiniteEnabled) return;
+    if (activeTab === "services") {
+      loadMoreServices?.();
+      return;
+    }
+    loadMoreProducts?.();
+  }, [activeTab, infiniteEnabled, loadMoreProducts, loadMoreServices]);
 
   const { reorder } = useCatalogReorder({
     businessId,
@@ -204,6 +236,16 @@ export function BusinessCatalogueSection({
 
     const view = findCatalogueItemView(services, products, ref);
     if (!view) {
+      if (infiniteEnabled) {
+        if (ref.kind === "service" && hasMoreServices && !isLoadingMoreServices) {
+          loadMoreServices?.();
+          return;
+        }
+        if (ref.kind === "product" && hasMoreProducts && !isLoadingMoreProducts) {
+          loadMoreProducts?.();
+          return;
+        }
+      }
       if (ref.kind === "product" && products.length === 0) {
         return;
       }
@@ -220,8 +262,7 @@ export function BusinessCatalogueSection({
     consumedDeepLinkRef.current = raw;
     setActiveTab(view.tab);
     setActiveCategory(view.category);
-    scrollToItemsOnPageChange.current = true;
-    setCurrentPage(view.page);
+    scrollToCatalogueItems.current = true;
     setSelectedEntry(view.entry);
     setDetailOpen(true);
   }, [
@@ -234,25 +275,38 @@ export function BusinessCatalogueSection({
   ]);
 
   useEffect(() => {
-    if (!scrollToItemsOnPageChange.current) return;
-    scrollToItemsOnPageChange.current = false;
+    if (!scrollToCatalogueItems.current) return;
+    scrollToCatalogueItems.current = false;
     itemsGridRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  }, [currentPage]);
+  }, [activeTab, activeCategory, visibleItems.length]);
 
-  const goToPage = (page: number) => {
-    scrollToItemsOnPageChange.current = true;
-    setCurrentPage(page);
-  };
+  useEffect(() => {
+    if (!infiniteEnabled) return;
+    if (!canLoadMore) return;
+    const el = loadMoreSentinelRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry?.isIntersecting) return;
+        if (isLoadingMore) return;
+        requestMore();
+      },
+      { root: null, rootMargin: "240px", threshold: 0 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [canLoadMore, infiniteEnabled, isLoadingMore, requestMore]);
 
   const selectTab = (tab: CatalogueTab) => {
     setActiveTab(tab);
     setActiveCategory(null);
-    setCurrentPage(1);
   };
 
   const selectCategory = (category: string) => {
     setActiveCategory(category);
-    setCurrentPage(1);
   };
 
   const handleItemSelect = (entry: CatalogueItem) => {
@@ -372,12 +426,8 @@ export function BusinessCatalogueSection({
           editable ? (
             <BusinessCatalogueSortableGrid
               gridRef={itemsGridRef}
-              pageItems={pagination.pageItems}
-              visibleItems={visibleItems}
-              currentPage={pagination.page}
-              totalPages={pagination.totalPages}
+              items={visibleItems}
               onReorder={reorder}
-              onPageChange={goToPage}
               onSelect={handleItemSelect}
               onEdit={handleEditItem}
               editLabel={editLabel}
@@ -387,59 +437,31 @@ export function BusinessCatalogueSection({
           ) : (
           <>
             <div ref={itemsGridRef} className={BUSINESS_CATALOGUE_GRID_CLASS}>
-              {pagination.pageItems.map((entry) => (
+              {visibleItems.map((entry) => (
                 <BusinessCatalogueItemCard
                   key={`${entry.kind}-${entry.item.id}`}
                   entry={entry}
-                  className="h-full"
                   formatCategory={formatCategory}
                   onSelect={handleItemSelect}
-                  onAddToCart={onAddToCart}
-                  isInCart={isItemInCart?.(entry)}
                 />
               ))}
             </div>
-            {pagination.totalPages > 1 ? (
-              <nav
-                className="flex flex-wrap items-center justify-center gap-3 pt-2"
-                aria-label={t("catalogue.pagination.pageOf", {
-                  current: pagination.page,
-                  total: pagination.totalPages,
-                })}
-              >
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="business-btn-secondary h-8 w-8 shrink-0"
-                  disabled={pagination.page <= 1}
-                  onClick={() => goToPage(pagination.page - 1)}
-                  aria-label={t("catalogue.pagination.previous")}
-                >
-                  <ChevronLeft className="h-4 w-4" aria-hidden />
-                </Button>
-                <span className="font-mono text-xs font-bold uppercase tracking-widest text-brand-muted">
-                  {t("catalogue.pagination.pageOf", {
-                    current: pagination.page,
-                    total: pagination.totalPages,
-                  })}
-                </span>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="business-btn-secondary h-8 w-8 shrink-0"
-                  disabled={pagination.page >= pagination.totalPages}
-                  onClick={() => goToPage(pagination.page + 1)}
-                  aria-label={t("catalogue.pagination.next")}
-                >
-                  <ChevronRight className="h-4 w-4" aria-hidden />
-                </Button>
-              </nav>
+            {isLoadingMore ? (
+              <BusinessCatalogueGridSkeleton count={4} />
+            ) : null}
+            {infiniteEnabled && canLoadMore ? (
+              <div
+                ref={loadMoreSentinelRef}
+                className="h-8 w-full shrink-0"
+                aria-hidden
+              />
             ) : null}
           </>
           )
         ) : (
+          isLoadingInitial ? (
+            <BusinessCatalogueGridSkeleton count={8} />
+          ) :
           <div className="business-card border-dashed py-20 text-center">
             <div className="mx-auto flex max-w-sm flex-col items-center gap-3">
               <div className="rounded-lg bg-neutral-100 p-3">

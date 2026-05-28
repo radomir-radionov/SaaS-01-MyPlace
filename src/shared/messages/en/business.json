@@ -1,5 +1,6 @@
 {
   "loading": "Loading...",
+  "loadingSkeletonAria": "Loading business page",
   "notFound": "Business not found",
   "backHome": "Back to Home",
   "back": "Back",
@@ -16,7 +17,8 @@
   "profile": {
     "follow": "Follow",
     "following": "Following",
-    "message": "Message"
+    "message": "Message",
+    "followers": "{count, plural, one {# follower} other {# followers}}"
   },
   "locationExperience": {
     "locationTitle": "Our Location",
@@ -93,6 +95,8 @@
     "followSignInRequired": "Sign in as a client to follow this business.",
     "followSignInCta": "Sign in",
     "followNotAllowed": "Following is not available for this account.",
+    "followSyncFailed": "Could not update your follow. Try again.",
+    "followCountsUnavailable": "Follower counts are not set up yet. Run `supabase db push`, then follow again.",
     "messageNotAllowed": "Messaging is available for client accounts only.",
     "messageSignInRequired": "Sign in as a client to message this business.",
     "messageSignInCta": "Sign in",
@@ -128,7 +132,8 @@
     "toastDuplicate": "You already submitted a review recently. Try again later.",
     "toastError": "Could not submit your review. Please try again.",
     "validationComment": "Please write a short comment.",
-    "signInToReview": "Sign in with a client account to write a review.",
-    "signInToReviewCta": "Sign in"
+    "signInToReview": "Sign in to write a review.",
+    "signInToReviewCta": "Sign in",
+    "reviewsNotAllowedAdmin": "Admin accounts cannot write reviews."
   }
 }

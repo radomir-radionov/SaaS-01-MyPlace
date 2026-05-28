@@ -201,7 +201,7 @@ export function ProfileSubscriptionPlansDialog({
                     {t(`tiers.${tier}.subtitle` as Parameters<typeof t>[0])}
                   </p>
                 </div>
-                <p className="mt-2 font-heading text-xl font-bold">
+                <p className="mt-2 font-heading text-xl font-bold tabular-nums text-price">
                   {tierPriceLabel(tier, billingPeriod, t)}
                 </p>
                 <ul className="mt-3 min-h-0 flex-1 space-y-1.5 text-sm text-muted-foreground">

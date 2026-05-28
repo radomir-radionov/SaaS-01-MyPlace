@@ -180,9 +180,9 @@ export function UserAccountMenuDropdown({
             {allowSubscribe ? (
               <Button
                 type="button"
-                variant="gradient"
+                variant="default"
                 size="sm"
-                className="dashboard-upgrade-cta mt-3 w-full"
+                className="mt-3 w-full"
                 onPointerDown={(e) => e.preventDefault()}
                 onClick={openPlansDialog}
               >

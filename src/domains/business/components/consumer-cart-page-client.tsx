@@ -11,7 +11,6 @@ import { useResolvedCatalogItemKeys } from "@/domains/business/hooks/use-resolve
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { ConsumerSavedEmptyState } from "@/domains/business/components/consumer-saved-empty-state";
 import { ConsumerCatalogItemRow } from "@/domains/business/components/consumer-catalog-item-row";
-import { ConsumerSavedNav } from "@/domains/business/components/consumer-saved-nav";
 import { useBusinessById } from "@/domains/business/queries";
 import { Button } from "@/shared/components/ui/button";
 
@@ -121,7 +120,6 @@ export function ConsumerCartPageClient() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
-      <ConsumerSavedNav />
       <PageHeader title={t("title")} description={t("description")} />
 
       {clientCart.itemKeys.length === 0 ? (

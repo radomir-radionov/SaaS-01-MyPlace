@@ -6,7 +6,7 @@
   /*
    * Shell palette — monochrome CTAs (black / white / gray)
    * - primary / accent — neutral action fills and focus
-   * - price — fuchsia catalog prices only (text-price, not buttons)
+   * - price / .catalog-price — logo magenta for catalogue prices (not buttons)
    * - brand-* — public seller page shell
    */
 
@@ -22,12 +22,12 @@
   --primary: 0 0% 9%;
   --primary-foreground: 0 0% 100%;
 
-  /* Catalog price display — keep fuchsia; do not use on buttons */
-  --price: 328 84% 53%;
-
   /* Logo mark — original WB magenta → fuchsia (not tied to --primary) */
   --logo-from: 310 85% 43%;
   --logo-to: 328 84% 53%;
+
+  /* Catalog price display — same as logo gradient start; not for buttons */
+  --price: var(--logo-from);
   --shadow-logo: 0 2px 8px hsl(310 85% 43% / 0.28);
   --shadow-logo-hover: 0 3px 12px hsl(310 85% 43% / 0.34);
   --shadow-gradient-ring: 0 4px 20px hsl(310 85% 43% / 0.18);
@@ -107,7 +107,6 @@
     --foreground: 285 25% 12%;
     --primary: 310 85% 43%;
     --primary-foreground: 0 0% 100%;
-    --price: 328 84% 53%;
     --secondary: 300 15% 97%;
     --secondary-foreground: 310 48% 52%;
     --muted: 300 12% 96%;
@@ -125,6 +124,11 @@
     --brand-accent-rgb: 203 17 171;
     --logo-from: 310 85% 43%;
     --logo-to: 328 84% 53%;
+    --price: var(--logo-from);
+  }
+
+  .catalog-price {
+    color: hsl(var(--logo-from));
   }
 
   .marketing-page .marketing-hero-highlight {

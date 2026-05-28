@@ -5,6 +5,7 @@ import { Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
 import {
+  catalogPriceCompactClassName,
   formatCataloguePrice,
   type CatalogueItem,
 } from "@/domains/business/components/business-catalogue-utils";
@@ -56,7 +57,7 @@ export function ConsumerCatalogItemRow({
         {business ? (
           <p className="truncate text-sm text-neutral-600">{business.name}</p>
         ) : null}
-        <p className="text-sm font-semibold tabular-nums text-price">
+        <p className={catalogPriceCompactClassName}>
           {formatCataloguePrice(item.price, undefined, item.currency)}
         </p>
       </div>
