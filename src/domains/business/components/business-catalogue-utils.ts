@@ -11,7 +11,7 @@ import {
 
 export const UNCATEGORIZED = "__uncategorized__";
 
-/** Catalogue price labels — same magenta as the app logo mark (`--logo-from`). */
+/** Catalogue price labels — logo gradient (`--logo-from` → `--logo-to`). */
 export const catalogPriceClassName =
   "catalog-price shrink-0 text-2xl font-bold tracking-tight tabular-nums";
 

@@ -47,10 +47,15 @@
     "purchase": "Купить",
     "addToCart": "В корзину",
     "inCart": "В корзине",
+    "addToRequest": "Запрос",
+    "inRequest": "Запрошено",
     "removeFromCart": "Убрать из корзины",
     "addedToCart": "Добавлено в корзину",
     "removedFromCart": "Удалено из корзины",
     "alreadyInCart": "Уже в корзине",
+    "addedToRequest": "Добавлено в запросы",
+    "removedFromRequest": "Удалено из запросов",
+    "alreadyInRequest": "Уже в запросах",
     "noRatingYet": "Пока нет отзывов",
     "ratingCount": "{count, plural, one {# отзыв} few {# отзыва} many {# отзывов} other {# отзыва}}",
     "empty": "Нет позиций по выбранному фильтру.",
@@ -75,7 +80,9 @@
       "close": "Закрыть",
       "reviewsTitle": "Отзывы",
       "reviewsEmpty": "Пока нет отзывов.",
-      "reviewsEmptyHint": "Начните обсуждение."
+      "reviewsEmptyHint": "Начните обсуждение.",
+      "viewBusiness": "Открыть страницу бизнеса {name}",
+      "viewBusinessPage": "Страница «{name}»"
     }
   },
   "selection": {
@@ -103,7 +110,9 @@
     "messageNoOwner": "Этот бизнес пока не принимает сообщения.",
     "messageOpenError": "Не удалось открыть диалог. Попробуйте снова.",
     "cartSignInRequired": "Войдите как клиент, чтобы использовать корзину.",
-    "cartNotAllowed": "Корзина доступна только клиентам."
+    "cartNotAllowed": "Корзина доступна только клиентам.",
+    "requestSignInRequired": "Войдите как клиент, чтобы добавлять запросы.",
+    "requestNotAllowed": "Запросы доступны только клиентам."
   },
   "reviews": {
     "title": "Отзывы",

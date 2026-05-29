@@ -13,14 +13,15 @@ import { CatalogueItemRating } from "@/domains/business/components/catalogue-ite
 import {
   catalogPriceClassName,
   formatCataloguePrice,
-  getCatalogueItemCategory,
-  UNCATEGORIZED,
   type CatalogueItem,
 } from "@/domains/business/components/business-catalogue-utils";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
+import { CatalogItemCardRequestAction } from "@/domains/business/components/catalog-item-card-request-action";
+import { CatalogItemCardCartAction } from "@/domains/business/components/catalog-item-card-cart-action";
 import { CatalogSearchCardImageCta } from "@/domains/business/components/catalog-search-card-image-cta";
 import {
+  BUSINESS_CATALOGUE_CARD_BODY_CLASS,
   BUSINESS_CATALOGUE_CARD_IMAGE_CLASS,
   BUSINESS_CATALOGUE_CARD_SIZE_CLASS,
 } from "@/domains/business/components/business-catalogue-grid";
@@ -35,6 +36,14 @@ export type BusinessCatalogueItemCardProps = {
   dragHandleLabel?: string;
   isEditing?: boolean;
   formatCategory?: (category: string) => string;
+  requestAction?: Readonly<{
+    isInRequest: boolean;
+    onToggle: () => void;
+  }>;
+  cartAction?: Readonly<{
+    isInCart: boolean;
+    onToggle: () => void;
+  }>;
   className?: string;
 };
 
@@ -47,20 +56,14 @@ export function BusinessCatalogueItemCard({
   dragHandleProps,
   dragHandleLabel,
   isEditing = false,
-  formatCategory,
+  requestAction,
+  cartAction,
   className,
 }: BusinessCatalogueItemCardProps) {
   const t = useTranslations("business");
   const { item } = entry;
   const isService = entry.kind === "service";
   const formattedPrice = formatCataloguePrice(item.price, undefined, item.currency) ?? item.price;
-  const category = getCatalogueItemCategory(entry);
-  const categoryLabel =
-    category === UNCATEGORIZED
-      ? t("otherCategory")
-      : formatCategory
-        ? formatCategory(category)
-        : category;
   const imageFallback = (
     <CatalogMediaPlaceholder variant={isService ? "service" : "product"} />
   );
@@ -80,18 +83,13 @@ export function BusinessCatalogueItemCard({
         }
       }}
       className={cn(
-        "business-card group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] outline-none transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
+        "business-card group cursor-pointer rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] outline-none transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
         BUSINESS_CATALOGUE_CARD_SIZE_CLASS,
         editableCatalogueItemShellClasses(editable, isEditing),
         className,
       )}
     >
-      <div
-        className={cn(
-          "relative w-full shrink-0 overflow-hidden bg-muted/30",
-          BUSINESS_CATALOGUE_CARD_IMAGE_CLASS,
-        )}
-      >
+      <div className={BUSINESS_CATALOGUE_CARD_IMAGE_CLASS}>
         {dragHandleProps ? (
           <button
             type="button"
@@ -117,12 +115,18 @@ export function BusinessCatalogueItemCard({
         ) : (
           imageFallback
         )}
+        {cartAction ? (
+          <CatalogItemCardCartAction
+            isInCart={cartAction.isInCart}
+            onToggle={cartAction.onToggle}
+          />
+        ) : null}
         <CatalogSearchCardImageCta label={t("catalogue.viewDetails")} />
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-1.5 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 flex-1 line-clamp-2 text-base font-semibold leading-snug text-foreground">
+      <div className={BUSINESS_CATALOGUE_CARD_BODY_CLASS}>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="min-w-0 flex-1 truncate text-base font-semibold leading-snug text-foreground">
             {item.name}
           </h3>
           <span className={catalogPriceClassName}>{formattedPrice}</span>
@@ -133,8 +137,12 @@ export function BusinessCatalogueItemCard({
           className="text-sm"
         />
         <div className="mt-auto flex flex-col gap-2 pt-1">
-          {categoryLabel ? (
-            <span className="catalog-category-pill w-fit">{categoryLabel}</span>
+          {requestAction ? (
+            <CatalogItemCardRequestAction
+              isInRequest={requestAction.isInRequest}
+              onToggle={requestAction.onToggle}
+              className="pt-0"
+            />
           ) : null}
           {editable && editLabel && onEdit ? (
             <div onClick={(e) => e.stopPropagation()}>

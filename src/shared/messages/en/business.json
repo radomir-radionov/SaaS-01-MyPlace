@@ -47,10 +47,15 @@
     "purchase": "Purchase",
     "addToCart": "Add to cart",
     "inCart": "In cart",
+    "addToRequest": "Request",
+    "inRequest": "Requested",
     "removeFromCart": "Remove from cart",
     "addedToCart": "Added to your cart",
     "removedFromCart": "Removed from your cart",
     "alreadyInCart": "Already in your cart",
+    "addedToRequest": "Added to your requests",
+    "removedFromRequest": "Removed from your requests",
+    "alreadyInRequest": "Already in your requests",
     "noRatingYet": "No reviews yet",
     "ratingCount": "{count, plural, one {# review} other {# reviews}}",
     "empty": "No items match the current filter.",
@@ -75,7 +80,9 @@
       "close": "Close",
       "reviewsTitle": "Reviews",
       "reviewsEmpty": "No reviews yet.",
-      "reviewsEmptyHint": "Start the conversation."
+      "reviewsEmptyHint": "Start the conversation.",
+      "viewBusiness": "View {name} business page",
+      "viewBusinessPage": "View {name} page"
     }
   },
   "selection": {
@@ -103,7 +110,9 @@
     "messageNoOwner": "This business is not ready to receive messages yet.",
     "messageOpenError": "Could not open the conversation. Try again.",
     "cartSignInRequired": "Sign in as a client to use the cart.",
-    "cartNotAllowed": "The cart is available for client accounts only."
+    "cartNotAllowed": "The cart is available for client accounts only.",
+    "requestSignInRequired": "Sign in as a client to add requests.",
+    "requestNotAllowed": "Requests are available for client accounts only."
   },
   "reviews": {
     "title": "Reviews",

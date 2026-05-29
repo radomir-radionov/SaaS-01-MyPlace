@@ -14,7 +14,11 @@ import { Input } from "@/shared/components/ui/input";
 import { CatalogResultGridSkeleton } from "@/domains/business/components/catalog-search-card-skeleton";
 import { CatalogSearchBusinessCard } from "@/domains/business/components/catalog-search-business-card";
 import { CatalogSearchItemCard } from "@/domains/business/components/catalog-search-item-card";
-import { BUSINESS_CATALOGUE_GRID_CLASS } from "@/domains/business/components/business-catalogue-grid";
+import {
+  CATALOG_SEARCH_BUSINESS_GRID_CLASS,
+  CATALOG_SEARCH_GRID_CELL_CLASS,
+  CATALOG_SEARCH_ITEM_GRID_CLASS,
+} from "@/domains/business/components/business-catalogue-grid";
 import {
   CatalogFilterFields,
   CatalogFiltersMenu,
@@ -42,6 +46,7 @@ import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
 import { useClientCart } from "@/domains/business/hooks/use-client-cart";
+import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
 import { useRouter } from "@/shared/i18n/navigation";
 
 const SEARCH_DEBOUNCE_MS = 350;
@@ -65,30 +70,23 @@ type CatalogItemDetailTarget = Readonly<{
   entry: CatalogueItem;
   businessId: number;
   slug: string;
+  businessName: string;
 }>;
 
 type CatalogSearchItemHit =
   | CatalogSearchResponse["services"][number]
   | CatalogSearchResponse["products"][number];
 
-type CatalogGridLayout = "business" | "item";
-
-function catalogGridLayoutForItems(
+function catalogSearchGridClassForItems(
   items: CatalogGridItem[],
   kind: CatalogSearchKind,
-): CatalogGridLayout {
-  if (kind === "services" || kind === "products") return "item";
-  if (kind === "businesses") return "business";
+): string {
+  if (kind === "services" || kind === "products") return CATALOG_SEARCH_ITEM_GRID_CLASS;
+  if (kind === "businesses") return CATALOG_SEARCH_BUSINESS_GRID_CLASS;
   return items.length > 0 && items.every((item) => item.type !== "business")
-    ? "item"
-    : "business";
+    ? CATALOG_SEARCH_ITEM_GRID_CLASS
+    : CATALOG_SEARCH_BUSINESS_GRID_CLASS;
 }
-
-const CATALOG_GRID_CLASS: Record<CatalogGridLayout, string> = {
-  business:
-    "scroll-mt-20 grid w-full gap-4 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]",
-  item: BUSINESS_CATALOGUE_GRID_CLASS,
-};
 
 function buildCatalogGridItems(data: CatalogSearchResponse): CatalogGridItem[] {
   const items: CatalogGridItem[] = [];
@@ -138,6 +136,7 @@ export function HomeCatalogSearchContent() {
   const router = useRouter();
   const access = useConsumerAccess();
   const clientCart = useClientCart();
+  const clientRequests = useClientRequests();
   const { isFollowing, toggleFollow } = useBusinessFollows();
 
   /** localStorage persists after sign-out — only show “following” UI when the session may use it. */
@@ -171,6 +170,58 @@ export function HomeCatalogSearchContent() {
       toast.success(tBusiness("catalogue.addedToCart"));
     },
     [access.canAddToCart, access.isGuest, clientCart, router, tBusiness],
+  );
+
+  const handleAddToRequest = useCallback(
+    (entry: CatalogueItem) => {
+      if (!access.canAddToRequest) {
+        if (access.isGuest) {
+          toast.error(tBusiness("toast.requestSignInRequired"), {
+            action: {
+              label: tBusiness("toast.followSignInCta"),
+              onClick: () => router.push("/sign-in"),
+            },
+          });
+        } else {
+          toast.error(tBusiness("toast.requestNotAllowed"));
+        }
+        return;
+      }
+      if (clientRequests.isInRequest(entry)) {
+        clientRequests.removeFromRequest(entry);
+        toast.success(tBusiness("catalogue.removedFromRequest"));
+        return;
+      }
+      clientRequests.addToRequest(entry);
+      toast.success(tBusiness("catalogue.addedToRequest"));
+    },
+    [access.canAddToRequest, access.isGuest, clientRequests, router, tBusiness],
+  );
+
+  const handleToggleRequestForHit = useCallback(
+    (hit: CatalogSearchItemHit) => {
+      handleAddToRequest(catalogSearchHitToCatalogueItem(hit));
+    },
+    [handleAddToRequest],
+  );
+
+  const handleToggleCartForHit = useCallback(
+    (hit: CatalogSearchItemHit) => {
+      handleAddToCart(catalogSearchHitToCatalogueItem(hit));
+    },
+    [handleAddToCart],
+  );
+
+  const isHitInRequest = useCallback(
+    (hit: CatalogSearchItemHit) =>
+      clientRequests.isInRequest(catalogSearchHitToCatalogueItem(hit)),
+    [clientRequests],
+  );
+
+  const isHitInCart = useCallback(
+    (hit: CatalogSearchItemHit) =>
+      clientCart.isInCart(catalogSearchHitToCatalogueItem(hit)),
+    [clientCart],
   );
 
   const handleToggleBusinessFollow = useCallback(
@@ -223,6 +274,7 @@ export function HomeCatalogSearchContent() {
       entry: catalogSearchHitToCatalogueItem(hit),
       businessId: hit.business.id,
       slug: hit.business.slug,
+      businessName: hit.business.name,
     });
     setCatalogDetailOpen(true);
   }, []);
@@ -346,7 +398,8 @@ export function HomeCatalogSearchContent() {
     products: t("filters.typeProducts"),
   };
 
-  const toolbarLoading = showLoading || showBrowseLoading;
+  /** Skeleton grid only while preloading — no toolbar “Loading” spinner. */
+  const toolbarLoading = false;
 
   return (
     <div className="mx-auto w-full max-w-none">
@@ -431,6 +484,20 @@ export function HomeCatalogSearchContent() {
                 isFollowing={displayIsFollowing}
                 onToggleBusinessFollow={handleToggleBusinessFollow}
                 onOpenItemDetail={handleOpenItemDetail}
+                onToggleRequest={
+                  access.canAddToRequest ? handleToggleRequestForHit : undefined
+                }
+                isInRequest={
+                  access.canAddToRequest ? isHitInRequest : undefined
+                }
+                onToggleCart={
+                  access.canAddToCart || access.isGuest
+                    ? handleToggleCartForHit
+                    : undefined
+                }
+                isInCart={
+                  access.canAddToCart ? isHitInCart : undefined
+                }
                 hasMore={hasMore}
                 isLoadingMore={isLoadingMore}
                 onLoadMore={loadMore}
@@ -459,6 +526,20 @@ export function HomeCatalogSearchContent() {
                 isFollowing={displayIsFollowing}
                 onToggleBusinessFollow={handleToggleBusinessFollow}
                 onOpenItemDetail={handleOpenItemDetail}
+                onToggleRequest={
+                  access.canAddToRequest ? handleToggleRequestForHit : undefined
+                }
+                isInRequest={
+                  access.canAddToRequest ? isHitInRequest : undefined
+                }
+                onToggleCart={
+                  access.canAddToCart || access.isGuest
+                    ? handleToggleCartForHit
+                    : undefined
+                }
+                isInCart={
+                  access.canAddToCart ? isHitInCart : undefined
+                }
                 hasMore={hasMore}
                 isLoadingMore={isLoadingMore}
                 onLoadMore={loadMore}
@@ -471,14 +552,28 @@ export function HomeCatalogSearchContent() {
       <BusinessCatalogueItemDetailDialog
         businessId={catalogDetail?.businessId ?? 0}
         slug={catalogDetail?.slug ?? ""}
+        businessName={catalogDetail?.businessName}
         entry={catalogDetail?.entry ?? null}
         open={catalogDetailOpen}
         onOpenChange={handleCatalogDetailOpenChange}
         formatCategory={formatCategory}
         onAddToCart={
-          access.canAddToCart && catalogDetail
-            ? handleAddToCart
+          access.canAddToCart && catalogDetail ? handleAddToCart : undefined
+        }
+        onAddToRequest={
+          access.canAddToRequest && catalogDetail
+            ? handleAddToRequest
             : undefined
+        }
+        isInCart={
+          catalogDetail?.entry
+            ? clientCart.isInCart(catalogDetail.entry)
+            : false
+        }
+        isInRequest={
+          catalogDetail?.entry
+            ? clientRequests.isInRequest(catalogDetail.entry)
+            : false
         }
       />
 
@@ -515,11 +610,19 @@ function CatalogGridCard({
   isFollowing,
   onToggleBusinessFollow,
   onOpenItemDetail,
+  onToggleRequest,
+  isInRequest,
+  onToggleCart,
+  isInCart,
 }: {
   item: CatalogGridItem;
   isFollowing: (slug: string) => boolean;
   onToggleBusinessFollow: (slug: string) => void;
   onOpenItemDetail: (hit: CatalogSearchItemHit) => void;
+  onToggleRequest?: (hit: CatalogSearchItemHit) => void;
+  isInRequest?: (hit: CatalogSearchItemHit) => boolean;
+  onToggleCart?: (hit: CatalogSearchItemHit) => void;
+  isInCart?: (hit: CatalogSearchItemHit) => boolean;
 }) {
   if (item.type === "business") {
     return (
@@ -537,32 +640,60 @@ function CatalogGridCard({
     <CatalogSearchItemCard
       hit={item.hit}
       onSelect={() => onOpenItemDetail(item.hit)}
+      requestAction={
+        onToggleRequest && isInRequest
+          ? {
+              isInRequest: isInRequest(item.hit),
+              onToggle: () => onToggleRequest(item.hit),
+            }
+          : undefined
+      }
+      cartAction={
+        onToggleCart && isInCart
+          ? {
+              isInCart: isInCart(item.hit),
+              onToggle: () => onToggleCart(item.hit),
+            }
+          : undefined
+      }
     />
   );
 }
 
 function CatalogResultGrid({
   items,
-  layout,
+  gridClass,
   isFollowing,
   onToggleBusinessFollow,
   onOpenItemDetail,
+  onToggleRequest,
+  isInRequest,
+  onToggleCart,
+  isInCart,
 }: {
   items: CatalogGridItem[];
-  layout: CatalogGridLayout;
+  gridClass: string;
   isFollowing: (slug: string) => boolean;
   onToggleBusinessFollow: (slug: string) => void;
   onOpenItemDetail: (hit: CatalogSearchItemHit) => void;
+  onToggleRequest?: (hit: CatalogSearchItemHit) => void;
+  isInRequest?: (hit: CatalogSearchItemHit) => boolean;
+  onToggleCart?: (hit: CatalogSearchItemHit) => void;
+  isInCart?: (hit: CatalogSearchItemHit) => boolean;
 }) {
   return (
-    <ul className={CATALOG_GRID_CLASS[layout]}>
+    <ul className={cn(gridClass, "list-none p-0")}>
       {items.map((item) => (
-        <li key={item.key}>
+        <li key={item.key} className={CATALOG_SEARCH_GRID_CELL_CLASS}>
           <CatalogGridCard
             item={item}
             isFollowing={isFollowing}
             onToggleBusinessFollow={onToggleBusinessFollow}
             onOpenItemDetail={onOpenItemDetail}
+            onToggleRequest={onToggleRequest}
+            isInRequest={isInRequest}
+            onToggleCart={onToggleCart}
+            isInCart={isInCart}
           />
         </li>
       ))}
@@ -611,10 +742,13 @@ function CatalogLoadMoreSentinel({
       aria-live="polite"
     >
       {isLoadingMore ? (
-        <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" aria-hidden />
-          {loadingMoreLabel}
-        </span>
+        <>
+          <Loader2
+            className="size-5 animate-spin text-muted-foreground"
+            aria-hidden
+          />
+          <span className="sr-only">{loadingMoreLabel}</span>
+        </>
       ) : null}
     </div>
   );
@@ -626,6 +760,10 @@ function CatalogResultSections({
   isFollowing,
   onToggleBusinessFollow,
   onOpenItemDetail,
+  onToggleRequest,
+  isInRequest,
+  onToggleCart,
+  isInCart,
   hasMore = false,
   isLoadingMore = false,
   onLoadMore,
@@ -636,6 +774,10 @@ function CatalogResultSections({
   isFollowing: (slug: string) => boolean;
   onToggleBusinessFollow: (slug: string) => void;
   onOpenItemDetail: (hit: CatalogSearchItemHit) => void;
+  onToggleRequest?: (hit: CatalogSearchItemHit) => void;
+  isInRequest?: (hit: CatalogSearchItemHit) => boolean;
+  onToggleCart?: (hit: CatalogSearchItemHit) => void;
+  isInCart?: (hit: CatalogSearchItemHit) => boolean;
   hasMore?: boolean;
   isLoadingMore?: boolean;
   onLoadMore?: () => void;
@@ -658,10 +800,14 @@ function CatalogResultSections({
       <section className="space-y-4" aria-label={t(browseHeadingKey(kind))}>
         <CatalogResultGrid
           items={items}
-          layout={catalogGridLayoutForItems(items, kind)}
+          gridClass={catalogSearchGridClassForItems(items, kind)}
           isFollowing={isFollowing}
           onToggleBusinessFollow={onToggleBusinessFollow}
           onOpenItemDetail={onOpenItemDetail}
+          onToggleRequest={onToggleRequest}
+          isInRequest={isInRequest}
+          onToggleCart={onToggleCart}
+          isInCart={isInCart}
         />
         {loadMoreFooter}
       </section>
@@ -724,10 +870,14 @@ function CatalogResultSections({
           </h2>
           <CatalogResultGrid
             items={section.items}
-            layout={catalogGridLayoutForItems(section.items, kind)}
+            gridClass={catalogSearchGridClassForItems(section.items, kind)}
             isFollowing={isFollowing}
             onToggleBusinessFollow={onToggleBusinessFollow}
             onOpenItemDetail={onOpenItemDetail}
+            onToggleRequest={onToggleRequest}
+            isInRequest={isInRequest}
+            onToggleCart={onToggleCart}
+            isInCart={isInCart}
           />
         </section>
       ))}

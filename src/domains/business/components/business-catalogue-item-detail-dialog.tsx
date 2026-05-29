@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { X } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Link } from "@/shared/i18n/navigation";
 import {
   catalogPriceDetailClassName,
   formatCataloguePrice,
@@ -27,6 +28,8 @@ import { cn } from "@/shared/lib/utils";
 export type BusinessCatalogueItemDetailDialogProps = {
   businessId: number;
   slug: string;
+  /** When set (e.g. home catalog search), links to `/business/[slug]`. */
+  businessName?: string;
   entry: CatalogueItem | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -35,6 +38,10 @@ export type BusinessCatalogueItemDetailDialogProps = {
   editLabel?: string;
   /** Add service/product to cart when `canAddToCart` (signed-in client or owner). */
   onAddToCart?: (entry: CatalogueItem) => void;
+  /** Add service/product to active requests when `canAddToRequest`. */
+  onAddToRequest?: (entry: CatalogueItem) => void;
+  isInCart?: boolean;
+  isInRequest?: boolean;
 };
 
 function CatalogueTagPill({
@@ -61,6 +68,7 @@ function CatalogueTagPill({
 export function BusinessCatalogueItemDetailDialog({
   businessId,
   slug,
+  businessName,
   entry,
   open,
   onOpenChange,
@@ -68,6 +76,9 @@ export function BusinessCatalogueItemDetailDialog({
   onEdit,
   editLabel,
   onAddToCart,
+  onAddToRequest,
+  isInCart = false,
+  isInRequest = false,
 }: BusinessCatalogueItemDetailDialogProps) {
   const t = useTranslations("business");
   const [imageFailed, setImageFailed] = useState(false);
@@ -85,18 +96,36 @@ export function BusinessCatalogueItemDetailDialog({
   const category = getCatalogueItemCategory(entry);
   const categoryLabel =
     category === UNCATEGORIZED ? t("otherCategory") : formatCategory(category);
-  const ctaLabel = onAddToCart
-    ? t("catalogue.addToCart")
-    : isService
-      ? t("catalogue.book")
-      : t("catalogue.purchase");
+  const ctaLabel = onAddToRequest
+    ? isInRequest
+      ? t("catalogue.inRequest")
+      : t("catalogue.addToRequest")
+    : onAddToCart
+      ? isInCart
+        ? t("catalogue.inCart")
+        : t("catalogue.addToCart")
+      : isService
+        ? t("catalogue.book")
+        : t("catalogue.purchase");
+  const cartLabel = isInCart ? t("catalogue.inCart") : t("catalogue.addToCart");
+  const showDualActions = Boolean(onAddToRequest && onAddToCart);
+  const requestCtaVariant = onAddToRequest ? "gradient" : "default";
+  const requestCtaClassName = cn(
+    "catalog-card-cta h-11 !rounded-full text-sm",
+    onAddToRequest && isInRequest && "catalog-card-cta-saved",
+  );
   const typeLabel = isService
     ? t("catalogue.detail.typeService")
     : t("catalogue.detail.typeProduct");
   const showImage = Boolean(item.image) && !imageFailed;
   const formattedPrice = formatCataloguePrice(item.price, undefined, item.currency);
 
-  const handleBuy = () => {
+  const handlePrimaryAction = () => {
+    if (onAddToRequest) {
+      onAddToRequest(entry);
+      onOpenChange(false);
+      return;
+    }
     if (onAddToCart) {
       onAddToCart(entry);
       onOpenChange(false);
@@ -109,6 +138,12 @@ export function BusinessCatalogueItemDetailDialog({
       name: item.name,
       price: item.price,
     });
+  };
+
+  const handleAddToCart = () => {
+    if (!onAddToCart) return;
+    onAddToCart(entry);
+    onOpenChange(false);
   };
 
   const handleEdit = () => {
@@ -161,8 +196,8 @@ export function BusinessCatalogueItemDetailDialog({
                   <CatalogueTagPill variant="primary">{typeLabel}</CatalogueTagPill>
                   <CatalogueTagPill variant="secondary">{categoryLabel}</CatalogueTagPill>
                 </div>
-                <div className="flex items-start justify-between gap-4">
-                  <DialogTitle className="text-2xl font-bold tracking-tight text-brand-text">
+                <div className="flex items-center justify-between gap-4">
+                  <DialogTitle className="min-w-0 flex-1 truncate text-2xl font-bold tracking-tight text-brand-text">
                     {item.name}
                   </DialogTitle>
                   {formattedPrice ? (
@@ -171,6 +206,22 @@ export function BusinessCatalogueItemDetailDialog({
                     </span>
                   ) : null}
                 </div>
+                {businessName ? (
+                  <Link
+                    href={`/business/${slug}`}
+                    className="group inline-flex max-w-full items-center gap-1 rounded-sm text-sm font-medium text-primary underline decoration-primary/50 underline-offset-4 transition-[color,text-decoration-color] hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2"
+                    aria-label={t("catalogue.detail.viewBusiness", { name: businessName })}
+                    onClick={() => onOpenChange(false)}
+                  >
+                    <span className="truncate">
+                      {t("catalogue.detail.viewBusinessPage", { name: businessName })}
+                    </span>
+                    <ChevronRight
+                      className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden
+                    />
+                  </Link>
+                ) : null}
                 <CatalogueItemRating
                   averageRating={item.averageRating}
                   reviewCount={item.reviewCount}
@@ -188,16 +239,42 @@ export function BusinessCatalogueItemDetailDialog({
               <DialogFooter
                 className={cn(
                   "mt-auto border-t border-brand-border pt-4 sm:justify-stretch",
-                  onEdit && "flex flex-col gap-2 sm:flex-col",
+                  (onEdit || showDualActions) && "flex flex-col gap-2 sm:flex-col",
                 )}
               >
-                <Button
-                  type="button"
-                  className="business-btn-primary h-11 w-full text-sm font-bold uppercase tracking-widest"
-                  onClick={handleBuy}
-                >
-                  {ctaLabel}
-                </Button>
+                {showDualActions ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant={requestCtaVariant}
+                      className={requestCtaClassName}
+                      onClick={handlePrimaryAction}
+                    >
+                      {ctaLabel}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-11 w-full text-sm font-bold uppercase tracking-widest"
+                      onClick={handleAddToCart}
+                    >
+                      {cartLabel}
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    type="button"
+                    variant={onAddToRequest ? requestCtaVariant : "default"}
+                    className={
+                      onAddToRequest
+                        ? requestCtaClassName
+                        : "business-btn-primary h-11 w-full text-sm font-bold uppercase tracking-widest"
+                    }
+                    onClick={handlePrimaryAction}
+                  >
+                    {ctaLabel}
+                  </Button>
+                )}
                 {onEdit && editLabel ? (
                   <Button
                     type="button"

@@ -3,7 +3,7 @@
 import { Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
-  formatAverageRating,
+  displayAverageRating,
   hasCatalogueItemRating,
   type CatalogueRatingFields,
 } from "@/domains/business/components/catalogue-rating-utils";
@@ -21,16 +21,8 @@ export function CatalogueItemRating({
   className,
 }: CatalogueItemRatingProps) {
   const t = useTranslations("business.catalogue");
-
-  if (!hasCatalogueItemRating({ averageRating, reviewCount })) {
-    return (
-      <p className={cn("text-xs text-brand-muted", className)}>
-        {t("noRatingYet")}
-      </p>
-    );
-  }
-
-  const formatted = formatAverageRating(averageRating!);
+  const hasRating = hasCatalogueItemRating({ averageRating, reviewCount });
+  const formatted = displayAverageRating(averageRating, reviewCount);
   const starSize = size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4";
   const textSize = size === "sm" ? "text-xs" : "text-sm";
 
@@ -40,7 +32,12 @@ export function CatalogueItemRating({
       aria-label={`${formatted} out of 5, ${t("ratingCount", { count: reviewCount })}`}
     >
       <Star
-        className={cn(starSize, "fill-amber-400 text-amber-400")}
+        className={cn(
+          starSize,
+          hasRating
+            ? "fill-amber-400 text-amber-400"
+            : "text-brand-muted",
+        )}
         aria-hidden
       />
       <span className="font-semibold text-brand-text">{formatted}</span>

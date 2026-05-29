@@ -5,6 +5,7 @@ import type { PublicUser } from "@/domains/auth/types/public-user";
 import {
   canAccessMessages,
   canAddToCart,
+  canAddToRequest,
   canFollowBusiness,
   canSendMessage,
   canSubmitReview,
@@ -21,6 +22,7 @@ export type ConsumerAccess = Readonly<{
   canSubmitReview: boolean;
   canFollowBusiness: boolean;
   canAddToCart: boolean;
+  canAddToRequest: boolean;
   canSendMessage: boolean;
   canAccessMessages: boolean;
   canSubscribe: boolean;
@@ -39,6 +41,7 @@ export function useConsumerAccess(): ConsumerAccess {
     canSubmitReview: canSubmitReview(user),
     canFollowBusiness: canFollowBusiness(user),
     canAddToCart: canAddToCart(user),
+    canAddToRequest: canAddToRequest(user),
     canSendMessage: canSendMessage(user),
     canAccessMessages: canAccessMessages(user),
     canSubscribe: canSubscribe(user),

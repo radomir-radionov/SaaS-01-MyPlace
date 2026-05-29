@@ -26,8 +26,9 @@
   --logo-from: 310 85% 43%;
   --logo-to: 328 84% 53%;
 
-  /* Catalog price display — same as logo gradient start; not for buttons */
+  /* Catalog price display — logo gradient endpoints; not for buttons */
   --price: var(--logo-from);
+  --price-to: var(--logo-to);
   --shadow-logo: 0 2px 8px hsl(310 85% 43% / 0.28);
   --shadow-logo-hover: 0 3px 12px hsl(310 85% 43% / 0.34);
   --shadow-gradient-ring: 0 4px 20px hsl(310 85% 43% / 0.18);
@@ -125,10 +126,19 @@
     --logo-from: 310 85% 43%;
     --logo-to: 328 84% 53%;
     --price: var(--logo-from);
+    --price-to: var(--logo-to);
   }
 
   .catalog-price {
-    color: hsl(var(--logo-from));
+    background-image: linear-gradient(
+      to right,
+      hsl(var(--logo-from)),
+      hsl(var(--logo-to))
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
   }
 
   .marketing-page .marketing-hero-highlight {
@@ -224,6 +234,21 @@
   .brand-logo-gradient {
     @apply bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))];
     box-shadow: var(--shadow-logo);
+  }
+
+  /** Catalogue card footers — pill REQUEST / View page (img ref: magenta + glow). */
+  .catalog-card-cta {
+    @apply h-9 w-full !rounded-full text-xs font-bold uppercase tracking-widest;
+  }
+
+  /** Active saved state — logo gradient (Following / Requested). */
+  .catalog-card-cta-saved {
+    @apply brand-cta-gradient hover:brightness-[1.03];
+  }
+
+  /** Profile / card “Following” pill — matches logo gradient. */
+  .brand-following-pill {
+    @apply brand-cta-gradient rounded-full border border-white/20 text-white hover:brightness-[1.03];
   }
 
   .business-card {

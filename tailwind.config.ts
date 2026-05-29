@@ -10,6 +10,16 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      screens: {
+        /** Home catalog: 2 columns from 421px until catalog-3col. */
+        "catalog-2col": "421px",
+        /** Home catalog: 3 columns from 648px until catalog-4col. */
+        "catalog-3col": "648px",
+        /** Home catalog: 4 columns from 880px until catalog-5col. */
+        "catalog-4col": "880px",
+        /** Home catalog: 5 columns from 1440px. */
+        "catalog-5col": "1440px",
+      },
       fontFamily: {
         sans: ["var(--font-inter)", "sans-serif"],
         heading: ["var(--font-outfit)", "sans-serif"],

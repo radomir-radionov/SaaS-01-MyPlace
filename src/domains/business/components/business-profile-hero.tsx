@@ -173,8 +173,9 @@ export function BusinessProfileCard({
                 onClick={onFollow}
                 disabled={isFollowPending}
                 className={cn(
-                  "business-btn-primary",
-                  isFollowing && "bg-neutral-700 text-white hover:bg-neutral-600",
+                  "business-btn-primary rounded-full",
+                  isFollowing &&
+                    "brand-following-pill !border-white/20 shadow-[var(--shadow-logo)] hover:!brightness-[1.03]",
                 )}
                 aria-pressed={isFollowing}
                 aria-busy={isFollowPending}
