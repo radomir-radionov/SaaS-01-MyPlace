@@ -2,7 +2,7 @@
 
 import { Star, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/shared/i18n/navigation";
+import { useRouter } from "@/shared/i18n/navigation";
 import type { CatalogSearchBusinessHit } from "@/domains/business/schemas";
 import {
   displayAverageRating,
@@ -10,7 +10,7 @@ import {
 } from "@/domains/business/components/catalogue-rating-utils";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
-import { CatalogSearchCardImageCta } from "@/domains/business/components/catalog-search-card-image-cta";
+import { CatalogItemCardViewPageAction } from "@/domains/business/components/catalog-item-card-view-page-action";
 import {
   CATALOG_SEARCH_PAGE_BODY_CLASS,
   CATALOG_SEARCH_PAGE_CARD_ASPECT_CLASS,
@@ -33,8 +33,8 @@ export function CatalogSearchBusinessCard({
   follow,
 }: CatalogSearchBusinessCardProps) {
   const t = useTranslations("home.card");
-  const tHome = useTranslations("home");
   const tBusiness = useTranslations("business");
+  const router = useRouter();
   const heroUrl = business.banner ?? business.logo;
   const imageFallback = <CatalogMediaPlaceholder variant="business" />;
   const hasRating = hasCatalogueItemRating({
@@ -46,11 +46,21 @@ export function CatalogSearchBusinessCard({
     business.reviewCount,
   );
   const addressLabel = business.address?.trim() || null;
+  const businessHref = `/business/${business.slug}`;
 
   return (
     <article
+      role="button"
+      tabIndex={0}
+      onClick={() => router.push(businessHref)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          router.push(businessHref);
+        }
+      }}
       className={cn(
-        "business-card group relative flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
+        "business-card group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] outline-none transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
         CATALOG_SEARCH_PAGE_CARD_ASPECT_CLASS,
         className,
       )}
@@ -58,9 +68,12 @@ export function CatalogSearchBusinessCard({
       {follow ? (
         <button
           type="button"
-          onClick={follow.onToggle}
+          onClick={(e) => {
+            e.stopPropagation();
+            follow.onToggle();
+          }}
           className={cn(
-            "absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full transition-colors",
+            "absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full transition-colors",
             follow.isFollowing
               ? "bg-white text-foreground shadow-md ring-1 ring-black/10 hover:bg-white/95"
               : "bg-black/50 text-white hover:bg-black/70",
@@ -83,57 +96,52 @@ export function CatalogSearchBusinessCard({
           />
         </button>
       ) : null}
-      <Link
-        href={`/business/${business.slug}`}
-        className="flex min-h-0 flex-1 flex-col outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-      >
-        <div className={CATALOG_SEARCH_PAGE_IMAGE_ASPECT_CLASS}>
-          {heroUrl ? (
-            <CatalogImage
-              src={heroUrl}
-              fill
-              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-              className="transition-transform duration-300 group-hover:scale-[1.02]"
-              fallback={imageFallback}
-            />
-          ) : (
-            imageFallback
-          )}
-          <CatalogSearchCardImageCta label={tHome("viewPage")} />
-        </div>
+      <div className={CATALOG_SEARCH_PAGE_IMAGE_ASPECT_CLASS}>
+        {heroUrl ? (
+          <CatalogImage
+            src={heroUrl}
+            fill
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+            className="transition-transform duration-300 group-hover:scale-[1.02]"
+            fallback={imageFallback}
+          />
+        ) : (
+          imageFallback
+        )}
+        <CatalogItemCardViewPageAction slug={business.slug} />
+      </div>
 
-        <div className={CATALOG_SEARCH_PAGE_BODY_CLASS}>
-          <div className="flex items-start justify-between gap-2 xl:gap-3">
-            <h3 className="min-w-0 flex-1 line-clamp-2 text-sm font-semibold leading-snug text-foreground xl:text-base">
-              {business.name}
-            </h3>
-            <div className="flex shrink-0 items-center gap-1 text-sm xl:text-base">
-              <Star
-                className={cn(
-                  "size-4 shrink-0",
-                  hasRating
-                    ? "fill-amber-400 text-amber-400"
-                    : "text-muted-foreground",
-                )}
-                aria-hidden
-              />
-              <span className="font-semibold tabular-nums">{ratingLabel}</span>
-            </div>
+      <div className={CATALOG_SEARCH_PAGE_BODY_CLASS}>
+        <div className="flex items-start justify-between gap-2 xl:gap-3">
+          <h3 className="min-w-0 flex-1 line-clamp-2 text-sm font-semibold leading-snug text-foreground xl:text-base">
+            {business.name}
+          </h3>
+          <div className="flex shrink-0 items-center gap-1 text-sm xl:text-base">
+            <Star
+              className={cn(
+                "size-4 shrink-0",
+                hasRating
+                  ? "fill-amber-400 text-amber-400"
+                  : "text-muted-foreground",
+              )}
+              aria-hidden
+            />
+            <span className="font-semibold tabular-nums">{ratingLabel}</span>
           </div>
-          {addressLabel ? (
-            <p className="line-clamp-2 text-xs text-muted-foreground xl:text-sm">
-              {addressLabel}
-            </p>
-          ) : null}
-          <p className="mt-auto line-clamp-1 text-xs text-muted-foreground xl:text-sm">
-            <span>{business.category}</span>
-            <span className="px-1.5" aria-hidden>
-              •
-            </span>
-            <span>{t("reviews", { count: business.reviewCount })}</span>
-          </p>
         </div>
-      </Link>
+        {addressLabel ? (
+          <p className="line-clamp-2 text-xs text-muted-foreground xl:text-sm">
+            {addressLabel}
+          </p>
+        ) : null}
+        <p className="mt-auto line-clamp-1 text-xs text-muted-foreground xl:text-sm">
+          <span>{business.category}</span>
+          <span className="px-1.5" aria-hidden>
+            •
+          </span>
+          <span>{t("reviews", { count: business.reviewCount })}</span>
+        </p>
+      </div>
     </article>
   );
 }

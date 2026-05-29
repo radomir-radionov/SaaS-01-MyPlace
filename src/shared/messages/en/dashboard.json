@@ -50,6 +50,7 @@
     },
     "following": "Following",
     "cart": "Cart",
+    "requests": "Requests",
     "messages": "Messages"
   },
   "consumer": {
@@ -125,6 +126,36 @@
       "unknownBusiness": "Business",
       "notAvailableTitle": "Not available",
       "notAvailableDescription": "The cart is for client accounts browsing the marketplace."
+    },
+    "requests": {
+      "metaTitle": "Requests — MyPlace",
+      "metaDescription": "Services and products you are actively discussing with businesses.",
+      "title": "Requests",
+      "description": "Active items you added from business catalogues. Message the business to agree on details.",
+      "guestDescription": "Sign in as a client to manage your requests.",
+      "loading": "Loading…",
+      "tabsLabel": "Filter requests",
+      "tabs": {
+        "all": "All",
+        "services": "Services",
+        "products": "Products"
+      },
+      "emptyTitle": "No requests yet",
+      "emptyDescription": "Open a business catalogue and tap Add to request for items you want to discuss.",
+      "emptyServicesTitle": "No services in your requests",
+      "emptyServicesDescription": "Add services from a business catalogue to see them here.",
+      "emptyProductsTitle": "No products in your requests",
+      "emptyProductsDescription": "Add products from a business catalogue to see them here.",
+      "emptyGuestTitle": "Sign in to use requests",
+      "emptyGuestDescription": "Requests are available for signed-in clients and owners. Items are stored on this device until sync is available.",
+      "signInCta": "Sign in",
+      "browseCta": "Browse catalog",
+      "staleDescription": "Request items could not be loaded. Add items again from a business page.",
+      "removed": "Removed from requests",
+      "unknownBusiness": "Business",
+      "messageBusiness": "Message",
+      "notAvailableTitle": "Not available",
+      "notAvailableDescription": "Requests are for signed-in clients and owners browsing the marketplace."
     }
   },
   "title": "Dashboard",

@@ -38,6 +38,10 @@ export type BusinessCatalogueItemDetailDialogProps = {
   editLabel?: string;
   /** Add service/product to cart when `canAddToCart` (signed-in client or owner). */
   onAddToCart?: (entry: CatalogueItem) => void;
+  /** Add service/product to active requests when `canAddToRequest`. */
+  onAddToRequest?: (entry: CatalogueItem) => void;
+  isInCart?: boolean;
+  isInRequest?: boolean;
 };
 
 function CatalogueTagPill({
@@ -72,6 +76,9 @@ export function BusinessCatalogueItemDetailDialog({
   onEdit,
   editLabel,
   onAddToCart,
+  onAddToRequest,
+  isInCart = false,
+  isInRequest = false,
 }: BusinessCatalogueItemDetailDialogProps) {
   const t = useTranslations("business");
   const [imageFailed, setImageFailed] = useState(false);
@@ -89,18 +96,36 @@ export function BusinessCatalogueItemDetailDialog({
   const category = getCatalogueItemCategory(entry);
   const categoryLabel =
     category === UNCATEGORIZED ? t("otherCategory") : formatCategory(category);
-  const ctaLabel = onAddToCart
-    ? t("catalogue.addToCart")
-    : isService
-      ? t("catalogue.book")
-      : t("catalogue.purchase");
+  const ctaLabel = onAddToRequest
+    ? isInRequest
+      ? t("catalogue.inRequest")
+      : t("catalogue.addToRequest")
+    : onAddToCart
+      ? isInCart
+        ? t("catalogue.inCart")
+        : t("catalogue.addToCart")
+      : isService
+        ? t("catalogue.book")
+        : t("catalogue.purchase");
+  const cartLabel = isInCart ? t("catalogue.inCart") : t("catalogue.addToCart");
+  const showDualActions = Boolean(onAddToRequest && onAddToCart);
+  const requestCtaVariant = onAddToRequest ? "gradient" : "default";
+  const requestCtaClassName = cn(
+    "catalog-card-cta h-11 !rounded-full text-sm",
+    onAddToRequest && isInRequest && "catalog-card-cta-saved",
+  );
   const typeLabel = isService
     ? t("catalogue.detail.typeService")
     : t("catalogue.detail.typeProduct");
   const showImage = Boolean(item.image) && !imageFailed;
   const formattedPrice = formatCataloguePrice(item.price, undefined, item.currency);
 
-  const handleBuy = () => {
+  const handlePrimaryAction = () => {
+    if (onAddToRequest) {
+      onAddToRequest(entry);
+      onOpenChange(false);
+      return;
+    }
     if (onAddToCart) {
       onAddToCart(entry);
       onOpenChange(false);
@@ -113,6 +138,12 @@ export function BusinessCatalogueItemDetailDialog({
       name: item.name,
       price: item.price,
     });
+  };
+
+  const handleAddToCart = () => {
+    if (!onAddToCart) return;
+    onAddToCart(entry);
+    onOpenChange(false);
   };
 
   const handleEdit = () => {
@@ -208,16 +239,42 @@ export function BusinessCatalogueItemDetailDialog({
               <DialogFooter
                 className={cn(
                   "mt-auto border-t border-brand-border pt-4 sm:justify-stretch",
-                  onEdit && "flex flex-col gap-2 sm:flex-col",
+                  (onEdit || showDualActions) && "flex flex-col gap-2 sm:flex-col",
                 )}
               >
-                <Button
-                  type="button"
-                  className="business-btn-primary h-11 w-full text-sm font-bold uppercase tracking-widest"
-                  onClick={handleBuy}
-                >
-                  {ctaLabel}
-                </Button>
+                {showDualActions ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant={requestCtaVariant}
+                      className={requestCtaClassName}
+                      onClick={handlePrimaryAction}
+                    >
+                      {ctaLabel}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-11 w-full text-sm font-bold uppercase tracking-widest"
+                      onClick={handleAddToCart}
+                    >
+                      {cartLabel}
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    type="button"
+                    variant={onAddToRequest ? requestCtaVariant : "default"}
+                    className={
+                      onAddToRequest
+                        ? requestCtaClassName
+                        : "business-btn-primary h-11 w-full text-sm font-bold uppercase tracking-widest"
+                    }
+                    onClick={handlePrimaryAction}
+                  >
+                    {ctaLabel}
+                  </Button>
+                )}
                 {onEdit && editLabel ? (
                   <Button
                     type="button"

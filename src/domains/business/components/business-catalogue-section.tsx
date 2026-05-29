@@ -68,6 +68,9 @@ export type BusinessCatalogueSectionProps = {
   activeCatalogEdit?: { kind: CatalogKind; id: number } | null;
   previewOnly?: boolean;
   onAddToCart?: (entry: CatalogueItem) => void;
+  onAddToRequest?: (entry: CatalogueItem) => void;
+  isInCart?: (entry: CatalogueItem) => boolean;
+  isInRequest?: (entry: CatalogueItem) => boolean;
   loadMoreServices?: () => void;
   loadMoreProducts?: () => void;
   hasMoreServices?: boolean;
@@ -99,6 +102,9 @@ export function BusinessCatalogueSection({
   activeCatalogEdit = null,
   previewOnly = false,
   onAddToCart,
+  onAddToRequest,
+  isInCart,
+  isInRequest,
   loadMoreServices,
   loadMoreProducts,
   hasMoreServices = false,
@@ -443,6 +449,22 @@ export function BusinessCatalogueSection({
                   entry={entry}
                   formatCategory={formatCategory}
                   onSelect={handleItemSelect}
+                  requestAction={
+                    onAddToRequest && isInRequest
+                      ? {
+                          isInRequest: isInRequest(entry),
+                          onToggle: () => onAddToRequest(entry),
+                        }
+                      : undefined
+                  }
+                  cartAction={
+                    onAddToCart && isInCart
+                      ? {
+                          isInCart: isInCart(entry),
+                          onToggle: () => onAddToCart(entry),
+                        }
+                      : undefined
+                  }
                 />
               ))}
             </div>
@@ -491,6 +513,11 @@ export function BusinessCatalogueSection({
         }
         editLabel={editable ? editLabel : undefined}
         onAddToCart={editable ? undefined : onAddToCart}
+        onAddToRequest={editable ? undefined : onAddToRequest}
+        isInCart={selectedEntry && isInCart ? isInCart(selectedEntry) : false}
+        isInRequest={
+          selectedEntry && isInRequest ? isInRequest(selectedEntry) : false
+        }
       />
     </>
   );

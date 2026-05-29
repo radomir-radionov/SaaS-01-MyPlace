@@ -12,6 +12,7 @@ import { ChatApiError } from "@/domains/chat/queries/api-client";
 import { NO_BUSINESS_OWNER_ERROR } from "@/domains/chat/schemas";
 import { useOptimisticBusinessFollow } from "@/domains/business/hooks/use-optimistic-business-follow";
 import { useClientCart } from "@/domains/business/hooks/use-client-cart";
+import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -65,6 +66,7 @@ export function BusinessPublicPageContent({
   const access = useConsumerAccess();
   const createConversation = useCreateOrOpenConversation();
   const clientCart = useClientCart();
+  const clientRequests = useClientRequests();
   const { data: business, isLoading, error } = useBusinessBySlug(slug);
   const {
     isFollowing: businessIsFollowing,
@@ -206,6 +208,27 @@ export function BusinessPublicPageContent({
     [access.canAddToCart, access.isGuest, clientCart, t],
   );
 
+  const handleAddToRequest = useCallback(
+    (entry: CatalogueItem) => {
+      if (!access.canAddToRequest) {
+        if (access.isGuest) {
+          toast.error(t("toast.requestSignInRequired"));
+        } else {
+          toast.error(t("toast.requestNotAllowed"));
+        }
+        return;
+      }
+      if (clientRequests.isInRequest(entry)) {
+        clientRequests.removeFromRequest(entry);
+        toast.success(t("catalogue.removedFromRequest"));
+        return;
+      }
+      clientRequests.addToRequest(entry);
+      toast.success(t("catalogue.addedToRequest"));
+    },
+    [access.canAddToRequest, access.isGuest, clientRequests, t],
+  );
+
   const handleHeaderCartClick = useCallback(() => {
     if (selectionCount === 0) {
       toast.info(t("selection.cartEmpty"));
@@ -290,7 +313,12 @@ export function BusinessPublicPageContent({
           onFollow={handleFollow}
           onMessage={handleMessage}
           onShare={handleShare}
-          onAddToCart={handleAddToCart}
+          onAddToCart={access.canAddToCart ? handleAddToCart : undefined}
+          onAddToRequest={
+            access.canAddToRequest ? handleAddToRequest : undefined
+          }
+          isInCart={clientCart.isInCart}
+          isInRequest={clientRequests.isInRequest}
         />
       )}
     </BusinessPublicPageRoot>
@@ -338,6 +366,9 @@ function ReadOnlyBusinessPageBody({
   onMessage,
   onShare,
   onAddToCart,
+  onAddToRequest,
+  isInCart,
+  isInRequest,
 }: PageBodyProps & {
   isFollowing: boolean;
   followersCount: number;
@@ -347,7 +378,10 @@ function ReadOnlyBusinessPageBody({
   onFollow: () => void;
   onMessage: () => void;
   onShare: () => void;
-  onAddToCart: (entry: CatalogueItem) => void;
+  onAddToCart?: (entry: CatalogueItem) => void;
+  onAddToRequest?: (entry: CatalogueItem) => void;
+  isInCart: (entry: CatalogueItem) => boolean;
+  isInRequest: (entry: CatalogueItem) => boolean;
 }) {
   return (
     <>
@@ -387,6 +421,9 @@ function ReadOnlyBusinessPageBody({
             isLoadingMoreServices={isLoadingMoreServices}
             isLoadingMoreProducts={isLoadingMoreProducts}
             onAddToCart={onAddToCart}
+            onAddToRequest={onAddToRequest}
+            isInCart={isInCart}
+            isInRequest={isInRequest}
           />
         </main>
       </div>

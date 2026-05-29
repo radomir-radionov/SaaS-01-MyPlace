@@ -11,23 +11,35 @@ import {
 } from "@/domains/business/components/business-catalogue-utils";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
+import { CatalogItemCardRequestAction } from "@/domains/business/components/catalog-item-card-request-action";
+import { CatalogItemCardCartAction } from "@/domains/business/components/catalog-item-card-cart-action";
 import { CatalogSearchCardImageCta } from "@/domains/business/components/catalog-search-card-image-cta";
 import {
-  CATALOG_SEARCH_ITEM_CARD_ASPECT_CLASS,
   CATALOG_SEARCH_ITEM_CARD_BODY_CLASS,
   CATALOG_SEARCH_ITEM_CARD_IMAGE_ASPECT_CLASS,
+  CATALOG_SEARCH_ITEM_CARD_SHELL_CLASS,
 } from "@/domains/business/components/business-catalogue-grid";
 import { cn } from "@/shared/lib/utils";
 
 type CatalogSearchItemCardProps = Readonly<{
   hit: CatalogSearchServiceHit | CatalogSearchProductHit;
   onSelect: () => void;
+  requestAction?: Readonly<{
+    isInRequest: boolean;
+    onToggle: () => void;
+  }>;
+  cartAction?: Readonly<{
+    isInCart: boolean;
+    onToggle: () => void;
+  }>;
   className?: string;
 }>;
 
 export function CatalogSearchItemCard({
   hit,
   onSelect,
+  requestAction,
+  cartAction,
   className,
 }: CatalogSearchItemCardProps) {
   const tBusiness = useTranslations("business");
@@ -51,8 +63,8 @@ export function CatalogSearchItemCard({
         }
       }}
       className={cn(
-        "business-card group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] outline-none transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
-        CATALOG_SEARCH_ITEM_CARD_ASPECT_CLASS,
+        "business-card group cursor-pointer rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] outline-none transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
+        CATALOG_SEARCH_ITEM_CARD_SHELL_CLASS,
         className,
       )}
     >
@@ -68,6 +80,12 @@ export function CatalogSearchItemCard({
         ) : (
           imageFallback
         )}
+        {cartAction ? (
+          <CatalogItemCardCartAction
+            isInCart={cartAction.isInCart}
+            onToggle={cartAction.onToggle}
+          />
+        ) : null}
         <CatalogSearchCardImageCta label={tBusiness("catalogue.viewDetails")} />
       </div>
 
@@ -88,9 +106,13 @@ export function CatalogSearchItemCard({
         <p className="line-clamp-1 text-xs text-muted-foreground xl:text-sm">
           {business.name}
         </p>
-        <div className="mt-auto pt-1">
-          {item.category ? (
-            <span className="catalog-category-pill w-fit">{item.category}</span>
+        <div className="mt-auto flex flex-col gap-2 pt-1">
+          {requestAction ? (
+            <CatalogItemCardRequestAction
+              isInRequest={requestAction.isInRequest}
+              onToggle={requestAction.onToggle}
+              className="pt-0"
+            />
           ) : null}
         </div>
       </div>

@@ -5,8 +5,8 @@ import {
   BUSINESS_CATALOGUE_GRID_CLASS,
   CATALOG_SEARCH_BUSINESS_GRID_CLASS,
   CATALOG_SEARCH_GRID_CELL_CLASS,
-  CATALOG_SEARCH_ITEM_CARD_ASPECT_CLASS,
   CATALOG_SEARCH_ITEM_CARD_BODY_CLASS,
+  CATALOG_SEARCH_ITEM_CARD_SHELL_CLASS,
   CATALOG_SEARCH_PAGE_BODY_CLASS,
   CATALOG_SEARCH_PAGE_CARD_ASPECT_CLASS,
 } from "@/domains/business/components/business-catalogue-grid";
@@ -16,7 +16,7 @@ import { cn } from "@/shared/lib/utils";
 const CARD_SHELL_CLASS =
   "business-card flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)]";
 
-const ITEM_CARD_SHELL_CLASS = cn(CARD_SHELL_CLASS, CATALOG_SEARCH_ITEM_CARD_ASPECT_CLASS);
+const ITEM_CARD_SHELL_CLASS = cn(CARD_SHELL_CLASS, CATALOG_SEARCH_ITEM_CARD_SHELL_CLASS);
 
 function catalogSearchGridClassForKind(kind: CatalogSearchKind): string {
   return CATALOG_SEARCH_BUSINESS_GRID_CLASS;
@@ -32,14 +32,14 @@ export function CatalogSearchBusinessCardSkeleton({
       className={cn(CARD_SHELL_CLASS, CATALOG_SEARCH_PAGE_CARD_ASPECT_CLASS, className)}
       aria-hidden
     >
-      <Skeleton className="aspect-[4/3] w-full shrink-0 rounded-none" />
+      <Skeleton className="aspect-[4/3] w-full shrink-0 rounded-none rounded-b-xl" />
       <div className={CATALOG_SEARCH_PAGE_BODY_CLASS}>
         <div className="flex items-start justify-between gap-2">
           <Skeleton className="h-5 flex-1" />
           <Skeleton className="h-5 w-10 shrink-0" />
         </div>
         <Skeleton className="h-4 w-full" />
-        <Skeleton className="mt-auto h-4 w-4/5" />
+        <Skeleton className="h-4 w-4/5" />
       </div>
     </div>
   );
@@ -52,7 +52,7 @@ export function CatalogSearchItemCardSkeleton({
 }) {
   return (
     <div className={cn(ITEM_CARD_SHELL_CLASS, className)} aria-hidden>
-      <Skeleton className="aspect-[25/33] w-full shrink-0 rounded-none" />
+      <Skeleton className="aspect-[25/33] w-full shrink-0 rounded-b-xl rounded-t-none" />
       <div className={CATALOG_SEARCH_ITEM_CARD_BODY_CLASS}>
         <div className="flex items-center justify-between gap-2">
           <Skeleton className="h-5 flex-1" />

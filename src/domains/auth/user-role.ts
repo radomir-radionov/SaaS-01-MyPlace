@@ -95,6 +95,14 @@ export function canAddToCart(
   return user.role === "client" || user.role === "owner";
 }
 
+/** Add catalog items to active requests (signed-in client or owner shopper). */
+export function canAddToRequest(
+  user: PublicUser | null | undefined,
+): boolean {
+  if (user == null) return false;
+  return user.role === "client" || user.role === "owner";
+}
+
 /** Start a message thread from a business page (signed-in client only). */
 export function canSendMessage(
   user: PublicUser | null | undefined,

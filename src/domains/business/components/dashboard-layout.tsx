@@ -8,6 +8,7 @@ import {
   canAccessMessages,
   canAccessOwnerOverview,
   canAddToCart,
+  canAddToRequest,
   canFollowBusiness,
   hasOwnerNavAccess,
   isBrowseShellUser,
@@ -24,6 +25,7 @@ import { AppLogo } from "@/shared/components/app-logo";
 import { cn } from "@/shared/lib/utils";
 import { useTranslations } from "next-intl";
 import {
+  ClipboardList,
   CreditCard,
   Home,
   Info,
@@ -40,6 +42,7 @@ import {
 } from "lucide-react";
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
 import { useClientCart } from "@/domains/business/hooks/use-client-cart";
+import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
 import { usePruneStaleFollows } from "@/domains/business/hooks/use-prune-stale-follows";
 import {
   Sheet,
@@ -111,10 +114,12 @@ function browseShellNavSections(
     showOverview: boolean;
     showFollowingNav: boolean;
     showCartNav: boolean;
+    showRequestsNav: boolean;
     showMessagesNav: boolean;
     showNavCounts: boolean;
     followCount: number;
     cartCount: number;
+    requestCount: number;
     unreadMessagesCount: number;
   }>,
 ): DashboardNavSection[] {
@@ -137,6 +142,15 @@ function browseShellNavSections(
       label: t("layout.cart"),
       icon: ShoppingCart,
       badgeCount: navBadgeCount(options.cartCount, options.showNavCounts),
+    });
+  }
+
+  if (options.showRequestsNav) {
+    items.push({
+      href: "/requests",
+      label: t("layout.requests"),
+      icon: ClipboardList,
+      badgeCount: navBadgeCount(options.requestCount, options.showNavCounts),
     });
   }
 
@@ -309,6 +323,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const { data: user, isLoading: sessionLoading } = useCurrentUser();
   const { followedSlugs } = useBusinessFollows();
   const { itemKeys: cartItemKeys } = useClientCart();
+  const { itemKeys: requestItemKeys } = useClientRequests();
   const showOwnerMyPage = hasOwnerNavAccess(user);
   const showOwnerOverview = canAccessOwnerOverview(user);
   const isBrowseShell = user == null || isBrowseShellUser(user);
@@ -318,6 +333,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     showFollowingNav && user != null && !sessionLoading,
   );
   const showCartNav = canAddToCart(user);
+  const showRequestsNav = canAddToRequest(user);
   const showMessagesNav = canAccessMessages(user);
   const canPollUnreadMessages = canAccessMessages(user);
   const { data: conversationThreads } = useConversations(
@@ -389,10 +405,12 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     const browseNavOptions = {
       showFollowingNav,
       showCartNav,
+      showRequestsNav,
       showMessagesNav,
       showNavCounts: !sidebarCollapsed && user != null,
       followCount: followedSlugs.length,
       cartCount: cartItemKeys.length,
+      requestCount: requestItemKeys.length,
       unreadMessagesCount,
     };
 
@@ -470,9 +488,12 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     showOwnerOverview,
     showFollowingNav,
     showCartNav,
+    showRequestsNav,
+    showMessagesNav,
     sidebarCollapsed,
     followedSlugs.length,
     cartItemKeys.length,
+    requestItemKeys.length,
     unreadMessagesCount,
     user,
     t,
