@@ -13,8 +13,9 @@ import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { CatalogSearchCardImageCta } from "@/domains/business/components/catalog-search-card-image-cta";
 import {
-  BUSINESS_CATALOGUE_CARD_IMAGE_CLASS,
-  BUSINESS_CATALOGUE_CARD_SIZE_CLASS,
+  CATALOG_SEARCH_ITEM_CARD_ASPECT_CLASS,
+  CATALOG_SEARCH_ITEM_CARD_BODY_CLASS,
+  CATALOG_SEARCH_ITEM_CARD_IMAGE_ASPECT_CLASS,
 } from "@/domains/business/components/business-catalogue-grid";
 import { cn } from "@/shared/lib/utils";
 
@@ -51,21 +52,16 @@ export function CatalogSearchItemCard({
       }}
       className={cn(
         "business-card group flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] outline-none transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
-        BUSINESS_CATALOGUE_CARD_SIZE_CLASS,
+        CATALOG_SEARCH_ITEM_CARD_ASPECT_CLASS,
         className,
       )}
     >
-      <div
-        className={cn(
-          "relative w-full shrink-0 overflow-hidden bg-muted/30",
-          BUSINESS_CATALOGUE_CARD_IMAGE_CLASS,
-        )}
-      >
+      <div className={CATALOG_SEARCH_ITEM_CARD_IMAGE_ASPECT_CLASS}>
         {item.image ? (
           <CatalogImage
             src={item.image}
             fill
-            sizes="210px"
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
             className="transition-transform duration-300 group-hover:scale-[1.02]"
             fallback={imageFallback}
           />
@@ -75,14 +71,23 @@ export function CatalogSearchItemCard({
         <CatalogSearchCardImageCta label={tBusiness("catalogue.viewDetails")} />
       </div>
 
-      <div className="flex min-h-0 flex-1 flex-col gap-1.5 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 flex-1 line-clamp-2 text-base font-semibold leading-snug text-foreground">
+      <div className={CATALOG_SEARCH_ITEM_CARD_BODY_CLASS}>
+        <div className="flex items-center justify-between gap-2 xl:gap-3">
+          <h3 className="min-w-0 flex-1 truncate text-sm font-semibold leading-snug text-foreground xl:text-base">
             {item.name}
           </h3>
-          <span className={catalogPriceClassName}>{formattedPrice}</span>
+          <span
+            className={cn(
+              catalogPriceClassName,
+              "text-lg xl:text-2xl",
+            )}
+          >
+            {formattedPrice}
+          </span>
         </div>
-        <p className="line-clamp-1 text-sm text-muted-foreground">{business.name}</p>
+        <p className="line-clamp-1 text-xs text-muted-foreground xl:text-sm">
+          {business.name}
+        </p>
         <div className="mt-auto pt-1">
           {item.category ? (
             <span className="catalog-category-pill w-fit">{item.category}</span>

@@ -121,8 +121,8 @@ export function BusinessCatalogueItemCard({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-1.5 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 flex-1 line-clamp-2 text-base font-semibold leading-snug text-foreground">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="min-w-0 flex-1 truncate text-base font-semibold leading-snug text-foreground">
             {item.name}
           </h3>
           <span className={catalogPriceClassName}>{formattedPrice}</span>

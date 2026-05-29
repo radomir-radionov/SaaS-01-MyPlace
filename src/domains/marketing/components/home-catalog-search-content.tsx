@@ -14,7 +14,11 @@ import { Input } from "@/shared/components/ui/input";
 import { CatalogResultGridSkeleton } from "@/domains/business/components/catalog-search-card-skeleton";
 import { CatalogSearchBusinessCard } from "@/domains/business/components/catalog-search-business-card";
 import { CatalogSearchItemCard } from "@/domains/business/components/catalog-search-item-card";
-import { BUSINESS_CATALOGUE_GRID_CLASS } from "@/domains/business/components/business-catalogue-grid";
+import {
+  CATALOG_SEARCH_BUSINESS_GRID_CLASS,
+  CATALOG_SEARCH_GRID_CELL_CLASS,
+  CATALOG_SEARCH_ITEM_GRID_CLASS,
+} from "@/domains/business/components/business-catalogue-grid";
 import {
   CatalogFilterFields,
   CatalogFiltersMenu,
@@ -65,6 +69,7 @@ type CatalogItemDetailTarget = Readonly<{
   entry: CatalogueItem;
   businessId: number;
   slug: string;
+  businessName: string;
 }>;
 
 type CatalogSearchItemHit =
@@ -85,9 +90,8 @@ function catalogGridLayoutForItems(
 }
 
 const CATALOG_GRID_CLASS: Record<CatalogGridLayout, string> = {
-  business:
-    "scroll-mt-20 grid w-full gap-4 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]",
-  item: BUSINESS_CATALOGUE_GRID_CLASS,
+  business: CATALOG_SEARCH_BUSINESS_GRID_CLASS,
+  item: CATALOG_SEARCH_ITEM_GRID_CLASS,
 };
 
 function buildCatalogGridItems(data: CatalogSearchResponse): CatalogGridItem[] {
@@ -223,6 +227,7 @@ export function HomeCatalogSearchContent() {
       entry: catalogSearchHitToCatalogueItem(hit),
       businessId: hit.business.id,
       slug: hit.business.slug,
+      businessName: hit.business.name,
     });
     setCatalogDetailOpen(true);
   }, []);
@@ -346,7 +351,8 @@ export function HomeCatalogSearchContent() {
     products: t("filters.typeProducts"),
   };
 
-  const toolbarLoading = showLoading || showBrowseLoading;
+  /** Skeleton grid only while preloading — no toolbar “Loading” spinner. */
+  const toolbarLoading = false;
 
   return (
     <div className="mx-auto w-full max-w-none">
@@ -471,6 +477,7 @@ export function HomeCatalogSearchContent() {
       <BusinessCatalogueItemDetailDialog
         businessId={catalogDetail?.businessId ?? 0}
         slug={catalogDetail?.slug ?? ""}
+        businessName={catalogDetail?.businessName}
         entry={catalogDetail?.entry ?? null}
         open={catalogDetailOpen}
         onOpenChange={handleCatalogDetailOpenChange}
@@ -555,9 +562,9 @@ function CatalogResultGrid({
   onOpenItemDetail: (hit: CatalogSearchItemHit) => void;
 }) {
   return (
-    <ul className={CATALOG_GRID_CLASS[layout]}>
+    <ul className={cn(CATALOG_GRID_CLASS[layout], "list-none p-0")}>
       {items.map((item) => (
-        <li key={item.key}>
+        <li key={item.key} className={CATALOG_SEARCH_GRID_CELL_CLASS}>
           <CatalogGridCard
             item={item}
             isFollowing={isFollowing}
@@ -611,10 +618,13 @@ function CatalogLoadMoreSentinel({
       aria-live="polite"
     >
       {isLoadingMore ? (
-        <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="size-4 animate-spin" aria-hidden />
-          {loadingMoreLabel}
-        </span>
+        <>
+          <Loader2
+            className="size-5 animate-spin text-muted-foreground"
+            aria-hidden
+          />
+          <span className="sr-only">{loadingMoreLabel}</span>
+        </>
       ) : null}
     </div>
   );

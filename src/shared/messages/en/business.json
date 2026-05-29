@@ -75,7 +75,9 @@
       "close": "Close",
       "reviewsTitle": "Reviews",
       "reviewsEmpty": "No reviews yet.",
-      "reviewsEmptyHint": "Start the conversation."
+      "reviewsEmptyHint": "Start the conversation.",
+      "viewBusiness": "View {name} business page",
+      "viewBusinessPage": "View {name} page"
     }
   },
   "selection": {

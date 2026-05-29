@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { X } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { Link } from "@/shared/i18n/navigation";
 import {
   catalogPriceDetailClassName,
   formatCataloguePrice,
@@ -27,6 +28,8 @@ import { cn } from "@/shared/lib/utils";
 export type BusinessCatalogueItemDetailDialogProps = {
   businessId: number;
   slug: string;
+  /** When set (e.g. home catalog search), links to `/business/[slug]`. */
+  businessName?: string;
   entry: CatalogueItem | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -61,6 +64,7 @@ function CatalogueTagPill({
 export function BusinessCatalogueItemDetailDialog({
   businessId,
   slug,
+  businessName,
   entry,
   open,
   onOpenChange,
@@ -161,8 +165,8 @@ export function BusinessCatalogueItemDetailDialog({
                   <CatalogueTagPill variant="primary">{typeLabel}</CatalogueTagPill>
                   <CatalogueTagPill variant="secondary">{categoryLabel}</CatalogueTagPill>
                 </div>
-                <div className="flex items-start justify-between gap-4">
-                  <DialogTitle className="text-2xl font-bold tracking-tight text-brand-text">
+                <div className="flex items-center justify-between gap-4">
+                  <DialogTitle className="min-w-0 flex-1 truncate text-2xl font-bold tracking-tight text-brand-text">
                     {item.name}
                   </DialogTitle>
                   {formattedPrice ? (
@@ -171,6 +175,22 @@ export function BusinessCatalogueItemDetailDialog({
                     </span>
                   ) : null}
                 </div>
+                {businessName ? (
+                  <Link
+                    href={`/business/${slug}`}
+                    className="group inline-flex max-w-full items-center gap-1 rounded-sm text-sm font-medium text-primary underline decoration-primary/50 underline-offset-4 transition-[color,text-decoration-color] hover:decoration-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2"
+                    aria-label={t("catalogue.detail.viewBusiness", { name: businessName })}
+                    onClick={() => onOpenChange(false)}
+                  >
+                    <span className="truncate">
+                      {t("catalogue.detail.viewBusinessPage", { name: businessName })}
+                    </span>
+                    <ChevronRight
+                      className="size-4 shrink-0 transition-transform group-hover:translate-x-0.5"
+                      aria-hidden
+                    />
+                  </Link>
+                ) : null}
                 <CatalogueItemRating
                   averageRating={item.averageRating}
                   reviewCount={item.reviewCount}

@@ -75,7 +75,9 @@
       "close": "Закрыть",
       "reviewsTitle": "Отзывы",
       "reviewsEmpty": "Пока нет отзывов.",
-      "reviewsEmptyHint": "Начните обсуждение."
+      "reviewsEmptyHint": "Начните обсуждение.",
+      "viewBusiness": "Открыть страницу бизнеса {name}",
+      "viewBusinessPage": "Страница «{name}»"
     }
   },
   "selection": {
