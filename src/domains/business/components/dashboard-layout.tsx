@@ -488,7 +488,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     <div className="flex min-h-screen w-full bg-muted/30">
       <aside
         className={cn(
-          "sticky top-0 z-40 hidden h-svh shrink-0 flex-col border-r bg-card transition-[width] duration-200 md:flex",
+          "sticky top-0 z-40 hidden h-svh shrink-0 flex-col border-r bg-card transition-[width] duration-200 lg:flex",
           sidebarCollapsed ? "w-16" : "w-64",
         )}
       >
@@ -554,7 +554,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             : "min-h-screen",
         )}
       >
-        <div className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b bg-card px-4 sm:px-6 md:hidden">
+        <div className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b bg-card px-3 lg:hidden">
           <AppLogo labelClassName="hidden sm:block" />
           <div className="flex shrink-0 items-center gap-1">
             <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>

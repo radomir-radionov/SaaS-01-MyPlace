@@ -76,23 +76,16 @@ type CatalogSearchItemHit =
   | CatalogSearchResponse["services"][number]
   | CatalogSearchResponse["products"][number];
 
-type CatalogGridLayout = "business" | "item";
-
-function catalogGridLayoutForItems(
+function catalogSearchGridClassForItems(
   items: CatalogGridItem[],
   kind: CatalogSearchKind,
-): CatalogGridLayout {
-  if (kind === "services" || kind === "products") return "item";
-  if (kind === "businesses") return "business";
+): string {
+  if (kind === "services" || kind === "products") return CATALOG_SEARCH_ITEM_GRID_CLASS;
+  if (kind === "businesses") return CATALOG_SEARCH_BUSINESS_GRID_CLASS;
   return items.length > 0 && items.every((item) => item.type !== "business")
-    ? "item"
-    : "business";
+    ? CATALOG_SEARCH_ITEM_GRID_CLASS
+    : CATALOG_SEARCH_BUSINESS_GRID_CLASS;
 }
-
-const CATALOG_GRID_CLASS: Record<CatalogGridLayout, string> = {
-  business: CATALOG_SEARCH_BUSINESS_GRID_CLASS,
-  item: CATALOG_SEARCH_ITEM_GRID_CLASS,
-};
 
 function buildCatalogGridItems(data: CatalogSearchResponse): CatalogGridItem[] {
   const items: CatalogGridItem[] = [];
@@ -550,19 +543,19 @@ function CatalogGridCard({
 
 function CatalogResultGrid({
   items,
-  layout,
+  gridClass,
   isFollowing,
   onToggleBusinessFollow,
   onOpenItemDetail,
 }: {
   items: CatalogGridItem[];
-  layout: CatalogGridLayout;
+  gridClass: string;
   isFollowing: (slug: string) => boolean;
   onToggleBusinessFollow: (slug: string) => void;
   onOpenItemDetail: (hit: CatalogSearchItemHit) => void;
 }) {
   return (
-    <ul className={cn(CATALOG_GRID_CLASS[layout], "list-none p-0")}>
+    <ul className={cn(gridClass, "list-none p-0")}>
       {items.map((item) => (
         <li key={item.key} className={CATALOG_SEARCH_GRID_CELL_CLASS}>
           <CatalogGridCard
@@ -668,7 +661,7 @@ function CatalogResultSections({
       <section className="space-y-4" aria-label={t(browseHeadingKey(kind))}>
         <CatalogResultGrid
           items={items}
-          layout={catalogGridLayoutForItems(items, kind)}
+          gridClass={catalogSearchGridClassForItems(items, kind)}
           isFollowing={isFollowing}
           onToggleBusinessFollow={onToggleBusinessFollow}
           onOpenItemDetail={onOpenItemDetail}
@@ -734,7 +727,7 @@ function CatalogResultSections({
           </h2>
           <CatalogResultGrid
             items={section.items}
-            layout={catalogGridLayoutForItems(section.items, kind)}
+            gridClass={catalogSearchGridClassForItems(section.items, kind)}
             isFollowing={isFollowing}
             onToggleBusinessFollow={onToggleBusinessFollow}
             onOpenItemDetail={onOpenItemDetail}

@@ -5,12 +5,17 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
 import type { CatalogSearchBusinessHit } from "@/domains/business/schemas";
 import {
-  formatAverageRating,
+  displayAverageRating,
   hasCatalogueItemRating,
 } from "@/domains/business/components/catalogue-rating-utils";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { CatalogSearchCardImageCta } from "@/domains/business/components/catalog-search-card-image-cta";
+import {
+  CATALOG_SEARCH_PAGE_BODY_CLASS,
+  CATALOG_SEARCH_PAGE_CARD_ASPECT_CLASS,
+  CATALOG_SEARCH_PAGE_IMAGE_ASPECT_CLASS,
+} from "@/domains/business/components/business-catalogue-grid";
 import { cn } from "@/shared/lib/utils";
 
 type CatalogSearchBusinessCardProps = Readonly<{
@@ -36,100 +41,99 @@ export function CatalogSearchBusinessCard({
     averageRating: business.averageRating,
     reviewCount: business.reviewCount,
   });
+  const ratingLabel = displayAverageRating(
+    business.averageRating,
+    business.reviewCount,
+  );
   const addressLabel = business.address?.trim() || null;
 
   return (
-    <Link
-      href={`/business/${business.slug}`}
+    <article
       className={cn(
-        "business-card group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
+        "business-card group relative flex flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
+        CATALOG_SEARCH_PAGE_CARD_ASPECT_CLASS,
         className,
       )}
     >
-      <div className="relative aspect-[4/3] w-full shrink-0 overflow-hidden bg-muted/30">
-        {follow ? (
-          <button
-            type="button"
-            onClick={(event) => {
-              event.preventDefault();
-              event.stopPropagation();
-              follow.onToggle();
-            }}
+      {follow ? (
+        <button
+          type="button"
+          onClick={follow.onToggle}
+          className={cn(
+            "absolute right-2 top-2 z-20 flex h-8 w-8 items-center justify-center rounded-full transition-colors",
+            follow.isFollowing
+              ? "bg-white text-foreground shadow-md ring-1 ring-black/10 hover:bg-white/95"
+              : "bg-black/50 text-white hover:bg-black/70",
+          )}
+          aria-label={
+            follow.isFollowing
+              ? tBusiness("profile.following")
+              : tBusiness("profile.follow")
+          }
+          aria-pressed={follow.isFollowing}
+        >
+          <UserPlus
             className={cn(
-              "absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full transition-colors",
+              "h-4 w-4",
               follow.isFollowing
-                ? "bg-white text-foreground shadow-md ring-1 ring-black/10 hover:bg-white/95"
-                : "bg-black/50 text-white hover:bg-black/70",
+                ? "fill-current text-foreground"
+                : "text-white",
             )}
-            aria-label={
-              follow.isFollowing
-                ? tBusiness("profile.following")
-                : tBusiness("profile.follow")
-            }
-            aria-pressed={follow.isFollowing}
-          >
-            <UserPlus
-              className={cn(
-                "h-4 w-4",
-                follow.isFollowing
-                  ? "fill-current text-foreground"
-                  : "text-white",
-              )}
-              aria-hidden
-            />
-          </button>
-        ) : null}
-        {heroUrl ? (
-          <CatalogImage
-            src={heroUrl}
-            fill
-            sizes="(max-width: 768px) 100vw, 33vw"
-            className="transition-transform duration-300 group-hover:scale-[1.02]"
-            fallback={imageFallback}
+            aria-hidden
           />
-        ) : (
-          imageFallback
-        )}
-        <CatalogSearchCardImageCta label={tHome("viewPage")} />
-      </div>
+        </button>
+      ) : null}
+      <Link
+        href={`/business/${business.slug}`}
+        className="flex min-h-0 flex-1 flex-col outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+      >
+        <div className={CATALOG_SEARCH_PAGE_IMAGE_ASPECT_CLASS}>
+          {heroUrl ? (
+            <CatalogImage
+              src={heroUrl}
+              fill
+              sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+              className="transition-transform duration-300 group-hover:scale-[1.02]"
+              fallback={imageFallback}
+            />
+          ) : (
+            imageFallback
+          )}
+          <CatalogSearchCardImageCta label={tHome("viewPage")} />
+        </div>
 
-      <div className="flex flex-col gap-2 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <h3 className="min-w-0 flex-1 line-clamp-2 text-base font-semibold leading-snug text-foreground">
-            {business.name}
-          </h3>
-          {hasRating && business.averageRating != null ? (
-            <div className="flex shrink-0 items-center gap-1 text-sm">
+        <div className={CATALOG_SEARCH_PAGE_BODY_CLASS}>
+          <div className="flex items-start justify-between gap-2 xl:gap-3">
+            <h3 className="min-w-0 flex-1 line-clamp-2 text-sm font-semibold leading-snug text-foreground xl:text-base">
+              {business.name}
+            </h3>
+            <div className="flex shrink-0 items-center gap-1 text-sm xl:text-base">
               <Star
-                className="size-4 fill-amber-400 text-amber-400"
+                className={cn(
+                  "size-4 shrink-0",
+                  hasRating
+                    ? "fill-amber-400 text-amber-400"
+                    : "text-muted-foreground",
+                )}
                 aria-hidden
               />
-              <span className="font-semibold tabular-nums">
-                {formatAverageRating(business.averageRating)}
-              </span>
+              <span className="font-semibold tabular-nums">{ratingLabel}</span>
             </div>
-          ) : (
-            <div className="flex shrink-0 items-center gap-1 text-xs text-muted-foreground">
-              <Star className="size-4 shrink-0" aria-hidden />
-              <span>{t("noRating")}</span>
-            </div>
-          )}
-        </div>
-        {addressLabel ? (
-          <p className="line-clamp-2 text-sm text-muted-foreground">{addressLabel}</p>
-        ) : null}
-        <p className="line-clamp-1 text-sm text-muted-foreground">
-          <span>{business.category}</span>
-          {hasRating ? (
-            <>
-              <span className="px-1.5" aria-hidden>
-                •
-              </span>
-              <span>{t("reviews", { count: business.reviewCount })}</span>
-            </>
+          </div>
+          {addressLabel ? (
+            <p className="line-clamp-2 text-xs text-muted-foreground xl:text-sm">
+              {addressLabel}
+            </p>
           ) : null}
-        </p>
-      </div>
-    </Link>
+          <p className="mt-auto line-clamp-1 text-xs text-muted-foreground xl:text-sm">
+            <span>{business.category}</span>
+            <span className="px-1.5" aria-hidden>
+              •
+            </span>
+            <span>{t("reviews", { count: business.reviewCount })}</span>
+          </p>
+        </div>
+      </Link>
+    </article>
   );
 }
