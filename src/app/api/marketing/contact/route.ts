@@ -4,8 +4,11 @@ import {
   SUPPORT_CONTACT_MAX_FILES,
   inferredSupportAttachmentMime,
 } from "@/domains/marketing/constants/support-contact-attachments";
-import type { SupportContactBody } from "@/domains/marketing/schemas/contact";
-import { supportContactBodySchema } from "@/domains/marketing/schemas/contact";
+import type {
+  SupportContactBody,
+  SupportContactSubmit,
+} from "@/domains/marketing/schemas/contact";
+import { supportContactSubmitSchema } from "@/domains/marketing/schemas/contact";
 import {
   insertSupportMessage,
   patchSupportMessageAttachments,
@@ -19,8 +22,14 @@ import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
 
 export const runtime = "nodejs";
 
+function requireAccountEmail(sessionUser: Awaited<ReturnType<typeof getSessionUser>>) {
+  const email = sessionUser?.email?.trim();
+  if (!email) return null;
+  return email;
+}
+
 async function parseJsonContact(request: Request): Promise<
-  SupportContactBody | Response
+  SupportContactSubmit | Response
 > {
   let body: unknown;
   try {
@@ -29,7 +38,7 @@ async function parseJsonContact(request: Request): Promise<
     return Response.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const parsed = supportContactBodySchema.safeParse(body);
+  const parsed = supportContactSubmitSchema.safeParse(body);
   if (!parsed.success) {
     return Response.json(
       { error: parsed.error.issues[0]?.message ?? "Invalid request" },
@@ -41,7 +50,7 @@ async function parseJsonContact(request: Request): Promise<
 }
 
 async function parseMultipartContact(request: Request): Promise<
-  | { fields: SupportContactBody; files: SupportContactValidatedFile[] }
+  | { fields: SupportContactSubmit; files: SupportContactValidatedFile[] }
   | Response
 > {
   let formData: FormData;
@@ -54,19 +63,16 @@ async function parseMultipartContact(request: Request): Promise<
     );
   }
 
-  const emailField = formData.get("email");
   const messageField = formData.get("message");
   const localeField = formData.get("locale");
 
-  const email = typeof emailField === "string" ? emailField : "";
   const message = typeof messageField === "string" ? messageField : "";
   const locale =
     typeof localeField === "string" && localeField.trim().length > 0
       ? localeField.trim().slice(0, 8)
       : undefined;
 
-  const parsed = supportContactBodySchema.safeParse({
-    email,
+  const parsed = supportContactSubmitSchema.safeParse({
     message,
     ...(locale !== undefined ? { locale } : {}),
   });
@@ -159,7 +165,7 @@ function submissionFailureResponse(message: string) {
 async function persistContact(
   fields: SupportContactBody,
   validatedFiles: readonly SupportContactValidatedFile[],
-  userId: string | null,
+  userId: string,
 ): Promise<Response> {
   try {
     const { id } = await insertSupportMessage({
@@ -193,16 +199,29 @@ async function persistContact(
 export async function POST(request: Request) {
   const contentType = request.headers.get("content-type") ?? "";
   const sessionUser = await getSessionUser();
-  const userId = sessionUser?.id ?? null;
+  const accountEmail = requireAccountEmail(sessionUser);
+
+  if (!sessionUser || !accountEmail) {
+    return Response.json(
+      { error: "Sign in to send a message." },
+      { status: 401 },
+    );
+  }
+
+  const userId = sessionUser.id;
 
   if (contentType.includes("multipart/form-data")) {
     const parsed = await parseMultipartContact(request);
     if (parsed instanceof Response) return parsed;
-    return persistContact(parsed.fields, parsed.files, userId);
+    return persistContact(
+      { ...parsed.fields, email: accountEmail },
+      parsed.files,
+      userId,
+    );
   }
 
   const fields = await parseJsonContact(request);
   if (fields instanceof Response) return fields;
 
-  return persistContact(fields, [], userId);
+  return persistContact({ ...fields, email: accountEmail }, [], userId);
 }

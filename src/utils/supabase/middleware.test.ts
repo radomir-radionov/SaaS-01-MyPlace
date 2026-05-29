@@ -95,3 +95,65 @@ describe("updateSession auth-surface redirects", () => {
     expect(mocks.createServerClient).not.toHaveBeenCalled();
   });
 });
+
+describe("updateSession protected routes", () => {
+  beforeEach(() => {
+    mocks.createServerClient.mockReset();
+    mocks.getUser.mockReset();
+  });
+
+  test("redirects guests on protected paths to sign-in with next", async () => {
+    const { updateSession } = await loadUpdateSession();
+
+    const response = await updateSession(
+      new NextRequest(new URL("/help/contact", "https://myplace.test")),
+      NextResponse.next(),
+    );
+
+    expect(response.headers.get("location")).toBe(
+      "https://myplace.test/sign-in?next=%2Fhelp%2Fcontact",
+    );
+    expect(mocks.createServerClient).not.toHaveBeenCalled();
+  });
+
+  test("redirects unauthenticated visitors with stale auth cookies", async () => {
+    mocks.getUser.mockResolvedValue({ data: { user: null } });
+    const { updateSession } = await loadUpdateSession();
+
+    const response = await updateSession(
+      authRequest("/profile"),
+      NextResponse.next(),
+    );
+
+    expect(response.headers.get("location")).toBe(
+      "https://myplace.test/sign-in?next=%2Fprofile",
+    );
+  });
+
+  test("redirects guests on help FAQ to sign-in", async () => {
+    const { updateSession } = await loadUpdateSession();
+
+    const response = await updateSession(
+      new NextRequest(new URL("/help/faq", "https://myplace.test")),
+      NextResponse.next(),
+    );
+
+    expect(response.headers.get("location")).toBe(
+      "https://myplace.test/sign-in?next=%2Fhelp%2Ffaq",
+    );
+    expect(mocks.createServerClient).not.toHaveBeenCalled();
+  });
+
+  test("allows public shell routes without auth cookies", async () => {
+    const { updateSession } = await loadUpdateSession();
+
+    const response = await updateSession(
+      new NextRequest(new URL("/about", "https://myplace.test")),
+      NextResponse.next(),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("location")).toBeNull();
+    expect(mocks.createServerClient).not.toHaveBeenCalled();
+  });
+});

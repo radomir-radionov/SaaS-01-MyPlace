@@ -56,9 +56,41 @@ export function withLocalePrefix(
   return `/${locale}${normalized}`;
 }
 
-/** App routes gated at the proxy layer. App shell is public; APIs enforce auth. */
-export function isProtectedPath(_pathWithoutLocale: string): boolean {
-  return false;
+/** Browse-shell routes that require a Supabase session (proxy + layout). */
+export const SHELL_SESSION_REQUIRED_EXACT_PATHS = [
+  "/profile",
+  "/cart",
+  "/following",
+  "/requests",
+  "/messages",
+  "/your-page",
+  "/overview",
+] as const;
+
+/** Prefixes (path equals prefix or starts with `prefix/`). */
+export const SHELL_SESSION_REQUIRED_PREFIX_PATHS = ["/pages", "/help"] as const;
+
+function matchesProtectedPrefix(
+  pathWithoutLocale: string,
+  prefix: string,
+): boolean {
+  return (
+    pathWithoutLocale === prefix || pathWithoutLocale.startsWith(`${prefix}/`)
+  );
+}
+
+/** App routes gated at the proxy layer; public marketing/catalog pages stay open. */
+export function isProtectedPath(pathWithoutLocale: string): boolean {
+  if (
+    (SHELL_SESSION_REQUIRED_EXACT_PATHS as readonly string[]).includes(
+      pathWithoutLocale,
+    )
+  ) {
+    return true;
+  }
+  return SHELL_SESSION_REQUIRED_PREFIX_PATHS.some((prefix) =>
+    matchesProtectedPrefix(pathWithoutLocale, prefix),
+  );
 }
 
 /** Old `/dashboard/*` paths from before the `(shell)` route group. */

@@ -218,6 +218,38 @@
     box-shadow: var(--shadow-logo-hover);
   }
 
+  /** Contact form submit — idle: Add-files outline pill + fog overlay. */
+  .contact-submit-btn-idle {
+    @apply cursor-not-allowed border border-neutral-200/70 bg-neutral-50 !text-neutral-300 shadow-sm;
+    background-image: none !important;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.03) !important;
+    opacity: 1 !important;
+  }
+
+  .contact-submit-btn-idle:hover {
+    @apply bg-neutral-50 !text-neutral-300;
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.03) !important;
+  }
+
+  .contact-submit-btn-idle .contact-submit-btn-label {
+    @apply text-neutral-300;
+  }
+
+  .contact-submit-btn-fog {
+    @apply pointer-events-none absolute inset-0 z-0 rounded-full;
+    background: linear-gradient(
+      180deg,
+      rgb(255 255 255 / 0.88) 0%,
+      rgb(245 245 245 / 0.72) 100%
+    );
+    backdrop-filter: blur(2px);
+  }
+
+  /** Active Pro / Pro+ plan — logo gradient, visually inactive (pricing + profile dialogs). */
+  .brand-cta-gradient-current {
+    @apply cursor-default border border-[hsl(var(--logo-from)/0.35)] bg-gradient-to-r from-[hsl(var(--logo-from)/0.55)] to-[hsl(var(--logo-to)/0.55)] !text-white shadow-none hover:bg-gradient-to-r hover:from-[hsl(var(--logo-from)/0.55)] hover:to-[hsl(var(--logo-to)/0.55)] hover:!text-white disabled:opacity-100 [&_svg]:!text-white;
+  }
+
   .brand-cta-gradient-border {
     @apply bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] p-[2px];
     box-shadow: var(--shadow-gradient-ring);
@@ -272,19 +304,69 @@
   }
 
   .business-segmented-control {
-    @apply inline-flex max-w-full items-center gap-0.5 rounded-full bg-neutral-100 p-1;
+    @apply relative inline-flex max-w-full items-center gap-0.5 rounded-full bg-neutral-100 p-1;
+  }
+
+  .business-segment-indicator {
+    @apply pointer-events-none absolute inset-y-1 left-0 z-0 rounded-full bg-white shadow-sm ring-1 ring-neutral-200;
+    transition:
+      transform 0.42s cubic-bezier(0.34, 1.35, 0.64, 1),
+      width 0.42s cubic-bezier(0.34, 1.35, 0.64, 1),
+      opacity 0.2s ease;
+  }
+
+  .business-segment-indicator-wave {
+    @apply block h-full w-full rounded-full;
+    animation: segment-indicator-wave 0.55s cubic-bezier(0.34, 1.2, 0.64, 1);
+  }
+
+  @keyframes segment-indicator-wave {
+    0% {
+      transform: scaleX(0.88);
+      opacity: 0.82;
+    }
+    45% {
+      transform: scaleX(1.06);
+      opacity: 1;
+    }
+    100% {
+      transform: scaleX(1);
+      opacity: 1;
+    }
   }
 
   .business-segment-item {
-    @apply shrink-0 cursor-pointer whitespace-nowrap rounded-full px-5 py-2 text-sm font-semibold tracking-tight text-brand-muted transition-all;
+    @apply relative z-10 shrink-0 cursor-pointer whitespace-nowrap rounded-full px-5 py-2 text-sm font-semibold tracking-tight text-brand-muted transition-[color,transform] duration-300;
   }
 
   .business-segment-item-active {
-    @apply bg-white text-brand-text shadow-sm ring-1 ring-neutral-200;
+    @apply text-brand-text;
+    animation: segment-label-pop 0.38s cubic-bezier(0.34, 1.2, 0.64, 1);
+  }
+
+  @keyframes segment-label-pop {
+    0% {
+      transform: scale(0.96);
+    }
+    55% {
+      transform: scale(1.04);
+    }
+    100% {
+      transform: scale(1);
+    }
   }
 
   .business-segment-item-inactive {
     @apply hover:text-brand-text;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .business-segment-indicator,
+    .business-segment-indicator-wave,
+    .business-segment-item-active {
+      animation: none;
+      transition: none;
+    }
   }
 
   .business-segment-item-compact {

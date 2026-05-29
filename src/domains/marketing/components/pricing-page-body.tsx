@@ -37,23 +37,15 @@ export function PricingPageBody({ variant = "shell" }: PricingPageBodyProps) {
         >
           <h1
             className={cn(
-              "mb-4 font-bold tracking-tight",
+              "font-bold tracking-tight",
               isShell ? "text-3xl md:text-4xl" : "text-4xl md:text-5xl",
             )}
           >
             {t("title")}
           </h1>
-          <p
-            className={cn(
-              "text-muted-foreground",
-              isShell ? "text-lg" : "text-xl",
-            )}
-          >
-            {t("subtitle")}
-          </p>
         </div>
 
-        <div className={cn(!isShell && "container px-4", "mt-8 md:mt-10")}>
+        <div className={cn(!isShell && "container px-4", "mt-4 md:mt-5")}>
           <PricingPlansSection />
         </div>
       </section>

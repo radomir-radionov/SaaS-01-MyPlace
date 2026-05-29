@@ -8,6 +8,7 @@ import {
   AuthFormDivider,
   AuthFormShell,
 } from "@/domains/auth/components/auth-form-shell";
+import { authLinkClassName } from "@/domains/auth/components/auth-control-styles";
 import { GoogleSignInButton } from "@/domains/auth/components/google-sign-in-button";
 import { PasswordInput } from "@/domains/auth/components/password-input";
 import { useSignInWithGoogle } from "@/domains/auth/mutations/use-sign-in-with-google";
@@ -81,7 +82,7 @@ export function SignInFormClient({
       footer={
         <p className="text-center text-sm text-muted-foreground">
           {t("noAccount")}{" "}
-          <Link href="/sign-up" className="font-medium text-accent hover:underline">
+          <Link href="/sign-up" className={authLinkClassName}>
             {t("signUp")}
           </Link>
         </p>
@@ -110,7 +111,7 @@ export function SignInFormClient({
             <Label htmlFor="password">{t("password")}</Label>
             <Link
               href="/forgot-password"
-              className="text-xs font-medium text-accent hover:underline"
+              className={`text-xs ${authLinkClassName}`}
             >
               {t("forgotPassword")}
             </Link>

@@ -8,11 +8,11 @@ import {
   inferredSupportAttachmentMime,
   isSupportAttachmentContentTypeAllowed,
 } from "@/domains/marketing/constants/support-contact-attachments";
-import type { SupportContactBody } from "@/domains/marketing/schemas/contact";
+import type { SupportContactSubmit } from "@/domains/marketing/schemas/contact";
 
 type SubmitResponse = { ok: true; id: number };
 
-export type SubmitSupportContactInput = SupportContactBody & {
+export type SubmitSupportContactInput = SupportContactSubmit & {
   files?: File[];
 };
 
@@ -36,7 +36,6 @@ export function useSubmitSupportContact() {
       const fileList = input.files ?? [];
       if (fileList.length > 0) {
         const form = new FormData();
-        form.set("email", input.email);
         form.set("message", input.message);
         if (input.locale != null && input.locale !== "") {
           form.set("locale", input.locale);
@@ -63,7 +62,12 @@ export function useSubmitSupportContact() {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
+        body: JSON.stringify({
+          message: input.message,
+          ...(input.locale != null && input.locale !== ""
+            ? { locale: input.locale }
+            : {}),
+        }),
       });
       const data = (await res.json().catch(() => ({}))) as {
         error?: string;

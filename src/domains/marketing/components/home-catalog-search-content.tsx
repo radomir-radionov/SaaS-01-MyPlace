@@ -403,17 +403,34 @@ export function HomeCatalogSearchContent() {
 
   return (
     <div className="mx-auto w-full max-w-none">
-      <div className="relative">
-        <div
-          className="app-soft-gradient pointer-events-none absolute -left-3 -right-3 top-0 z-0 h-full md:-left-5 md:-right-5"
-          aria-hidden
-        />
+      <div className="relative -mx-3 mb-2 w-[calc(100%+1.5rem)] md:-mx-5 md:w-[calc(100%+2.5rem)]">
+        <div className="relative overflow-hidden border-b border-border/60 bg-card">
+          <div
+            className="app-soft-gradient pointer-events-none absolute inset-0"
+            aria-hidden
+          />
+          <div
+            className="pointer-events-none absolute -right-16 -top-20 size-56 rounded-full bg-price/10 blur-3xl"
+            aria-hidden
+          />
+          <div
+            className="pointer-events-none absolute -bottom-24 -left-12 size-48 rounded-full bg-primary/5 blur-3xl"
+            aria-hidden
+          />
 
-        <div className="relative z-10 px-3 pt-8 text-center md:px-5 md:pt-10">
-          <h1 className="font-heading text-3xl font-bold tracking-tight text-brand-text sm:text-4xl">
-            {t("title")}
-          </h1>
-          <p className="mt-3 pb-7 text-lg text-brand-muted">{t("subtitle")}</p>
+          <div className="relative py-6 text-center md:py-8">
+            <h1 className="font-heading text-2xl font-bold leading-tight tracking-tight text-brand-text sm:text-3xl md:text-4xl">
+              {t("titleBefore")}{" "}
+              <span className="catalog-price">{t("titleHighlight")}</span>
+              {t("titleAfter") ? (
+                <span className="text-brand-text"> {t("titleAfter")}</span>
+              ) : null}
+            </h1>
+
+            <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-brand-muted md:mt-4 md:text-lg">
+              {t("subtitle")}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -422,41 +439,41 @@ export function HomeCatalogSearchContent() {
         role="search"
         aria-label={t("searchLabel")}
       >
-            <SearchToolbar
-              input={input}
-              onInputChange={setInput}
-              searchLabel={t("searchLabel")}
-              searchPlaceholder={t("searchPlaceholder")}
-              isLoading={toolbarLoading}
-              loadingLabel={t("loading")}
-              category={category}
-              location={location}
-              facetsLoading={facetsLoading}
-              categories={facets?.categories ?? []}
-              locations={facets?.locations ?? []}
-              popularLocations={facets?.popularLocations ?? []}
-              onCategoryChange={setCategory}
-              onLocationChange={setLocation}
-              categoryLabel={t("filters.categoryLabel")}
-              categoryAllLabel={t("filters.categoryAll")}
-              categoryEmptyLabel={t("filters.categoryEmpty")}
-              categoryOtherLabel={t("filters.categoryOther")}
-              categoryNotListedLabel={t("filters.categoryNotListed")}
-              locationLabel={t("filters.locationLabel")}
-              locationAllLabel={t("filters.locationAll")}
-              useCurrentLocationLabel={t("filters.locationUseCurrent")}
-              geolocationDeniedMessage={t("filters.locationGeolocationDenied")}
-              geolocationFailedMessage={t("filters.locationGeolocationFailed")}
-              reverseGeocodeFailedMessage={t("filters.locationReverseGeocodeFailed")}
-              filtersToggleLabel={t("filters.toggle")}
-              clearAllLabel={t("filters.clearAll")}
-              clearShortLabel={t("filters.clearShort")}
-              onClearAll={resetCatalogSearch}
-              kind={kind}
-              onKindChange={setKind}
-              browseKindLabels={browseKindLabels}
-              browseKindAriaLabel={t("filters.typeLabel")}
-            />
+        <SearchToolbar
+          input={input}
+          onInputChange={setInput}
+          searchLabel={t("searchLabel")}
+          searchPlaceholder={t("searchPlaceholder")}
+          isLoading={toolbarLoading}
+          loadingLabel={t("loading")}
+          category={category}
+          location={location}
+          facetsLoading={facetsLoading}
+          categories={facets?.categories ?? []}
+          locations={facets?.locations ?? []}
+          popularLocations={facets?.popularLocations ?? []}
+          onCategoryChange={setCategory}
+          onLocationChange={setLocation}
+          categoryLabel={t("filters.categoryLabel")}
+          categoryAllLabel={t("filters.categoryAll")}
+          categoryEmptyLabel={t("filters.categoryEmpty")}
+          categoryOtherLabel={t("filters.categoryOther")}
+          categoryNotListedLabel={t("filters.categoryNotListed")}
+          locationLabel={t("filters.locationLabel")}
+          locationAllLabel={t("filters.locationAll")}
+          useCurrentLocationLabel={t("filters.locationUseCurrent")}
+          geolocationDeniedMessage={t("filters.locationGeolocationDenied")}
+          geolocationFailedMessage={t("filters.locationGeolocationFailed")}
+          reverseGeocodeFailedMessage={t("filters.locationReverseGeocodeFailed")}
+          filtersToggleLabel={t("filters.toggle")}
+          clearAllLabel={t("filters.clearAll")}
+          clearShortLabel={t("filters.clearShort")}
+          onClearAll={resetCatalogSearch}
+          kind={kind}
+          onKindChange={setKind}
+          browseKindLabels={browseKindLabels}
+          browseKindAriaLabel={t("filters.typeLabel")}
+        />
       </div>
 
       <div

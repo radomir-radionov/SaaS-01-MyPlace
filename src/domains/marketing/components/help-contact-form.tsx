@@ -1,20 +1,21 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { PaperclipIcon, XIcon } from "lucide-react";
+import { Loader2, PaperclipIcon, XIcon } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
+import { ConsumerSavedEmptyState } from "@/domains/business/components/consumer-saved-empty-state";
 import { SUPPORT_CONTACT_MAX_FILES } from "@/domains/marketing/constants/support-contact-attachments";
 import {
   useSubmitSupportContact,
   validateSupportContactFiles,
 } from "@/domains/marketing/mutations/use-submit-support-contact";
 import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
+import { cn } from "@/shared/lib/utils";
 
 function formatFileBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -25,17 +26,14 @@ function formatFileBytes(bytes: number): string {
 export function HelpContactForm() {
   const t = useTranslations("help");
   const locale = useLocale();
-  const { data: user } = useCurrentUser();
+  const { data: user, isPending } = useCurrentUser();
   const submitMutation = useSubmitSupportContact();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [emailOverride, setEmailOverride] = useState<string | null>(null);
-  const prefilledEmail = user?.email?.trim() ?? "";
-  const email =
-    emailOverride !== null ? emailOverride : prefilledEmail;
-
   const [message, setMessage] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
+
+  const accountEmail = user?.email?.trim() ?? "";
 
   function toastAttachmentIssue(
     code: NonNullable<ReturnType<typeof validateSupportContactFiles>>,
@@ -82,15 +80,12 @@ export function HelpContactForm() {
     setAttachedFiles((prev) => prev.filter((_, i) => i !== index));
   }
 
-
-
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const trimmedEmail = email.trim();
     const trimmedMessage = message.trim();
 
-    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      toast.error(t("validationEmail"));
+    if (!accountEmail) {
+      toast.error(t("contactNoEmail"));
       return;
     }
     if (trimmedMessage.length < 10) {
@@ -106,7 +101,6 @@ export function HelpContactForm() {
 
     submitMutation.mutate(
       {
-        email: trimmedEmail,
         message: trimmedMessage,
         locale,
         files: attachedFiles.length > 0 ? attachedFiles : undefined,
@@ -116,8 +110,6 @@ export function HelpContactForm() {
           setMessage("");
           setAttachedFiles([]);
           if (fileInputRef.current) fileInputRef.current.value = "";
-          if (!user?.email) setEmailOverride("");
-          else setEmailOverride(null);
           toast.success(t("submitSuccess"));
         },
         onError: (err) => {
@@ -129,25 +121,45 @@ export function HelpContactForm() {
     );
   }
 
-  const emailId = "help-contact-email";
+  if (isPending) {
+    return (
+      <div className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
+        <Loader2 className="size-6 animate-spin" aria-hidden />
+        <span>{t("contactLoading")}</span>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <ConsumerSavedEmptyState
+        title={t("contactSignInRequiredTitle")}
+        description={t("contactSignInRequiredDescription")}
+        signInLabel={t("contactSignInCta")}
+        signInHref="/sign-in?next=/help/contact"
+      />
+    );
+  }
+
+  if (!accountEmail) {
+    return (
+      <ConsumerSavedEmptyState
+        title={t("contactNoEmailTitle")}
+        description={t("contactNoEmail")}
+      />
+    );
+  }
+
   const messageId = "help-contact-message";
   const attachmentsInputId = "help-contact-attachments-input";
+  const hasMessage = message.trim().length > 0;
 
   return (
     <form onSubmit={handleSubmit} className="mx-auto max-w-lg space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor={emailId}>{t("contactEmail")}</Label>
-        <Input
-          id={emailId}
-          type="email"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmailOverride(e.target.value)}
-          placeholder={t("contactEmailPlaceholder")}
-          required
-          maxLength={320}
-        />
-      </div>
+      <p className="text-sm text-muted-foreground">
+        {t("contactReplyHint", { email: accountEmail })}
+      </p>
+
       <div className="space-y-2">
         <Label htmlFor={messageId}>{t("contactMessage")}</Label>
         <Textarea
@@ -226,8 +238,21 @@ export function HelpContactForm() {
         ) : null}
       </div>
 
-      <Button type="submit" disabled={submitMutation.isPending}>
-        {submitMutation.isPending ? t("sending") : t("sendMessage")}
+      <Button
+        type="submit"
+        variant={hasMessage ? "gradient" : "outline"}
+        disabled={!hasMessage || submitMutation.isPending}
+        className={cn(
+          "relative overflow-hidden font-semibold",
+          !hasMessage && "contact-submit-btn-idle",
+        )}
+      >
+        {!hasMessage ? (
+          <span className="contact-submit-btn-fog" aria-hidden />
+        ) : null}
+        <span className="contact-submit-btn-label relative z-[1]">
+          {submitMutation.isPending ? t("sending") : t("sendMessage")}
+        </span>
       </Button>
     </form>
   );

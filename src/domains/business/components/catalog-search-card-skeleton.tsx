@@ -5,6 +5,7 @@ import {
   BUSINESS_CATALOGUE_GRID_CLASS,
   CATALOG_SEARCH_BUSINESS_GRID_CLASS,
   CATALOG_SEARCH_GRID_CELL_CLASS,
+  CATALOG_SEARCH_ITEM_GRID_CLASS,
   CATALOG_SEARCH_ITEM_CARD_BODY_CLASS,
   CATALOG_SEARCH_ITEM_CARD_SHELL_CLASS,
   CATALOG_SEARCH_PAGE_BODY_CLASS,
@@ -19,7 +20,9 @@ const CARD_SHELL_CLASS =
 const ITEM_CARD_SHELL_CLASS = cn(CARD_SHELL_CLASS, CATALOG_SEARCH_ITEM_CARD_SHELL_CLASS);
 
 function catalogSearchGridClassForKind(kind: CatalogSearchKind): string {
-  return CATALOG_SEARCH_BUSINESS_GRID_CLASS;
+  return kind === "businesses"
+    ? CATALOG_SEARCH_BUSINESS_GRID_CLASS
+    : CATALOG_SEARCH_ITEM_GRID_CLASS;
 }
 
 export function CatalogSearchBusinessCardSkeleton({
@@ -32,7 +35,7 @@ export function CatalogSearchBusinessCardSkeleton({
       className={cn(CARD_SHELL_CLASS, CATALOG_SEARCH_PAGE_CARD_ASPECT_CLASS, className)}
       aria-hidden
     >
-      <Skeleton className="aspect-[4/3] w-full shrink-0 rounded-none rounded-b-xl" />
+      <Skeleton className="aspect-[3/2] w-full shrink-0 rounded-none rounded-b-xl lg:aspect-[4/3]" />
       <div className={CATALOG_SEARCH_PAGE_BODY_CLASS}>
         <div className="flex items-start justify-between gap-2">
           <Skeleton className="h-5 flex-1" />

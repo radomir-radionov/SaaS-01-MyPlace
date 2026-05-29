@@ -180,9 +180,9 @@ export function UserAccountMenuDropdown({
             {allowSubscribe ? (
               <Button
                 type="button"
-                variant="default"
+                variant="outline"
                 size="sm"
-                className="mt-3 w-full"
+                className="mt-3 w-full gap-2"
                 onPointerDown={(e) => e.preventDefault()}
                 onClick={openPlansDialog}
               >

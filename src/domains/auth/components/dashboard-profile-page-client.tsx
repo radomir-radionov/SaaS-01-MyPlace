@@ -225,7 +225,7 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
             </div>
 
             <div className="flex flex-wrap items-center gap-3 border-t pt-8">
-              <Button type="submit" disabled={!profileDirty || isSavingProfile}>
+              <Button type="submit" variant="gradient" disabled={!profileDirty || isSavingProfile}>
                 {isSavingProfile ? (
                   <>
                     <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />

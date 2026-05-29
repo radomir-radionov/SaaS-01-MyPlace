@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 
 import {
+  isProtectedPath,
   resolveAuthRedirectTarget,
   sanitizeNextPath,
 } from "@/shared/i18n/auth-paths";
@@ -25,6 +26,30 @@ describe("resolveAuthRedirectTarget", () => {
     expect(resolveAuthRedirectTarget("/profile?code=abc&state=xyz&tab=security", "en")).toBe(
       "/profile?tab=security",
     );
+  });
+});
+
+describe("isProtectedPath", () => {
+  test("requires session for account, consumer, seller, and contact routes", () => {
+    expect(isProtectedPath("/profile")).toBe(true);
+    expect(isProtectedPath("/cart")).toBe(true);
+    expect(isProtectedPath("/following")).toBe(true);
+    expect(isProtectedPath("/requests")).toBe(true);
+    expect(isProtectedPath("/messages")).toBe(true);
+    expect(isProtectedPath("/your-page")).toBe(true);
+    expect(isProtectedPath("/overview")).toBe(true);
+    expect(isProtectedPath("/help")).toBe(true);
+    expect(isProtectedPath("/help/faq")).toBe(true);
+    expect(isProtectedPath("/help/contact")).toBe(true);
+    expect(isProtectedPath("/pages")).toBe(true);
+    expect(isProtectedPath("/pages/demo-cafe")).toBe(true);
+  });
+
+  test("keeps public browse shell routes open", () => {
+    expect(isProtectedPath("/")).toBe(false);
+    expect(isProtectedPath("/about")).toBe(false);
+    expect(isProtectedPath("/pricing")).toBe(false);
+    expect(isProtectedPath("/settings")).toBe(false);
   });
 });
 

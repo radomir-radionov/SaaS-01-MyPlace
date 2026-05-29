@@ -16,7 +16,7 @@ import { useCreateOrOpenConversation } from "@/domains/chat/mutations";
 import { ChatApiError } from "@/domains/chat/queries/api-client";
 import { NO_BUSINESS_OWNER_ERROR } from "@/domains/chat/schemas";
 import { Button } from "@/shared/components/ui/button";
-import { cn } from "@/shared/lib/utils";
+import { SegmentedControl } from "@/shared/components/segmented-control";
 
 type RequestKindFilter = "all" | "service" | "product";
 
@@ -75,31 +75,6 @@ function RequestsBusinessGroup({
         ))}
       </ul>
     </section>
-  );
-}
-
-function KindSegment({
-  active,
-  onClick,
-  label,
-}: Readonly<{
-  active: boolean;
-  onClick: () => void;
-  label: string;
-}>) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={cn(
-        "business-segment-item business-segment-item-compact min-w-0 flex-1 sm:flex-none",
-        active ? "business-segment-item-active" : "business-segment-item-inactive",
-      )}
-    >
-      {label}
-    </button>
   );
 }
 
@@ -214,27 +189,18 @@ export function ConsumerRequestsPageClient() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <PageHeader title={t("title")} description={t("description")} />
         {clientRequests.itemKeys.length > 0 ? (
-          <div
-            className="business-segmented-control w-full min-w-0 max-w-full sm:w-fit"
-            role="tablist"
-            aria-label={t("tabsLabel")}
-          >
-            <KindSegment
-              active={kindFilter === "all"}
-              onClick={() => setKindFilter("all")}
-              label={t("tabs.all")}
-            />
-            <KindSegment
-              active={kindFilter === "service"}
-              onClick={() => setKindFilter("service")}
-              label={t("tabs.services")}
-            />
-            <KindSegment
-              active={kindFilter === "product"}
-              onClick={() => setKindFilter("product")}
-              label={t("tabs.products")}
-            />
-          </div>
+          <SegmentedControl
+            value={kindFilter}
+            onChange={setKindFilter}
+            options={[
+              { value: "all" as const, label: t("tabs.all") },
+              { value: "service" as const, label: t("tabs.services") },
+              { value: "product" as const, label: t("tabs.products") },
+            ]}
+            ariaLabel={t("tabsLabel")}
+            compact
+            stretch
+          />
         ) : null}
       </div>
 

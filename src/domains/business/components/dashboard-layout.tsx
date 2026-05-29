@@ -22,6 +22,7 @@ import { Button } from "@/shared/components/ui/button";
 import { DashboardSidebarAuth } from "@/domains/business/components/dashboard-sidebar-auth";
 import { DashboardWorkspaceProvider } from "@/domains/business/components/dashboard-workspace-context";
 import { AppLogo } from "@/shared/components/app-logo";
+import { isProtectedPath } from "@/shared/i18n/auth-paths";
 import { cn } from "@/shared/lib/utils";
 import { useTranslations } from "next-intl";
 import {
@@ -90,9 +91,6 @@ function isDashboardNavActive(pathname: string, href: string): boolean {
   if (href !== "/" && pathname.startsWith(`${href}/`)) return true;
   return false;
 }
-
-/** Browse-shell routes that require a signed-in session. */
-const SHELL_BROWSE_AUTH_PATHS = ["/profile"] as const;
 
 function navBadgeCount(count: number, showCount: boolean): number | undefined {
   if (!showCount || count <= 0) return undefined;
@@ -362,11 +360,8 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
         router.replace("/pricing");
         return;
       }
-      if (
-        !user &&
-        (SHELL_BROWSE_AUTH_PATHS as readonly string[]).includes(pathname)
-      ) {
-        router.replace("/sign-in");
+      if (!user && isProtectedPath(pathname)) {
+        router.replace(`/sign-in?next=${encodeURIComponent(pathname)}`);
         return;
       }
       return;

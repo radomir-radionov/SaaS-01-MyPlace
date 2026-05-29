@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { AuthFormShell } from "@/domains/auth/components/auth-form-shell";
+import { authLinkClassName } from "@/domains/auth/components/auth-control-styles";
 import { useForgotPassword } from "@/domains/auth/mutations/use-forgot-password";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -42,7 +43,7 @@ export function ForgotPasswordFormClient() {
       footer={
         <p className="text-center text-sm text-muted-foreground">
           {t("rememberPassword")}{" "}
-          <Link href="/sign-in" className="font-medium text-accent hover:underline">
+          <Link href="/sign-in" className={authLinkClassName}>
             {t("backToSignIn")}
           </Link>
         </p>

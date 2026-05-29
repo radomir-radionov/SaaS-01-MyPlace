@@ -1,6 +1,9 @@
 {
   "title": "Plans for business owners",
   "subtitle": "Start free with one page. Upgrade to Pro for more catalog space and the overview dashboard.",
+  "billingMonthly": "Monthly",
+  "billingAnnual": "Annual",
+  "billingSaveBadge": "Save 20% when billed annually",
   "currentPlan": {
     "bannerLabel": "Your current plan",
     "cardBadge": "Current plan",
@@ -28,7 +31,8 @@
     },
     "pro": {
       "title": "Pro",
-      "price": "$10",
+      "priceMonthly": "$10",
+      "priceAnnual": "$8",
       "period": "/month",
       "mostPopular": "Most Popular",
       "description": "Run a growing business with more pages, catalog room, and owner tools.",

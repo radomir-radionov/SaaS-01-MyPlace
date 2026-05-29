@@ -12,13 +12,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
+import {
+  BillingPeriodToggle,
+  type BillingPeriod,
+} from "@/shared/components/billing-period-toggle";
 import { cn } from "@/shared/lib/utils";
 
 const SELECTABLE_TIERS = ["free", "pro"] as const satisfies readonly SubscriptionTier[];
 
 type SelectableTier = (typeof SELECTABLE_TIERS)[number];
-
-type BillingPeriod = "monthly" | "annual";
 
 function normalizeTier(tier: SubscriptionTier): SelectableTier {
   return tier === "pro_plus" ? "pro" : tier;
@@ -53,48 +55,6 @@ function tierFeatureKeys(tier: SelectableTier): readonly string[] {
         "feature7",
       ];
   }
-}
-
-function BillingPeriodToggle({
-  value,
-  onChange,
-  monthlyLabel,
-  annualLabel,
-}: Readonly<{
-  value: BillingPeriod;
-  onChange: (value: BillingPeriod) => void;
-  monthlyLabel: string;
-  annualLabel: string;
-}>) {
-  return (
-    <div
-      className="inline-flex rounded-full border border-neutral-200 bg-neutral-100 p-1"
-      role="group"
-      aria-label={monthlyLabel}
-    >
-      {(["monthly", "annual"] as const).map((period) => {
-        const isActive = value === period;
-        const label = period === "monthly" ? monthlyLabel : annualLabel;
-
-        return (
-          <button
-            key={period}
-            type="button"
-            aria-pressed={isActive}
-            className={cn(
-              "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
-              isActive
-                ? "bg-white text-neutral-900 shadow-sm"
-                : "text-neutral-600 hover:text-neutral-900",
-            )}
-            onClick={() => onChange(period)}
-          >
-            {label}
-          </button>
-        );
-      })}
-    </div>
-  );
 }
 
 function tierPriceLabel(
@@ -201,7 +161,7 @@ export function ProfileSubscriptionPlansDialog({
                     {t(`tiers.${tier}.subtitle` as Parameters<typeof t>[0])}
                   </p>
                 </div>
-                <p className="mt-2 font-heading text-xl font-bold tabular-nums text-price">
+                <p className="catalog-price mt-2 font-heading text-xl font-bold tabular-nums">
                   {tierPriceLabel(tier, billingPeriod, t)}
                 </p>
                 <ul className="mt-3 min-h-0 flex-1 space-y-1.5 text-sm text-muted-foreground">
@@ -216,12 +176,23 @@ export function ProfileSubscriptionPlansDialog({
                   <Button
                     type="button"
                     variant={
-                      isCurrent ? "outline" : rankDiff > 0 ? "gradient" : "outline"
+                      isCurrent
+                        ? tier === "pro"
+                          ? "ghost"
+                          : "outline"
+                        : rankDiff > 0
+                          ? "gradient"
+                          : "outline"
                     }
                     size="default"
                     className={cn(
                       "h-10 w-full text-sm font-medium",
-                      isCurrent && "pointer-events-none text-muted-foreground",
+                      isCurrent &&
+                        tier === "pro" &&
+                        "brand-cta-gradient-current pointer-events-none",
+                      isCurrent &&
+                        tier === "free" &&
+                        "pointer-events-none text-muted-foreground",
                     )}
                     disabled={disabled || isPending}
                     onClick={() => onSelectTier(tier)}
