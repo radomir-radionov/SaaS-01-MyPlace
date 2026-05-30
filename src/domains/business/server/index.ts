@@ -1314,6 +1314,8 @@ async function fetchActiveServiceBrowseHits(
           currency: s.currency,
           category: s.category,
           image: s.image,
+          averageRating: s.averageRating,
+          reviewCount: s.reviewCount,
         },
         business: {
           id: s.businessId,
@@ -1368,6 +1370,8 @@ async function fetchActiveProductBrowseHits(
           currency: g.currency,
           category: g.category,
           image: g.image,
+          averageRating: g.averageRating,
+          reviewCount: g.reviewCount,
         },
         business: {
           id: g.businessId,
@@ -1475,6 +1479,8 @@ async function listPublicCatalogPagesDemo(
           currency: s.currency,
           category: s.category,
           image: s.image,
+          averageRating: s.averageRating,
+          reviewCount: s.reviewCount,
         },
         business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
       });
@@ -1502,6 +1508,8 @@ async function listPublicCatalogPagesDemo(
           currency: g.currency,
           category: g.category,
           image: g.image,
+          averageRating: g.averageRating,
+          reviewCount: g.reviewCount,
         },
         business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
       });
@@ -1622,6 +1630,8 @@ async function searchPublicCatalogDemo(
           currency: s.currency,
           category: s.category,
           image: s.image,
+          averageRating: s.averageRating,
+          reviewCount: s.reviewCount,
         },
         business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
       });
@@ -1658,6 +1668,8 @@ async function searchPublicCatalogDemo(
           currency: g.currency,
           category: g.category,
           image: g.image,
+          averageRating: g.averageRating,
+          reviewCount: g.reviewCount,
         },
         business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
       });
@@ -1749,6 +1761,8 @@ async function searchServiceCatalogHits(
           currency: s.currency,
           category: s.category,
           image: s.image,
+          averageRating: s.averageRating,
+          reviewCount: s.reviewCount,
         },
         business: {
           id: s.businessId,
@@ -1805,6 +1819,8 @@ async function searchProductCatalogHits(
           currency: g.currency,
           category: g.category,
           image: g.image,
+          averageRating: g.averageRating,
+          reviewCount: g.reviewCount,
         },
         business: {
           id: g.businessId,

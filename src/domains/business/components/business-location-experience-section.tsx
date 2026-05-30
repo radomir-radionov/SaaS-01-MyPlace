@@ -17,7 +17,11 @@ import {
 import { useTranslations } from "next-intl";
 import type { BusinessPublic, Product, Service } from "@/domains/business/schemas";
 import type { BusinessContactLink } from "@/domains/business/components/business-contact-links";
-import { resolveLocationExperienceData } from "@/domains/business/components/business-location-experience-utils";
+import {
+  isOpeningHoursRowToday,
+  resolveLocationExperienceData,
+  resolveOpeningHoursStatus,
+} from "@/domains/business/components/business-location-experience-utils";
 import { BusinessGalleryDialog } from "@/domains/business/components/business-gallery-dialog";
 import { BusinessMapPreview } from "@/domains/business/components/business-map-preview";
 import { cn } from "@/shared/lib/utils";
@@ -129,6 +133,10 @@ export function BusinessLocationExperienceSection({
 
   const hasAddress = Boolean(address);
   const showHours = openingHours.length > 0;
+  const openingHoursStatus = useMemo(
+    () => (showHours ? resolveOpeningHoursStatus(openingHours) : null),
+    [openingHours, showHours],
+  );
   const showConnect = connectLinks.length > 0;
   const locationEmptyMessage = tLoc("locationNotProvided");
   const portfolioEmptyMessage = tLoc("portfolioNotProvided");
@@ -184,13 +192,30 @@ export function BusinessLocationExperienceSection({
 
           {showHours ? (
             <div className="border-t border-brand-border pt-6">
-                <h2 className="business-section-label mb-3">
-                  {tLoc("openingHoursTitle")}
-                </h2>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h2 className="business-section-label">
+                    {tLoc("openingHoursTitle")}
+                  </h2>
+                  {openingHoursStatus ? (
+                    <span
+                      className={cn(
+                        "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                        openingHoursStatus === "open"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-neutral-100 text-brand-text",
+                      )}
+                    >
+                      {openingHoursStatus === "open"
+                        ? tLoc("openNow")
+                        : tLoc("closedNow")}
+                    </span>
+                  ) : null}
+                </div>
                 <div className="space-y-2">
                   {openingHours.map((row) => {
+                    const isToday = isOpeningHoursRowToday(row);
                     const hoursText =
-                      row.highlight && row.hours === "Closed"
+                      row.hours.toLowerCase() === "closed"
                         ? tLoc("closed")
                         : row.hours;
                     return (
@@ -200,19 +225,19 @@ export function BusinessLocationExperienceSection({
                       >
                         <span
                           className={
-                            row.highlight
+                            isToday
                               ? "flex items-center gap-1.5 font-bold text-brand-text"
                               : "font-bold text-brand-text"
                           }
                         >
-                          {row.highlight ? (
+                          {isToday ? (
                             <Clock className="size-3 shrink-0" aria-hidden />
                           ) : null}
                           {row.label}
                         </span>
                         <span
                           className={
-                            row.highlight
+                            isToday
                               ? "font-black text-brand-text"
                               : "font-medium text-brand-muted"
                           }

@@ -29,6 +29,8 @@
     "galleryImageAlt": "Gallery photo {index}",
     "hoursFallbackLabel": "Hours",
     "closed": "Closed",
+    "openNow": "Open now",
+    "closedNow": "Closed now",
     "mapAlt": "Map preview",
     "mapAttribution": "© OpenStreetMap · CARTO",
     "openMapAria": "Open map for {address}",

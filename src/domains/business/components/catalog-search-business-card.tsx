@@ -113,25 +113,32 @@ export function CatalogSearchBusinessCard({
       </div>
 
       <div className={CATALOG_SEARCH_PAGE_BODY_CLASS}>
-        <div className="flex items-start justify-between gap-2 xl:gap-3">
-          <h3 className="min-w-0 flex-1 line-clamp-2 text-sm font-semibold leading-snug text-foreground xl:text-base">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="min-w-0 flex-1 line-clamp-1 text-base font-semibold leading-snug text-foreground">
             {business.name}
           </h3>
-          <div className="flex shrink-0 items-center gap-1 text-sm xl:text-base">
+          <div className="flex shrink-0 items-center gap-1 text-base">
             <Star
               className={cn(
-                "size-4 shrink-0",
+                "size-[1.125rem] shrink-0",
                 hasRating
                   ? "fill-amber-400 text-amber-400"
                   : "text-muted-foreground",
               )}
               aria-hidden
             />
-            <span className="font-semibold tabular-nums">{ratingLabel}</span>
+            <span
+              className={cn(
+                "font-semibold tabular-nums",
+                hasRating ? "text-foreground" : "text-muted-foreground",
+              )}
+            >
+              {ratingLabel}
+            </span>
           </div>
         </div>
         {addressLabel ? (
-          <p className="line-clamp-2 text-xs text-muted-foreground xl:text-sm">
+          <p className="line-clamp-1 text-sm text-muted-foreground">
             {addressLabel}
           </p>
         ) : null}

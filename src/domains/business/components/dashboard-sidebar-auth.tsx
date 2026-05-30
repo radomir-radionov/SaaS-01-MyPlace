@@ -52,7 +52,7 @@ export function DashboardSidebarAuth({
           variant="outline"
           className={cn(
             "h-9 w-full min-w-0 gap-0 overflow-hidden border-neutral-900 bg-neutral-900 text-white shadow-none hover:bg-neutral-800 hover:text-white",
-            collapsed ? "justify-center px-0" : "justify-start px-3",
+            "justify-start px-3",
           )}
           asChild
           aria-label={collapsed ? signInLabel : undefined}
@@ -78,7 +78,7 @@ export function DashboardSidebarAuth({
           variant="outline"
           className={cn(
             "h-9 w-full min-w-0 gap-0 overflow-hidden",
-            collapsed ? "justify-center px-0" : "justify-start px-3",
+            "justify-start px-3",
           )}
           asChild
           aria-label={collapsed ? signUpLabel : undefined}

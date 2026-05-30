@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
 import {
-  catalogPriceCompactClassName,
+  catalogPriceRowClassName,
   formatCataloguePrice,
   type CatalogueItem,
 } from "@/domains/business/components/business-catalogue-utils";
@@ -13,6 +13,7 @@ import {
   RequestStatusBadge,
   type RequestStatusTone,
 } from "@/domains/business/components/request-status-badge";
+import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { useBusinessById } from "@/domains/business/queries";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
@@ -43,6 +44,12 @@ export function ConsumerCatalogItemRow({
   const showImage = Boolean(item.image) && !imageFailed;
   const kindLabel =
     entry.kind === "service" ? t("itemKindService") : t("itemKindProduct");
+  const imageFallback = (
+    <CatalogMediaPlaceholder
+      variant={entry.kind === "service" ? "service" : "product"}
+      className="[&_svg]:size-9"
+    />
+  );
 
   const businessHref = business ? `/business/${business.slug}` : null;
   const rowContent = (
@@ -58,7 +65,7 @@ export function ConsumerCatalogItemRow({
             onError={() => setImageFailed(true)}
           />
         ) : (
-          <div className="h-full w-full bg-gradient-to-br from-neutral-200 to-neutral-100" />
+          imageFallback
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -69,7 +76,7 @@ export function ConsumerCatalogItemRow({
         {business ? (
           <p className="truncate text-sm text-neutral-600">{business.name}</p>
         ) : null}
-        <p className={catalogPriceCompactClassName}>
+        <p className={catalogPriceRowClassName}>
           {formatCataloguePrice(item.price, undefined, item.currency)}
         </p>
         {statusLabel ? (

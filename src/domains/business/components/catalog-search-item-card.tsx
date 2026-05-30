@@ -1,5 +1,6 @@
 "use client";
 
+import { Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type {
   CatalogSearchProductHit,
@@ -19,6 +20,10 @@ import {
   CATALOG_SEARCH_ITEM_CARD_IMAGE_ASPECT_CLASS,
   CATALOG_SEARCH_ITEM_CARD_SHELL_CLASS,
 } from "@/domains/business/components/business-catalogue-grid";
+import {
+  displayAverageRating,
+  hasCatalogueItemRating,
+} from "@/domains/business/components/catalogue-rating-utils";
 import { cn } from "@/shared/lib/utils";
 
 type CatalogSearchItemCardProps = Readonly<{
@@ -47,6 +52,11 @@ export function CatalogSearchItemCard({
   const item = isService ? hit.service : hit.product;
   const { business } = hit;
   const formattedPrice = formatCataloguePrice(item.price, undefined, item.currency) ?? item.price;
+  const hasRating = hasCatalogueItemRating({
+    averageRating: item.averageRating,
+    reviewCount: item.reviewCount,
+  });
+  const ratingLabel = displayAverageRating(item.averageRating, item.reviewCount);
   const imageFallback = (
     <CatalogMediaPlaceholder variant={isService ? "service" : "product"} />
   );
@@ -94,6 +104,25 @@ export function CatalogSearchItemCard({
           <h3 className="min-w-0 flex-1 truncate text-sm font-semibold leading-snug text-foreground xl:text-base">
             {item.name}
           </h3>
+          <div className="flex shrink-0 items-center gap-1 text-sm xl:text-base">
+            <Star
+              className={cn(
+                "size-4 shrink-0 xl:size-[1.125rem]",
+                hasRating
+                  ? "fill-amber-400 text-amber-400"
+                  : "text-muted-foreground",
+              )}
+              aria-hidden
+            />
+            <span
+              className={cn(
+                "font-semibold tabular-nums",
+                hasRating ? "text-foreground" : "text-muted-foreground",
+              )}
+            >
+              {ratingLabel}
+            </span>
+          </div>
           <span
             className={cn(
               catalogPriceClassName,

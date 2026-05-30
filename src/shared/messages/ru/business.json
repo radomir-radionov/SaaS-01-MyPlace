@@ -29,6 +29,8 @@
     "galleryImageAlt": "Фото галереи {index}",
     "hoursFallbackLabel": "Часы работы",
     "closed": "Закрыто",
+    "openNow": "Сейчас открыто",
+    "closedNow": "Сейчас закрыто",
     "mapAlt": "Превью карты",
     "mapAttribution": "© OpenStreetMap · CARTO",
     "openMapAria": "Открыть карту: {address}",

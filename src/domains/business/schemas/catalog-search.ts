@@ -99,6 +99,8 @@ export const catalogSearchServiceHitSchema = z.object({
     currency: catalogCurrencySchema,
     category: z.string().nullable(),
     image: z.string().nullable(),
+    averageRating: z.number().nullable(),
+    reviewCount: z.number().int().min(0),
   }),
   business: z.object({
     id: z.number(),
@@ -117,6 +119,8 @@ export const catalogSearchProductHitSchema = z.object({
     currency: catalogCurrencySchema,
     category: z.string().nullable(),
     image: z.string().nullable(),
+    averageRating: z.number().nullable(),
+    reviewCount: z.number().int().min(0),
   }),
   business: z.object({
     id: z.number(),

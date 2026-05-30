@@ -103,11 +103,12 @@ function RequestsChatPanelInner({
   const t = useTranslations("dashboard.consumer.requests");
   const tBusiness = useTranslations("business");
   const { data: threads = [], isLoading: threadsLoading } =
-    useConversations(true);
+    useConversations(!ownsTargetBusiness);
 
   const existingThread = useMemo(
-    () => pickLatestThreadForBusiness(threads, businessId),
-    [businessId, threads],
+    () =>
+      ownsTargetBusiness ? null : pickLatestThreadForBusiness(threads, businessId),
+    [businessId, ownsTargetBusiness, threads],
   );
 
   const needsCreate = !ownsTargetBusiness && existingThread == null;
@@ -118,12 +119,11 @@ function RequestsChatPanelInner({
     error: createError,
   } = useOpenConversationForBusiness(businessId, needsCreate);
 
-  const thread = ownsTargetBusiness
-    ? existingThread
-    : (existingThread ?? createdThread ?? null);
+  const thread = existingThread ?? createdThread ?? null;
 
   const openError = useMemo(() => {
-    if (ownsTargetBusiness || createError == null) return null;
+    if (ownsTargetBusiness) return null;
+    if (createError == null) return null;
     if (
       createError instanceof ChatApiError &&
       createError.code === NO_BUSINESS_OWNER_ERROR
@@ -135,6 +135,14 @@ function RequestsChatPanelInner({
 
   const isOpening =
     threadsLoading || (needsCreate && isCreating && thread == null);
+
+  if (ownsTargetBusiness) {
+    return (
+      <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-muted-foreground">
+        {t("noClientMessages")}
+      </div>
+    );
+  }
 
   if (isOpening && openError == null) {
     return (
@@ -151,14 +159,6 @@ function RequestsChatPanelInner({
         {openError === "noOwner"
           ? tBusiness("toast.messageNoOwner")
           : tBusiness("toast.messageOpenError")}
-      </div>
-    );
-  }
-
-  if (ownsTargetBusiness && thread == null) {
-    return (
-      <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-muted-foreground">
-        {t("noClientMessages")}
       </div>
     );
   }

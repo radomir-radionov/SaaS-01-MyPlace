@@ -1,27 +1,63 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
-import { Link } from "@/shared/i18n/navigation";
+import { Link, useRouter } from "@/shared/i18n/navigation";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
+import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
 import { useResolvedCatalogItemKeys } from "@/domains/business/hooks/use-resolved-catalog-item-keys";
-import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
+import {
+  UNCATEGORIZED,
+  type CatalogueItem,
+} from "@/domains/business/components/business-catalogue-utils";
+import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
+import { CatalogSearchItemCard } from "@/domains/business/components/catalog-search-item-card";
 import { ConsumerSavedEmptyState } from "@/domains/business/components/consumer-saved-empty-state";
-import { ConsumerCatalogItemRow } from "@/domains/business/components/consumer-catalog-item-row";
+import { CatalogClearButton } from "@/domains/business/components/catalog-clear-button";
+import { catalogItemStorageKey } from "@/domains/business/catalog-item-storage-key";
 import { useBusinessById } from "@/domains/business/queries";
 import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/components/ui/select";
+import {
+  CATALOG_SEARCH_GRID_CELL_CLASS,
+  CATALOG_SEARCH_ITEM_GRID_CLASS,
+} from "@/domains/business/components/business-catalogue-grid";
+import type {
+  BusinessPublic,
+  CatalogSearchProductHit,
+  CatalogSearchServiceHit,
+} from "@/domains/business/schemas";
+
+type PriceSort = "default" | "priceAsc" | "priceDesc";
+
+type CatalogItemDetailTarget = Readonly<{
+  entry: CatalogueItem;
+  businessId: number;
+  slug: string;
+  businessName: string;
+}>;
 
 function FavoritesBusinessGroup({
   businessId,
   items,
   onRemove,
+  onOpenDetail,
 }: Readonly<{
   businessId: number;
   items: CatalogueItem[];
   onRemove: (entry: CatalogueItem) => void;
+  onOpenDetail: (entry: CatalogueItem, business: BusinessPublic) => void;
 }>) {
   const t = useTranslations("dashboard.consumer.favorites");
   const { data: business, isLoading } = useBusinessById(businessId);
@@ -42,13 +78,20 @@ function FavoritesBusinessGroup({
           t("unknownBusiness")
         )}
       </h2>
-      <ul className="flex flex-col gap-3">
+      <ul className={CATALOG_SEARCH_ITEM_GRID_CLASS}>
         {items.map((entry) => (
-          <li key={`${entry.kind}-${entry.item.id}`}>
-            <ConsumerCatalogItemRow
-              entry={entry}
-              onRemove={() => onRemove(entry)}
-            />
+          <li
+            key={`${entry.kind}-${entry.item.id}`}
+            className={CATALOG_SEARCH_GRID_CELL_CLASS}
+          >
+            {business ? (
+              <FavoriteCatalogItemCard
+                business={business}
+                entry={entry}
+                onRemove={() => onRemove(entry)}
+                onOpenDetail={() => onOpenDetail(entry, business)}
+              />
+            ) : null}
           </li>
         ))}
       </ul>
@@ -56,16 +99,199 @@ function FavoritesBusinessGroup({
   );
 }
 
+function FavoriteCatalogItemCard({
+  business,
+  entry,
+  onRemove,
+  onOpenDetail,
+}: Readonly<{
+  business: BusinessPublic;
+  entry: CatalogueItem;
+  onRemove: () => void;
+  onOpenDetail: () => void;
+}>) {
+  return (
+    <CatalogSearchItemCard
+      hit={toCatalogSearchItemHit(entry, business)}
+      onSelect={onOpenDetail}
+      favoriteAction={{
+        isFavorite: true,
+        onToggle: onRemove,
+      }}
+    />
+  );
+}
+
+function toCatalogSearchItemHit(
+  entry: CatalogueItem,
+  business: BusinessPublic,
+): CatalogSearchServiceHit | CatalogSearchProductHit {
+  const businessHit = {
+    id: business.id,
+    slug: business.slug,
+    name: business.name,
+    logo: business.logo,
+  };
+
+  if (entry.kind === "service") {
+    return {
+      service: {
+        id: entry.item.id,
+        name: entry.item.name,
+        description: entry.item.description,
+        price: entry.item.price,
+        currency: entry.item.currency,
+        category: entry.item.category,
+        image: entry.item.image,
+      },
+      business: businessHit,
+    };
+  }
+
+  return {
+    product: {
+      id: entry.item.id,
+      name: entry.item.name,
+      description: entry.item.description,
+      price: entry.item.price,
+      currency: entry.item.currency,
+      category: entry.item.category,
+      image: entry.item.image,
+    },
+    business: businessHit,
+  };
+}
+
 export function ConsumerFavoritesPageClient() {
   const t = useTranslations("dashboard.consumer.favorites");
   const tBusiness = useTranslations("business");
+  const router = useRouter();
   const access = useConsumerAccess();
   const clientFavorites = useClientFavorites();
+  const clientRequests = useClientRequests();
   const { entries, isLoading } = useResolvedCatalogItemKeys(
     access.canAddToFavorites ? clientFavorites.itemKeys : [],
   );
 
-  const grouped = useMemo(() => groupEntriesByBusiness(entries), [entries]);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [priceRangeInput, setPriceRangeInput] = useState("");
+  const [priceSort, setPriceSort] = useState<PriceSort>("default");
+  const [catalogDetail, setCatalogDetail] = useState<CatalogItemDetailTarget | null>(
+    null,
+  );
+  const [catalogDetailOpen, setCatalogDetailOpen] = useState(false);
+
+  const formatCategory = useCallback(
+    (category: string) =>
+      category === UNCATEGORIZED ? tBusiness("otherCategory") : category,
+    [tBusiness],
+  );
+
+  const handleOpenItemDetail = useCallback(
+    (entry: CatalogueItem, business: BusinessPublic) => {
+      setCatalogDetail({
+        entry,
+        businessId: business.id,
+        slug: business.slug,
+        businessName: business.name,
+      });
+      setCatalogDetailOpen(true);
+    },
+    [],
+  );
+
+  const handleCatalogDetailOpenChange = useCallback((open: boolean) => {
+    setCatalogDetailOpen(open);
+    if (!open) setCatalogDetail(null);
+  }, []);
+
+  const handleAddToFavorites = useCallback(
+    (entry: CatalogueItem) => {
+      if (!access.canAddToFavorites) return;
+      if (clientFavorites.isFavorite(entry)) {
+        clientFavorites.removeFromFavorites(entry);
+        toast.success(tBusiness("catalogue.removedFromFavorites"));
+        return;
+      }
+      clientFavorites.addToFavorites(entry);
+      toast.success(tBusiness("catalogue.addedToFavorites"));
+    },
+    [access.canAddToFavorites, clientFavorites, tBusiness],
+  );
+
+  const handleAddToRequest = useCallback(
+    (entry: CatalogueItem) => {
+      if (!access.canAddToRequest) return;
+      if (clientRequests.isInRequest(entry)) {
+        clientRequests.removeFromRequest(entry);
+        toast.success(tBusiness("catalogue.removedFromRequest"));
+        return;
+      }
+      clientRequests.addToRequest(entry);
+      toast.success(tBusiness("catalogue.addedToRequest"));
+      router.push(
+        `/requests?item=${encodeURIComponent(catalogItemStorageKey(entry))}`,
+      );
+    },
+    [access.canAddToRequest, clientRequests, router, tBusiness],
+  );
+
+  const clearFilters = useCallback(() => {
+    setSearchQuery("");
+    setPriceRangeInput("");
+    setPriceSort("default");
+  }, []);
+
+  const hasFilters =
+    searchQuery.trim().length > 0 ||
+    priceRangeInput.trim().length > 0 ||
+    priceSort !== "default";
+
+  const filteredEntries = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const { minPrice, maxPrice } = parsePriceRangeInput(priceRangeInput);
+
+    let filtered = entries;
+
+    if (query.length > 0) {
+      filtered = filtered.filter((entry) => {
+        const name = entry.item.name.toLowerCase();
+        const description = entry.item.description?.toLowerCase() ?? "";
+        return name.includes(query) || description.includes(query);
+      });
+    }
+
+    if (minPrice !== null) {
+      filtered = filtered.filter((entry) => {
+        const price = parseItemPrice(entry.item.price);
+        return price !== null && price >= minPrice;
+      });
+    }
+
+    if (maxPrice !== null) {
+      filtered = filtered.filter((entry) => {
+        const price = parseItemPrice(entry.item.price);
+        return price !== null && price <= maxPrice;
+      });
+    }
+
+    if (priceSort === "default") return filtered;
+
+    return [...filtered].sort((a, b) => {
+      const missingPrice =
+        priceSort === "priceAsc" ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
+      const aPrice = parseItemPrice(a.item.price) ?? missingPrice;
+      const bPrice = parseItemPrice(b.item.price) ?? missingPrice;
+
+      if (priceSort === "priceAsc") return aPrice - bPrice;
+      return bPrice - aPrice;
+    });
+  }, [entries, priceRangeInput, priceSort, searchQuery]);
+
+  const grouped = useMemo(
+    () => groupEntriesByBusiness(filteredEntries),
+    [filteredEntries],
+  );
 
   const notifyComingSoon = useCallback(() => {
     toast.info(tBusiness("comingSoon"));
@@ -95,8 +321,7 @@ export function ConsumerFavoritesPageClient() {
 
   if (access.isGuest) {
     return (
-      <div className="mx-auto w-full max-w-6xl space-y-6">
-        <PageHeader title={t("title")} description={t("guestDescription")} />
+      <div className="mx-auto w-full max-w-6xl">
         <ConsumerSavedEmptyState
           title={t("emptyGuestTitle")}
           description={t("emptyGuestDescription")}
@@ -108,8 +333,7 @@ export function ConsumerFavoritesPageClient() {
 
   if (!access.canAddToFavorites) {
     return (
-      <div className="mx-auto w-full max-w-6xl space-y-6">
-        <PageHeader title={t("title")} description={t("notAvailableDescription")} />
+      <div className="mx-auto w-full max-w-6xl">
         <ConsumerSavedEmptyState
           title={t("notAvailableTitle")}
           description={t("notAvailableDescription")}
@@ -120,8 +344,6 @@ export function ConsumerFavoritesPageClient() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
-      <PageHeader title={t("title")} description={t("description")} />
-
       {clientFavorites.itemKeys.length === 0 ? (
         <ConsumerSavedEmptyState
           title={t("emptyTitle")}
@@ -149,28 +371,118 @@ export function ConsumerFavoritesPageClient() {
         />
       ) : (
         <>
-          <div className="space-y-8">
-            {grouped.map((group) => (
-              <FavoritesBusinessGroup
-                key={group.businessId}
-                businessId={group.businessId}
-                items={group.items}
-                onRemove={handleRemove}
+          <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-background p-4 sm:flex-row sm:items-end">
+            <div className="flex-1 space-y-2">
+              <Label htmlFor="favorites-search">{t("searchLabel")}</Label>
+              <Input
+                id="favorites-search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder={t("searchPlaceholder")}
               />
-            ))}
+            </div>
+            <div className="space-y-2 sm:w-[18rem]">
+              <Label htmlFor="favorites-price-range">{t("priceRangeLabel")}</Label>
+              <Input
+                id="favorites-price-range"
+                inputMode="decimal"
+                value={priceRangeInput}
+                onChange={(event) => setPriceRangeInput(event.target.value)}
+                placeholder={t("priceRangePlaceholder")}
+              />
+            </div>
+            <div className="space-y-2 sm:w-[14rem]">
+              <Label>{t("sortLabel")}</Label>
+              <Select
+                value={priceSort}
+                onValueChange={(value) => setPriceSort(value as PriceSort)}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={t("sortPlaceholder")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="default">{t("sortDefault")}</SelectItem>
+                  <SelectItem value="priceAsc">{t("sortPriceAsc")}</SelectItem>
+                  <SelectItem value="priceDesc">{t("sortPriceDesc")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {hasFilters ? (
+              <CatalogClearButton
+                onClick={clearFilters}
+                ariaLabel={t("clearFiltersAll")}
+                label={t("clearFilters")}
+                className="sm:mb-0.5"
+              />
+            ) : null}
           </div>
-          <div className="flex flex-wrap items-center gap-3 border-t border-border/60 pt-6">
-            <Button
-              type="button"
-              size="lg"
-              className="min-w-[9.5rem] bg-neutral-900 font-semibold text-white hover:bg-neutral-800"
-              onClick={handleCheckout}
-            >
-              {t("checkout")}
-            </Button>
-          </div>
+
+          {grouped.length === 0 ? (
+            <ConsumerSavedEmptyState
+              title={t("filteredEmptyTitle")}
+              description={t("filteredEmptyDescription")}
+              action={
+                <CatalogClearButton
+                  onClick={clearFilters}
+                  ariaLabel={t("clearFiltersAll")}
+                  label={t("clearFilters")}
+                  alwaysShowLabel
+                />
+              }
+            />
+          ) : (
+            <>
+              <div className="space-y-8">
+                {grouped.map((group) => (
+                  <FavoritesBusinessGroup
+                    key={group.businessId}
+                    businessId={group.businessId}
+                    items={group.items}
+                    onRemove={handleRemove}
+                    onOpenDetail={handleOpenItemDetail}
+                  />
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-3 border-t border-border/60 pt-6">
+                <Button
+                  type="button"
+                  size="lg"
+                  className="min-w-[9.5rem] bg-neutral-900 font-semibold text-white hover:bg-neutral-800"
+                  onClick={handleCheckout}
+                >
+                  {t("checkout")}
+                </Button>
+              </div>
+            </>
+          )}
         </>
       )}
+
+      <BusinessCatalogueItemDetailDialog
+        businessId={catalogDetail?.businessId ?? 0}
+        slug={catalogDetail?.slug ?? ""}
+        businessName={catalogDetail?.businessName}
+        entry={catalogDetail?.entry ?? null}
+        open={catalogDetailOpen}
+        onOpenChange={handleCatalogDetailOpenChange}
+        formatCategory={formatCategory}
+        onAddToFavorites={
+          access.canAddToFavorites && catalogDetail ? handleAddToFavorites : undefined
+        }
+        onAddToRequest={
+          access.canAddToRequest && catalogDetail ? handleAddToRequest : undefined
+        }
+        isFavorite={
+          catalogDetail?.entry
+            ? clientFavorites.isFavorite(catalogDetail.entry)
+            : false
+        }
+        isInRequest={
+          catalogDetail?.entry
+            ? clientRequests.isInRequest(catalogDetail.entry)
+            : false
+        }
+      />
     </div>
   );
 }
@@ -193,14 +505,37 @@ function groupEntriesByBusiness(entries: CatalogueItem[]): FavoritesGroup[] {
     .sort((a, b) => a.businessId - b.businessId);
 }
 
-function PageHeader({
-  title,
-  description,
-}: Readonly<{ title: string; description: string }>) {
-  return (
-    <div>
-      <h1 className="font-heading text-2xl font-bold tracking-tight">{title}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{description}</p>
-    </div>
-  );
+function parsePriceInput(value: string): number | null {
+  const raw = value.trim();
+  if (raw.length === 0) return null;
+  const normalised = raw.replace(",", ".");
+  const parsed = Number(normalised);
+  if (!Number.isFinite(parsed)) return null;
+  return parsed;
+}
+
+function parsePriceRangeInput(value: string): {
+  minPrice: number | null;
+  maxPrice: number | null;
+} {
+  const raw = value.trim();
+  if (raw.length === 0) return { minPrice: null, maxPrice: null };
+
+  const matches = raw.match(/(\d+(?:[.,]\d+)?)/g);
+  if (!matches || matches.length === 0) return { minPrice: null, maxPrice: null };
+
+  const min = matches[0] ? parsePriceInput(matches[0]) : null;
+  const max = matches[1] ? parsePriceInput(matches[1]) : null;
+
+  if (min !== null && max !== null && min > max) {
+    return { minPrice: max, maxPrice: min };
+  }
+
+  return { minPrice: min, maxPrice: max };
+}
+
+function parseItemPrice(value: string): number | null {
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed)) return null;
+  return parsed;
 }

@@ -59,9 +59,6 @@ const SIDEBAR_STORAGE_KEY = "dashboard-sidebar-collapsed";
 function readInitialSidebarCollapsed(): boolean {
   if (typeof window === "undefined") return false;
   try {
-    if (window.location.pathname.endsWith("/requests")) {
-      return true;
-    }
     return localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true";
   } catch {
     return false;
@@ -255,7 +252,7 @@ function DashboardNavItem({
             isActive,
             cn(
               "h-9 w-full min-w-0 gap-0 overflow-hidden",
-              collapsed ? "justify-center px-0" : "justify-start px-3",
+              "justify-start px-3",
             ),
           )}
           aria-label={collapsed ? collapsedLabel : undefined}
@@ -404,12 +401,6 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(
     readInitialSidebarCollapsed,
   );
-
-  useEffect(() => {
-    if (!isRequestsWorkspace(pathname)) return;
-    setSidebarCollapsed(true);
-    persistSidebarCollapsed(true);
-  }, [pathname]);
 
   const toggleSidebar = () => {
     setSidebarCollapsed((prev) => {

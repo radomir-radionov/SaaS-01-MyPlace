@@ -11,6 +11,7 @@ import { SegmentedControl } from "@/shared/components/segmented-control";
 import { useTranslations } from "next-intl";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
+import { CatalogClearButton } from "@/domains/business/components/catalog-clear-button";
 import { CatalogResultGridSkeleton } from "@/domains/business/components/catalog-search-card-skeleton";
 import { CatalogSearchBusinessCard } from "@/domains/business/components/catalog-search-business-card";
 import { CatalogSearchItemCard } from "@/domains/business/components/catalog-search-item-card";
@@ -38,7 +39,7 @@ import {
   type CatalogSearchServiceHit,
 } from "@/domains/business/schemas/catalog-search";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, Loader2, Search, X } from "lucide-react";
+import { ArrowUp, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { catalogSearchHitToCatalogueItem } from "@/domains/business/catalog-search-hit";
@@ -1072,17 +1073,11 @@ function SearchToolbar({
         ) : null}
 
         {hasActiveSearchOrFilters ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-9 shrink-0 gap-1.5 rounded-full border-border bg-background px-2.5 shadow-xs sm:px-3"
+          <CatalogClearButton
             onClick={onClearAll}
-            aria-label={clearAllLabel}
-          >
-            <X className="size-4 shrink-0" aria-hidden />
-            <span className="hidden sm:inline">{clearShortLabel}</span>
-          </Button>
+            ariaLabel={clearAllLabel}
+            label={clearShortLabel}
+          />
         ) : null}
       </div>
 

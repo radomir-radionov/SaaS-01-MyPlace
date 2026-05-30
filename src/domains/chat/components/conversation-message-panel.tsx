@@ -9,8 +9,9 @@ import { toast } from "sonner";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
+import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import {
-  catalogPriceCompactClassName,
+  catalogPriceRowClassName,
   formatCataloguePrice,
   UNCATEGORIZED,
   type CatalogueItem,
@@ -242,7 +243,10 @@ function RequestedItemBanner({
             className="h-full w-full object-cover"
           />
         ) : (
-          <div className="h-full w-full bg-gradient-to-br from-neutral-200 to-neutral-100" />
+          <CatalogMediaPlaceholder
+            variant={entry.kind === "service" ? "service" : "product"}
+            className="[&_svg]:size-7"
+          />
         )}
       </div>
       <div className="min-w-0 flex-1">
@@ -255,7 +259,7 @@ function RequestedItemBanner({
         <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-muted">
           {kindLabel}
         </p>
-        <p className={catalogPriceCompactClassName}>
+        <p className={catalogPriceRowClassName}>
           {formatCataloguePrice(item.price, undefined, item.currency)}
         </p>
         {statusLabel ? (
