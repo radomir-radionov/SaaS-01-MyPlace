@@ -19,6 +19,106 @@ export type OpeningHoursRow = {
   highlight?: boolean;
 };
 
+export type OpeningHoursStatus = "open" | "closed";
+
+const DAY_INDEX: Record<string, number> = {
+  sun: 0,
+  sunday: 0,
+  mon: 1,
+  monday: 1,
+  tue: 2,
+  tues: 2,
+  tuesday: 2,
+  wed: 3,
+  wednesday: 3,
+  thu: 4,
+  thur: 4,
+  thurs: 4,
+  thursday: 4,
+  fri: 5,
+  friday: 5,
+  sat: 6,
+  saturday: 6,
+};
+
+function parseDayToken(token: string): number | null {
+  const normalized = token.trim().toLowerCase();
+  return (
+    DAY_INDEX[normalized] ??
+    DAY_INDEX[normalized.slice(0, 3)] ??
+    null
+  );
+}
+
+function parseDayRange(label: string): number[] {
+  const normalized = label.trim();
+  const rangeMatch = normalized.match(/^(\w+)\s*[-–—]\s*(\w+)$/i);
+  if (rangeMatch) {
+    const start = parseDayToken(rangeMatch[1]);
+    const end = parseDayToken(rangeMatch[2]);
+    if (start == null || end == null || start > end) return [];
+    return Array.from({ length: end - start + 1 }, (_, index) => start + index);
+  }
+
+  const single = parseDayToken(normalized);
+  return single == null ? [] : [single];
+}
+
+function parseTimeToMinutes(time: string): number | null {
+  const match = time.trim().match(/^(\d{1,2}):(\d{2})$/);
+  if (!match) return null;
+  const hours = Number.parseInt(match[1], 10);
+  const minutes = Number.parseInt(match[2], 10);
+  if (hours > 23 || minutes > 59) return null;
+  return hours * 60 + minutes;
+}
+
+function parseHoursRange(
+  hours: string,
+): { start: number; end: number } | "closed" | null {
+  if (/^closed$/i.test(hours.trim())) return "closed";
+
+  const match = hours.match(/(\d{1,2}:\d{2})\s*[—–-]\s*(\d{1,2}:\d{2})/);
+  if (!match) return null;
+
+  const start = parseTimeToMinutes(match[1]);
+  const end = parseTimeToMinutes(match[2]);
+  if (start == null || end == null || start >= end) return null;
+  return { start, end };
+}
+
+export function isOpeningHoursRowToday(
+  row: OpeningHoursRow,
+  now: Date = new Date(),
+): boolean {
+  return parseDayRange(row.label).includes(now.getDay());
+}
+
+export function resolveOpeningHoursStatus(
+  rows: OpeningHoursRow[],
+  now: Date = new Date(),
+): OpeningHoursStatus | null {
+  if (rows.length === 0) return null;
+
+  const today = now.getDay();
+  const currentMinutes = now.getHours() * 60 + now.getMinutes();
+
+  for (const row of rows) {
+    const days = parseDayRange(row.label);
+    if (!days.includes(today)) continue;
+
+    const schedule = parseHoursRange(row.hours);
+    if (schedule === "closed") return "closed";
+    if (schedule == null) return null;
+
+    return currentMinutes >= schedule.start && currentMinutes < schedule.end
+      ? "open"
+      : "closed";
+  }
+
+  return null;
+}
+
 export type LocationExperienceData = {
   address: string | null;
   areaLabel: string | null;

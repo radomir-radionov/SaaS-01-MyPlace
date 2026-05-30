@@ -41,7 +41,7 @@
     },
     "servicesProducts": {
       "title": "Services & products",
-      "description": "List what you offer with prices. Buyers can add items to cart or book from your page—checkout sync is coming later."
+      "description": "List what you offer with prices. Buyers can save items to favorites or book from your page—checkout sync is coming later."
     },
     "share": {
       "title": "Share & manage",
@@ -74,14 +74,14 @@
     "heroTitleBefore": "Find",
     "heroTitleHighlight": "services & products",
     "heroTitleAfter": "in one search.",
-    "heroSubtitle": "Search public seller pages on MyPlace—no account needed to browse. Sign in as a client to follow sellers, save items to your cart, and write reviews.",
+    "heroSubtitle": "Search public seller pages on MyPlace—no account needed to browse. Sign in as a client to follow sellers, save items to favorites, and write reviews.",
     "ctaBrowse": "Start searching",
     "ctaDemo": "See demo page",
     "trustFree": "Free to browse",
     "trustNoAccount": "Sign up only when you need an account",
     "previewCaption": "Search · seller pages · services & products",
     "section2Title": "Everything you need as a buyer",
-    "section2Subtitle": "Search the catalog, open seller pages, and use your account to follow, cart, and review when you are ready.",
+    "section2Subtitle": "Search the catalog, open seller pages, and use your account to follow, save favorites, and review when you are ready.",
     "features": {
       "search": {
         "title": "Search the catalog",
@@ -92,8 +92,8 @@
         "description": "Each seller has one clean page with who they are, what they offer, and how to reach them."
       },
       "save": {
-        "title": "Follow, cart, and reviews",
-        "description": "Follow seller pages, save services and products to your cart, and read or write reviews when signed in as a client. Lists stay on this device until sync is available."
+        "title": "Follow, favorites, and reviews",
+        "description": "Follow seller pages, save services and products to favorites, and read or write reviews when signed in as a client. Lists stay on this device until sync is available."
       }
     },
     "ctaBandTitle": "Ready to explore?",
@@ -104,12 +104,12 @@
       "heroTitleBefore": "Continue",
       "heroTitleHighlight": "exploring",
       "heroTitleAfter": "listings",
-      "heroSubtitle": "Pick up search from home, or open Following and Cart in the sidebar to revisit what you saved.",
+      "heroSubtitle": "Pick up search from home, or open Following and Favorites in the sidebar to revisit what you saved.",
       "goToSearch": "Back to search",
       "goToFollowing": "Following",
-      "goToCart": "Cart",
+      "goToFavorites": "Favorites",
       "ctaBandTitle": "Find your next seller",
-      "ctaBandSubtitle": "Search from home, or open Following and Cart for pages and items you saved.",
+      "ctaBandSubtitle": "Search from home, or open Following and Favorites for pages and items you saved.",
       "ctaBandButton": "Open search"
     }
   }

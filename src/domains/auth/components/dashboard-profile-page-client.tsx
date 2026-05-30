@@ -30,6 +30,7 @@ import {
 } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { cn } from "@/shared/lib/utils";
 
 const AVATAR_INPUT_ID = "profile-avatar-input";
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
@@ -55,18 +56,34 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
   const uploadAvatar = useUploadProfileAvatar();
   const role = resolveUserRoleFromPublicUser(user);
   const canChangeAccountKind = role !== "admin";
+  const initialDisplayName = React.useMemo(() => getProfileDisplayName(user), [user]);
 
-  const [displayName, setDisplayName] = React.useState(() =>
-    getProfileDisplayName(user),
-  );
+  const [displayName, setDisplayName] = React.useState(initialDisplayName);
   const serverAccountKind = accountKindFromPublicUser(user);
   const [accountKindDraft, setAccountKindDraft] = React.useState<AccountKind | null>(
     null,
   );
+  const [savedSnapshot, setSavedSnapshot] = React.useState<{
+    displayName: string;
+    accountKind: AccountKind;
+  }>({
+    displayName: initialDisplayName,
+    accountKind: serverAccountKind,
+  });
   const accountKind = accountKindDraft ?? serverAccountKind;
 
   const [pendingAvatarFile, setPendingAvatarFile] = React.useState<File | null>(null);
   const [isSavingProfile, setIsSavingProfile] = React.useState(false);
+
+  React.useEffect(() => {
+    setDisplayName(initialDisplayName);
+    setAccountKindDraft(null);
+    setPendingAvatarFile(null);
+    setSavedSnapshot({
+      displayName: initialDisplayName,
+      accountKind: serverAccountKind,
+    });
+  }, [initialDisplayName, serverAccountKind]);
 
   const avatarPreviewUrl = React.useMemo(() => {
     if (!pendingAvatarFile) return null;
@@ -79,9 +96,9 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
   }, [avatarPreviewUrl]);
 
   const trimmedDisplayName = displayName.trim();
-  const nameDirty = trimmedDisplayName !== getProfileDisplayName(user);
+  const nameDirty = trimmedDisplayName !== savedSnapshot.displayName;
   const accountKindDirty =
-    canChangeAccountKind && accountKind !== serverAccountKind;
+    canChangeAccountKind && accountKind !== savedSnapshot.accountKind;
   const avatarDirty = pendingAvatarFile !== null;
   const profileDirty = nameDirty || accountKindDirty || avatarDirty;
 
@@ -106,6 +123,11 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
         await updateProfile.mutateAsync(payload);
       }
       toast.success(t("saveSuccess"));
+      setDisplayName(trimmedDisplayName);
+      setSavedSnapshot({
+        displayName: trimmedDisplayName,
+        accountKind,
+      });
       setAccountKindDraft(null);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("saveError"));
@@ -225,15 +247,28 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
             </div>
 
             <div className="flex flex-wrap items-center gap-3 border-t pt-8">
-              <Button type="submit" disabled={!profileDirty || isSavingProfile}>
-                {isSavingProfile ? (
-                  <>
-                    <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
-                    {t("saving")}
-                  </>
-                ) : (
-                  t("saveChanges")
+              <Button
+                type="submit"
+                variant={profileDirty ? "gradient" : "outline"}
+                disabled={!profileDirty || isSavingProfile}
+                className={cn(
+                  "relative overflow-hidden font-semibold",
+                  !profileDirty && "contact-submit-btn-idle",
                 )}
+              >
+                {!profileDirty ? (
+                  <span className="contact-submit-btn-fog" aria-hidden />
+                ) : null}
+                <span className="contact-submit-btn-label relative z-[1]">
+                  {isSavingProfile ? (
+                    <>
+                      <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
+                      {t("saving")}
+                    </>
+                  ) : (
+                    t("saveChanges")
+                  )}
+                </span>
               </Button>
             </div>
           </form>

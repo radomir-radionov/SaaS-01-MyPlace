@@ -36,11 +36,11 @@ export type BusinessCatalogueItemDetailDialogProps = {
   formatCategory: (category: string) => string;
   onEdit?: () => void;
   editLabel?: string;
-  /** Add service/product to cart when `canAddToCart` (signed-in client or owner). */
-  onAddToCart?: (entry: CatalogueItem) => void;
+  /** Add service/product to favorites when `canAddToFavorites` (signed-in client or owner). */
+  onAddToFavorites?: (entry: CatalogueItem) => void;
   /** Add service/product to active requests when `canAddToRequest`. */
   onAddToRequest?: (entry: CatalogueItem) => void;
-  isInCart?: boolean;
+  isFavorite?: boolean;
   isInRequest?: boolean;
 };
 
@@ -75,9 +75,9 @@ export function BusinessCatalogueItemDetailDialog({
   formatCategory,
   onEdit,
   editLabel,
-  onAddToCart,
+  onAddToFavorites,
   onAddToRequest,
-  isInCart = false,
+  isFavorite = false,
   isInRequest = false,
 }: BusinessCatalogueItemDetailDialogProps) {
   const t = useTranslations("business");
@@ -100,15 +100,17 @@ export function BusinessCatalogueItemDetailDialog({
     ? isInRequest
       ? t("catalogue.inRequest")
       : t("catalogue.addToRequest")
-    : onAddToCart
-      ? isInCart
-        ? t("catalogue.inCart")
-        : t("catalogue.addToCart")
+    : onAddToFavorites
+      ? isFavorite
+        ? t("catalogue.inFavorites")
+        : t("catalogue.addToFavorites")
       : isService
         ? t("catalogue.book")
         : t("catalogue.purchase");
-  const cartLabel = isInCart ? t("catalogue.inCart") : t("catalogue.addToCart");
-  const showDualActions = Boolean(onAddToRequest && onAddToCart);
+  const favoritesLabel = isFavorite
+    ? t("catalogue.inFavorites")
+    : t("catalogue.addToFavorites");
+  const showDualActions = Boolean(onAddToRequest && onAddToFavorites);
   const requestCtaVariant = onAddToRequest ? "gradient" : "default";
   const requestCtaClassName = cn(
     "catalog-card-cta h-11 !rounded-full text-sm",
@@ -126,8 +128,8 @@ export function BusinessCatalogueItemDetailDialog({
       onOpenChange(false);
       return;
     }
-    if (onAddToCart) {
-      onAddToCart(entry);
+    if (onAddToFavorites) {
+      onAddToFavorites(entry);
       onOpenChange(false);
       return;
     }
@@ -140,9 +142,9 @@ export function BusinessCatalogueItemDetailDialog({
     });
   };
 
-  const handleAddToCart = () => {
-    if (!onAddToCart) return;
-    onAddToCart(entry);
+  const handleAddToFavorites = () => {
+    if (!onAddToFavorites) return;
+    onAddToFavorites(entry);
     onOpenChange(false);
   };
 
@@ -256,9 +258,9 @@ export function BusinessCatalogueItemDetailDialog({
                       type="button"
                       variant="outline"
                       className="h-11 w-full text-sm font-bold uppercase tracking-widest"
-                      onClick={handleAddToCart}
+                      onClick={handleAddToFavorites}
                     >
-                      {cartLabel}
+                      {favoritesLabel}
                     </Button>
                   </>
                 ) : (

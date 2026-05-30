@@ -41,7 +41,7 @@ export function CatalogMediaPlaceholder({
       aria-hidden
     >
       <Icon
-        className={cn("size-14 opacity-55 sm:size-16", iconClassName)}
+        className={cn("size-10 opacity-55 sm:size-11", iconClassName)}
         strokeWidth={1.35}
       />
     </div>

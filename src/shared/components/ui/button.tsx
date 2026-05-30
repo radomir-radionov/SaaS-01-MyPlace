@@ -29,6 +29,15 @@ const buttonVariants = cva(
     },
     compoundVariants: [
       {
+        variant: "outline",
+        class:
+          "disabled:!opacity-100 disabled:cursor-not-allowed disabled:bg-white disabled:text-neutral-400",
+      },
+      {
+        variant: "gradient",
+        class: "disabled:!opacity-100",
+      },
+      {
         variant: "link",
         class: "h-auto min-h-0 px-0 py-0",
       },

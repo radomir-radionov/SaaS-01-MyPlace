@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { MessageCircle, Search, Star } from "lucide-react";
+import { CatalogHeroGnawEdges } from "@/domains/marketing/components/catalog-hero-gnaw-edges";
 import {
   currentPalette,
   hslToHex,
@@ -60,13 +61,13 @@ function PaletteSwatches({ palette }: Readonly<{ palette: PaletteDefinition }>) 
 function MiniHomeMock({ palette }: Readonly<{ palette: PaletteDefinition }>) {
   return (
     <div className="space-y-4">
-      <div className="relative overflow-hidden rounded-2xl px-3 py-8 text-center">
-        <div className="app-soft-gradient pointer-events-none absolute inset-0" aria-hidden />
-        <div className="relative">
-          <h3 className="font-heading text-3xl font-bold tracking-tight text-brand-text sm:text-4xl">
+      <div className="relative overflow-hidden rounded-2xl text-center">
+        <CatalogHeroGnawEdges />
+        <div className="relative z-[2] px-10 py-8 sm:px-14">
+          <h3 className="font-heading text-3xl font-bold tracking-tight text-white sm:text-4xl">
             Search sellers, services, and products
           </h3>
-          <p className="mt-3 text-lg text-brand-muted">
+          <p className="mt-3 text-lg text-white/80">
             Browse public MyPlace pages. Open any result to see the full seller profile.
           </p>
         </div>
@@ -174,23 +175,23 @@ const typographyExamples: TypographyStyleExample[] = [
     id: "home-catalog-hero",
     name: "Home catalog hero",
     description:
-      "Public home hero — brand text on the lilac gradient; subtitle stays brand-muted so it reads clearly.",
+      "Public home hero — logo gradient with smooth scalloped edges on all four sides (clip-path) and white copy.",
     usage: "home-catalog-search-content.tsx hero block",
     sourceLabel: "home-catalog-search-content.tsx",
-    classSnippet: `.app-soft-gradient /* background wash */
+    classSnippet: `.brand-logo-gradient /* logo mark gradient */
 
-<h1 className="font-heading text-3xl font-bold tracking-tight text-brand-text sm:text-4xl">
+<h1 className="font-heading text-3xl font-bold tracking-tight text-white sm:text-4xl">
   {t("title")}
 </h1>
-<p className="mt-3 pb-7 text-lg text-brand-muted">{t("subtitle")}</p>`,
+<p className="mt-3 pb-7 text-lg text-white/80">{t("subtitle")}</p>`,
     preview: (
-      <div className="relative overflow-hidden rounded-xl px-4 py-8 text-center">
-        <div className="app-soft-gradient pointer-events-none absolute inset-0" aria-hidden />
-        <div className="relative">
-          <h1 className="font-heading text-3xl font-bold tracking-tight text-brand-text sm:text-4xl">
+      <div className="relative overflow-hidden rounded-xl text-center">
+        <CatalogHeroGnawEdges />
+        <div className="relative z-[2] px-10 py-8 sm:px-14">
+          <h1 className="font-heading text-3xl font-bold tracking-tight text-white sm:text-4xl">
             Search sellers, services, and products
           </h1>
-          <p className="mt-3 pb-7 text-lg text-brand-muted">
+          <p className="mt-3 pb-7 text-lg text-white/80">
             Browse public MyPlace pages. Open any result to see the full seller profile.
           </p>
         </div>
@@ -353,13 +354,17 @@ function TypographyStylesSection() {
           <code className="rounded bg-white/70 px-1.5 py-0.5 font-mono text-xs text-foreground shadow-sm">
             font-heading
           </code>{" "}
-          (Outfit). Home hero prefers{" "}
+          (Outfit). Home hero uses{" "}
           <code className="rounded bg-white/70 px-1.5 py-0.5 font-mono text-xs text-foreground shadow-sm">
-            text-brand-*
+            text-white
+          </code>{" "}
+          /{" "}
+          <code className="rounded bg-white/70 px-1.5 py-0.5 font-mono text-xs text-foreground shadow-sm">
+            text-white/80
           </code>{" "}
           on{" "}
           <code className="rounded bg-white/70 px-1.5 py-0.5 font-mono text-xs text-foreground shadow-sm">
-            .app-soft-gradient
+            .brand-logo-gradient
           </code>
           .
         </p>

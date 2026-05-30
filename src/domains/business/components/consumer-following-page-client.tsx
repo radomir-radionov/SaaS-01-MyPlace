@@ -1,20 +1,47 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Loader2, UserMinus } from "lucide-react";
 import { Link } from "@/shared/i18n/navigation";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
 import { useResolvedFollowedBusinesses } from "@/domains/business/hooks/use-resolved-followed-businesses";
 import { usePruneStaleFollows } from "@/domains/business/hooks/use-prune-stale-follows";
 import { ConsumerSavedEmptyState } from "@/domains/business/components/consumer-saved-empty-state";
-import { ConsumerFollowedBusinessRow } from "@/domains/business/components/consumer-followed-business-row";
+import { CatalogSearchBusinessCard } from "@/domains/business/components/catalog-search-business-card";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
+import { CatalogClearButton } from "@/domains/business/components/catalog-clear-button";
 import { Button } from "@/shared/components/ui/button";
+import { Input } from "@/shared/components/ui/input";
+import { Label } from "@/shared/components/ui/label";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { UserMinus } from "lucide-react";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/shared/components/ui/select";
+import {
+  CATALOG_SEARCH_BUSINESS_GRID_CLASS,
+  CATALOG_SEARCH_GRID_CELL_CLASS,
+} from "@/domains/business/components/business-catalogue-grid";
+import type {
+  BusinessPublic,
+  CatalogSearchBusinessHit,
+} from "@/domains/business/schemas";
+
+type FollowingRatingFilter = "all" | "4plus" | "3plus" | "2plus" | "noRating";
+
+type ResolvedFollowingItem = Readonly<{
+  slug: string;
+  business: BusinessPublic | null;
+  isLoading: boolean;
+  isError: boolean;
+  isNotFound: boolean;
+}>;
 
 export function ConsumerFollowingPageClient() {
   const t = useTranslations("dashboard.consumer.following");
@@ -26,6 +53,8 @@ export function ConsumerFollowingPageClient() {
     canResolveFollows ? followedSlugs : [],
   );
   usePruneStaleFollows(followedSlugs, canResolveFollows);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [ratingFilter, setRatingFilter] = useState<FollowingRatingFilter>("all");
 
   const handleUnfollow = useCallback(
     (slug: string) => {
@@ -34,6 +63,30 @@ export function ConsumerFollowingPageClient() {
     },
     [toggleFollow, tBusiness],
   );
+
+  const clearFilters = useCallback(() => {
+    setSearchQuery("");
+    setRatingFilter("all");
+  }, []);
+
+  const hasFilters = searchQuery.trim().length > 0 || ratingFilter !== "all";
+
+  const filteredItems = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+
+    return items.filter((item) => {
+      if (!matchesFollowingRatingFilter(item, ratingFilter)) return false;
+      if (query.length === 0) return true;
+
+      const haystack = [
+        item.slug,
+        item.business?.name ?? "",
+        item.business?.category ?? "",
+        item.business?.address ?? "",
+      ];
+      return haystack.some((value) => value.toLowerCase().includes(query));
+    });
+  }, [items, ratingFilter, searchQuery]);
 
   if (access.isLoading) {
     return (
@@ -47,7 +100,6 @@ export function ConsumerFollowingPageClient() {
   if (access.isGuest) {
     return (
       <div className="mx-auto w-full max-w-6xl space-y-6">
-        <PageHeader title={t("title")} description={t("guestDescription")} />
         <ConsumerSavedEmptyState
           title={t("emptyGuestTitle")}
           description={t("emptyGuestDescription")}
@@ -60,7 +112,6 @@ export function ConsumerFollowingPageClient() {
   if (!access.canFollowBusiness) {
     return (
       <div className="mx-auto w-full max-w-6xl space-y-6">
-        <PageHeader title={t("title")} description={t("notAvailableDescription")} />
         <ConsumerSavedEmptyState
           title={t("notAvailableTitle")}
           description={t("notAvailableDescription")}
@@ -71,8 +122,6 @@ export function ConsumerFollowingPageClient() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6">
-      <PageHeader title={t("title")} description={t("description")} />
-
       {followedSlugs.length === 0 ? (
         <ConsumerSavedEmptyState
           title={t("emptyTitle")}
@@ -88,30 +137,156 @@ export function ConsumerFollowingPageClient() {
           <Loader2 className="size-6 animate-spin" aria-hidden />
           <span>{t("loading")}</span>
         </div>
+      ) : items.length === 0 ? (
+        <ConsumerSavedEmptyState
+          title={t("emptyTitle")}
+          description={t("emptyDescription")}
+          action={
+            <Button variant="outline" asChild>
+              <Link href="/">{t("browseCta")}</Link>
+            </Button>
+          }
+        />
       ) : (
-        <ul className="flex flex-col gap-3">
-          {items.map((item) => (
-            <li key={item.slug}>
-              {item.business ? (
-                <ConsumerFollowedBusinessRow
-                  business={item.business}
-                  onUnfollow={() => handleUnfollow(item.slug)}
+        <>
+          <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-background p-4 sm:flex-row sm:items-end">
+            <div className="flex-1 space-y-2">
+              <Label htmlFor="following-search">{t("searchLabel")}</Label>
+              <Input
+                id="following-search"
+                value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)}
+                placeholder={t("searchPlaceholder")}
+              />
+            </div>
+            <div className="space-y-2 sm:w-[14rem]">
+              <Label>{t("ratingLabel")}</Label>
+              <Select
+                value={ratingFilter}
+                onValueChange={(value) =>
+                  setRatingFilter(value as FollowingRatingFilter)
+                }
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder={t("ratingAll")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">{t("ratingAll")}</SelectItem>
+                  <SelectItem value="4plus">{t("rating4plus")}</SelectItem>
+                  <SelectItem value="3plus">{t("rating3plus")}</SelectItem>
+                  <SelectItem value="2plus">{t("rating2plus")}</SelectItem>
+                  <SelectItem value="noRating">{t("ratingNoReviews")}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            {hasFilters ? (
+              <CatalogClearButton
+                onClick={clearFilters}
+                ariaLabel={t("clearFiltersAll")}
+                label={t("clearFilters")}
+                className="sm:mb-0.5"
+              />
+            ) : null}
+          </div>
+
+          {filteredItems.length === 0 ? (
+            <ConsumerSavedEmptyState
+              title={t("filteredEmptyTitle")}
+              description={t("filteredEmptyDescription")}
+              action={
+                <CatalogClearButton
+                  onClick={clearFilters}
+                  ariaLabel={t("clearFiltersAll")}
+                  label={t("clearFilters")}
+                  alwaysShowLabel
                 />
-              ) : item.isLoading ? (
-                <FollowRowSkeleton />
-              ) : (
-                <ConsumerFollowedBusinessUnresolvedRow
-                  slug={item.slug}
-                  label={t("unresolvedBusiness")}
-                  onUnfollow={() => handleUnfollow(item.slug)}
-                />
-              )}
-            </li>
-          ))}
-        </ul>
+              }
+            />
+          ) : (
+            <ul className={CATALOG_SEARCH_BUSINESS_GRID_CLASS}>
+              {filteredItems.map((item) => (
+                <li key={item.slug} className={CATALOG_SEARCH_GRID_CELL_CLASS}>
+                  {item.business ? (
+                    <CatalogSearchBusinessCard
+                      business={toCatalogSearchBusinessHit(item.business)}
+                      follow={{
+                        isFollowing: true,
+                        onToggle: () => handleUnfollow(item.slug),
+                      }}
+                    />
+                  ) : item.isLoading ? (
+                    <FollowRowSkeleton />
+                  ) : (
+                    <ConsumerFollowedBusinessUnresolvedRow
+                      slug={item.slug}
+                      label={t("unresolvedBusiness")}
+                      onUnfollow={() => handleUnfollow(item.slug)}
+                    />
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
     </div>
   );
+}
+
+function toCatalogSearchBusinessHit(
+  business: BusinessPublic,
+): CatalogSearchBusinessHit {
+  const averageRating = getBusinessAverageRating(business);
+  const reviewCount = getBusinessReviewCount(business);
+
+  return {
+    ...business,
+    averageRating,
+    reviewCount,
+  };
+}
+
+function getBusinessAverageRating(business: BusinessPublic): number | null {
+  const maybeRating = (
+    business as BusinessPublic & { averageRating?: unknown }
+  ).averageRating;
+  return typeof maybeRating === "number" && Number.isFinite(maybeRating)
+    ? maybeRating
+    : null;
+}
+
+function getBusinessReviewCount(business: BusinessPublic): number {
+  const maybeReviewCount = (
+    business as BusinessPublic & { reviewCount?: unknown }
+  ).reviewCount;
+  return typeof maybeReviewCount === "number" &&
+    Number.isFinite(maybeReviewCount) &&
+    maybeReviewCount > 0
+    ? Math.floor(maybeReviewCount)
+    : 0;
+}
+
+function matchesFollowingRatingFilter(
+  item: ResolvedFollowingItem,
+  filter: FollowingRatingFilter,
+): boolean {
+  if (filter === "all") return true;
+
+  if (!item.business) {
+    return filter === "noRating";
+  }
+
+  const averageRating = getBusinessAverageRating(item.business);
+  const reviewCount = getBusinessReviewCount(item.business);
+  const hasRating = averageRating !== null && reviewCount > 0;
+
+  if (filter === "noRating") return !hasRating;
+  if (!hasRating) return false;
+
+  if (filter === "4plus") return averageRating >= 4;
+  if (filter === "3plus") return averageRating >= 3;
+  if (filter === "2plus") return averageRating >= 2;
+  return true;
 }
 
 function FollowRowSkeleton() {
@@ -158,18 +333,6 @@ function ConsumerFollowedBusinessUnresolvedRow({
         <UserMinus className="h-4 w-4" aria-hidden />
         {t("unfollow")}
       </Button>
-    </div>
-  );
-}
-
-function PageHeader({
-  title,
-  description,
-}: Readonly<{ title: string; description: string }>) {
-  return (
-    <div>
-      <h1 className="font-heading text-2xl font-bold tracking-tight">{title}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{description}</p>
     </div>
   );
 }

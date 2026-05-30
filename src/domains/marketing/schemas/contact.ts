@@ -1,9 +1,13 @@
 import { z } from "zod";
 
-export const supportContactBodySchema = z.object({
-  email: z.string().trim().email().max(320),
+/** Client / multipart payload (email comes from the signed-in session). */
+export const supportContactSubmitSchema = z.object({
   message: z.string().trim().min(10).max(5000),
   locale: z.string().max(8).optional(),
 });
 
-export type SupportContactBody = z.infer<typeof supportContactBodySchema>;
+export type SupportContactSubmit = z.infer<typeof supportContactSubmitSchema>;
+
+export type SupportContactBody = SupportContactSubmit & {
+  email: string;
+};

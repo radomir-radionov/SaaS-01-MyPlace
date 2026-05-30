@@ -14,6 +14,7 @@ import { CatalogItemCardViewPageAction } from "@/domains/business/components/cat
 import {
   CATALOG_SEARCH_PAGE_BODY_CLASS,
   CATALOG_SEARCH_PAGE_CARD_ASPECT_CLASS,
+  CATALOG_SEARCH_PAGE_FOOTER_CLASS,
   CATALOG_SEARCH_PAGE_IMAGE_ASPECT_CLASS,
 } from "@/domains/business/components/business-catalogue-grid";
 import { cn } from "@/shared/lib/utils";
@@ -60,7 +61,7 @@ export function CatalogSearchBusinessCard({
         }
       }}
       className={cn(
-        "business-card group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] outline-none transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
+        "business-card group relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] outline-none transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
         CATALOG_SEARCH_PAGE_CARD_ASPECT_CLASS,
         className,
       )}
@@ -112,29 +113,36 @@ export function CatalogSearchBusinessCard({
       </div>
 
       <div className={CATALOG_SEARCH_PAGE_BODY_CLASS}>
-        <div className="flex items-start justify-between gap-2 xl:gap-3">
-          <h3 className="min-w-0 flex-1 line-clamp-2 text-sm font-semibold leading-snug text-foreground xl:text-base">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="min-w-0 flex-1 line-clamp-1 text-base font-semibold leading-snug text-foreground">
             {business.name}
           </h3>
-          <div className="flex shrink-0 items-center gap-1 text-sm xl:text-base">
+          <div className="flex shrink-0 items-center gap-1 text-base">
             <Star
               className={cn(
-                "size-4 shrink-0",
+                "size-[1.125rem] shrink-0",
                 hasRating
                   ? "fill-amber-400 text-amber-400"
                   : "text-muted-foreground",
               )}
               aria-hidden
             />
-            <span className="font-semibold tabular-nums">{ratingLabel}</span>
+            <span
+              className={cn(
+                "font-semibold tabular-nums",
+                hasRating ? "text-foreground" : "text-muted-foreground",
+              )}
+            >
+              {ratingLabel}
+            </span>
           </div>
         </div>
         {addressLabel ? (
-          <p className="line-clamp-2 text-xs text-muted-foreground xl:text-sm">
+          <p className="line-clamp-1 text-sm text-muted-foreground">
             {addressLabel}
           </p>
         ) : null}
-        <p className="mt-auto line-clamp-1 text-xs text-muted-foreground xl:text-sm">
+        <p className={CATALOG_SEARCH_PAGE_FOOTER_CLASS}>
           <span>{business.category}</span>
           <span className="px-1.5" aria-hidden>
             •

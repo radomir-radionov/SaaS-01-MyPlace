@@ -36,6 +36,7 @@ import { useCatalogReorder } from "@/domains/business/hooks/use-catalog-reorder"
 import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { Button } from "@/shared/components/ui/button";
+import { SegmentedControl } from "@/shared/components/segmented-control";
 import { cn } from "@/shared/lib/utils";
 
 const BusinessCatalogueSortableGrid = dynamic(
@@ -67,9 +68,9 @@ export type BusinessCatalogueSectionProps = {
   /** Item currently open in the catalog edit dialog (page editor only). */
   activeCatalogEdit?: { kind: CatalogKind; id: number } | null;
   previewOnly?: boolean;
-  onAddToCart?: (entry: CatalogueItem) => void;
+  onAddToFavorites?: (entry: CatalogueItem) => void;
   onAddToRequest?: (entry: CatalogueItem) => void;
-  isInCart?: (entry: CatalogueItem) => boolean;
+  isFavorite?: (entry: CatalogueItem) => boolean;
   isInRequest?: (entry: CatalogueItem) => boolean;
   loadMoreServices?: () => void;
   loadMoreProducts?: () => void;
@@ -101,9 +102,9 @@ export function BusinessCatalogueSection({
   onPreferredCategoryApplied,
   activeCatalogEdit = null,
   previewOnly = false,
-  onAddToCart,
+  onAddToFavorites,
   onAddToRequest,
-  isInCart,
+  isFavorite,
   isInRequest,
   loadMoreServices,
   loadMoreProducts,
@@ -372,22 +373,16 @@ export function BusinessCatalogueSection({
               </h2>
               <p className="text-sm text-brand-muted">{t("catalogue.subtitle")}</p>
             </div>
-            <div
-              className="business-segmented-control shrink-0 self-start"
-              role="tablist"
-              aria-label={t("catalogue.title")}
-            >
-              <SegmentButton
-                active={activeTab === "services"}
-                onClick={() => selectTab("services")}
-                label={t("catalogue.tabs.services")}
-              />
-              <SegmentButton
-                active={activeTab === "shop"}
-                onClick={() => selectTab("shop")}
-                label={t("catalogue.tabs.products")}
-              />
-            </div>
+            <SegmentedControl
+              value={activeTab}
+              onChange={selectTab}
+              options={[
+                { value: "services" as const, label: t("catalogue.tabs.services") },
+                { value: "shop" as const, label: t("catalogue.tabs.products") },
+              ]}
+              ariaLabel={t("catalogue.title")}
+              controlClassName="shrink-0 self-start"
+            />
           </div>
 
           {editable ? (
@@ -401,27 +396,22 @@ export function BusinessCatalogueSection({
           ) : null}
         </div>
 
-        {categoryOptions.length > 0 ? (
-          <div
-            className="mt-5 flex flex-wrap items-center gap-2"
-            role="tablist"
-            aria-label={t("catalogue.categoryFilter")}
-          >
+        {categoryOptions.length > 0 && effectiveCategory != null ? (
+          <div className="mt-5 flex flex-wrap items-center gap-2">
             <div className="business-filter-scroll min-w-0 flex-1">
-              <div className="business-segmented-control">
-                {categoryOptions.map((category) => (
-                  <SegmentButton
-                    key={category}
-                    compact
-                    active={effectiveCategory === category}
-                    label={formatCategory(category)}
-                    ariaLabel={t("catalogue.selectCategory", {
-                      category: formatCategory(category),
-                    })}
-                    onClick={() => selectCategory(category)}
-                  />
-                ))}
-              </div>
+              <SegmentedControl
+                value={effectiveCategory}
+                onChange={selectCategory}
+                options={categoryOptions.map((category) => ({
+                  value: category,
+                  label: formatCategory(category),
+                  ariaLabel: t("catalogue.selectCategory", {
+                    category: formatCategory(category),
+                  }),
+                }))}
+                ariaLabel={t("catalogue.categoryFilter")}
+                compact
+              />
             </div>
           </div>
         ) : null}
@@ -457,11 +447,11 @@ export function BusinessCatalogueSection({
                         }
                       : undefined
                   }
-                  cartAction={
-                    onAddToCart && isInCart
+                  favoriteAction={
+                    onAddToFavorites && isFavorite
                       ? {
-                          isInCart: isInCart(entry),
-                          onToggle: () => onAddToCart(entry),
+                          isFavorite: isFavorite(entry),
+                          onToggle: () => onAddToFavorites(entry),
                         }
                       : undefined
                   }
@@ -512,9 +502,9 @@ export function BusinessCatalogueSection({
             : undefined
         }
         editLabel={editable ? editLabel : undefined}
-        onAddToCart={editable ? undefined : onAddToCart}
+        onAddToFavorites={editable ? undefined : onAddToFavorites}
         onAddToRequest={editable ? undefined : onAddToRequest}
-        isInCart={selectedEntry && isInCart ? isInCart(selectedEntry) : false}
+        isFavorite={selectedEntry && isFavorite ? isFavorite(selectedEntry) : false}
         isInRequest={
           selectedEntry && isInRequest ? isInRequest(selectedEntry) : false
         }
@@ -573,36 +563,5 @@ function CatalogueEditActions({
         </Button>
       ) : null}
     </div>
-  );
-}
-
-function SegmentButton({
-  active,
-  onClick,
-  label,
-  compact = false,
-  ariaLabel,
-}: {
-  active: boolean;
-  onClick: () => void;
-  label: string;
-  compact?: boolean;
-  ariaLabel?: string;
-}) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      aria-label={ariaLabel ?? label}
-      onClick={onClick}
-      className={cn(
-        "business-segment-item",
-        compact && "business-segment-item-compact",
-        active ? "business-segment-item-active" : "business-segment-item-inactive",
-      )}
-    >
-      {label}
-    </button>
   );
 }

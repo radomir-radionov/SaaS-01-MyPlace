@@ -21,6 +21,10 @@ export const catalogPriceDetailClassName =
 export const catalogPriceCompactClassName =
   "catalog-price text-sm font-semibold tabular-nums";
 
+/** Inline price in consumer list rows (requests, cart). */
+export const catalogPriceRowClassName =
+  "catalog-price text-xs font-medium tabular-nums";
+
 export type CatalogueTab = "services" | "shop";
 
 export type CatalogueItem =

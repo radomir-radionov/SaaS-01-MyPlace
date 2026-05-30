@@ -90,7 +90,10 @@ export function CatalogImage({
       src={src}
       alt={alt}
       referrerPolicy="no-referrer"
-      className={className}
+      className={cn(
+        fill && "absolute inset-0 h-full w-full object-cover",
+        className,
+      )}
       onError={handleError}
     />
   );

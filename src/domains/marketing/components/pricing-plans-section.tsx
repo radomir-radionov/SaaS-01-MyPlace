@@ -11,6 +11,10 @@ import { resolveSubscriptionTier } from "@/domains/auth/subscription-tier";
 import { canSubscribe } from "@/domains/auth/user-role";
 import type { SubscriptionTier } from "@/domains/auth/schemas/user-profile";
 import { Button } from "@/shared/components/ui/button";
+import {
+  BillingPeriodToggle,
+  type BillingPeriod,
+} from "@/shared/components/billing-period-toggle";
 import { Link } from "@/shared/i18n/navigation";
 import { cn } from "@/shared/lib/utils";
 
@@ -40,21 +44,12 @@ type PricingCardProps = Readonly<{
   onSelectPlan?: () => void;
   isPlanActionPending?: boolean;
   ctaHref?: string;
+  brandBorder?: boolean;
 }>;
 
-function PlanTopBadge({
-  label,
-  emphasis = "gradient",
-}: Readonly<{ label: string; emphasis?: "gradient" | "muted" }>) {
+function PlanTopBadge({ label }: Readonly<{ label: string }>) {
   return (
-    <div
-      className={cn(
-        "absolute -top-4 left-1/2 z-10 -translate-x-1/2 rounded-full px-4 py-1 text-sm font-bold shadow-sm",
-        emphasis === "gradient"
-          ? "brand-cta-gradient shadow-lg"
-          : "border border-border bg-muted text-muted-foreground",
-      )}
-    >
+    <div className="absolute -top-4 left-1/2 z-10 -translate-x-1/2 rounded-full px-4 py-1 text-sm font-bold brand-cta-gradient shadow-lg">
       {label}
     </div>
   );
@@ -76,6 +71,7 @@ function PricingCard({
   onSelectPlan,
   isPlanActionPending = false,
   ctaHref,
+  brandBorder = false,
 }: PricingCardProps) {
   const topBadgeLabel = isCurrent
     ? currentBadgeLabel
@@ -83,21 +79,17 @@ function PricingCard({
       ? mostPopularLabel
       : null;
 
-  const useGradientBorder = isPopular && !isCurrent;
+  const useGradientBorder = brandBorder;
+  const useEmphasisScale = isPopular && !isCurrent;
 
   const cardContent = (
     <>
-      {topBadgeLabel ? (
-        <PlanTopBadge
-          label={topBadgeLabel}
-          emphasis={isCurrent ? "muted" : "gradient"}
-        />
-      ) : null}
+      {topBadgeLabel ? <PlanTopBadge label={topBadgeLabel} /> : null}
 
       <div className="mb-8">
         <h3 className="mb-2 text-2xl font-bold">{title}</h3>
         <div className="mb-4 flex items-baseline gap-1">
-          <span className="text-4xl font-bold tabular-nums text-price">{price}</span>
+          <span className="catalog-price text-4xl font-bold tabular-nums">{price}</span>
           {period ? (
             <span className="text-muted-foreground">{period}</span>
           ) : null}
@@ -121,8 +113,11 @@ function PricingCard({
       {isCurrent ? (
         <Button
           type="button"
-          variant={ctaVariant}
-          className="mt-auto h-12 w-full shrink-0 rounded-full text-lg"
+          variant={ctaVariant === "default" ? "ghost" : ctaVariant}
+          className={cn(
+            "mt-auto h-12 w-full shrink-0 rounded-full text-lg",
+            ctaVariant === "default" && "brand-cta-gradient-current",
+          )}
           disabled
         >
           {currentCtaLabel}
@@ -159,7 +154,12 @@ function PricingCard({
 
   if (useGradientBorder) {
     return (
-      <div className="relative z-10 flex h-full flex-col rounded-2xl brand-cta-gradient-border md:scale-105">
+      <div
+        className={cn(
+          "relative z-10 flex h-full flex-col rounded-2xl brand-cta-gradient-border",
+          useEmphasisScale && "md:scale-105",
+        )}
+      >
         <div className="relative flex min-h-full flex-1 flex-col rounded-[calc(1rem-2px)] bg-card p-8">
           {cardContent}
         </div>
@@ -194,6 +194,7 @@ export function PricingPlansSection() {
   const updateProfile = useUpdateProfile();
 
   const [pendingCard, setPendingCard] = React.useState<PricingCardTier | null>(null);
+  const [billingPeriod, setBillingPeriod] = React.useState<BillingPeriod>("monthly");
 
   const subscriptionTier = resolveSubscriptionTier(user);
   const isSignedIn = user != null;
@@ -227,9 +228,28 @@ export function PricingPlansSection() {
   }
 
   const showProPopular = !isSignedIn || subscriptionTier === "free";
+  const isProCurrent =
+    isSignedIn && isPricingCardCurrent("pro", subscriptionTier);
+  const proPrice =
+    billingPeriod === "monthly"
+      ? t("cards.pro.priceMonthly")
+      : t("cards.pro.priceAnnual");
 
   return (
-    <div className="mx-auto grid max-w-4xl gap-8 md:grid-cols-2 md:items-stretch">
+    <div className="mx-auto flex max-w-4xl flex-col items-center gap-5">
+      <div className="flex flex-col items-center gap-1.5">
+        <BillingPeriodToggle
+          value={billingPeriod}
+          onChange={setBillingPeriod}
+          monthlyLabel={t("billingMonthly")}
+          annualLabel={t("billingAnnual")}
+        />
+        <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
+          {t("billingSaveBadge")}
+        </span>
+      </div>
+
+      <div className="grid w-full gap-8 md:grid-cols-2 md:items-stretch">
       <PricingCard
         title={t("cards.free.title")}
         price={t("cards.free.price")}
@@ -248,15 +268,16 @@ export function PricingPlansSection() {
       />
       <PricingCard
         title={t("cards.pro.title")}
-        price={t("cards.pro.price")}
+        price={proPrice}
         period={t("cards.pro.period")}
         description={t("cards.pro.description")}
         isPopular={showProPopular}
+        brandBorder={showProPopular || isProCurrent}
         mostPopularLabel={t("cards.pro.mostPopular")}
         features={proFeatures}
         cta={t("cards.pro.cta")}
         ctaVariant="default"
-        isCurrent={isSignedIn && isPricingCardCurrent("pro", subscriptionTier)}
+        isCurrent={isProCurrent}
         currentBadgeLabel={t("currentPlan.cardBadge")}
         currentCtaLabel={t("currentPlan.cardCta")}
         onSelectPlan={
@@ -265,6 +286,7 @@ export function PricingPlansSection() {
         isPlanActionPending={updateProfile.isPending && pendingCard === "pro"}
         ctaHref={!isSignedIn ? "/sign-up" : undefined}
       />
+      </div>
     </div>
   );
 }

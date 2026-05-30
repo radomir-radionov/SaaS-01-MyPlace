@@ -40,7 +40,14 @@ export function CatalogueItemRating({
         )}
         aria-hidden
       />
-      <span className="font-semibold text-brand-text">{formatted}</span>
+      <span
+        className={cn(
+          "font-semibold",
+          hasRating ? "text-brand-text" : "text-brand-muted",
+        )}
+      >
+        {formatted}
+      </span>
       <span className="text-brand-muted">
         ({t("ratingCount", { count: reviewCount })})
       </span>

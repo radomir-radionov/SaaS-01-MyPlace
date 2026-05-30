@@ -6,11 +6,12 @@ import {
   useMemo,
   useRef,
   useState,
-  type KeyboardEvent,
 } from "react";
+import { SegmentedControl } from "@/shared/components/segmented-control";
 import { useTranslations } from "next-intl";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
+import { CatalogClearButton } from "@/domains/business/components/catalog-clear-button";
 import { CatalogResultGridSkeleton } from "@/domains/business/components/catalog-search-card-skeleton";
 import { CatalogSearchBusinessCard } from "@/domains/business/components/catalog-search-business-card";
 import { CatalogSearchItemCard } from "@/domains/business/components/catalog-search-item-card";
@@ -38,16 +39,18 @@ import {
   type CatalogSearchServiceHit,
 } from "@/domains/business/schemas/catalog-search";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, Loader2, Search, X } from "lucide-react";
+import { ArrowUp, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { catalogSearchHitToCatalogueItem } from "@/domains/business/catalog-search-hit";
 import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
-import { useClientCart } from "@/domains/business/hooks/use-client-cart";
+import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
 import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
+import { catalogItemStorageKey } from "@/domains/business/catalog-item-storage-key";
 import { useRouter } from "@/shared/i18n/navigation";
+import { CatalogHeroGnawEdges } from "@/domains/marketing/components/catalog-hero-gnaw-edges";
 
 const SEARCH_DEBOUNCE_MS = 350;
 const SCROLL_TO_TOP_THRESHOLD_PX = 520;
@@ -135,7 +138,7 @@ export function HomeCatalogSearchContent() {
   const tBusiness = useTranslations("business");
   const router = useRouter();
   const access = useConsumerAccess();
-  const clientCart = useClientCart();
+  const clientFavorites = useClientFavorites();
   const clientRequests = useClientRequests();
   const { isFollowing, toggleFollow } = useBusinessFollows();
 
@@ -146,30 +149,30 @@ export function HomeCatalogSearchContent() {
     [access.canFollowBusiness, isFollowing],
   );
 
-  const handleAddToCart = useCallback(
+  const handleAddToFavorites = useCallback(
     (entry: CatalogueItem) => {
-      if (!access.canAddToCart) {
+      if (!access.canAddToFavorites) {
         if (access.isGuest) {
-          toast.error(tBusiness("toast.cartSignInRequired"), {
+          toast.error(tBusiness("toast.favoritesSignInRequired"), {
             action: {
               label: tBusiness("toast.followSignInCta"),
               onClick: () => router.push("/sign-in"),
             },
           });
         } else {
-          toast.error(tBusiness("toast.cartNotAllowed"));
+          toast.error(tBusiness("toast.favoritesNotAllowed"));
         }
         return;
       }
-      if (clientCart.isInCart(entry)) {
-        clientCart.removeFromCart(entry);
-        toast.success(tBusiness("catalogue.removedFromCart"));
+      if (clientFavorites.isFavorite(entry)) {
+        clientFavorites.removeFromFavorites(entry);
+        toast.success(tBusiness("catalogue.removedFromFavorites"));
         return;
       }
-      clientCart.addToCart(entry);
-      toast.success(tBusiness("catalogue.addedToCart"));
+      clientFavorites.addToFavorites(entry);
+      toast.success(tBusiness("catalogue.addedToFavorites"));
     },
-    [access.canAddToCart, access.isGuest, clientCart, router, tBusiness],
+    [access.canAddToFavorites, access.isGuest, clientFavorites, router, tBusiness],
   );
 
   const handleAddToRequest = useCallback(
@@ -194,6 +197,9 @@ export function HomeCatalogSearchContent() {
       }
       clientRequests.addToRequest(entry);
       toast.success(tBusiness("catalogue.addedToRequest"));
+      router.push(
+        `/requests?item=${encodeURIComponent(catalogItemStorageKey(entry))}`,
+      );
     },
     [access.canAddToRequest, access.isGuest, clientRequests, router, tBusiness],
   );
@@ -205,11 +211,11 @@ export function HomeCatalogSearchContent() {
     [handleAddToRequest],
   );
 
-  const handleToggleCartForHit = useCallback(
+  const handleToggleFavoriteForHit = useCallback(
     (hit: CatalogSearchItemHit) => {
-      handleAddToCart(catalogSearchHitToCatalogueItem(hit));
+      handleAddToFavorites(catalogSearchHitToCatalogueItem(hit));
     },
-    [handleAddToCart],
+    [handleAddToFavorites],
   );
 
   const isHitInRequest = useCallback(
@@ -218,10 +224,10 @@ export function HomeCatalogSearchContent() {
     [clientRequests],
   );
 
-  const isHitInCart = useCallback(
+  const isHitFavorite = useCallback(
     (hit: CatalogSearchItemHit) =>
-      clientCart.isInCart(catalogSearchHitToCatalogueItem(hit)),
-    [clientCart],
+      clientFavorites.isFavorite(catalogSearchHitToCatalogueItem(hit)),
+    [clientFavorites],
   );
 
   const handleToggleBusinessFollow = useCallback(
@@ -403,17 +409,23 @@ export function HomeCatalogSearchContent() {
 
   return (
     <div className="mx-auto w-full max-w-none">
-      <div className="relative">
-        <div
-          className="app-soft-gradient pointer-events-none absolute -left-3 -right-3 top-0 z-0 h-full md:-left-5 md:-right-5"
-          aria-hidden
-        />
+      <div className="relative -mx-3 mb-2 w-[calc(100%+1.5rem)] md:-mx-5 md:w-[calc(100%+2.5rem)]">
+        <div className="relative overflow-hidden border-b border-white/15">
+          <CatalogHeroGnawEdges />
 
-        <div className="relative z-10 px-3 pt-8 text-center md:px-5 md:pt-10">
-          <h1 className="font-heading text-3xl font-bold tracking-tight text-brand-text sm:text-4xl">
-            {t("title")}
-          </h1>
-          <p className="mt-3 pb-7 text-lg text-brand-muted">{t("subtitle")}</p>
+          <div className="relative z-[2] px-10 py-8 text-center sm:px-14 md:px-20 md:py-10">
+            <h1 className="font-heading text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">
+              {t("titleBefore")}{" "}
+              <span className="font-extrabold text-white">{t("titleHighlight")}</span>
+              {t("titleAfter") ? (
+                <span className="text-white"> {t("titleAfter")}</span>
+              ) : null}
+            </h1>
+
+            <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-white/80 md:mt-4 md:text-lg">
+              {t("subtitle")}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -422,41 +434,41 @@ export function HomeCatalogSearchContent() {
         role="search"
         aria-label={t("searchLabel")}
       >
-            <SearchToolbar
-              input={input}
-              onInputChange={setInput}
-              searchLabel={t("searchLabel")}
-              searchPlaceholder={t("searchPlaceholder")}
-              isLoading={toolbarLoading}
-              loadingLabel={t("loading")}
-              category={category}
-              location={location}
-              facetsLoading={facetsLoading}
-              categories={facets?.categories ?? []}
-              locations={facets?.locations ?? []}
-              popularLocations={facets?.popularLocations ?? []}
-              onCategoryChange={setCategory}
-              onLocationChange={setLocation}
-              categoryLabel={t("filters.categoryLabel")}
-              categoryAllLabel={t("filters.categoryAll")}
-              categoryEmptyLabel={t("filters.categoryEmpty")}
-              categoryOtherLabel={t("filters.categoryOther")}
-              categoryNotListedLabel={t("filters.categoryNotListed")}
-              locationLabel={t("filters.locationLabel")}
-              locationAllLabel={t("filters.locationAll")}
-              useCurrentLocationLabel={t("filters.locationUseCurrent")}
-              geolocationDeniedMessage={t("filters.locationGeolocationDenied")}
-              geolocationFailedMessage={t("filters.locationGeolocationFailed")}
-              reverseGeocodeFailedMessage={t("filters.locationReverseGeocodeFailed")}
-              filtersToggleLabel={t("filters.toggle")}
-              clearAllLabel={t("filters.clearAll")}
-              clearShortLabel={t("filters.clearShort")}
-              onClearAll={resetCatalogSearch}
-              kind={kind}
-              onKindChange={setKind}
-              browseKindLabels={browseKindLabels}
-              browseKindAriaLabel={t("filters.typeLabel")}
-            />
+        <SearchToolbar
+          input={input}
+          onInputChange={setInput}
+          searchLabel={t("searchLabel")}
+          searchPlaceholder={t("searchPlaceholder")}
+          isLoading={toolbarLoading}
+          loadingLabel={t("loading")}
+          category={category}
+          location={location}
+          facetsLoading={facetsLoading}
+          categories={facets?.categories ?? []}
+          locations={facets?.locations ?? []}
+          popularLocations={facets?.popularLocations ?? []}
+          onCategoryChange={setCategory}
+          onLocationChange={setLocation}
+          categoryLabel={t("filters.categoryLabel")}
+          categoryAllLabel={t("filters.categoryAll")}
+          categoryEmptyLabel={t("filters.categoryEmpty")}
+          categoryOtherLabel={t("filters.categoryOther")}
+          categoryNotListedLabel={t("filters.categoryNotListed")}
+          locationLabel={t("filters.locationLabel")}
+          locationAllLabel={t("filters.locationAll")}
+          useCurrentLocationLabel={t("filters.locationUseCurrent")}
+          geolocationDeniedMessage={t("filters.locationGeolocationDenied")}
+          geolocationFailedMessage={t("filters.locationGeolocationFailed")}
+          reverseGeocodeFailedMessage={t("filters.locationReverseGeocodeFailed")}
+          filtersToggleLabel={t("filters.toggle")}
+          clearAllLabel={t("filters.clearAll")}
+          clearShortLabel={t("filters.clearShort")}
+          onClearAll={resetCatalogSearch}
+          kind={kind}
+          onKindChange={setKind}
+          browseKindLabels={browseKindLabels}
+          browseKindAriaLabel={t("filters.typeLabel")}
+        />
       </div>
 
       <div
@@ -490,13 +502,13 @@ export function HomeCatalogSearchContent() {
                 isInRequest={
                   access.canAddToRequest ? isHitInRequest : undefined
                 }
-                onToggleCart={
-                  access.canAddToCart || access.isGuest
-                    ? handleToggleCartForHit
+                onToggleFavorite={
+                  access.canAddToFavorites || access.isGuest
+                    ? handleToggleFavoriteForHit
                     : undefined
                 }
-                isInCart={
-                  access.canAddToCart ? isHitInCart : undefined
+                isFavorite={
+                  access.canAddToFavorites ? isHitFavorite : undefined
                 }
                 hasMore={hasMore}
                 isLoadingMore={isLoadingMore}
@@ -532,13 +544,13 @@ export function HomeCatalogSearchContent() {
                 isInRequest={
                   access.canAddToRequest ? isHitInRequest : undefined
                 }
-                onToggleCart={
-                  access.canAddToCart || access.isGuest
-                    ? handleToggleCartForHit
+                onToggleFavorite={
+                  access.canAddToFavorites || access.isGuest
+                    ? handleToggleFavoriteForHit
                     : undefined
                 }
-                isInCart={
-                  access.canAddToCart ? isHitInCart : undefined
+                isFavorite={
+                  access.canAddToFavorites ? isHitFavorite : undefined
                 }
                 hasMore={hasMore}
                 isLoadingMore={isLoadingMore}
@@ -557,17 +569,17 @@ export function HomeCatalogSearchContent() {
         open={catalogDetailOpen}
         onOpenChange={handleCatalogDetailOpenChange}
         formatCategory={formatCategory}
-        onAddToCart={
-          access.canAddToCart && catalogDetail ? handleAddToCart : undefined
+        onAddToFavorites={
+          access.canAddToFavorites && catalogDetail ? handleAddToFavorites : undefined
         }
         onAddToRequest={
           access.canAddToRequest && catalogDetail
             ? handleAddToRequest
             : undefined
         }
-        isInCart={
+        isFavorite={
           catalogDetail?.entry
-            ? clientCart.isInCart(catalogDetail.entry)
+            ? clientFavorites.isFavorite(catalogDetail.entry)
             : false
         }
         isInRequest={
@@ -612,8 +624,8 @@ function CatalogGridCard({
   onOpenItemDetail,
   onToggleRequest,
   isInRequest,
-  onToggleCart,
-  isInCart,
+  onToggleFavorite,
+  isFavorite,
 }: {
   item: CatalogGridItem;
   isFollowing: (slug: string) => boolean;
@@ -621,8 +633,8 @@ function CatalogGridCard({
   onOpenItemDetail: (hit: CatalogSearchItemHit) => void;
   onToggleRequest?: (hit: CatalogSearchItemHit) => void;
   isInRequest?: (hit: CatalogSearchItemHit) => boolean;
-  onToggleCart?: (hit: CatalogSearchItemHit) => void;
-  isInCart?: (hit: CatalogSearchItemHit) => boolean;
+  onToggleFavorite?: (hit: CatalogSearchItemHit) => void;
+  isFavorite?: (hit: CatalogSearchItemHit) => boolean;
 }) {
   if (item.type === "business") {
     return (
@@ -648,11 +660,11 @@ function CatalogGridCard({
             }
           : undefined
       }
-      cartAction={
-        onToggleCart && isInCart
+      favoriteAction={
+        onToggleFavorite && isFavorite
           ? {
-              isInCart: isInCart(item.hit),
-              onToggle: () => onToggleCart(item.hit),
+              isFavorite: isFavorite(item.hit),
+              onToggle: () => onToggleFavorite(item.hit),
             }
           : undefined
       }
@@ -668,8 +680,8 @@ function CatalogResultGrid({
   onOpenItemDetail,
   onToggleRequest,
   isInRequest,
-  onToggleCart,
-  isInCart,
+  onToggleFavorite,
+  isFavorite,
 }: {
   items: CatalogGridItem[];
   gridClass: string;
@@ -678,8 +690,8 @@ function CatalogResultGrid({
   onOpenItemDetail: (hit: CatalogSearchItemHit) => void;
   onToggleRequest?: (hit: CatalogSearchItemHit) => void;
   isInRequest?: (hit: CatalogSearchItemHit) => boolean;
-  onToggleCart?: (hit: CatalogSearchItemHit) => void;
-  isInCart?: (hit: CatalogSearchItemHit) => boolean;
+  onToggleFavorite?: (hit: CatalogSearchItemHit) => void;
+  isFavorite?: (hit: CatalogSearchItemHit) => boolean;
 }) {
   return (
     <ul className={cn(gridClass, "list-none p-0")}>
@@ -692,8 +704,8 @@ function CatalogResultGrid({
             onOpenItemDetail={onOpenItemDetail}
             onToggleRequest={onToggleRequest}
             isInRequest={isInRequest}
-            onToggleCart={onToggleCart}
-            isInCart={isInCart}
+            onToggleFavorite={onToggleFavorite}
+            isFavorite={isFavorite}
           />
         </li>
       ))}
@@ -762,8 +774,8 @@ function CatalogResultSections({
   onOpenItemDetail,
   onToggleRequest,
   isInRequest,
-  onToggleCart,
-  isInCart,
+  onToggleFavorite,
+  isFavorite,
   hasMore = false,
   isLoadingMore = false,
   onLoadMore,
@@ -776,8 +788,8 @@ function CatalogResultSections({
   onOpenItemDetail: (hit: CatalogSearchItemHit) => void;
   onToggleRequest?: (hit: CatalogSearchItemHit) => void;
   isInRequest?: (hit: CatalogSearchItemHit) => boolean;
-  onToggleCart?: (hit: CatalogSearchItemHit) => void;
-  isInCart?: (hit: CatalogSearchItemHit) => boolean;
+  onToggleFavorite?: (hit: CatalogSearchItemHit) => void;
+  isFavorite?: (hit: CatalogSearchItemHit) => boolean;
   hasMore?: boolean;
   isLoadingMore?: boolean;
   onLoadMore?: () => void;
@@ -806,8 +818,8 @@ function CatalogResultSections({
           onOpenItemDetail={onOpenItemDetail}
           onToggleRequest={onToggleRequest}
           isInRequest={isInRequest}
-          onToggleCart={onToggleCart}
-          isInCart={isInCart}
+          onToggleFavorite={onToggleFavorite}
+          isFavorite={isFavorite}
         />
         {loadMoreFooter}
       </section>
@@ -876,8 +888,8 @@ function CatalogResultSections({
             onOpenItemDetail={onOpenItemDetail}
             onToggleRequest={onToggleRequest}
             isInRequest={isInRequest}
-            onToggleCart={onToggleCart}
-            isInCart={isInCart}
+            onToggleFavorite={onToggleFavorite}
+            isFavorite={isFavorite}
           />
         </section>
       ))}
@@ -899,77 +911,25 @@ function CatalogBrowseKindToggle({
   ariaLabel: string;
   className?: string;
 }) {
-  const tabRefs = useRef<Partial<Record<CatalogBrowseKind, HTMLButtonElement>>>(
-    {},
+  const options = useMemo(
+    () =>
+      CATALOG_BROWSE_KINDS.map((kind) => ({
+        value: kind,
+        label: labels[kind],
+      })),
+    [labels],
   );
 
-  const focusKind = (kind: CatalogBrowseKind) => {
-    tabRefs.current[kind]?.focus();
-  };
-
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const index = CATALOG_BROWSE_KINDS.indexOf(value);
-    if (index < 0) return;
-
-    let nextIndex: number | null = null;
-    switch (event.key) {
-      case "ArrowRight":
-      case "ArrowDown":
-        nextIndex = (index + 1) % CATALOG_BROWSE_KINDS.length;
-        break;
-      case "ArrowLeft":
-      case "ArrowUp":
-        nextIndex =
-          (index - 1 + CATALOG_BROWSE_KINDS.length) % CATALOG_BROWSE_KINDS.length;
-        break;
-      case "Home":
-        nextIndex = 0;
-        break;
-      case "End":
-        nextIndex = CATALOG_BROWSE_KINDS.length - 1;
-        break;
-      default:
-        return;
-    }
-
-    event.preventDefault();
-    const nextKind = CATALOG_BROWSE_KINDS[nextIndex];
-    onChange(nextKind);
-    focusKind(nextKind);
-  };
-
   return (
-    <div
-      className={cn("min-w-0 shrink-0", className)}
-      role="tablist"
-      aria-label={ariaLabel}
-      onKeyDown={handleKeyDown}
-    >
-      <div className="business-segmented-control w-full min-w-0 max-w-full sm:w-fit">
-        {CATALOG_BROWSE_KINDS.map((kind) => (
-          <button
-            key={kind}
-            ref={(node) => {
-              if (node) tabRefs.current[kind] = node;
-              else delete tabRefs.current[kind];
-            }}
-            type="button"
-            role="tab"
-            aria-selected={value === kind}
-            tabIndex={value === kind ? 0 : -1}
-            onClick={() => onChange(kind)}
-            className={cn(
-              "business-segment-item business-segment-item-compact min-w-0 flex-1 sm:flex-none",
-              value === kind
-                ? "business-segment-item-active"
-                : "business-segment-item-inactive",
-            )}
-          >
-            {labels[kind]}
-          </button>
-        ))}
-      </div>
-    </div>
+    <SegmentedControl
+      value={value}
+      onChange={onChange}
+      options={options}
+      ariaLabel={ariaLabel}
+      className={className}
+      compact
+      stretch
+    />
   );
 }
 
@@ -1113,17 +1073,11 @@ function SearchToolbar({
         ) : null}
 
         {hasActiveSearchOrFilters ? (
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-9 shrink-0 gap-1.5 rounded-full border-border bg-background px-2.5 shadow-xs sm:px-3"
+          <CatalogClearButton
             onClick={onClearAll}
-            aria-label={clearAllLabel}
-          >
-            <X className="size-4 shrink-0" aria-hidden />
-            <span className="hidden sm:inline">{clearShortLabel}</span>
-          </Button>
+            ariaLabel={clearAllLabel}
+            label={clearShortLabel}
+          />
         ) : null}
       </div>
 

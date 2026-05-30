@@ -1,62 +1,30 @@
 "use client";
 
-import {useTranslations} from "next-intl";
+import { useTranslations } from "next-intl";
 
-import type {AboutAudience} from "@/domains/marketing/components/about-audience";
-import {cn} from "@/shared/lib/utils";
+import type { AboutAudience } from "@/domains/marketing/components/about-audience";
+import { SegmentedControl } from "@/shared/components/segmented-control";
 
 type AboutAudiencePickerProps = Readonly<{
   value: AboutAudience;
   onChange: (audience: AboutAudience) => void;
 }>;
 
-export function AboutAudiencePicker({value, onChange}: AboutAudiencePickerProps) {
+export function AboutAudiencePicker({ value, onChange }: AboutAudiencePickerProps) {
   const t = useTranslations("about.audience");
 
   return (
-    <div
-      className="flex justify-center"
-      role="group"
-      aria-label={t("switchLabel")}
-    >
-      <div className="inline-flex rounded-full border bg-muted/60 p-1">
-        <AudienceToggle
-          selected={value === "client"}
-          label={t("client")}
-          onClick={() => onChange("client")}
-        />
-        <AudienceToggle
-          selected={value === "owner"}
-          label={t("owner")}
-          onClick={() => onChange("owner")}
-        />
-      </div>
+    <div className="flex justify-center">
+      <SegmentedControl
+        value={value}
+        onChange={onChange}
+        options={[
+          { value: "client" as const, label: t("client") },
+          { value: "owner" as const, label: t("owner") },
+        ]}
+        ariaLabel={t("switchLabel")}
+        controlClassName="border bg-muted/60 sm:w-auto"
+      />
     </div>
-  );
-}
-
-function AudienceToggle({
-  selected,
-  label,
-  onClick,
-}: Readonly<{
-  selected: boolean;
-  label: string;
-  onClick: () => void;
-}>) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={selected}
-      className={cn(
-        "rounded-full px-4 py-2 text-sm font-medium transition-colors",
-        selected
-          ? "bg-background text-foreground shadow-sm"
-          : "text-muted-foreground hover:text-foreground",
-      )}
-    >
-      {label}
-    </button>
   );
 }

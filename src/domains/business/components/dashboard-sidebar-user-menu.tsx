@@ -5,6 +5,10 @@ import { useTranslations } from "next-intl";
 
 import { ProfileAvatar } from "@/domains/auth/components/profile-avatar";
 import { UserAccountMenuDropdown } from "@/domains/auth/components/user-account-menu-dropdown";
+import {
+  DashboardSidebarHoverLabel,
+  dashboardSidebarItemShellClassName,
+} from "@/domains/business/components/dashboard-sidebar-hover-label";
 import { getProfileDisplayName } from "@/domains/auth/profile-display";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { resolveSubscriptionTier } from "@/domains/auth/subscription-tier";
@@ -43,6 +47,8 @@ export function DashboardSidebarUserMenu({
       ? accountEmail
       : tSubscription(displayTier);
 
+  const openMenuLabel = t("userMenu.openMenu");
+
   return (
     <div
       className={cn(
@@ -53,54 +59,68 @@ export function DashboardSidebarUserMenu({
         className,
       )}
     >
-      <Link
-        href="/profile"
-        prefetch={false}
-        className={cn(
-          "flex items-center rounded-lg outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2",
-          collapsed
-            ? "h-9 w-full shrink-0 justify-center px-0 hover:opacity-80"
-            : "min-w-0 flex-1 gap-2 overflow-hidden",
+      <div
+        className={dashboardSidebarItemShellClassName(
+          collapsed ? "w-full" : "min-w-0 flex-1",
         )}
-        aria-label={displayName}
       >
-        <ProfileAvatar user={user} className="shrink-0" />
-        <div
+        <Link
+          href="/profile"
+          prefetch={false}
           className={cn(
-            "min-w-0 overflow-hidden transition-[opacity,width,margin] duration-200 ease-out",
+            "flex items-center rounded-lg outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2",
             collapsed
-              ? "pointer-events-none ml-0 w-0 opacity-0"
-              : "ml-0 flex-1 opacity-100",
+              ? "h-9 w-full shrink-0 justify-start px-3 hover:opacity-80"
+              : "min-w-0 w-full gap-2 overflow-hidden",
           )}
+          aria-label={displayName}
         >
-          <p className="truncate text-sm font-medium leading-tight text-black">
-            {displayName}
-          </p>
-          {subtitle ? (
-            <p className="truncate text-xs text-neutral-500">{subtitle}</p>
-          ) : null}
-        </div>
-      </Link>
-      <UserAccountMenuDropdown
-        user={user}
-        side={collapsed ? "right" : "top"}
-        align="end"
-        onAfterSignOut={onAfterSignOut}
-        trigger={
-          <Button
-            type="button"
-            variant="ghost"
-            size={collapsed ? "default" : "icon"}
+          <ProfileAvatar user={user} className="shrink-0" />
+          <div
             className={cn(
-              "dashboard-sidebar-control shrink-0",
-              collapsed ? "h-9 w-full justify-center px-0" : "size-8",
+              "min-w-0 overflow-hidden transition-[opacity,width,margin] duration-200 ease-out",
+              collapsed
+                ? "pointer-events-none ml-0 w-0 opacity-0"
+                : "ml-0 flex-1 opacity-100",
             )}
-            aria-label={t("userMenu.openMenu")}
           >
-            <MoreHorizontal className="size-5 shrink-0" />
-          </Button>
-        }
-      />
+            <p className="truncate text-sm font-medium leading-tight text-black">
+              {displayName}
+            </p>
+            {subtitle ? (
+              <p className="truncate text-xs text-neutral-500">{subtitle}</p>
+            ) : null}
+          </div>
+        </Link>
+        {collapsed ? <DashboardSidebarHoverLabel label={displayName} /> : null}
+      </div>
+      <div
+        className={dashboardSidebarItemShellClassName(
+          collapsed ? "w-full" : "shrink-0",
+        )}
+      >
+        <UserAccountMenuDropdown
+          user={user}
+          side={collapsed ? "right" : "top"}
+          align="end"
+          onAfterSignOut={onAfterSignOut}
+          trigger={
+            <Button
+              type="button"
+              variant="ghost"
+              size={collapsed ? "default" : "icon"}
+              className={cn(
+                "dashboard-sidebar-control shrink-0",
+                collapsed ? "h-9 w-full justify-start px-3" : "size-8",
+              )}
+              aria-label={openMenuLabel}
+            >
+              <MoreHorizontal className="size-5 shrink-0" />
+            </Button>
+          }
+        />
+        {collapsed ? <DashboardSidebarHoverLabel label={openMenuLabel} /> : null}
+      </div>
     </div>
   );
 }

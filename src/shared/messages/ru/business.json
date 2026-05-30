@@ -7,7 +7,7 @@
   "share": "Поделиться",
   "header": {
     "signIn": "Войти",
-    "openCart": "Открыть корзину ({count, plural, =0 {пусто} one {# позиция} few {# позиции} many {# позиций} other {# позиций}})",
+    "openFavorites": "Открыть избранное ({count, plural, =0 {пусто} one {# позиция} few {# позиции} many {# позиций} other {# позиций}})",
     "openAccountMenu": "Меню аккаунта"
   },
   "instagram": "Instagram",
@@ -29,6 +29,8 @@
     "galleryImageAlt": "Фото галереи {index}",
     "hoursFallbackLabel": "Часы работы",
     "closed": "Закрыто",
+    "openNow": "Сейчас открыто",
+    "closedNow": "Сейчас закрыто",
     "mapAlt": "Превью карты",
     "mapAttribution": "© OpenStreetMap · CARTO",
     "openMapAria": "Открыть карту: {address}",
@@ -45,14 +47,14 @@
     },
     "book": "Записаться",
     "purchase": "Купить",
-    "addToCart": "В корзину",
-    "inCart": "В корзине",
+    "addToFavorites": "В избранное",
+    "inFavorites": "В избранном",
     "addToRequest": "Запрос",
     "inRequest": "Запрошено",
-    "removeFromCart": "Убрать из корзины",
-    "addedToCart": "Добавлено в корзину",
-    "removedFromCart": "Удалено из корзины",
-    "alreadyInCart": "Уже в корзине",
+    "removeFromFavorites": "Убрать из избранного",
+    "addedToFavorites": "Добавлено в избранное",
+    "removedFromFavorites": "Удалено из избранного",
+    "alreadyInFavorites": "Уже в избранном",
     "addedToRequest": "Добавлено в запросы",
     "removedFromRequest": "Удалено из запросов",
     "alreadyInRequest": "Уже в запросах",
@@ -88,7 +90,7 @@
   "selection": {
     "items": "{count, plural, one {# позиция в выборе} few {# позиции в выборе} many {# позиций в выборе} other {# позиций в выборе}}",
     "checkout": "Оформить",
-    "cartEmpty": "Добавьте услуги или товары из каталога в корзину."
+    "favoritesEmpty": "Добавьте услуги или товары из каталога в избранное."
   },
   "noPhotoYet": "Нет фото",
   "durationMins": "{count} мин",
@@ -109,8 +111,8 @@
     "messageSignInCta": "Войти",
     "messageNoOwner": "Этот бизнес пока не принимает сообщения.",
     "messageOpenError": "Не удалось открыть диалог. Попробуйте снова.",
-    "cartSignInRequired": "Войдите как клиент, чтобы использовать корзину.",
-    "cartNotAllowed": "Корзина доступна только клиентам.",
+    "favoritesSignInRequired": "Войдите как клиент, чтобы использовать избранное.",
+    "favoritesNotAllowed": "Избранное доступно только клиентам.",
     "requestSignInRequired": "Войдите как клиент, чтобы добавлять запросы.",
     "requestNotAllowed": "Запросы доступны только клиентам."
   },
