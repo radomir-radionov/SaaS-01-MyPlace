@@ -1,18 +1,28 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  Check,
-  CheckCheck,
-  ImagePlus,
-  Loader2,
-  Send,
-  X,
-} from "lucide-react";
+import { Check, CheckCheck, Loader2, Plus, Send, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
+import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
+import {
+  catalogPriceCompactClassName,
+  formatCataloguePrice,
+  UNCATEGORIZED,
+  type CatalogueItem,
+} from "@/domains/business/components/business-catalogue-utils";
+import {
+  RequestStatusBadge,
+  requestStatusTone,
+  resolveRequestStatusKey,
+  type RequestStatusTone,
+} from "@/domains/business/components/request-status-badge";
+import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
+import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
 import { Button } from "@/shared/components/ui/button";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { cn } from "@/shared/lib/utils";
@@ -40,9 +50,7 @@ function isMessageReadByPeer(
   message: ConversationMessage,
   peerLastReadMessageId: number | null | undefined,
 ): boolean {
-  return (
-    peerLastReadMessageId != null && message.id <= peerLastReadMessageId
-  );
+  return peerLastReadMessageId != null && message.id <= peerLastReadMessageId;
 }
 
 type MessageMetaProps = Readonly<{
@@ -87,10 +95,7 @@ function MessageMeta({
             aria-label={readLabel}
           />
         ) : (
-          <Check
-            className={statusIconClassName}
-            aria-label={sentLabel}
-          />
+          <Check className={statusIconClassName} aria-label={sentLabel} />
         )
       ) : null}
     </span>
@@ -192,19 +197,133 @@ function MessageBubble({
 export type ConversationMessagePanelProps = Readonly<{
   thread: ConversationThread | null;
   currentUserId: string | undefined;
+  /** Resolved catalogue entry for the active request in this thread. */
+  requestedItem?: CatalogueItem | null;
+  requestedItemLabel?: string;
+  headerAction?: ReactNode;
 }>;
+
+type RequestedItemBannerProps = Readonly<{
+  entry: CatalogueItem;
+  label: string;
+  onClick: () => void;
+  viewLabel: string;
+  statusLabel?: string;
+  statusTone?: RequestStatusTone;
+}>;
+
+function RequestedItemBanner({
+  entry,
+  label,
+  onClick,
+  viewLabel,
+  statusLabel,
+  statusTone = "neutral",
+}: RequestedItemBannerProps) {
+  const t = useTranslations("dashboard.consumer");
+  const item = entry.item;
+  const kindLabel =
+    entry.kind === "service" ? t("itemKindService") : t("itemKindProduct");
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={viewLabel}
+      className="mt-3 flex w-full gap-3 rounded-lg border border-border/60 bg-muted/40 p-3 text-left transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 md:hidden"
+    >
+      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md bg-neutral-100">
+        {item.image ? (
+          <CatalogImage
+            src={item.image}
+            alt=""
+            width={56}
+            height={56}
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <div className="h-full w-full bg-gradient-to-br from-neutral-200 to-neutral-100" />
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-muted">
+          {label}
+        </p>
+        <p className="truncate text-sm font-semibold text-foreground">
+          {item.name}
+        </p>
+        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-muted">
+          {kindLabel}
+        </p>
+        <p className={catalogPriceCompactClassName}>
+          {formatCataloguePrice(item.price, undefined, item.currency)}
+        </p>
+        {statusLabel ? (
+          <RequestStatusBadge
+            label={statusLabel}
+            tone={statusTone}
+            className="mt-2"
+          />
+        ) : null}
+      </div>
+    </button>
+  );
+}
 
 export function ConversationMessagePanel({
   thread,
   currentUserId,
+  requestedItem = null,
+  requestedItemLabel,
+  headerAction,
 }: ConversationMessagePanelProps) {
   const t = useTranslations("dashboard.consumer.messages");
+  const tRequests = useTranslations("dashboard.consumer.requests");
+  const tBusiness = useTranslations("business");
   const locale = useLocale();
+  const access = useConsumerAccess();
+  const clientFavorites = useClientFavorites();
+  const clientRequests = useClientRequests();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
+  const [itemDetailOpen, setItemDetailOpen] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  const formatCategory = useCallback(
+    (category: string) =>
+      category === UNCATEGORIZED ? tBusiness("otherCategory") : category,
+    [tBusiness],
+  );
+
+  const handleAddToFavorites = useCallback(
+    (entry: CatalogueItem) => {
+      if (!access.canAddToFavorites) return;
+      if (clientFavorites.isFavorite(entry)) {
+        clientFavorites.removeFromFavorites(entry);
+        toast.success(tBusiness("catalogue.removedFromFavorites"));
+        return;
+      }
+      clientFavorites.addToFavorites(entry);
+      toast.success(tBusiness("catalogue.addedToFavorites"));
+    },
+    [access.canAddToFavorites, clientFavorites, tBusiness],
+  );
+
+  const handleAddToRequest = useCallback(
+    (entry: CatalogueItem) => {
+      if (!access.canAddToRequest) return;
+      if (clientRequests.isInRequest(entry)) {
+        clientRequests.removeFromRequest(entry);
+        toast.success(tBusiness("catalogue.removedFromRequest"));
+        return;
+      }
+      clientRequests.addToRequest(entry);
+      toast.success(tBusiness("catalogue.addedToRequest"));
+    },
+    [access.canAddToRequest, clientRequests, tBusiness],
+  );
 
   const attachmentPreviewUrl = useMemo(() => {
     if (!attachedFile) return null;
@@ -253,13 +372,7 @@ export function ConversationMessagePanel({
         };
       });
     });
-  }, [
-    thread,
-    isLoading,
-    latestMessage,
-    latestMessageId,
-    queryClient,
-  ]);
+  }, [thread, isLoading, latestMessage, latestMessageId, queryClient]);
 
   const sendMessage = useSendConversationMessage(thread?.id);
 
@@ -300,8 +413,7 @@ export function ConversationMessagePanel({
     [t],
   );
 
-  const canSend =
-    draft.trim().length > 0 || attachedFile != null;
+  const canSend = draft.trim().length > 0 || attachedFile != null;
 
   const handleSend = useCallback(() => {
     if (!canSend || !thread) return;
@@ -331,14 +443,37 @@ export function ConversationMessagePanel({
 
   const messages = data?.messages ?? [];
   const peerLastReadMessageId = data?.peerLastReadMessageId ?? null;
+  const requestStatusKey = resolveRequestStatusKey(
+    thread,
+    currentUserId,
+    latestMessage,
+  );
+  const requestStatusLabel = tRequests(`status.${requestStatusKey}`);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="border-b border-border px-4 py-3">
-        <h2 className="font-heading text-lg font-semibold">
-          {thread.business.name}
-        </h2>
-        <p className="text-xs text-muted-foreground">@{thread.business.slug}</p>
+      <header className="px-4 py-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <h2 className="truncate font-heading text-lg font-semibold">
+              {thread.business.name}
+            </h2>
+            <p className="truncate text-xs text-muted-foreground">
+              @{thread.business.slug}
+            </p>
+          </div>
+          {headerAction ? <div className="shrink-0">{headerAction}</div> : null}
+        </div>
+        {requestedItem ? (
+          <RequestedItemBanner
+            entry={requestedItem}
+            label={requestedItemLabel ?? tRequests("requestedItemLabel")}
+            onClick={() => setItemDetailOpen(true)}
+            viewLabel={tRequests("viewRequestedItem")}
+            statusLabel={requestStatusLabel}
+            statusTone={requestStatusTone(requestStatusKey)}
+          />
+        ) : null}
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
@@ -359,11 +494,17 @@ export function ConversationMessagePanel({
           <ul className="flex flex-col gap-3">
             {messages.map((message) => {
               const isOwn = message.senderUserId === currentUserId;
-              const isRead = isMessageReadByPeer(message, peerLastReadMessageId);
+              const isRead = isMessageReadByPeer(
+                message,
+                peerLastReadMessageId,
+              );
               return (
                 <li
                   key={message.id}
-                  className={cn("flex", isOwn ? "justify-end" : "justify-start")}
+                  className={cn(
+                    "flex",
+                    isOwn ? "justify-end" : "justify-start",
+                  )}
                 >
                   <MessageBubble
                     message={message}
@@ -381,9 +522,9 @@ export function ConversationMessagePanel({
         )}
       </div>
 
-      <footer className="border-t border-border p-4">
+      <footer className="border-border p-4">
         <form
-          className="flex flex-col gap-2"
+          className="mx-auto flex w-full max-w-3xl flex-col gap-3"
           onSubmit={(e) => {
             e.preventDefault();
             handleSend();
@@ -410,7 +551,7 @@ export function ConversationMessagePanel({
             </div>
           ) : null}
 
-          <div className="flex gap-2">
+          <div className="flex items-center gap-1 rounded-full border border-border bg-background px-2 py-1.5 shadow-sm">
             <input
               ref={fileInputRef}
               type="file"
@@ -420,22 +561,22 @@ export function ConversationMessagePanel({
             />
             <Button
               type="button"
-              variant="outline"
+              variant="ghost"
               size="icon"
-              className="shrink-0 self-end"
+              className="size-9 shrink-0 rounded-full text-muted-foreground hover:bg-muted/60 hover:text-foreground"
               onClick={handlePickImage}
               disabled={sendMessage.isPending}
               aria-label={t("attachImage")}
             >
-              <ImagePlus className="size-4" aria-hidden />
+              <Plus className="size-5" strokeWidth={2} aria-hidden />
             </Button>
             <Textarea
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder={t("composePlaceholder")}
-              rows={2}
+              rows={1}
               maxLength={2000}
-              className="min-h-[2.5rem] resize-none focus-visible:ring-neutral-300"
+              className="max-h-32 min-h-9 flex-1 resize-none border-0 bg-transparent px-1 py-2 shadow-none focus-visible:border-0 focus-visible:ring-0"
               onKeyDown={(e) => {
                 if (e.key === "Enter" && !e.shiftKey) {
                   e.preventDefault();
@@ -447,7 +588,7 @@ export function ConversationMessagePanel({
               type="submit"
               variant="gradient"
               size="icon"
-              className="shrink-0 cursor-pointer self-end disabled:opacity-50"
+              className="size-9 shrink-0 cursor-pointer rounded-full disabled:opacity-50"
               disabled={!canSend || sendMessage.isPending}
               aria-label={t("send")}
             >
@@ -460,6 +601,26 @@ export function ConversationMessagePanel({
           </div>
         </form>
       </footer>
+
+      {requestedItem ? (
+        <BusinessCatalogueItemDetailDialog
+          businessId={thread.business.id}
+          slug={thread.business.slug}
+          businessName={thread.business.name}
+          entry={requestedItem}
+          open={itemDetailOpen}
+          onOpenChange={setItemDetailOpen}
+          formatCategory={formatCategory}
+          onAddToFavorites={
+            access.canAddToFavorites ? handleAddToFavorites : undefined
+          }
+          onAddToRequest={
+            access.canAddToRequest ? handleAddToRequest : undefined
+          }
+          isFavorite={clientFavorites.isFavorite(requestedItem)}
+          isInRequest={clientRequests.isInRequest(requestedItem)}
+        />
+      ) : null}
     </div>
   );
 }

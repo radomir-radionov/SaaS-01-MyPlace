@@ -29,7 +29,7 @@ function catalogSearchItemBase(
   };
 }
 
-/** Build a catalogue entry from a catalog search/browse hit for client cart storage. */
+/** Build a catalogue entry from a catalog search/browse hit for client favorites storage. */
 export function catalogSearchHitToCatalogueItem(
   hit: CatalogSearchItemHit,
 ): CatalogueItem {

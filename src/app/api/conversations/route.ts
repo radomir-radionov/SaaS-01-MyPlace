@@ -1,7 +1,12 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { requireClientRole, requireSessionUser } from "@/app/api/_lib/business-access-auth";
 import {
+  requireSessionUser,
+  requireShopperRole,
+} from "@/app/api/_lib/business-access-auth";
+import { isBusinessOwnedByUser } from "@/domains/business/server/ownership";
+import {
+  CANNOT_MESSAGE_OWN_BUSINESS_ERROR,
   createConversationBodySchema,
   MESSAGING_UNAVAILABLE_ERROR,
   NO_BUSINESS_OWNER_ERROR,
@@ -32,6 +37,14 @@ function mapChatError(error: unknown): Response | null {
       );
     case "Business not found":
       return Response.json({ error: "Business not found" }, { status: 404 });
+    case CANNOT_MESSAGE_OWN_BUSINESS_ERROR:
+      return Response.json(
+        {
+          error: "You cannot start a client thread with your own business.",
+          code: CANNOT_MESSAGE_OWN_BUSINESS_ERROR,
+        },
+        { status: 403 },
+      );
     default:
       return null;
   }
@@ -53,14 +66,19 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
-    const clientCheck = await requireClientRole();
-    if (!clientCheck.ok) return clientCheck.response;
+    const shopperCheck = await requireShopperRole();
+    if (!shopperCheck.ok) return shopperCheck.response;
 
     const body = await request.json();
     const { businessId } = createConversationBodySchema.parse(body);
+
+    if (await isBusinessOwnedByUser(businessId, shopperCheck.userId)) {
+      throw new Error(CANNOT_MESSAGE_OWN_BUSINESS_ERROR);
+    }
+
     const conversation = await getOrCreateConversation(
       businessId,
-      clientCheck.userId,
+      shopperCheck.userId,
     );
     return Response.json(conversation);
   } catch (error) {

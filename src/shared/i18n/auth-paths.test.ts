@@ -33,9 +33,9 @@ describe("isProtectedPath", () => {
   test("requires session for account, consumer, seller, and contact routes", () => {
     expect(isProtectedPath("/profile")).toBe(true);
     expect(isProtectedPath("/cart")).toBe(true);
+    expect(isProtectedPath("/favorites")).toBe(true);
     expect(isProtectedPath("/following")).toBe(true);
     expect(isProtectedPath("/requests")).toBe(true);
-    expect(isProtectedPath("/messages")).toBe(true);
     expect(isProtectedPath("/your-page")).toBe(true);
     expect(isProtectedPath("/overview")).toBe(true);
     expect(isProtectedPath("/help")).toBe(true);

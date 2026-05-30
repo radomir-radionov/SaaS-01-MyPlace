@@ -68,9 +68,9 @@ export type BusinessCatalogueSectionProps = {
   /** Item currently open in the catalog edit dialog (page editor only). */
   activeCatalogEdit?: { kind: CatalogKind; id: number } | null;
   previewOnly?: boolean;
-  onAddToCart?: (entry: CatalogueItem) => void;
+  onAddToFavorites?: (entry: CatalogueItem) => void;
   onAddToRequest?: (entry: CatalogueItem) => void;
-  isInCart?: (entry: CatalogueItem) => boolean;
+  isFavorite?: (entry: CatalogueItem) => boolean;
   isInRequest?: (entry: CatalogueItem) => boolean;
   loadMoreServices?: () => void;
   loadMoreProducts?: () => void;
@@ -102,9 +102,9 @@ export function BusinessCatalogueSection({
   onPreferredCategoryApplied,
   activeCatalogEdit = null,
   previewOnly = false,
-  onAddToCart,
+  onAddToFavorites,
   onAddToRequest,
-  isInCart,
+  isFavorite,
   isInRequest,
   loadMoreServices,
   loadMoreProducts,
@@ -447,11 +447,11 @@ export function BusinessCatalogueSection({
                         }
                       : undefined
                   }
-                  cartAction={
-                    onAddToCart && isInCart
+                  favoriteAction={
+                    onAddToFavorites && isFavorite
                       ? {
-                          isInCart: isInCart(entry),
-                          onToggle: () => onAddToCart(entry),
+                          isFavorite: isFavorite(entry),
+                          onToggle: () => onAddToFavorites(entry),
                         }
                       : undefined
                   }
@@ -502,9 +502,9 @@ export function BusinessCatalogueSection({
             : undefined
         }
         editLabel={editable ? editLabel : undefined}
-        onAddToCart={editable ? undefined : onAddToCart}
+        onAddToFavorites={editable ? undefined : onAddToFavorites}
         onAddToRequest={editable ? undefined : onAddToRequest}
-        isInCart={selectedEntry && isInCart ? isInCart(selectedEntry) : false}
+        isFavorite={selectedEntry && isFavorite ? isFavorite(selectedEntry) : false}
         isInRequest={
           selectedEntry && isInRequest ? isInRequest(selectedEntry) : false
         }

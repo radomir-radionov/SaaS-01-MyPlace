@@ -60,9 +60,9 @@ export function withLocalePrefix(
 export const SHELL_SESSION_REQUIRED_EXACT_PATHS = [
   "/profile",
   "/cart",
+  "/favorites",
   "/following",
   "/requests",
-  "/messages",
   "/your-page",
   "/overview",
 ] as const;

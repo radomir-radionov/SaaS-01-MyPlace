@@ -7,7 +7,7 @@
   "share": "Share",
   "header": {
     "signIn": "Sign in",
-    "openCart": "Open cart ({count, plural, =0 {empty} other {# items}})",
+    "openFavorites": "Open favorites ({count, plural, =0 {empty} other {# items}})",
     "openAccountMenu": "Account menu"
   },
   "instagram": "Instagram",
@@ -45,14 +45,14 @@
     },
     "book": "Book",
     "purchase": "Purchase",
-    "addToCart": "Add to cart",
-    "inCart": "In cart",
+    "addToFavorites": "Add to favorites",
+    "inFavorites": "In favorites",
     "addToRequest": "Request",
     "inRequest": "Requested",
-    "removeFromCart": "Remove from cart",
-    "addedToCart": "Added to your cart",
-    "removedFromCart": "Removed from your cart",
-    "alreadyInCart": "Already in your cart",
+    "removeFromFavorites": "Remove from favorites",
+    "addedToFavorites": "Added to your favorites",
+    "removedFromFavorites": "Removed from your favorites",
+    "alreadyInFavorites": "Already in your favorites",
     "addedToRequest": "Added to your requests",
     "removedFromRequest": "Removed from your requests",
     "alreadyInRequest": "Already in your requests",
@@ -88,7 +88,7 @@
   "selection": {
     "items": "{count, plural, one {# item in selection} other {# items in selection}}",
     "checkout": "Checkout",
-    "cartEmpty": "Add services or products from the catalogue to your cart."
+    "favoritesEmpty": "Add services or products from the catalogue to your favorites."
   },
   "noPhotoYet": "No photo yet",
   "durationMins": "{count} mins",
@@ -109,8 +109,8 @@
     "messageSignInCta": "Sign in",
     "messageNoOwner": "This business is not ready to receive messages yet.",
     "messageOpenError": "Could not open the conversation. Try again.",
-    "cartSignInRequired": "Sign in as a client to use the cart.",
-    "cartNotAllowed": "The cart is available for client accounts only.",
+    "favoritesSignInRequired": "Sign in as a client to use favorites.",
+    "favoritesNotAllowed": "Favorites are available for client accounts only.",
     "requestSignInRequired": "Sign in as a client to add requests.",
     "requestNotAllowed": "Requests are available for client accounts only."
   },

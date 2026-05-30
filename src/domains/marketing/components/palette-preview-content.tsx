@@ -175,7 +175,7 @@ const typographyExamples: TypographyStyleExample[] = [
     id: "home-catalog-hero",
     name: "Home catalog hero",
     description:
-      "Public home hero — logo gradient with smooth scalloped side edges (clip-path) and white copy.",
+      "Public home hero — logo gradient with smooth scalloped edges on all four sides (clip-path) and white copy.",
     usage: "home-catalog-search-content.tsx hero block",
     sourceLabel: "home-catalog-search-content.tsx",
     classSnippet: `.brand-logo-gradient /* logo mark gradient */

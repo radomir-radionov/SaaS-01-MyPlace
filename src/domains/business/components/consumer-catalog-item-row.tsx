@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
 import {
@@ -9,6 +9,10 @@ import {
   formatCataloguePrice,
   type CatalogueItem,
 } from "@/domains/business/components/business-catalogue-utils";
+import {
+  RequestStatusBadge,
+  type RequestStatusTone,
+} from "@/domains/business/components/request-status-badge";
 import { useBusinessById } from "@/domains/business/queries";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
@@ -16,12 +20,20 @@ import { cn } from "@/shared/lib/utils";
 export type ConsumerCatalogItemRowProps = Readonly<{
   entry: CatalogueItem;
   onRemove?: () => void;
+  isSelected?: boolean;
+  onSelect?: () => void;
+  statusLabel?: string;
+  statusTone?: RequestStatusTone;
   className?: string;
 }>;
 
 export function ConsumerCatalogItemRow({
   entry,
   onRemove,
+  isSelected = false,
+  onSelect,
+  statusLabel,
+  statusTone = "neutral",
   className,
 }: ConsumerCatalogItemRowProps) {
   const t = useTranslations("dashboard.consumer");
@@ -60,6 +72,13 @@ export function ConsumerCatalogItemRow({
         <p className={catalogPriceCompactClassName}>
           {formatCataloguePrice(item.price, undefined, item.currency)}
         </p>
+        {statusLabel ? (
+          <RequestStatusBadge
+            label={statusLabel}
+            tone={statusTone}
+            className="mt-1"
+          />
+        ) : null}
       </div>
     </>
   );
@@ -67,35 +86,56 @@ export function ConsumerCatalogItemRow({
   return (
     <div
       className={cn(
-        "relative flex gap-4 rounded-xl border border-border/60 bg-card p-4 shadow-sm transition-colors",
-        businessHref && "hover:bg-muted/30",
+        "group/request-row relative flex gap-4 rounded-xl border border-border/60 bg-card p-4 shadow-sm transition-colors",
+        onRemove && "pr-12",
+        !onSelect && businessHref && "hover:bg-muted/30",
+        isSelected && "border-brand-border ring-2 ring-brand-border/40",
         className,
       )}
     >
-      {businessHref ? (
-        <Link
-          href={businessHref}
-          className="absolute inset-0 z-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2"
-          aria-label={
-            business
-              ? t("openBusinessPage", { item: item.name, business: business.name })
-              : item.name
-          }
-        />
-      ) : null}
-      <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 gap-4">
-        {rowContent}
-      </div>
+      {onSelect ? (
+        <button
+          type="button"
+          onClick={onSelect}
+          aria-current={isSelected ? "true" : undefined}
+          className="flex min-w-0 flex-1 gap-4 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2"
+        >
+          {rowContent}
+        </button>
+      ) : (
+        <>
+          {businessHref ? (
+            <Link
+              href={businessHref}
+              className="absolute inset-0 z-0 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2"
+              aria-label={
+                business
+                  ? t("openBusinessPage", {
+                      item: item.name,
+                      business: business.name,
+                    })
+                  : item.name
+              }
+            />
+          ) : null}
+          <div className="pointer-events-none relative z-10 flex min-w-0 flex-1 gap-4">
+            {rowContent}
+          </div>
+        </>
+      )}
       {onRemove ? (
         <Button
           type="button"
           variant="ghost"
           size="icon"
-          className="relative z-10 size-9 shrink-0 self-end rounded-lg text-neutral-500 hover:!bg-destructive/10 hover:!text-destructive focus-visible:ring-destructive/30"
-          onClick={onRemove}
+          className="absolute right-2 top-2 z-20 size-8 rounded-lg text-neutral-500 opacity-0 transition-opacity hover:!bg-destructive/10 hover:!text-destructive focus-visible:opacity-100 focus-visible:ring-destructive/30 group-hover/request-row:opacity-100 group-focus-within/request-row:opacity-100"
+          onClick={(event) => {
+            event.stopPropagation();
+            onRemove();
+          }}
           aria-label={t("removeItem")}
         >
-          <Trash2 className="size-4" strokeWidth={1.75} aria-hidden />
+          <X className="size-4" strokeWidth={2} aria-hidden />
         </Button>
       ) : null}
     </div>

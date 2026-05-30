@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { Link } from "@/shared/i18n/navigation";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
-import { useClientCart } from "@/domains/business/hooks/use-client-cart";
+import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
 import { useResolvedCatalogItemKeys } from "@/domains/business/hooks/use-resolved-catalog-item-keys";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { ConsumerSavedEmptyState } from "@/domains/business/components/consumer-saved-empty-state";
@@ -14,7 +14,7 @@ import { ConsumerCatalogItemRow } from "@/domains/business/components/consumer-c
 import { useBusinessById } from "@/domains/business/queries";
 import { Button } from "@/shared/components/ui/button";
 
-function CartBusinessGroup({
+function FavoritesBusinessGroup({
   businessId,
   items,
   onRemove,
@@ -23,7 +23,7 @@ function CartBusinessGroup({
   items: CatalogueItem[];
   onRemove: (entry: CatalogueItem) => void;
 }>) {
-  const t = useTranslations("dashboard.consumer.cart");
+  const t = useTranslations("dashboard.consumer.favorites");
   const { data: business, isLoading } = useBusinessById(businessId);
 
   return (
@@ -56,13 +56,13 @@ function CartBusinessGroup({
   );
 }
 
-export function ConsumerCartPageClient() {
-  const t = useTranslations("dashboard.consumer.cart");
+export function ConsumerFavoritesPageClient() {
+  const t = useTranslations("dashboard.consumer.favorites");
   const tBusiness = useTranslations("business");
   const access = useConsumerAccess();
-  const clientCart = useClientCart();
+  const clientFavorites = useClientFavorites();
   const { entries, isLoading } = useResolvedCatalogItemKeys(
-    access.canAddToCart ? clientCart.itemKeys : [],
+    access.canAddToFavorites ? clientFavorites.itemKeys : [],
   );
 
   const grouped = useMemo(() => groupEntriesByBusiness(entries), [entries]);
@@ -73,15 +73,15 @@ export function ConsumerCartPageClient() {
 
   const handleCheckout = useCallback(() => {
     notifyComingSoon();
-    clientCart.clearCart();
-  }, [clientCart, notifyComingSoon]);
+    clientFavorites.clearFavorites();
+  }, [clientFavorites, notifyComingSoon]);
 
   const handleRemove = useCallback(
     (entry: CatalogueItem) => {
-      clientCart.removeFromCart(entry);
+      clientFavorites.removeFromFavorites(entry);
       toast.success(t("removed"));
     },
-    [clientCart, t],
+    [clientFavorites, t],
   );
 
   if (access.isLoading) {
@@ -106,7 +106,7 @@ export function ConsumerCartPageClient() {
     );
   }
 
-  if (!access.canAddToCart) {
+  if (!access.canAddToFavorites) {
     return (
       <div className="mx-auto w-full max-w-6xl space-y-6">
         <PageHeader title={t("title")} description={t("notAvailableDescription")} />
@@ -122,7 +122,7 @@ export function ConsumerCartPageClient() {
     <div className="mx-auto w-full max-w-6xl space-y-6">
       <PageHeader title={t("title")} description={t("description")} />
 
-      {clientCart.itemKeys.length === 0 ? (
+      {clientFavorites.itemKeys.length === 0 ? (
         <ConsumerSavedEmptyState
           title={t("emptyTitle")}
           description={t("emptyDescription")}
@@ -151,7 +151,7 @@ export function ConsumerCartPageClient() {
         <>
           <div className="space-y-8">
             {grouped.map((group) => (
-              <CartBusinessGroup
+              <FavoritesBusinessGroup
                 key={group.businessId}
                 businessId={group.businessId}
                 items={group.items}
@@ -175,12 +175,12 @@ export function ConsumerCartPageClient() {
   );
 }
 
-type CartGroup = Readonly<{
+type FavoritesGroup = Readonly<{
   businessId: number;
   items: CatalogueItem[];
 }>;
 
-function groupEntriesByBusiness(entries: CatalogueItem[]): CartGroup[] {
+function groupEntriesByBusiness(entries: CatalogueItem[]): FavoritesGroup[] {
   const map = new Map<number, CatalogueItem[]>();
   for (const entry of entries) {
     const id = entry.item.businessId;

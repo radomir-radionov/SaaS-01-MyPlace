@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArrowLeft, ShoppingCart } from "lucide-react";
+import { ArrowLeft, Heart } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link, useRouter } from "@/shared/i18n/navigation";
 import { AppLogo } from "@/shared/components/app-logo";
@@ -11,8 +11,8 @@ export type BusinessPublicChromeProps = {
   showBack?: boolean;
   backHref?: string;
   backLabel?: string;
-  cartCount?: number;
-  onCartClick?: () => void;
+  favoritesCount?: number;
+  onFavoritesClick?: () => void;
   account?: ReactNode;
 };
 
@@ -26,14 +26,14 @@ export function BusinessPublicChrome({
   showBack = false,
   backHref,
   backLabel,
-  cartCount = 0,
-  onCartClick,
+  favoritesCount = 0,
+  onFavoritesClick,
   account,
 }: BusinessPublicChromeProps) {
   const t = useTranslations("business");
   const router = useRouter();
   const label = backLabel ?? t("back");
-  const showCart = onCartClick != null;
+  const showFavorites = onFavoritesClick != null;
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 flex justify-center border-b border-brand-border bg-white/80 backdrop-blur-md">
@@ -41,20 +41,20 @@ export function BusinessPublicChrome({
         <AppLogo labelClassName="hidden sm:block" />
 
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          {showCart ? (
+          {showFavorites ? (
             <button
               type="button"
-              onClick={onCartClick}
+              onClick={onFavoritesClick}
               className={iconButtonClassName}
-              aria-label={t("header.openCart", { count: cartCount })}
+              aria-label={t("header.openFavorites", { count: favoritesCount })}
             >
-              <ShoppingCart className="size-4" aria-hidden />
-              {cartCount > 0 ? (
+              <Heart className="size-4" aria-hidden />
+              {favoritesCount > 0 ? (
                 <span
                   className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-accent px-1 text-[10px] font-bold text-white"
                   aria-hidden
                 >
-                  {cartCount > 99 ? "99+" : cartCount}
+                  {favoritesCount > 99 ? "99+" : favoritesCount}
                 </span>
               ) : null}
             </button>

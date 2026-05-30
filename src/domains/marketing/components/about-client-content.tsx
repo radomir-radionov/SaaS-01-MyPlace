@@ -1,6 +1,6 @@
 "use client";
 
-import {ArrowRight, Check, Heart, Search, ShoppingCart, Store} from "lucide-react";
+import {ArrowRight, Check, Heart, Search, Store} from "lucide-react";
 import {motion} from "framer-motion";
 import {useTranslations} from "next-intl";
 
@@ -105,9 +105,9 @@ export function AboutClientContent({
                       className="h-12 w-full rounded-full border-2 border-border bg-background px-8 text-lg hover:border-price/40 hover:bg-price/5 hover:text-price sm:w-auto"
                       asChild
                     >
-                      <Link href="/cart">
-                        <ShoppingCart className="mr-2 size-5" aria-hidden />
-                        {t("member.goToCart")}
+                      <Link href="/favorites">
+                        <Heart className="mr-2 size-5" aria-hidden />
+                        {t("member.goToFavorites")}
                       </Link>
                     </Button>
                   </>

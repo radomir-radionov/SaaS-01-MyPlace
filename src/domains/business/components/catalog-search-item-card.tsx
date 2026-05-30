@@ -12,7 +12,7 @@ import {
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { CatalogItemCardRequestAction } from "@/domains/business/components/catalog-item-card-request-action";
-import { CatalogItemCardCartAction } from "@/domains/business/components/catalog-item-card-cart-action";
+import { CatalogItemCardFavoriteAction } from "@/domains/business/components/catalog-item-card-favorite-action";
 import { CatalogSearchCardImageCta } from "@/domains/business/components/catalog-search-card-image-cta";
 import {
   CATALOG_SEARCH_ITEM_CARD_BODY_CLASS,
@@ -28,8 +28,8 @@ type CatalogSearchItemCardProps = Readonly<{
     isInRequest: boolean;
     onToggle: () => void;
   }>;
-  cartAction?: Readonly<{
-    isInCart: boolean;
+  favoriteAction?: Readonly<{
+    isFavorite: boolean;
     onToggle: () => void;
   }>;
   className?: string;
@@ -39,7 +39,7 @@ export function CatalogSearchItemCard({
   hit,
   onSelect,
   requestAction,
-  cartAction,
+  favoriteAction,
   className,
 }: CatalogSearchItemCardProps) {
   const tBusiness = useTranslations("business");
@@ -80,10 +80,10 @@ export function CatalogSearchItemCard({
         ) : (
           imageFallback
         )}
-        {cartAction ? (
-          <CatalogItemCardCartAction
-            isInCart={cartAction.isInCart}
-            onToggle={cartAction.onToggle}
+        {favoriteAction ? (
+          <CatalogItemCardFavoriteAction
+            isFavorite={favoriteAction.isFavorite}
+            onToggle={favoriteAction.onToggle}
           />
         ) : null}
         <CatalogSearchCardImageCta label={tBusiness("catalogue.viewDetails")} />

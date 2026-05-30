@@ -1,93 +1,206 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { ChevronLeft, Loader2 } from "lucide-react";
 import { Link, useRouter } from "@/shared/i18n/navigation";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
+import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
 import { useResolvedCatalogItemKeys } from "@/domains/business/hooks/use-resolved-catalog-item-keys";
+import {
+  catalogItemStorageKey,
+  parseCatalogItemStorageKey,
+} from "@/domains/business/catalog-item-storage-key";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { ConsumerSavedEmptyState } from "@/domains/business/components/consumer-saved-empty-state";
 import { ConsumerCatalogItemRow } from "@/domains/business/components/consumer-catalog-item-row";
-import { useBusinessById } from "@/domains/business/queries";
-import { useCreateOrOpenConversation } from "@/domains/chat/mutations";
+import {
+  requestStatusTone,
+  resolveRequestStatusKey,
+} from "@/domains/business/components/request-status-badge";
+import { useMyBusinesses } from "@/domains/business/queries";
 import { ChatApiError } from "@/domains/chat/queries/api-client";
+import {
+  useConversations,
+  useOpenConversationForBusiness,
+  type ConversationThread,
+} from "@/domains/chat/queries";
 import { NO_BUSINESS_OWNER_ERROR } from "@/domains/chat/schemas";
+import { ConversationMessagePanel } from "@/domains/chat/components/conversation-message-panel";
 import { Button } from "@/shared/components/ui/button";
 import { SegmentedControl } from "@/shared/components/segmented-control";
+import { cn } from "@/shared/lib/utils";
 
 type RequestKindFilter = "all" | "service" | "product";
 
-function RequestsBusinessGroup({
+const requestsWorkspacePanelClassName = cn(
+  "flex min-h-0 flex-1 overflow-hidden bg-card",
+  "gap-0 flex-col md:flex-row",
+);
+
+function pickLatestThreadForBusiness(
+  threads: readonly ConversationThread[],
+  businessId: number,
+): ConversationThread | null {
+  const matches = threads.filter((thread) => thread.businessId === businessId);
+  if (matches.length === 0) return null;
+  return [...matches].sort(
+    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
+  )[0]!;
+}
+
+function RequestsChatPanel({
   businessId,
-  items,
-  onRemove,
-  onMessage,
-  showMessage,
+  requestedItem,
+  currentUserId,
+  ownsTargetBusiness,
+  headerAction,
 }: Readonly<{
-  businessId: number;
-  items: CatalogueItem[];
-  onRemove: (entry: CatalogueItem) => void;
-  onMessage: (businessId: number) => void;
-  showMessage: boolean;
+  businessId: number | null;
+  requestedItem: CatalogueItem | null;
+  currentUserId: string | undefined;
+  ownsTargetBusiness: boolean;
+  headerAction?: React.ReactNode;
 }>) {
   const t = useTranslations("dashboard.consumer.requests");
-  const { data: business, isLoading } = useBusinessById(businessId);
+
+  if (businessId == null) {
+    return (
+      <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-muted-foreground">
+        {t("selectItem")}
+      </div>
+    );
+  }
 
   return (
-    <section className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-sm font-semibold text-foreground">
-          {isLoading ? (
-            <span className="text-muted-foreground">{t("loading")}</span>
-          ) : business ? (
-            <Link
-              href={`/business/${business.slug}`}
-              className="hover:text-neutral-700"
-            >
-              {business.name}
-            </Link>
-          ) : (
-            t("unknownBusiness")
-          )}
-        </h2>
-        {showMessage ? (
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            onClick={() => onMessage(businessId)}
-          >
-            {t("messageBusiness")}
-          </Button>
-        ) : null}
+    <RequestsChatPanelInner
+      key={businessId}
+      businessId={businessId}
+      requestedItem={requestedItem}
+      currentUserId={currentUserId}
+      ownsTargetBusiness={ownsTargetBusiness}
+      headerAction={headerAction}
+    />
+  );
+}
+
+function RequestsChatPanelInner({
+  businessId,
+  requestedItem,
+  currentUserId,
+  ownsTargetBusiness,
+  headerAction,
+}: Readonly<{
+  businessId: number;
+  requestedItem: CatalogueItem | null;
+  currentUserId: string | undefined;
+  ownsTargetBusiness: boolean;
+  headerAction?: React.ReactNode;
+}>) {
+  const t = useTranslations("dashboard.consumer.requests");
+  const tBusiness = useTranslations("business");
+  const { data: threads = [], isLoading: threadsLoading } =
+    useConversations(true);
+
+  const existingThread = useMemo(
+    () => pickLatestThreadForBusiness(threads, businessId),
+    [businessId, threads],
+  );
+
+  const needsCreate = !ownsTargetBusiness && existingThread == null;
+
+  const {
+    data: createdThread,
+    isLoading: isCreating,
+    error: createError,
+  } = useOpenConversationForBusiness(businessId, needsCreate);
+
+  const thread = ownsTargetBusiness
+    ? existingThread
+    : (existingThread ?? createdThread ?? null);
+
+  const openError = useMemo(() => {
+    if (ownsTargetBusiness || createError == null) return null;
+    if (
+      createError instanceof ChatApiError &&
+      createError.code === NO_BUSINESS_OWNER_ERROR
+    ) {
+      return "noOwner" as const;
+    }
+    return "generic" as const;
+  }, [createError, ownsTargetBusiness]);
+
+  const isOpening =
+    threadsLoading || (needsCreate && isCreating && thread == null);
+
+  if (isOpening && openError == null) {
+    return (
+      <div className="flex flex-1 items-center justify-center gap-2 p-8 text-muted-foreground">
+        <Loader2 className="size-5 animate-spin" aria-hidden />
+        <span>{t("openingChat")}</span>
       </div>
-      <ul className="flex flex-col gap-3">
-        {items.map((entry) => (
-          <li key={`${entry.kind}-${entry.item.id}`}>
-            <ConsumerCatalogItemRow
-              entry={entry}
-              onRemove={() => onRemove(entry)}
-            />
-          </li>
-        ))}
-      </ul>
-    </section>
+    );
+  }
+
+  if (openError != null) {
+    return (
+      <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-destructive">
+        {openError === "noOwner"
+          ? tBusiness("toast.messageNoOwner")
+          : tBusiness("toast.messageOpenError")}
+      </div>
+    );
+  }
+
+  if (ownsTargetBusiness && thread == null) {
+    return (
+      <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-muted-foreground">
+        {t("noClientMessages")}
+      </div>
+    );
+  }
+
+  return (
+    <ConversationMessagePanel
+      thread={thread}
+      currentUserId={currentUserId}
+      requestedItem={requestedItem}
+      headerAction={headerAction}
+    />
   );
 }
 
 export function ConsumerRequestsPageClient() {
   const t = useTranslations("dashboard.consumer.requests");
-  const tBusiness = useTranslations("business");
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const itemFromUrl = searchParams.get("item");
+  const businessFromUrl = searchParams.get("business");
+  const businessIdFromUrl = useMemo(() => {
+    if (!businessFromUrl) return null;
+    const parsed = Number(businessFromUrl);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  }, [businessFromUrl]);
   const access = useConsumerAccess();
+  const { data: user } = useCurrentUser();
+  const { data: myBusinesses } = useMyBusinesses(access.canAccessMessages);
+  const { data: conversationThreads = [] } = useConversations(
+    access.canAccessMessages,
+  );
   const clientRequests = useClientRequests();
-  const createConversation = useCreateOrOpenConversation();
+  const {
+    itemKeys,
+    activeItemKey,
+    setActiveRequest,
+    clearActiveRequest,
+    removeFromRequest,
+  } = clientRequests;
   const [kindFilter, setKindFilter] = useState<RequestKindFilter>("all");
   const { entries, isLoading } = useResolvedCatalogItemKeys(
-    access.canAddToRequest ? clientRequests.itemKeys : [],
+    access.canAddToRequest ? itemKeys : [],
   );
 
   const filteredEntries = useMemo(() => {
@@ -95,45 +208,124 @@ export function ConsumerRequestsPageClient() {
     return entries.filter((entry) => entry.kind === kindFilter);
   }, [entries, kindFilter]);
 
-  const grouped = useMemo(
-    () => groupEntriesByBusiness(filteredEntries),
-    [filteredEntries],
+  const entryByKey = useMemo(() => {
+    const map = new Map<string, CatalogueItem>();
+    for (const entry of entries) {
+      map.set(catalogItemStorageKey(entry), entry);
+    }
+    return map;
+  }, [entries]);
+
+  const threadByBusinessId = useMemo(() => {
+    const map = new Map<number, ConversationThread>();
+    for (const thread of conversationThreads) {
+      const existing = map.get(thread.businessId);
+      if (
+        !existing ||
+        new Date(thread.updatedAt).getTime() >
+          new Date(existing.updatedAt).getTime()
+      ) {
+        map.set(thread.businessId, thread);
+      }
+    }
+    return map;
+  }, [conversationThreads]);
+
+  const selectedKey = useMemo(() => {
+    const isValidKey = (key: string | null | undefined) =>
+      key != null &&
+      itemKeys.includes(key) &&
+      filteredEntries.some((entry) => catalogItemStorageKey(entry) === key);
+
+    if (isValidKey(itemFromUrl)) {
+      return itemFromUrl;
+    }
+    if (isValidKey(activeItemKey)) {
+      return activeItemKey;
+    }
+    const first = filteredEntries[0];
+    return first ? catalogItemStorageKey(first) : null;
+  }, [activeItemKey, filteredEntries, itemFromUrl, itemKeys]);
+
+  useEffect(() => {
+    if (!itemFromUrl || !itemKeys.includes(itemFromUrl)) return;
+    if (activeItemKey !== itemFromUrl) {
+      setActiveRequest(itemFromUrl);
+    }
+  }, [activeItemKey, itemFromUrl, itemKeys, setActiveRequest]);
+
+  const activeEntry = selectedKey
+    ? (entryByKey.get(selectedKey) ?? null)
+    : null;
+  const activeBusinessId = useMemo(() => {
+    if (selectedKey) {
+      return parseCatalogItemStorageKey(selectedKey)?.businessId ?? null;
+    }
+    return businessIdFromUrl;
+  }, [businessIdFromUrl, selectedKey]);
+
+  const ownsTargetBusiness = useMemo(() => {
+    if (activeBusinessId == null) return false;
+    return (
+      myBusinesses?.businesses.some(
+        (business) => business.businessId === activeBusinessId,
+      ) ?? false
+    );
+  }, [activeBusinessId, myBusinesses?.businesses]);
+
+  const showMobilePanel = itemFromUrl != null || businessIdFromUrl != null;
+
+  const mobileChatHeaderAction = showMobilePanel ? (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className="h-9 gap-1.5 rounded-full bg-muted/80 px-4 text-foreground hover:bg-muted md:hidden"
+      onClick={() => router.replace("/requests")}
+    >
+      <ChevronLeft className="size-4 shrink-0" aria-hidden />
+      {t("backToList")}
+    </Button>
+  ) : undefined;
+
+  const handleSelect = useCallback(
+    (entry: CatalogueItem) => {
+      const key = catalogItemStorageKey(entry);
+      setActiveRequest(key);
+      router.replace(`/requests?item=${encodeURIComponent(key)}`);
+    },
+    [router, setActiveRequest],
   );
 
   const handleRemove = useCallback(
     (entry: CatalogueItem) => {
-      clientRequests.removeFromRequest(entry);
+      const key = catalogItemStorageKey(entry);
+      const wasSelected = selectedKey === key;
+      removeFromRequest(entry);
       toast.success(t("removed"));
-    },
-    [clientRequests, t],
-  );
 
-  const handleMessage = useCallback(
-    (businessId: number) => {
-      if (!access.canSendMessage) {
-        toast.error(tBusiness("toast.messageNotAllowed"));
-        return;
-      }
-      createConversation.mutate(
-        { businessId },
-        {
-          onSuccess: (thread) => {
-            router.push(`/messages?conversation=${thread.id}`);
-          },
-          onError: (error) => {
-            if (
-              error instanceof ChatApiError &&
-              error.code === NO_BUSINESS_OWNER_ERROR
-            ) {
-              toast.error(tBusiness("toast.messageNoOwner"));
-              return;
-            }
-            toast.error(tBusiness("toast.messageOpenError"));
-          },
-        },
+      if (!wasSelected) return;
+
+      const remaining = filteredEntries.filter(
+        (item) => catalogItemStorageKey(item) !== key,
       );
+      const next = remaining[0];
+      if (next) {
+        handleSelect(next);
+      } else {
+        clearActiveRequest();
+        router.replace("/requests");
+      }
     },
-    [access.canSendMessage, createConversation, router, tBusiness],
+    [
+      clearActiveRequest,
+      filteredEntries,
+      handleSelect,
+      removeFromRequest,
+      router,
+      selectedKey,
+      t,
+    ],
   );
 
   const emptyTitle =
@@ -150,19 +342,22 @@ export function ConsumerRequestsPageClient() {
         ? t("emptyProductsDescription")
         : t("emptyDescription");
 
+  const pageShellClassName = "flex min-h-0 flex-1 flex-col";
+
   if (access.isLoading) {
     return (
-      <div className="flex items-center justify-center gap-2 py-24 text-muted-foreground">
-        <Loader2 className="size-6 animate-spin" aria-hidden />
-        <span>{t("loading")}</span>
+      <div className={cn(pageShellClassName, "items-center justify-center")}>
+        <div className="flex items-center justify-center gap-2 text-muted-foreground">
+          <Loader2 className="size-6 animate-spin" aria-hidden />
+          <span>{t("loading")}</span>
+        </div>
       </div>
     );
   }
 
   if (access.isGuest) {
     return (
-      <div className="mx-auto w-full max-w-6xl space-y-6">
-        <PageHeader title={t("title")} description={t("guestDescription")} />
+      <div className={cn(pageShellClassName, "justify-center")}>
         <ConsumerSavedEmptyState
           title={t("emptyGuestTitle")}
           description={t("emptyGuestDescription")}
@@ -174,8 +369,7 @@ export function ConsumerRequestsPageClient() {
 
   if (!access.canAddToRequest) {
     return (
-      <div className="mx-auto w-full max-w-6xl space-y-6">
-        <PageHeader title={t("title")} description={t("notAvailableDescription")} />
+      <div className={cn(pageShellClassName, "justify-center")}>
         <ConsumerSavedEmptyState
           title={t("notAvailableTitle")}
           description={t("notAvailableDescription")}
@@ -184,27 +378,9 @@ export function ConsumerRequestsPageClient() {
     );
   }
 
-  return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <PageHeader title={t("title")} description={t("description")} />
-        {clientRequests.itemKeys.length > 0 ? (
-          <SegmentedControl
-            value={kindFilter}
-            onChange={setKindFilter}
-            options={[
-              { value: "all" as const, label: t("tabs.all") },
-              { value: "service" as const, label: t("tabs.services") },
-              { value: "product" as const, label: t("tabs.products") },
-            ]}
-            ariaLabel={t("tabsLabel")}
-            compact
-            stretch
-          />
-        ) : null}
-      </div>
-
-      {clientRequests.itemKeys.length === 0 ? (
+  if (itemKeys.length === 0) {
+    return (
+      <div className={cn(pageShellClassName, "justify-center")}>
         <ConsumerSavedEmptyState
           title={t("emptyTitle")}
           description={t("emptyDescription")}
@@ -214,12 +390,24 @@ export function ConsumerRequestsPageClient() {
             </Button>
           }
         />
-      ) : isLoading ? (
-        <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className={cn(pageShellClassName, "items-center justify-center")}>
+        <div className="flex items-center justify-center gap-2 text-muted-foreground">
           <Loader2 className="size-6 animate-spin" aria-hidden />
           <span>{t("loading")}</span>
         </div>
-      ) : entries.length === 0 ? (
+      </div>
+    );
+  }
+
+  if (entries.length === 0) {
+    return (
+      <div className={cn(pageShellClassName, "justify-center")}>
         <ConsumerSavedEmptyState
           title={t("emptyTitle")}
           description={t("staleDescription")}
@@ -229,60 +417,132 @@ export function ConsumerRequestsPageClient() {
             </Button>
           }
         />
-      ) : filteredEntries.length === 0 ? (
-        <ConsumerSavedEmptyState
-          title={emptyTitle}
-          description={emptyDescription}
-          action={
-            <Button variant="secondary" asChild>
-              <Link href="/">{t("browseCta")}</Link>
-            </Button>
-          }
-        />
-      ) : (
-        <div className="space-y-8">
-          {grouped.map((group) => (
-            <RequestsBusinessGroup
-              key={group.businessId}
-              businessId={group.businessId}
-              items={group.items}
-              onRemove={handleRemove}
-              onMessage={handleMessage}
-              showMessage={access.canSendMessage}
+      </div>
+    );
+  }
+
+  return (
+    <div className={pageShellClassName}>
+      {filteredEntries.length === 0 ? (
+        <div className={requestsWorkspacePanelClassName}>
+          <aside className="flex w-full flex-col border-border md:w-96 md:shrink-0 md:border-r">
+            <RequestsListHeader
+              kindFilter={kindFilter}
+              onKindFilterChange={setKindFilter}
+              t={t}
             />
-          ))}
+            <div className="flex flex-1 flex-col justify-center p-6">
+              <ConsumerSavedEmptyState
+                title={emptyTitle}
+                description={emptyDescription}
+                action={
+                  <Button variant="secondary" asChild>
+                    <Link href="/">{t("browseCta")}</Link>
+                  </Button>
+                }
+              />
+            </div>
+          </aside>
+          <section className="hidden min-w-0 flex-1 flex-col md:flex">
+            {access.canAccessMessages ? (
+              <RequestsChatPanel
+                businessId={activeBusinessId}
+                requestedItem={activeEntry}
+                currentUserId={user?.id}
+                ownsTargetBusiness={ownsTargetBusiness}
+                headerAction={mobileChatHeaderAction}
+              />
+            ) : null}
+          </section>
+        </div>
+      ) : (
+        <div className={requestsWorkspacePanelClassName}>
+          <aside
+            className={cn(
+              "flex w-full flex-col border-border md:w-96 md:shrink-0 md:border-r",
+              showMobilePanel && "hidden md:flex",
+            )}
+          >
+            <RequestsListHeader
+              kindFilter={kindFilter}
+              onKindFilterChange={setKindFilter}
+              t={t}
+            />
+            <ul className="min-h-0 flex-1 overflow-y-auto p-3">
+              <div className="flex flex-col gap-3">
+                {filteredEntries.map((entry) => {
+                  const key = catalogItemStorageKey(entry);
+                  const statusKey = resolveRequestStatusKey(
+                    threadByBusinessId.get(entry.item.businessId),
+                    user?.id,
+                  );
+                  return (
+                    <li key={key}>
+                      <ConsumerCatalogItemRow
+                        entry={entry}
+                        isSelected={selectedKey === key}
+                        onSelect={() => handleSelect(entry)}
+                        onRemove={() => handleRemove(entry)}
+                        statusLabel={t(`status.${statusKey}`)}
+                        statusTone={requestStatusTone(statusKey)}
+                      />
+                    </li>
+                  );
+                })}
+              </div>
+            </ul>
+          </aside>
+
+          <section
+            className={cn(
+              "flex min-h-0 min-w-0 flex-1 flex-col",
+              !showMobilePanel && "hidden md:flex",
+            )}
+          >
+            {access.canAccessMessages ? (
+              <RequestsChatPanel
+                businessId={activeBusinessId}
+                requestedItem={activeEntry}
+                currentUserId={user?.id}
+                ownsTargetBusiness={ownsTargetBusiness}
+                headerAction={mobileChatHeaderAction}
+              />
+            ) : null}
+          </section>
         </div>
       )}
     </div>
   );
 }
 
-type RequestGroup = Readonly<{
-  businessId: number;
-  items: CatalogueItem[];
+type RequestsListHeaderProps = Readonly<{
+  kindFilter: RequestKindFilter;
+  onKindFilterChange: (value: RequestKindFilter) => void;
+  t: ReturnType<typeof useTranslations<"dashboard.consumer.requests">>;
 }>;
 
-function groupEntriesByBusiness(entries: CatalogueItem[]): RequestGroup[] {
-  const map = new Map<number, CatalogueItem[]>();
-  for (const entry of entries) {
-    const id = entry.item.businessId;
-    const list = map.get(id) ?? [];
-    list.push(entry);
-    map.set(id, list);
-  }
-  return [...map.entries()]
-    .map(([businessId, items]) => ({ businessId, items }))
-    .sort((a, b) => a.businessId - b.businessId);
-}
-
-function PageHeader({
-  title,
-  description,
-}: Readonly<{ title: string; description: string }>) {
+function RequestsListHeader({
+  kindFilter,
+  onKindFilterChange,
+  t,
+}: RequestsListHeaderProps) {
   return (
-    <div>
-      <h1 className="font-heading text-2xl font-bold tracking-tight">{title}</h1>
-      <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+    <div className="space-y-3 px-4 py-3">
+      <h2 className="text-sm font-medium text-muted-foreground">
+        {t("listLabel")}
+      </h2>
+      <SegmentedControl
+        value={kindFilter}
+        onChange={onKindFilterChange}
+        options={[
+          { value: "all" as const, label: t("tabs.all") },
+          { value: "service" as const, label: t("tabs.services") },
+          { value: "product" as const, label: t("tabs.products") },
+        ]}
+        ariaLabel={t("tabsLabel")}
+        compact
+        stretch
+      />
     </div>
   );
 }

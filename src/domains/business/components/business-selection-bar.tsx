@@ -1,6 +1,6 @@
 "use client";
 
-import { ShoppingCart } from "lucide-react";
+import { Heart } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 
@@ -29,7 +29,7 @@ export function BusinessSelectionBar({
           <div className="flex w-full max-w-sm items-center justify-between rounded-2xl bg-brand-primary p-4 text-white shadow-2xl">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-white/10">
-                <ShoppingCart className="h-5 w-5 text-white" />
+                <Heart className="h-5 w-5 text-white" />
               </div>
               <p className="text-sm font-semibold">
                 {t("selection.items", { count })}

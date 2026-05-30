@@ -87,8 +87,8 @@ export function canFollowBusiness(
   return user.role === "client" || user.role === "owner";
 }
 
-/** Add catalog items to cart / selection (signed-in client or owner shopper). */
-export function canAddToCart(
+/** Add catalog items to favorites (signed-in client or owner shopper). */
+export function canAddToFavorites(
   user: PublicUser | null | undefined,
 ): boolean {
   if (user == null) return false;
@@ -103,11 +103,12 @@ export function canAddToRequest(
   return user.role === "client" || user.role === "owner";
 }
 
-/** Start a message thread from a business page (signed-in client only). */
+/** Start or continue a message thread with a business (signed-in client or owner). */
 export function canSendMessage(
   user: PublicUser | null | undefined,
 ): boolean {
-  return user != null && user.role === "client";
+  if (user == null) return false;
+  return user.role === "client" || user.role === "owner";
 }
 
 /** Open the Messages inbox (signed-in client or owner). */

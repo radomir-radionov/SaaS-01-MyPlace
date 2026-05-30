@@ -11,8 +11,9 @@ import { useCreateOrOpenConversation } from "@/domains/chat/mutations";
 import { ChatApiError } from "@/domains/chat/queries/api-client";
 import { NO_BUSINESS_OWNER_ERROR } from "@/domains/chat/schemas";
 import { useOptimisticBusinessFollow } from "@/domains/business/hooks/use-optimistic-business-follow";
-import { useClientCart } from "@/domains/business/hooks/use-client-cart";
+import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
 import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
+import { catalogItemStorageKey, parseCatalogItemStorageKey } from "@/domains/business/catalog-item-storage-key";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -65,7 +66,7 @@ export function BusinessPublicPageContent({
   const router = useRouter();
   const access = useConsumerAccess();
   const createConversation = useCreateOrOpenConversation();
-  const clientCart = useClientCart();
+  const clientFavorites = useClientFavorites();
   const clientRequests = useClientRequests();
   const { data: business, isLoading, error } = useBusinessBySlug(slug);
   const {
@@ -97,7 +98,7 @@ export function BusinessPublicPageContent({
     ? (productsAll.data ?? [])
     : (productsInfinite.data?.pages.flat() ?? []);
 
-  const selectionCount = clientCart.itemKeys.length;
+  const selectionCount = clientFavorites.itemKeys.length;
 
   const formatCategory = useCallback(
     (c: string) => (c === UNCATEGORIZED ? t("otherCategory") : c),
@@ -144,15 +145,24 @@ export function BusinessPublicPageContent({
       });
       return;
     }
-    if (!access.canSendMessage) {
+    if (!access.canAccessMessages) {
       toast.error(t("toast.messageNotAllowed"));
+      return;
+    }
+    const matchingRequestKey = clientRequests.itemKeys.find(
+      (key) => parseCatalogItemStorageKey(key)?.businessId === business.id,
+    );
+    if (matchingRequestKey) {
+      router.push(
+        `/requests?item=${encodeURIComponent(matchingRequestKey)}`,
+      );
       return;
     }
     createConversation.mutate(
       { businessId: business.id },
       {
-        onSuccess: (thread) => {
-          router.push(`/messages?conversation=${thread.id}`);
+        onSuccess: () => {
+          router.push(`/requests?business=${business.id}`);
         },
         onError: (error) => {
           if (
@@ -167,9 +177,10 @@ export function BusinessPublicPageContent({
       },
     );
   }, [
-    access.canSendMessage,
+    access.canAccessMessages,
     access.isGuest,
     business,
+    clientRequests.itemKeys,
     createConversation,
     router,
     t,
@@ -187,25 +198,25 @@ export function BusinessPublicPageContent({
     );
   }
 
-  const handleAddToCart = useCallback(
+  const handleAddToFavorites = useCallback(
     (entry: CatalogueItem) => {
-      if (!access.canAddToCart) {
+      if (!access.canAddToFavorites) {
         if (access.isGuest) {
-          toast.error(t("toast.cartSignInRequired"));
+          toast.error(t("toast.favoritesSignInRequired"));
         } else {
-          toast.error(t("toast.cartNotAllowed"));
+          toast.error(t("toast.favoritesNotAllowed"));
         }
         return;
       }
-      if (clientCart.isInCart(entry)) {
-        clientCart.removeFromCart(entry);
-        toast.success(t("catalogue.removedFromCart"));
+      if (clientFavorites.isFavorite(entry)) {
+        clientFavorites.removeFromFavorites(entry);
+        toast.success(t("catalogue.removedFromFavorites"));
         return;
       }
-      clientCart.addToCart(entry);
-      toast.success(t("catalogue.addedToCart"));
+      clientFavorites.addToFavorites(entry);
+      toast.success(t("catalogue.addedToFavorites"));
     },
-    [access.canAddToCart, access.isGuest, clientCart, t],
+    [access.canAddToFavorites, access.isGuest, clientFavorites, t],
   );
 
   const handleAddToRequest = useCallback(
@@ -225,16 +236,19 @@ export function BusinessPublicPageContent({
       }
       clientRequests.addToRequest(entry);
       toast.success(t("catalogue.addedToRequest"));
+      router.push(
+        `/requests?item=${encodeURIComponent(catalogItemStorageKey(entry))}`,
+      );
     },
-    [access.canAddToRequest, access.isGuest, clientRequests, t],
+    [access.canAddToRequest, access.isGuest, clientRequests, router, t],
   );
 
-  const handleHeaderCartClick = useCallback(() => {
+  const handleHeaderFavoritesClick = useCallback(() => {
     if (selectionCount === 0) {
-      toast.info(t("selection.cartEmpty"));
+      toast.info(t("selection.favoritesEmpty"));
       return;
     }
-    router.push("/cart");
+    router.push("/favorites");
   }, [router, selectionCount, t]);
 
   const showChrome = !embedded && !editable;
@@ -249,7 +263,7 @@ export function BusinessPublicPageContent({
           productsList,
           formatCategory,
           isFollowing: businessIsFollowing,
-          showMessage: access.canSendMessage || access.isGuest,
+          showMessage: access.canAccessMessages || access.isGuest,
           onFollow: notifyComingSoon,
           onMessage: handleMessage,
           onShare: handleShare,
@@ -262,8 +276,8 @@ export function BusinessPublicPageContent({
       {showChrome ? (
         <BusinessPublicChrome
           showBack
-          cartCount={selectionCount}
-          onCartClick={handleHeaderCartClick}
+          favoritesCount={selectionCount}
+          onFavoritesClick={handleHeaderFavoritesClick}
           account={<BusinessPublicHeaderAccount />}
         />
       ) : null}
@@ -309,15 +323,17 @@ export function BusinessPublicPageContent({
           followersCount={followersCount}
           isFollowersCountPending={isFollowersCountPending}
           isFollowPending={isFollowTogglePending}
-          showMessage={access.canSendMessage || access.isGuest}
+          showMessage={access.canAccessMessages || access.isGuest}
           onFollow={handleFollow}
           onMessage={handleMessage}
           onShare={handleShare}
-          onAddToCart={access.canAddToCart ? handleAddToCart : undefined}
+          onAddToFavorites={
+            access.canAddToFavorites ? handleAddToFavorites : undefined
+          }
           onAddToRequest={
             access.canAddToRequest ? handleAddToRequest : undefined
           }
-          isInCart={clientCart.isInCart}
+          isFavorite={clientFavorites.isFavorite}
           isInRequest={clientRequests.isInRequest}
         />
       )}
@@ -365,9 +381,9 @@ function ReadOnlyBusinessPageBody({
   onFollow,
   onMessage,
   onShare,
-  onAddToCart,
+  onAddToFavorites,
   onAddToRequest,
-  isInCart,
+  isFavorite,
   isInRequest,
 }: PageBodyProps & {
   isFollowing: boolean;
@@ -378,9 +394,9 @@ function ReadOnlyBusinessPageBody({
   onFollow: () => void;
   onMessage: () => void;
   onShare: () => void;
-  onAddToCart?: (entry: CatalogueItem) => void;
+  onAddToFavorites?: (entry: CatalogueItem) => void;
   onAddToRequest?: (entry: CatalogueItem) => void;
-  isInCart: (entry: CatalogueItem) => boolean;
+  isFavorite: (entry: CatalogueItem) => boolean;
   isInRequest: (entry: CatalogueItem) => boolean;
 }) {
   return (
@@ -420,9 +436,9 @@ function ReadOnlyBusinessPageBody({
             isLoadingProducts={isLoadingProducts}
             isLoadingMoreServices={isLoadingMoreServices}
             isLoadingMoreProducts={isLoadingMoreProducts}
-            onAddToCart={onAddToCart}
+            onAddToFavorites={onAddToFavorites}
             onAddToRequest={onAddToRequest}
-            isInCart={isInCart}
+            isFavorite={isFavorite}
             isInRequest={isInRequest}
           />
         </main>
