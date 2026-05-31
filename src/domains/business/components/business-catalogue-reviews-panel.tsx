@@ -1,12 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { Star } from "lucide-react";
+import { ArrowUpDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useBusinessReviews } from "@/domains/business/queries";
 import type { ReviewSort } from "@/domains/business/schemas";
 import { BusinessReviewsList } from "@/domains/business/components/business-reviews-list";
 import { BusinessReviewComposeGate } from "@/domains/business/components/business-review-compose-gate";
+import { Button } from "@/shared/components/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
 
 const PAGE_SIZE = 20;
 
@@ -35,15 +43,7 @@ export function BusinessCatalogueReviewsPanel({
 
   const reviews = data?.reviews ?? [];
   const totalCount = data?.totalCount ?? 0;
-  const averageRating = data?.averageRating;
   const canLoadMore = reviews.length < totalCount;
-
-  const formattedAvg =
-    averageRating != null
-      ? Math.abs(averageRating - Math.round(averageRating)) < 0.05
-        ? String(Math.round(averageRating))
-        : averageRating.toFixed(1)
-      : null;
 
   return (
     <aside
@@ -59,18 +59,39 @@ export function BusinessCatalogueReviewsPanel({
             {tDetail("reviewsTitle")}
           </h2>
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            {formattedAvg != null && totalCount > 0 ? (
-              <div className="flex items-center gap-1 text-xs font-semibold text-brand-muted">
-                <Star
-                  className="h-3.5 w-3.5 fill-amber-400 text-amber-400"
-                  aria-hidden
-                />
-                <span>
-                  <span className="text-brand-text">{formattedAvg}</span> ·{" "}
-                  {totalCount} {tReviews("title").toLowerCase()}
-                </span>
-              </div>
-            ) : null}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  id="catalogue-review-sort"
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  className="size-7 shrink-0 border-brand-border text-brand-muted hover:text-brand-text"
+                  aria-label={tReviews("sortLabel")}
+                >
+                  <ArrowUpDown className="size-3.5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-[10.5rem]">
+                <DropdownMenuRadioGroup
+                  value={sort}
+                  onValueChange={(value) => {
+                    setSort(value as ReviewSort);
+                    setLoadedLimit(PAGE_SIZE);
+                  }}
+                >
+                  <DropdownMenuRadioItem value="newest">
+                    {tReviews("sortNewest")}
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="highest">
+                    {tReviews("sortHighest")}
+                  </DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="lowest">
+                    {tReviews("sortLowest")}
+                  </DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
             {headerEnd}
           </div>
         </div>
@@ -90,7 +111,7 @@ export function BusinessCatalogueReviewsPanel({
         compact
         emptyTitle={tDetail("reviewsEmpty")}
         emptyHint={tDetail("reviewsEmptyHint")}
-        sortSelectId="catalogue-review-sort"
+        showSortControl={false}
       />
 
       <BusinessReviewComposeGate

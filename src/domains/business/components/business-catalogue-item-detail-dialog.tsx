@@ -13,6 +13,8 @@ import {
 } from "@/domains/business/components/business-catalogue-utils";
 import { CatalogueItemRating } from "@/domains/business/components/catalogue-item-rating";
 import { BusinessCatalogueReviewsPanel } from "@/domains/business/components/business-catalogue-reviews-panel";
+import { CatalogItemCardFavoriteAction } from "@/domains/business/components/catalog-item-card-favorite-action";
+import { useBusinessReviews } from "@/domains/business/queries";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -82,6 +84,11 @@ export function BusinessCatalogueItemDetailDialog({
 }: BusinessCatalogueItemDetailDialogProps) {
   const t = useTranslations("business");
   const [imageFailed, setImageFailed] = useState(false);
+  const { data: reviewStats } = useBusinessReviews(businessId, {
+    sort: "newest",
+    limit: 1,
+    offset: 0,
+  });
 
   if (!entry) {
     return (
@@ -121,6 +128,8 @@ export function BusinessCatalogueItemDetailDialog({
     : t("catalogue.detail.typeProduct");
   const showImage = Boolean(item.image) && !imageFailed;
   const formattedPrice = formatCataloguePrice(item.price, undefined, item.currency);
+  const displayAverageRating = reviewStats?.averageRating ?? item.averageRating;
+  const displayReviewCount = reviewStats?.totalCount ?? item.reviewCount;
 
   const handlePrimaryAction = () => {
     if (onAddToRequest) {
@@ -145,7 +154,6 @@ export function BusinessCatalogueItemDetailDialog({
   const handleAddToFavorites = () => {
     if (!onAddToFavorites) return;
     onAddToFavorites(entry);
-    onOpenChange(false);
   };
 
   const handleEdit = () => {
@@ -225,9 +233,10 @@ export function BusinessCatalogueItemDetailDialog({
                   </Link>
                 ) : null}
                 <CatalogueItemRating
-                  averageRating={item.averageRating}
-                  reviewCount={item.reviewCount}
+                  averageRating={displayAverageRating}
+                  reviewCount={displayReviewCount}
                   size="md"
+                  countDisplay="dot"
                   className="mt-1"
                 />
               </DialogHeader>
@@ -246,22 +255,21 @@ export function BusinessCatalogueItemDetailDialog({
               >
                 {showDualActions ? (
                   <>
-                    <Button
-                      type="button"
-                      variant={requestCtaVariant}
-                      className={requestCtaClassName}
-                      onClick={handlePrimaryAction}
-                    >
-                      {ctaLabel}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="h-11 w-full text-sm font-bold uppercase tracking-widest"
-                      onClick={handleAddToFavorites}
-                    >
-                      {favoritesLabel}
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant={requestCtaVariant}
+                        className={cn("flex-1", requestCtaClassName)}
+                        onClick={handlePrimaryAction}
+                      >
+                        {ctaLabel}
+                      </Button>
+                      <CatalogItemCardFavoriteAction
+                        isFavorite={isFavorite}
+                        onToggle={handleAddToFavorites}
+                        placement="inline"
+                      />
+                    </div>
                   </>
                 ) : (
                   <Button

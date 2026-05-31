@@ -6,6 +6,7 @@ import { Link } from "@/shared/i18n/navigation";
 import type { BusinessPublic } from "@/domains/business/schemas";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
+import { getBusinessCategoryIconClassName } from "@/domains/business/business-category-icons";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
 
@@ -62,7 +63,14 @@ export function ConsumerFollowedBusinessRow({
           {business.name}
         </Link>
         {business.category ? (
-          <p className="truncate text-sm text-brand-muted">{business.category}</p>
+          <p
+            className={cn(
+              "truncate text-sm font-medium",
+              getBusinessCategoryIconClassName(business.category),
+            )}
+          >
+            {business.category}
+          </p>
         ) : null}
       </div>
       <Button

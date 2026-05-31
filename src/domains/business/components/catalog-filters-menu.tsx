@@ -7,7 +7,10 @@ import {
   BUSINESS_CATEGORY_OTHER,
   orderBusinessCategoriesForSelect,
 } from "@/domains/business/business-categories";
-import { getBusinessCategoryIcon } from "@/domains/business/business-category-icons";
+import {
+  getBusinessCategoryIcon,
+  getBusinessCategoryIconClassName,
+} from "@/domains/business/business-category-icons";
 import { CatalogLocationFilter } from "@/domains/business/components/catalog-location-filter";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -124,6 +127,9 @@ export function CatalogFilterFields({
           placeholder={categoryAllLabel}
           emptyMessage={categoryEmptyLabel}
           getOptionIcon={(value) => getBusinessCategoryIcon(value)}
+          getOptionIconClassName={(value) =>
+            getBusinessCategoryIconClassName(value)
+          }
           triggerFitContent={inline}
           listMinWidth={280}
           className={cn(inline ? "bg-background" : "w-full bg-background")}

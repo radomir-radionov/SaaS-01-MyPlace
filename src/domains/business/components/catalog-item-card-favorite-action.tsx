@@ -7,6 +7,7 @@ import { cn } from "@/shared/lib/utils";
 type CatalogItemCardFavoriteActionProps = Readonly<{
   isFavorite: boolean;
   onToggle: () => void;
+  placement?: "overlay" | "inline";
   className?: string;
 }>;
 
@@ -14,6 +15,7 @@ type CatalogItemCardFavoriteActionProps = Readonly<{
 export function CatalogItemCardFavoriteAction({
   isFavorite,
   onToggle,
+  placement = "overlay",
   className,
 }: CatalogItemCardFavoriteActionProps) {
   const t = useTranslations("business");
@@ -25,11 +27,15 @@ export function CatalogItemCardFavoriteAction({
         e.stopPropagation();
         onToggle();
       }}
+      onKeyDown={(e) => {
+        e.stopPropagation();
+      }}
       className={cn(
-        "absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full transition-colors",
-        isFavorite
-          ? "bg-white text-foreground shadow-md ring-1 ring-black/10 hover:bg-white/95"
-          : "bg-black/50 text-white hover:bg-black/70",
+        "catalog-card-overlay-toggle flex items-center justify-center rounded-full transition-colors duration-200",
+        placement === "overlay"
+          ? "absolute right-2 top-2 z-10 h-8 w-8"
+          : "relative h-11 w-11 shrink-0",
+        isFavorite && "catalog-card-overlay-toggle-active",
         className,
       )}
       aria-label={
@@ -38,10 +44,7 @@ export function CatalogItemCardFavoriteAction({
       aria-pressed={isFavorite}
     >
       <Heart
-        className={cn(
-          "h-4 w-4",
-          isFavorite ? "fill-current text-foreground" : "text-white",
-        )}
+        className={cn("h-4 w-4", isFavorite && "fill-current")}
         aria-hidden
       />
     </button>

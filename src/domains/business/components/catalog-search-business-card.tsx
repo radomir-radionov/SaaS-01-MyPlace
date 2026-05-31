@@ -11,6 +11,7 @@ import {
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { CatalogItemCardViewPageAction } from "@/domains/business/components/catalog-item-card-view-page-action";
+import { getBusinessCategoryIconClassName } from "@/domains/business/business-category-icons";
 import {
   CATALOG_SEARCH_PAGE_BODY_CLASS,
   CATALOG_SEARCH_PAGE_CARD_ASPECT_CLASS,
@@ -73,11 +74,12 @@ export function CatalogSearchBusinessCard({
             e.stopPropagation();
             follow.onToggle();
           }}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+          }}
           className={cn(
-            "absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full transition-colors",
-            follow.isFollowing
-              ? "bg-white text-foreground shadow-md ring-1 ring-black/10 hover:bg-white/95"
-              : "bg-black/50 text-white hover:bg-black/70",
+            "catalog-card-overlay-toggle absolute right-2 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-200",
+            follow.isFollowing && "catalog-card-overlay-toggle-active",
           )}
           aria-label={
             follow.isFollowing
@@ -86,15 +88,7 @@ export function CatalogSearchBusinessCard({
           }
           aria-pressed={follow.isFollowing}
         >
-          <UserPlus
-            className={cn(
-              "h-4 w-4",
-              follow.isFollowing
-                ? "fill-current text-foreground"
-                : "text-white",
-            )}
-            aria-hidden
-          />
+          <UserPlus className="h-4 w-4" aria-hidden />
         </button>
       ) : null}
       <div className={CATALOG_SEARCH_PAGE_IMAGE_ASPECT_CLASS}>
@@ -143,7 +137,9 @@ export function CatalogSearchBusinessCard({
           </p>
         ) : null}
         <p className={CATALOG_SEARCH_PAGE_FOOTER_CLASS}>
-          <span>{business.category}</span>
+          <span className={cn("font-medium", getBusinessCategoryIconClassName(business.category))}>
+            {business.category}
+          </span>
           <span className="px-1.5" aria-hidden>
             •
           </span>

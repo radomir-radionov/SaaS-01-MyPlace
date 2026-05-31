@@ -13,6 +13,7 @@ import type { BusinessPublic } from "@/domains/business/schemas";
 import type { BusinessBasicsDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
 import { BusinessProfileFollowersStat } from "@/domains/business/components/business-profile-followers-stat";
 import { BusinessProfileRatingStat } from "@/domains/business/components/business-profile-rating-stat";
+import { getBusinessCategoryIconClassName } from "@/domains/business/business-category-icons";
 
 export type BusinessProfileBannerProps = {
   banner: string | null;
@@ -154,7 +155,9 @@ export function BusinessProfileCard({
               <div className="flex flex-wrap items-center gap-3 text-sm font-medium text-brand-muted">
                 <span>@{business.slug}</span>
                 <span aria-hidden>&bull;</span>
-                <span>{category}</span>
+                <span className={cn("font-semibold", getBusinessCategoryIconClassName(category))}>
+                  {category}
+                </span>
                 <span aria-hidden>&bull;</span>
                 <BusinessProfileRatingStat
                   businessId={business.id}

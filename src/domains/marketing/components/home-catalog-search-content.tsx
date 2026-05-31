@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SegmentedControl } from "@/shared/components/segmented-control";
 import { useTranslations } from "next-intl";
 import { Button } from "@/shared/components/ui/button";
@@ -65,9 +59,21 @@ const CATALOG_BROWSE_KINDS = [
 type CatalogBrowseKind = (typeof CATALOG_BROWSE_KINDS)[number];
 
 type CatalogGridItem =
-  | { type: "business"; key: string; business: CatalogSearchResponse["businesses"][number] }
-  | { type: "service"; key: string; hit: CatalogSearchResponse["services"][number] }
-  | { type: "product"; key: string; hit: CatalogSearchResponse["products"][number] };
+  | {
+      type: "business";
+      key: string;
+      business: CatalogSearchResponse["businesses"][number];
+    }
+  | {
+      type: "service";
+      key: string;
+      hit: CatalogSearchResponse["services"][number];
+    }
+  | {
+      type: "product";
+      key: string;
+      hit: CatalogSearchResponse["products"][number];
+    };
 
 type CatalogItemDetailTarget = Readonly<{
   entry: CatalogueItem;
@@ -84,7 +90,8 @@ function catalogSearchGridClassForItems(
   items: CatalogGridItem[],
   kind: CatalogSearchKind,
 ): string {
-  if (kind === "services" || kind === "products") return CATALOG_SEARCH_ITEM_GRID_CLASS;
+  if (kind === "services" || kind === "products")
+    return CATALOG_SEARCH_ITEM_GRID_CLASS;
   if (kind === "businesses") return CATALOG_SEARCH_BUSINESS_GRID_CLASS;
   return items.length > 0 && items.every((item) => item.type !== "business")
     ? CATALOG_SEARCH_ITEM_GRID_CLASS
@@ -121,9 +128,7 @@ function browseHeadingKey(kind: CatalogSearchKind): string {
 }
 
 function catalogResultCount(data: CatalogSearchResponse): number {
-  return (
-    data.businesses.length + data.services.length + data.products.length
-  );
+  return data.businesses.length + data.services.length + data.products.length;
 }
 
 function browseEmptyKey(kind: CatalogSearchKind): string {
@@ -144,8 +149,7 @@ export function HomeCatalogSearchContent() {
 
   /** localStorage persists after sign-out — only show “following” UI when the session may use it. */
   const displayIsFollowing = useCallback(
-    (slug: string) =>
-      access.canFollowBusiness && isFollowing(slug),
+    (slug: string) => access.canFollowBusiness && isFollowing(slug),
     [access.canFollowBusiness, isFollowing],
   );
 
@@ -172,7 +176,13 @@ export function HomeCatalogSearchContent() {
       clientFavorites.addToFavorites(entry);
       toast.success(tBusiness("catalogue.addedToFavorites"));
     },
-    [access.canAddToFavorites, access.isGuest, clientFavorites, router, tBusiness],
+    [
+      access.canAddToFavorites,
+      access.isGuest,
+      clientFavorites,
+      router,
+      tBusiness,
+    ],
   );
 
   const handleAddToRequest = useCallback(
@@ -247,16 +257,12 @@ export function HomeCatalogSearchContent() {
       }
       const added = toggleFollow(slug);
       toast.success(
-        added ? tBusiness("toast.followAdded") : tBusiness("toast.followRemoved"),
+        added
+          ? tBusiness("toast.followAdded")
+          : tBusiness("toast.followRemoved"),
       );
     },
-    [
-      access.canFollowBusiness,
-      access.isGuest,
-      router,
-      tBusiness,
-      toggleFollow,
-    ],
+    [access.canFollowBusiness, access.isGuest, router, tBusiness, toggleFollow],
   );
 
   const [input, setInput] = useState("");
@@ -265,15 +271,11 @@ export function HomeCatalogSearchContent() {
   const [category, setCategory] = useState<string[]>([]);
   const [location, setLocation] = useState<string[]>([]);
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [catalogDetail, setCatalogDetail] = useState<CatalogItemDetailTarget | null>(
-    null,
-  );
+  const [catalogDetail, setCatalogDetail] =
+    useState<CatalogItemDetailTarget | null>(null);
   const [catalogDetailOpen, setCatalogDetailOpen] = useState(false);
 
-  const formatCategory = useCallback(
-    (category: string) => category,
-    [],
-  );
+  const formatCategory = useCallback((category: string) => category, []);
 
   const handleOpenItemDetail = useCallback((hit: CatalogSearchItemHit) => {
     setCatalogDetail({
@@ -416,7 +418,9 @@ export function HomeCatalogSearchContent() {
           <div className="relative z-[2] px-10 py-8 text-center sm:px-14 md:px-20 md:py-10">
             <h1 className="font-heading text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">
               {t("titleBefore")}{" "}
-              <span className="font-extrabold text-white">{t("titleHighlight")}</span>
+              <span className="font-extrabold text-white">
+                {t("titleHighlight")}
+              </span>
               {t("titleAfter") ? (
                 <span className="text-white"> {t("titleAfter")}</span>
               ) : null}
@@ -459,7 +463,9 @@ export function HomeCatalogSearchContent() {
           useCurrentLocationLabel={t("filters.locationUseCurrent")}
           geolocationDeniedMessage={t("filters.locationGeolocationDenied")}
           geolocationFailedMessage={t("filters.locationGeolocationFailed")}
-          reverseGeocodeFailedMessage={t("filters.locationReverseGeocodeFailed")}
+          reverseGeocodeFailedMessage={t(
+            "filters.locationReverseGeocodeFailed",
+          )}
           filtersToggleLabel={t("filters.toggle")}
           clearAllLabel={t("filters.clearAll")}
           clearShortLabel={t("filters.clearShort")}
@@ -477,88 +483,81 @@ export function HomeCatalogSearchContent() {
           showScrollTop && "pb-20 sm:pb-24",
         )}
       >
-            {showLoading ? <CatalogResultGridSkeleton kind={kind} /> : null}
+        {showLoading ? <CatalogResultGridSkeleton kind={kind} /> : null}
 
-            {canSearch && isError ? (
-              <p className="py-8 text-center text-sm text-destructive" role="alert">
-                {t("error")}
-              </p>
-            ) : null}
+        {canSearch && isError ? (
+          <p className="py-8 text-center text-sm text-destructive" role="alert">
+            {t("error")}
+          </p>
+        ) : null}
 
-            {showEmpty ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">{t("empty")}</p>
-            ) : null}
+        {showEmpty ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            {t("empty")}
+          </p>
+        ) : null}
 
-            {canSearch && data != null && resultCount > 0 ? (
-              <CatalogResultSections
-                data={data}
-                kind={kind}
-                isFollowing={displayIsFollowing}
-                onToggleBusinessFollow={handleToggleBusinessFollow}
-                onOpenItemDetail={handleOpenItemDetail}
-                onToggleRequest={
-                  access.canAddToRequest ? handleToggleRequestForHit : undefined
-                }
-                isInRequest={
-                  access.canAddToRequest ? isHitInRequest : undefined
-                }
-                onToggleFavorite={
-                  access.canAddToFavorites || access.isGuest
-                    ? handleToggleFavoriteForHit
-                    : undefined
-                }
-                isFavorite={
-                  access.canAddToFavorites ? isHitFavorite : undefined
-                }
-                hasMore={hasMore}
-                isLoadingMore={isLoadingMore}
-                onLoadMore={loadMore}
-                loadingMoreLabel={t("loadingMore")}
-              />
-            ) : null}
+        {canSearch && data != null && resultCount > 0 ? (
+          <CatalogResultSections
+            data={data}
+            kind={kind}
+            isFollowing={displayIsFollowing}
+            onToggleBusinessFollow={handleToggleBusinessFollow}
+            onOpenItemDetail={handleOpenItemDetail}
+            onToggleRequest={
+              access.canAddToRequest ? handleToggleRequestForHit : undefined
+            }
+            isInRequest={access.canAddToRequest ? isHitInRequest : undefined}
+            onToggleFavorite={
+              access.canAddToFavorites || access.isGuest
+                ? handleToggleFavoriteForHit
+                : undefined
+            }
+            isFavorite={access.canAddToFavorites ? isHitFavorite : undefined}
+            hasMore={hasMore}
+            isLoadingMore={isLoadingMore}
+            onLoadMore={loadMore}
+            loadingMoreLabel={t("loadingMore")}
+          />
+        ) : null}
 
-            {showBrowseLoading ? <CatalogResultGridSkeleton kind={kind} /> : null}
+        {showBrowseLoading ? <CatalogResultGridSkeleton kind={kind} /> : null}
 
-            {!canSearch && browseInfinite.isError ? (
-              <p className="py-8 text-center text-sm text-destructive" role="alert">
-                {t("error")}
-              </p>
-            ) : null}
+        {!canSearch && browseInfinite.isError ? (
+          <p className="py-8 text-center text-sm text-destructive" role="alert">
+            {t("error")}
+          </p>
+        ) : null}
 
-            {showBrowseEmpty ? (
-              <p className="py-8 text-center text-sm text-muted-foreground">
-                {t(browseEmptyKey(kind))}
-              </p>
-            ) : null}
+        {showBrowseEmpty ? (
+          <p className="py-8 text-center text-sm text-muted-foreground">
+            {t(browseEmptyKey(kind))}
+          </p>
+        ) : null}
 
-            {showBrowse && browseData != null ? (
-              <CatalogResultSections
-                data={browseData}
-                kind={kind}
-                isFollowing={displayIsFollowing}
-                onToggleBusinessFollow={handleToggleBusinessFollow}
-                onOpenItemDetail={handleOpenItemDetail}
-                onToggleRequest={
-                  access.canAddToRequest ? handleToggleRequestForHit : undefined
-                }
-                isInRequest={
-                  access.canAddToRequest ? isHitInRequest : undefined
-                }
-                onToggleFavorite={
-                  access.canAddToFavorites || access.isGuest
-                    ? handleToggleFavoriteForHit
-                    : undefined
-                }
-                isFavorite={
-                  access.canAddToFavorites ? isHitFavorite : undefined
-                }
-                hasMore={hasMore}
-                isLoadingMore={isLoadingMore}
-                onLoadMore={loadMore}
-                loadingMoreLabel={t("loadingMore")}
-              />
-            ) : null}
-
+        {showBrowse && browseData != null ? (
+          <CatalogResultSections
+            data={browseData}
+            kind={kind}
+            isFollowing={displayIsFollowing}
+            onToggleBusinessFollow={handleToggleBusinessFollow}
+            onOpenItemDetail={handleOpenItemDetail}
+            onToggleRequest={
+              access.canAddToRequest ? handleToggleRequestForHit : undefined
+            }
+            isInRequest={access.canAddToRequest ? isHitInRequest : undefined}
+            onToggleFavorite={
+              access.canAddToFavorites || access.isGuest
+                ? handleToggleFavoriteForHit
+                : undefined
+            }
+            isFavorite={access.canAddToFavorites ? isHitFavorite : undefined}
+            hasMore={hasMore}
+            isLoadingMore={isLoadingMore}
+            onLoadMore={loadMore}
+            loadingMoreLabel={t("loadingMore")}
+          />
+        ) : null}
       </div>
 
       <BusinessCatalogueItemDetailDialog
@@ -570,7 +569,9 @@ export function HomeCatalogSearchContent() {
         onOpenChange={handleCatalogDetailOpenChange}
         formatCategory={formatCategory}
         onAddToFavorites={
-          access.canAddToFavorites && catalogDetail ? handleAddToFavorites : undefined
+          access.canAddToFavorites && catalogDetail
+            ? handleAddToFavorites
+            : undefined
         }
         onAddToRequest={
           access.canAddToRequest && catalogDetail

@@ -134,6 +134,7 @@ export function BusinessCatalogueItemCard({
         <CatalogueItemRating
           averageRating={item.averageRating}
           reviewCount={item.reviewCount}
+          countDisplay="dot"
           className="text-sm"
         />
         <div className="mt-auto flex flex-col gap-2 pt-1">

@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Loader2, UserMinus } from "lucide-react";
+import { UserMinus } from "lucide-react";
 import { Link } from "@/shared/i18n/navigation";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
@@ -13,6 +13,7 @@ import { ConsumerSavedEmptyState } from "@/domains/business/components/consumer-
 import { CatalogSearchBusinessCard } from "@/domains/business/components/catalog-search-business-card";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { CatalogClearButton } from "@/domains/business/components/catalog-clear-button";
+import { CatalogResultGridSkeleton } from "@/domains/business/components/catalog-search-card-skeleton";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
@@ -70,6 +71,45 @@ export function ConsumerFollowingPageClient() {
   }, []);
 
   const hasFilters = searchQuery.trim().length > 0 || ratingFilter !== "all";
+  const filtersPanel = (
+    <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-background p-4 sm:flex-row sm:items-end">
+      <div className="flex-1 space-y-2">
+        <Label htmlFor="following-search">{t("searchLabel")}</Label>
+        <Input
+          id="following-search"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder={t("searchPlaceholder")}
+        />
+      </div>
+      <div className="space-y-2 sm:w-[14rem]">
+        <Label>{t("ratingLabel")}</Label>
+        <Select
+          value={ratingFilter}
+          onValueChange={(value) => setRatingFilter(value as FollowingRatingFilter)}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder={t("ratingAll")} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("ratingAll")}</SelectItem>
+            <SelectItem value="4plus">{t("rating4plus")}</SelectItem>
+            <SelectItem value="3plus">{t("rating3plus")}</SelectItem>
+            <SelectItem value="2plus">{t("rating2plus")}</SelectItem>
+            <SelectItem value="noRating">{t("ratingNoReviews")}</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      {hasFilters ? (
+        <CatalogClearButton
+          onClick={clearFilters}
+          ariaLabel={t("clearFiltersAll")}
+          label={t("clearFilters")}
+          className="sm:mb-0.5"
+        />
+      ) : null}
+    </div>
+  );
 
   const filteredItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -90,9 +130,8 @@ export function ConsumerFollowingPageClient() {
 
   if (access.isLoading) {
     return (
-      <div className="flex items-center justify-center gap-2 py-24 text-muted-foreground">
-        <Loader2 className="size-6 animate-spin" aria-hidden />
-        <span>{t("loading")}</span>
+      <div className="mx-auto w-full max-w-6xl">
+        <CatalogResultGridSkeleton kind="businesses" count={6} />
       </div>
     );
   }
@@ -133,10 +172,10 @@ export function ConsumerFollowingPageClient() {
           }
         />
       ) : isLoading ? (
-        <div className="flex items-center justify-center gap-2 py-16 text-muted-foreground">
-          <Loader2 className="size-6 animate-spin" aria-hidden />
-          <span>{t("loading")}</span>
-        </div>
+        <>
+          {filtersPanel}
+          <CatalogResultGridSkeleton kind="businesses" count={6} />
+        </>
       ) : items.length === 0 ? (
         <ConsumerSavedEmptyState
           title={t("emptyTitle")}
@@ -149,45 +188,7 @@ export function ConsumerFollowingPageClient() {
         />
       ) : (
         <>
-          <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-background p-4 sm:flex-row sm:items-end">
-            <div className="flex-1 space-y-2">
-              <Label htmlFor="following-search">{t("searchLabel")}</Label>
-              <Input
-                id="following-search"
-                value={searchQuery}
-                onChange={(event) => setSearchQuery(event.target.value)}
-                placeholder={t("searchPlaceholder")}
-              />
-            </div>
-            <div className="space-y-2 sm:w-[14rem]">
-              <Label>{t("ratingLabel")}</Label>
-              <Select
-                value={ratingFilter}
-                onValueChange={(value) =>
-                  setRatingFilter(value as FollowingRatingFilter)
-                }
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={t("ratingAll")} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{t("ratingAll")}</SelectItem>
-                  <SelectItem value="4plus">{t("rating4plus")}</SelectItem>
-                  <SelectItem value="3plus">{t("rating3plus")}</SelectItem>
-                  <SelectItem value="2plus">{t("rating2plus")}</SelectItem>
-                  <SelectItem value="noRating">{t("ratingNoReviews")}</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {hasFilters ? (
-              <CatalogClearButton
-                onClick={clearFilters}
-                ariaLabel={t("clearFiltersAll")}
-                label={t("clearFilters")}
-                className="sm:mb-0.5"
-              />
-            ) : null}
-          </div>
+          {filtersPanel}
 
           {filteredItems.length === 0 ? (
             <ConsumerSavedEmptyState

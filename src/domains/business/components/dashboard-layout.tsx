@@ -398,9 +398,16 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     showOwnerOverview,
     user,
   ]);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(
-    readInitialSidebarCollapsed,
-  );
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  useEffect(() => {
+    const savedCollapsed = readInitialSidebarCollapsed();
+    if (!savedCollapsed) return;
+    const frame = window.requestAnimationFrame(() => {
+      setSidebarCollapsed(true);
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
 
   const toggleSidebar = () => {
     setSidebarCollapsed((prev) => {

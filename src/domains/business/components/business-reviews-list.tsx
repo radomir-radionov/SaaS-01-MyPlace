@@ -27,6 +27,7 @@ export type BusinessReviewsListProps = {
   emptyTitle?: string;
   emptyHint?: string;
   sortSelectId?: string;
+  showSortControl?: boolean;
 };
 
 export function BusinessReviewsList({
@@ -41,6 +42,7 @@ export function BusinessReviewsList({
   emptyTitle,
   emptyHint,
   sortSelectId = "review-sort",
+  showSortControl = true,
 }: BusinessReviewsListProps) {
   const t = useTranslations("business.reviews");
   const locale = useLocale();
@@ -57,48 +59,48 @@ export function BusinessReviewsList({
 
   return (
     <div className={cn("flex min-h-0 flex-1 flex-col", compact && "gap-3")}>
-      <div
-        className={cn("flex justify-end", compact ? "px-4 pt-3" : "mb-1")}
-      >
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              id={sortSelectId}
-              type="button"
-              variant="outline"
-              size="icon"
-              className={cn(
-                "shrink-0 border-brand-border text-brand-muted hover:text-brand-text",
-                compact ? "size-7" : "size-8",
-              )}
-              aria-label={t("sortLabel")}
-            >
-              <ArrowUpDown className={compact ? "size-3.5" : "size-4"} />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-[10.5rem]">
-            <DropdownMenuRadioGroup
-              value={sort}
-              onValueChange={(value) => onSortChange(value as ReviewSort)}
-            >
-              <DropdownMenuRadioItem value="newest">
-                {t("sortNewest")}
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="highest">
-                {t("sortHighest")}
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="lowest">
-                {t("sortLowest")}
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+      {showSortControl ? (
+        <div className={cn("flex justify-end", compact ? "px-4 pt-3" : "mb-1")}>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                id={sortSelectId}
+                type="button"
+                variant="outline"
+                size="icon"
+                className={cn(
+                  "shrink-0 border-brand-border text-brand-muted hover:text-brand-text",
+                  compact ? "size-7" : "size-8",
+                )}
+                aria-label={t("sortLabel")}
+              >
+                <ArrowUpDown className={compact ? "size-3.5" : "size-4"} />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-[10.5rem]">
+              <DropdownMenuRadioGroup
+                value={sort}
+                onValueChange={(value) => onSortChange(value as ReviewSort)}
+              >
+                <DropdownMenuRadioItem value="newest">
+                  {t("sortNewest")}
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="highest">
+                  {t("sortHighest")}
+                </DropdownMenuRadioItem>
+                <DropdownMenuRadioItem value="lowest">
+                  {t("sortLowest")}
+                </DropdownMenuRadioItem>
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      ) : null}
 
       <div
         className={cn(
           "min-h-0 flex-1 overflow-y-auto",
-          compact ? "px-4" : "",
+          compact ? (showSortControl ? "px-4" : "px-4 pt-3") : "",
         )}
       >
         {isLoading ? (
