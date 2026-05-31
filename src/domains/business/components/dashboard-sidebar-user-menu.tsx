@@ -54,14 +54,14 @@ export function DashboardSidebarUserMenu({
       className={cn(
         "flex w-full min-w-0",
         collapsed
-          ? "flex-col items-center gap-1"
+          ? "mx-auto w-fit flex-col items-center gap-1"
           : "items-center gap-1 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 p-2",
         className,
       )}
     >
       <div
         className={dashboardSidebarItemShellClassName(
-          collapsed ? "w-full" : "min-w-0 flex-1",
+          collapsed ? "w-fit" : "min-w-0 flex-1",
         )}
       >
         <Link
@@ -70,7 +70,7 @@ export function DashboardSidebarUserMenu({
           className={cn(
             "flex items-center rounded-lg outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2",
             collapsed
-              ? "h-9 w-full shrink-0 justify-start px-3 hover:opacity-80"
+              ? "mx-auto h-9 w-9 shrink-0 justify-center px-0 hover:opacity-80"
               : "min-w-0 w-full gap-2 overflow-hidden",
           )}
           aria-label={displayName}
@@ -96,7 +96,7 @@ export function DashboardSidebarUserMenu({
       </div>
       <div
         className={dashboardSidebarItemShellClassName(
-          collapsed ? "w-full" : "shrink-0",
+          collapsed ? "w-fit" : "shrink-0",
         )}
       >
         <UserAccountMenuDropdown
@@ -111,7 +111,7 @@ export function DashboardSidebarUserMenu({
               size={collapsed ? "default" : "icon"}
               className={cn(
                 "dashboard-sidebar-control shrink-0",
-                collapsed ? "h-9 w-full justify-start px-3" : "size-8",
+                collapsed ? "mx-auto h-9 w-9 justify-center px-0" : "size-8",
               )}
               aria-label={openMenuLabel}
             >

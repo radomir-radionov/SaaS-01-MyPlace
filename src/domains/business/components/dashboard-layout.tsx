@@ -643,9 +643,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
               ? "flex min-h-0 flex-1 flex-col px-3 pb-4 pt-0 md:px-5 md:pb-6 md:pt-0"
               : isRequestsWorkspace(pathname)
                 ? "flex min-h-0 flex-1 flex-col p-0"
-                : pathname === "/"
-                  ? "px-3 pb-4 pt-0 md:px-5 md:pb-5 md:pt-0"
-                  : "px-3 py-4 md:px-5 md:py-6",
+                : "px-3 py-4 md:px-5 md:py-6",
           )}
         >
           {children}

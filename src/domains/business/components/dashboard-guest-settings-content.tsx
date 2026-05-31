@@ -10,7 +10,7 @@ export function DashboardGuestSettingsContent() {
   const t = useTranslations("dashboard.settings");
 
   return (
-    <div className="space-y-8 max-w-3xl">
+    <div className="w-full space-y-8">
       <div>
         <h1 className="font-heading text-2xl font-bold tracking-tight">{t("title")}</h1>
       </div>

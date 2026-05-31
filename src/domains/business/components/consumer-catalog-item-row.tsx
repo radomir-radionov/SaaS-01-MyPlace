@@ -122,7 +122,15 @@ export function ConsumerCatalogItemRow({
             className="mt-1"
           />
         ) : null}
-        {footerAction ? <div className="mt-1">{footerAction}</div> : null}
+        {footerAction ? (
+          <div
+            className="mt-1"
+            onClick={(event) => event.stopPropagation()}
+            onKeyDown={(event) => event.stopPropagation()}
+          >
+            {footerAction}
+          </div>
+        ) : null}
       </div>
     </>
   );
@@ -140,14 +148,21 @@ export function ConsumerCatalogItemRow({
       )}
     >
       {onSelect ? (
-        <button
-          type="button"
+        <div
+          role="button"
+          tabIndex={0}
           onClick={onSelect}
+          onKeyDown={(event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              onSelect();
+            }
+          }}
           aria-current={isSelected ? "true" : undefined}
           className="flex min-w-0 flex-1 gap-4 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2"
         >
           {rowContent}
-        </button>
+        </div>
       ) : (
         <>
           {businessHref ? (

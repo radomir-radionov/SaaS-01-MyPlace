@@ -6,6 +6,13 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { CatalogClearButton } from "@/domains/business/components/catalog-clear-button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
 import { CatalogResultGridSkeleton } from "@/domains/business/components/catalog-search-card-skeleton";
 import { CatalogSearchBusinessCard } from "@/domains/business/components/catalog-search-business-card";
 import { CatalogSearchItemCard } from "@/domains/business/components/catalog-search-item-card";
@@ -33,7 +40,7 @@ import {
   type CatalogSearchServiceHit,
 } from "@/domains/business/schemas/catalog-search";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, Loader2, Search } from "lucide-react";
+import { ArrowUp, ArrowUpDown, Loader2, Search } from "lucide-react";
 import { toast } from "sonner";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { catalogSearchHitToCatalogueItem } from "@/domains/business/catalog-search-hit";
@@ -85,6 +92,7 @@ type CatalogItemDetailTarget = Readonly<{
 type CatalogSearchItemHit =
   | CatalogSearchResponse["services"][number]
   | CatalogSearchResponse["products"][number];
+type CatalogResultSort = "newest" | "highest" | "lowest";
 
 function catalogSearchGridClassForItems(
   items: CatalogGridItem[],
@@ -118,6 +126,68 @@ function buildCatalogGridItems(data: CatalogSearchResponse): CatalogGridItem[] {
     });
   }
   return items;
+}
+
+function getCatalogGridItemRating(item: CatalogGridItem): number | null {
+  if (item.type === "business") {
+    if (
+      typeof item.business.averageRating !== "number" ||
+      !Number.isFinite(item.business.averageRating) ||
+      typeof item.business.reviewCount !== "number" ||
+      !Number.isFinite(item.business.reviewCount) ||
+      item.business.reviewCount <= 0
+    ) {
+      return null;
+    }
+    return item.business.averageRating;
+  }
+
+  if (item.type === "service") {
+    if (
+      typeof item.hit.service.averageRating !== "number" ||
+      !Number.isFinite(item.hit.service.averageRating) ||
+      typeof item.hit.service.reviewCount !== "number" ||
+      !Number.isFinite(item.hit.service.reviewCount) ||
+      item.hit.service.reviewCount <= 0
+    ) {
+      return null;
+    }
+    return item.hit.service.averageRating;
+  }
+
+  if (
+    typeof item.hit.product.averageRating !== "number" ||
+    !Number.isFinite(item.hit.product.averageRating) ||
+    typeof item.hit.product.reviewCount !== "number" ||
+    !Number.isFinite(item.hit.product.reviewCount) ||
+    item.hit.product.reviewCount <= 0
+  ) {
+    return null;
+  }
+  return item.hit.product.averageRating;
+}
+
+function sortCatalogGridItems(
+  items: CatalogGridItem[],
+  sort: CatalogResultSort,
+): CatalogGridItem[] {
+  if (sort === "newest") return items;
+
+  return items
+    .map((item, index) => ({ item, index }))
+    .sort((a, b) => {
+      const aRating = getCatalogGridItemRating(a.item);
+      const bRating = getCatalogGridItemRating(b.item);
+
+      if (aRating === null && bRating === null) return a.index - b.index;
+      if (aRating === null) return 1;
+      if (bRating === null) return -1;
+
+      const ratingDelta = sort === "highest" ? bRating - aRating : aRating - bRating;
+      if (ratingDelta !== 0) return ratingDelta;
+      return a.index - b.index;
+    })
+    .map(({ item }) => item);
 }
 
 function browseHeadingKey(kind: CatalogSearchKind): string {
@@ -268,6 +338,7 @@ export function HomeCatalogSearchContent() {
   const [input, setInput] = useState("");
   const [debounced, setDebounced] = useState("");
   const [kind, setKind] = useState<CatalogBrowseKind>("businesses");
+  const [sort, setSort] = useState<CatalogResultSort>("newest");
   const [category, setCategory] = useState<string[]>([]);
   const [location, setLocation] = useState<string[]>([]);
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -319,6 +390,7 @@ export function HomeCatalogSearchContent() {
     setInput("");
     setDebounced("");
     setKind("businesses");
+    setSort("newest");
     setCategory([]);
     setLocation([]);
   }, []);
@@ -471,6 +543,8 @@ export function HomeCatalogSearchContent() {
           clearShortLabel={t("filters.clearShort")}
           onClearAll={resetCatalogSearch}
           kind={kind}
+          sort={sort}
+          onSortChange={setSort}
           onKindChange={setKind}
           browseKindLabels={browseKindLabels}
           browseKindAriaLabel={t("filters.typeLabel")}
@@ -501,6 +575,7 @@ export function HomeCatalogSearchContent() {
           <CatalogResultSections
             data={data}
             kind={kind}
+            sort={sort}
             isFollowing={displayIsFollowing}
             onToggleBusinessFollow={handleToggleBusinessFollow}
             onOpenItemDetail={handleOpenItemDetail}
@@ -539,6 +614,7 @@ export function HomeCatalogSearchContent() {
           <CatalogResultSections
             data={browseData}
             kind={kind}
+            sort={sort}
             isFollowing={displayIsFollowing}
             onToggleBusinessFollow={handleToggleBusinessFollow}
             onOpenItemDetail={handleOpenItemDetail}
@@ -770,6 +846,7 @@ function CatalogLoadMoreSentinel({
 function CatalogResultSections({
   data,
   kind,
+  sort,
   isFollowing,
   onToggleBusinessFollow,
   onOpenItemDetail,
@@ -784,6 +861,7 @@ function CatalogResultSections({
 }: {
   data: CatalogSearchResponse;
   kind: CatalogSearchKind;
+  sort: CatalogResultSort;
   isFollowing: (slug: string) => boolean;
   onToggleBusinessFollow: (slug: string) => void;
   onOpenItemDetail: (hit: CatalogSearchItemHit) => void;
@@ -808,7 +886,7 @@ function CatalogResultSections({
     ) : null;
 
   if (kind !== "all") {
-    const items = buildCatalogGridItems(data);
+    const items = sortCatalogGridItems(buildCatalogGridItems(data), sort);
     return (
       <section className="space-y-4" aria-label={t(browseHeadingKey(kind))}>
         <CatalogResultGrid
@@ -867,9 +945,14 @@ function CatalogResultSections({
     });
   }
 
+  const sortedSections = sections.map((section) => ({
+    ...section,
+    items: sortCatalogGridItems(section.items, sort),
+  }));
+
   return (
     <div className="space-y-8">
-      {sections.map((section) => (
+      {sortedSections.map((section) => (
         <section
           key={section.id}
           aria-labelledby={`catalog-section-${section.id}`}
@@ -942,6 +1025,8 @@ function SearchToolbar({
   isLoading,
   loadingLabel,
   kind,
+  sort,
+  onSortChange,
   category,
   location,
   facetsLoading,
@@ -976,6 +1061,8 @@ function SearchToolbar({
   isLoading: boolean;
   loadingLabel: string;
   kind: CatalogBrowseKind;
+  sort: CatalogResultSort;
+  onSortChange: (value: CatalogResultSort) => void;
   onKindChange: (value: CatalogBrowseKind) => void;
   browseKindLabels: Record<CatalogBrowseKind, string>;
   browseKindAriaLabel: string;
@@ -1004,6 +1091,7 @@ function SearchToolbar({
   onClearAll: () => void;
 }) {
   const t = useTranslations("home");
+  const tReviews = useTranslations("business.reviews");
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const trimmedInput = input.trim();
@@ -1033,6 +1121,7 @@ function SearchToolbar({
   const hasActiveSearchOrFilters =
     trimmedInput !== "" ||
     kind !== "businesses" ||
+    sort !== "newest" ||
     category.length > 0 ||
     location.length > 0;
 
@@ -1097,6 +1186,35 @@ function SearchToolbar({
           ariaLabel={browseKindAriaLabel}
           className="min-w-0 flex-1"
         />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-9 w-9 shrink-0"
+              aria-label={tReviews("sortLabel")}
+            >
+              <ArrowUpDown className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-[11rem]">
+            <DropdownMenuRadioGroup
+              value={sort}
+              onValueChange={(value) => onSortChange(value as CatalogResultSort)}
+            >
+              <DropdownMenuRadioItem value="newest">
+                {tReviews("sortNewest")}
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="highest">
+                {tReviews("sortHighest")}
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="lowest">
+                {tReviews("sortLowest")}
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <div className="hidden min-w-0 items-center gap-2 lg:flex">
@@ -1109,6 +1227,35 @@ function SearchToolbar({
           labels={browseKindLabels}
           ariaLabel={browseKindAriaLabel}
         />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-9 w-9 shrink-0"
+              aria-label={tReviews("sortLabel")}
+            >
+              <ArrowUpDown className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-[11rem]">
+            <DropdownMenuRadioGroup
+              value={sort}
+              onValueChange={(value) => onSortChange(value as CatalogResultSort)}
+            >
+              <DropdownMenuRadioItem value="newest">
+                {tReviews("sortNewest")}
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="highest">
+                {tReviews("sortHighest")}
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="lowest">
+                {tReviews("sortLowest")}
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       {hasActiveFilters ? (

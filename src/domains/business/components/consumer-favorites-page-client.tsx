@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { ArrowUpDown, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link, useRouter } from "@/shared/i18n/navigation";
@@ -25,14 +26,13 @@ import { useBusinessById } from "@/domains/business/queries";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
-import { Skeleton } from "@/shared/components/ui/skeleton";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/components/ui/select";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
 import {
   CATALOG_SEARCH_GRID_CELL_CLASS,
   CATALOG_SEARCH_ITEM_GRID_CLASS,
@@ -43,71 +43,38 @@ import type {
   CatalogSearchServiceHit,
 } from "@/domains/business/schemas";
 
-type FavoritesSort =
-  | "addedDesc"
-  | "addedAsc"
-  | "priceAsc"
-  | "priceDesc"
-  | "ratingAsc"
-  | "ratingDesc";
-
 type CatalogItemDetailTarget = Readonly<{
   entry: CatalogueItem;
   businessId: number;
   slug: string;
   businessName: string;
 }>;
+type FavoriteSort = "newest" | "highest" | "lowest";
 
-function FavoritesBusinessGroup({
-  businessId,
-  items,
+function FavoriteCatalogItemCell({
+  entry,
   onRemove,
   onOpenDetail,
 }: Readonly<{
-  businessId: number;
-  items: CatalogueItem[];
+  entry: CatalogueItem;
   onRemove: (entry: CatalogueItem) => void;
   onOpenDetail: (entry: CatalogueItem, business: BusinessPublic) => void;
 }>) {
-  const t = useTranslations("dashboard.consumer.favorites");
-  const { data: business, isLoading } = useBusinessById(businessId);
+  const { data: business, isLoading } = useBusinessById(entry.item.businessId);
 
   return (
-    <section className="space-y-3">
-      <h2 className="text-sm font-semibold text-foreground">
-        {isLoading ? (
-          <Skeleton className="h-5 w-40" />
-        ) : business ? (
-          <Link
-            href={`/business/${business.slug}`}
-            className="hover:text-neutral-700"
-          >
-            {business.name}
-          </Link>
-        ) : (
-          t("unknownBusiness")
-        )}
-      </h2>
-      <ul className={CATALOG_SEARCH_ITEM_GRID_CLASS}>
-        {items.map((entry) => (
-          <li
-            key={`${entry.kind}-${entry.item.id}`}
-            className={CATALOG_SEARCH_GRID_CELL_CLASS}
-          >
-            {business ? (
-              <FavoriteCatalogItemCard
-                business={business}
-                entry={entry}
-                onRemove={() => onRemove(entry)}
-                onOpenDetail={() => onOpenDetail(entry, business)}
-              />
-            ) : isLoading ? (
-              <CatalogSearchItemCardSkeleton />
-            ) : null}
-          </li>
-        ))}
-      </ul>
-    </section>
+    <li className={CATALOG_SEARCH_GRID_CELL_CLASS}>
+      {business ? (
+        <FavoriteCatalogItemCard
+          business={business}
+          entry={entry}
+          onRemove={() => onRemove(entry)}
+          onOpenDetail={() => onOpenDetail(entry, business)}
+        />
+      ) : isLoading ? (
+        <CatalogSearchItemCardSkeleton />
+      ) : null}
+    </li>
   );
 }
 
@@ -191,7 +158,7 @@ export function ConsumerFavoritesPageClient() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [priceRangeInput, setPriceRangeInput] = useState("");
-  const [favoritesSort, setFavoritesSort] = useState<FavoritesSort>("addedDesc");
+  const [sort, setSort] = useState<FavoriteSort>("newest");
   const addedOrderByKey = useMemo(() => {
     const indexByKey = new Map<string, number>();
     clientFavorites.itemKeys.forEach((key, index) => {
@@ -263,61 +230,80 @@ export function ConsumerFavoritesPageClient() {
   const clearFilters = useCallback(() => {
     setSearchQuery("");
     setPriceRangeInput("");
-    setFavoritesSort("addedDesc");
+    setSort("newest");
   }, []);
 
   const hasFilters =
     searchQuery.trim().length > 0 ||
     priceRangeInput.trim().length > 0 ||
-    favoritesSort !== "addedDesc";
+    sort !== "newest";
   const filtersPanel = (
-    <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-background p-4 sm:flex-row sm:items-end">
-      <div className="flex-1 space-y-2">
-        <Label htmlFor="favorites-search">{t("searchLabel")}</Label>
-        <Input
-          id="favorites-search"
-          value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
-          placeholder={t("searchPlaceholder")}
-        />
+    <div className="flex w-full min-w-0 flex-col gap-2 rounded-lg border border-border bg-card p-2.5 shadow-xs">
+      <div className="flex min-w-0 items-center gap-2">
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">{t("searchLabel")}</span>
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            id="favorites-search"
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder={t("searchPlaceholder")}
+            className="h-9 w-full border-0 bg-transparent pl-9 pr-2 shadow-none focus-visible:ring-0"
+          />
+        </label>
+        {hasFilters ? (
+          <CatalogClearButton
+            onClick={clearFilters}
+            ariaLabel={t("clearFiltersAll")}
+            label={t("clearFilters")}
+          />
+        ) : null}
       </div>
-      <div className="space-y-2 sm:w-[18rem]">
-        <Label htmlFor="favorites-price-range">{t("priceRangeLabel")}</Label>
-        <Input
-          id="favorites-price-range"
-          inputMode="decimal"
-          value={priceRangeInput}
-          onChange={(event) => setPriceRangeInput(event.target.value)}
-          placeholder={t("priceRangePlaceholder")}
-        />
+      <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
+        <div className="space-y-2 sm:w-[18rem]">
+          <Label htmlFor="favorites-price-range">{t("priceRangeLabel")}</Label>
+          <Input
+            id="favorites-price-range"
+            inputMode="decimal"
+            value={priceRangeInput}
+            onChange={(event) => setPriceRangeInput(event.target.value)}
+            placeholder={t("priceRangePlaceholder")}
+          />
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-10 w-10"
+              aria-label={tBusiness("reviews.sortLabel")}
+            >
+              <ArrowUpDown className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-[11rem]">
+            <DropdownMenuRadioGroup
+              value={sort}
+              onValueChange={(value) => setSort(value as FavoriteSort)}
+            >
+              <DropdownMenuRadioItem value="newest">
+                {tBusiness("reviews.sortNewest")}
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="highest">
+                {tBusiness("reviews.sortHighest")}
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="lowest">
+                {tBusiness("reviews.sortLowest")}
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
-      <div className="space-y-2 sm:w-[14rem]">
-        <Label>{t("sortLabel")}</Label>
-        <Select
-          value={favoritesSort}
-          onValueChange={(value) => setFavoritesSort(value as FavoritesSort)}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder={t("sortPlaceholder")} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="addedDesc">{t("sortAddedDesc")}</SelectItem>
-            <SelectItem value="addedAsc">{t("sortAddedAsc")}</SelectItem>
-            <SelectItem value="priceAsc">{t("sortPriceAsc")}</SelectItem>
-            <SelectItem value="priceDesc">{t("sortPriceDesc")}</SelectItem>
-            <SelectItem value="ratingAsc">{t("sortRatingAsc")}</SelectItem>
-            <SelectItem value="ratingDesc">{t("sortRatingDesc")}</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-      {hasFilters ? (
-        <CatalogClearButton
-          onClick={clearFilters}
-          ariaLabel={t("clearFiltersAll")}
-          label={t("clearFilters")}
-          className="sm:mb-0.5"
-        />
-      ) : null}
     </div>
   );
 
@@ -349,43 +335,21 @@ export function ConsumerFavoritesPageClient() {
       });
     }
 
-    return [...filtered].sort((a, b) => {
-      if (favoritesSort === "addedAsc" || favoritesSort === "addedDesc") {
-        return compareByAddedOrder(a, b, addedOrderByKey, favoritesSort);
-      }
+    if (sort === "newest") {
+      return [...filtered].sort((a, b) =>
+        compareByAddedOrder(a, b, addedOrderByKey, "addedDesc"),
+      );
+    }
 
-      if (favoritesSort === "priceAsc" || favoritesSort === "priceDesc") {
-        const missingPrice =
-          favoritesSort === "priceAsc"
-            ? Number.POSITIVE_INFINITY
-            : Number.NEGATIVE_INFINITY;
-        const aPrice = parseItemPrice(a.item.price) ?? missingPrice;
-        const bPrice = parseItemPrice(b.item.price) ?? missingPrice;
-        if (aPrice !== bPrice) {
-          return favoritesSort === "priceAsc" ? aPrice - bPrice : bPrice - aPrice;
-        }
-        return compareByAddedOrder(a, b, addedOrderByKey, "addedDesc");
-      }
-
-      const missingRating =
-        favoritesSort === "ratingAsc"
-          ? Number.POSITIVE_INFINITY
-          : Number.NEGATIVE_INFINITY;
-      const aRating = a.item.averageRating ?? missingRating;
-      const bRating = b.item.averageRating ?? missingRating;
-      if (aRating !== bRating) {
-        return favoritesSort === "ratingAsc"
-          ? aRating - bRating
-          : bRating - aRating;
-      }
-      return compareByAddedOrder(a, b, addedOrderByKey, "addedDesc");
-    });
-  }, [addedOrderByKey, entries, favoritesSort, priceRangeInput, searchQuery]);
-
-  const grouped = useMemo(
-    () => groupEntriesByBusiness(filteredEntries),
-    [filteredEntries],
-  );
+    return [...filtered].sort((a, b) =>
+      compareByRating(
+        a,
+        b,
+        sort === "highest" ? "desc" : "asc",
+        addedOrderByKey,
+      ),
+    );
+  }, [addedOrderByKey, entries, priceRangeInput, searchQuery, sort]);
 
   const handleRemove = useCallback(
     (entry: CatalogueItem) => {
@@ -397,7 +361,7 @@ export function ConsumerFavoritesPageClient() {
 
   if (access.isLoading) {
     return (
-      <div className="mx-auto w-full max-w-6xl">
+      <div className="w-full">
         <CatalogResultGridSkeleton kind="items" count={8} />
       </div>
     );
@@ -405,7 +369,7 @@ export function ConsumerFavoritesPageClient() {
 
   if (access.isGuest) {
     return (
-      <div className="mx-auto w-full max-w-6xl">
+      <div className="w-full">
         <ConsumerSavedEmptyState
           title={t("emptyGuestTitle")}
           description={t("emptyGuestDescription")}
@@ -417,7 +381,7 @@ export function ConsumerFavoritesPageClient() {
 
   if (!access.canAddToFavorites) {
     return (
-      <div className="mx-auto w-full max-w-6xl">
+      <div className="w-full">
         <ConsumerSavedEmptyState
           title={t("notAvailableTitle")}
           description={t("notAvailableDescription")}
@@ -427,7 +391,7 @@ export function ConsumerFavoritesPageClient() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
+    <div className="w-full space-y-6">
       {clientFavorites.itemKeys.length === 0 ? (
         <ConsumerSavedEmptyState
           title={t("emptyTitle")}
@@ -457,7 +421,7 @@ export function ConsumerFavoritesPageClient() {
         <>
           {filtersPanel}
 
-          {grouped.length === 0 ? (
+          {filteredEntries.length === 0 ? (
             <ConsumerSavedEmptyState
               title={t("filteredEmptyTitle")}
               description={t("filteredEmptyDescription")}
@@ -471,19 +435,16 @@ export function ConsumerFavoritesPageClient() {
               }
             />
           ) : (
-            <>
-              <div className="space-y-8">
-                {grouped.map((group) => (
-                  <FavoritesBusinessGroup
-                    key={group.businessId}
-                    businessId={group.businessId}
-                    items={group.items}
-                    onRemove={handleRemove}
-                    onOpenDetail={handleOpenItemDetail}
-                  />
-                ))}
-              </div>
-            </>
+            <ul className={CATALOG_SEARCH_ITEM_GRID_CLASS}>
+              {filteredEntries.map((entry) => (
+                <FavoriteCatalogItemCell
+                  key={catalogItemStorageKey(entry)}
+                  entry={entry}
+                  onRemove={handleRemove}
+                  onOpenDetail={handleOpenItemDetail}
+                />
+              ))}
+            </ul>
           )}
         </>
       )}
@@ -517,22 +478,6 @@ export function ConsumerFavoritesPageClient() {
   );
 }
 
-type FavoritesGroup = Readonly<{
-  businessId: number;
-  items: CatalogueItem[];
-}>;
-
-function groupEntriesByBusiness(entries: CatalogueItem[]): FavoritesGroup[] {
-  const map = new Map<number, CatalogueItem[]>();
-  for (const entry of entries) {
-    const id = entry.item.businessId;
-    const list = map.get(id) ?? [];
-    list.push(entry);
-    map.set(id, list);
-  }
-  return [...map.entries()].map(([businessId, items]) => ({ businessId, items }));
-}
-
 function compareByAddedOrder(
   a: CatalogueItem,
   b: CatalogueItem,
@@ -543,6 +488,44 @@ function compareByAddedOrder(
   const aOrder = addedOrderByKey.get(catalogItemStorageKey(a)) ?? missingOrder;
   const bOrder = addedOrderByKey.get(catalogItemStorageKey(b)) ?? missingOrder;
   return sort === "addedAsc" ? aOrder - bOrder : bOrder - aOrder;
+}
+
+function compareByRating(
+  a: CatalogueItem,
+  b: CatalogueItem,
+  order: "asc" | "desc",
+  addedOrderByKey: ReadonlyMap<string, number>,
+): number {
+  const aRating = getEntryRatingValue(a);
+  const bRating = getEntryRatingValue(b);
+
+  if (aRating === null && bRating === null) {
+    return compareByAddedOrder(a, b, addedOrderByKey, "addedDesc");
+  }
+  if (aRating === null) return 1;
+  if (bRating === null) return -1;
+
+  const ratingDelta = order === "desc" ? bRating - aRating : aRating - bRating;
+  if (ratingDelta !== 0) return ratingDelta;
+
+  return compareByAddedOrder(a, b, addedOrderByKey, "addedDesc");
+}
+
+function getEntryRatingValue(entry: CatalogueItem): number | null {
+  const averageRating = entry.item.averageRating;
+  const reviewCount = entry.item.reviewCount;
+
+  if (
+    typeof averageRating !== "number" ||
+    !Number.isFinite(averageRating) ||
+    typeof reviewCount !== "number" ||
+    !Number.isFinite(reviewCount) ||
+    reviewCount <= 0
+  ) {
+    return null;
+  }
+
+  return averageRating;
 }
 
 function parsePriceInput(value: string): number | null {

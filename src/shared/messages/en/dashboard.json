@@ -77,7 +77,7 @@
       "clearFilters": "Clear",
       "clearFiltersAll": "Clear search and filters",
       "filteredEmptyTitle": "No matches",
-      "filteredEmptyDescription": "Try changing your search or rating filter.",
+      "filteredEmptyDescription": "Try changing your search or sorting.",
       "ownerGroupTitle": "Owner: {owner} ({count, plural, one {# page} other {# pages}})",
       "ownerUnknown": "Unknown owner",
       "unresolvedGroupTitle": "Unavailable pages",
