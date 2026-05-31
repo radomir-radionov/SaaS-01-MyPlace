@@ -78,7 +78,7 @@ export function ConsumerFollowingPageClient() {
 
   const hasFilters = searchQuery.trim().length > 0 || sort !== "newest";
   const filtersPanel = (
-    <div className="flex w-full min-w-0 max-w-5xl flex-col gap-2 rounded-lg border border-border bg-card p-2.5 shadow-xs">
+    <div className="flex w-full min-w-0 flex-col gap-2 rounded-lg border border-border bg-card p-2.5 shadow-xs">
       <div className="flex min-w-0 items-center gap-2">
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">{t("searchLabel")}</span>
