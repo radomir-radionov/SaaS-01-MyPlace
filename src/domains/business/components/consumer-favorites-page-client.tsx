@@ -362,7 +362,7 @@ export function ConsumerFavoritesPageClient() {
   if (access.isLoading) {
     return (
       <div className="w-full">
-        <CatalogResultGridSkeleton kind="items" count={8} />
+        <CatalogResultGridSkeleton kind="all" count={8} />
       </div>
     );
   }
@@ -405,7 +405,7 @@ export function ConsumerFavoritesPageClient() {
       ) : isLoading ? (
         <>
           {filtersPanel}
-          <CatalogResultGridSkeleton kind="items" count={8} />
+          <CatalogResultGridSkeleton kind="all" count={8} />
         </>
       ) : entries.length === 0 ? (
         <ConsumerSavedEmptyState
