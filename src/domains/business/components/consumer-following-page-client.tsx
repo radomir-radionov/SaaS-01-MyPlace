@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { UserMinus } from "lucide-react";
+import { ArrowUpDown, Search, UserMinus } from "lucide-react";
 import { Link } from "@/shared/i18n/navigation";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
@@ -16,15 +16,14 @@ import { CatalogClearButton } from "@/domains/business/components/catalog-clear-
 import { CatalogResultGridSkeleton } from "@/domains/business/components/catalog-search-card-skeleton";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
-import { Label } from "@/shared/components/ui/label";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/components/ui/select";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/shared/components/ui/dropdown-menu";
 import {
   CATALOG_SEARCH_BUSINESS_GRID_CLASS,
   CATALOG_SEARCH_GRID_CELL_CLASS,
@@ -34,7 +33,7 @@ import type {
   CatalogSearchBusinessHit,
 } from "@/domains/business/schemas";
 
-type FollowingRatingFilter = "all" | "4plus" | "3plus" | "2plus" | "noRating";
+type FollowingSort = "newest" | "highest" | "lowest";
 
 type ResolvedFollowingItem = Readonly<{
   slug: string;
@@ -55,7 +54,14 @@ export function ConsumerFollowingPageClient() {
   );
   usePruneStaleFollows(followedSlugs, canResolveFollows);
   const [searchQuery, setSearchQuery] = useState("");
-  const [ratingFilter, setRatingFilter] = useState<FollowingRatingFilter>("all");
+  const [sort, setSort] = useState<FollowingSort>("newest");
+  const followedOrderBySlug = useMemo(() => {
+    const indexBySlug = new Map<string, number>();
+    followedSlugs.forEach((slug, index) => {
+      indexBySlug.set(slug, index);
+    });
+    return indexBySlug;
+  }, [followedSlugs]);
 
   const handleUnfollow = useCallback(
     (slug: string) => {
@@ -67,55 +73,73 @@ export function ConsumerFollowingPageClient() {
 
   const clearFilters = useCallback(() => {
     setSearchQuery("");
-    setRatingFilter("all");
+    setSort("newest");
   }, []);
 
-  const hasFilters = searchQuery.trim().length > 0 || ratingFilter !== "all";
+  const hasFilters = searchQuery.trim().length > 0 || sort !== "newest";
   const filtersPanel = (
-    <div className="flex flex-col gap-3 rounded-lg border border-border/60 bg-background p-4 sm:flex-row sm:items-end">
-      <div className="flex-1 space-y-2">
-        <Label htmlFor="following-search">{t("searchLabel")}</Label>
-        <Input
-          id="following-search"
-          value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
-          placeholder={t("searchPlaceholder")}
-        />
+    <div className="flex w-full min-w-0 max-w-5xl flex-col gap-2 rounded-lg border border-border bg-card p-2.5 shadow-xs">
+      <div className="flex min-w-0 items-center gap-2">
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">{t("searchLabel")}</span>
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            aria-hidden
+          />
+          <Input
+            id="following-search"
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder={t("searchPlaceholder")}
+            className="h-9 w-full border-0 bg-transparent pl-9 pr-2 shadow-none focus-visible:ring-0"
+          />
+        </label>
+        {hasFilters ? (
+          <CatalogClearButton
+            onClick={clearFilters}
+            ariaLabel={t("clearFiltersAll")}
+            label={t("clearFilters")}
+          />
+        ) : null}
       </div>
-      <div className="space-y-2 sm:w-[14rem]">
-        <Label>{t("ratingLabel")}</Label>
-        <Select
-          value={ratingFilter}
-          onValueChange={(value) => setRatingFilter(value as FollowingRatingFilter)}
-        >
-          <SelectTrigger>
-            <SelectValue placeholder={t("ratingAll")} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("ratingAll")}</SelectItem>
-            <SelectItem value="4plus">{t("rating4plus")}</SelectItem>
-            <SelectItem value="3plus">{t("rating3plus")}</SelectItem>
-            <SelectItem value="2plus">{t("rating2plus")}</SelectItem>
-            <SelectItem value="noRating">{t("ratingNoReviews")}</SelectItem>
-          </SelectContent>
-        </Select>
+      <div className="flex min-w-0 items-center gap-2">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              className="h-10 w-10"
+              aria-label={tBusiness("reviews.sortLabel")}
+            >
+              <ArrowUpDown className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-[11rem]">
+            <DropdownMenuRadioGroup
+              value={sort}
+              onValueChange={(value) => setSort(value as FollowingSort)}
+            >
+              <DropdownMenuRadioItem value="newest">
+                {tBusiness("reviews.sortNewest")}
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="highest">
+                {tBusiness("reviews.sortHighest")}
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="lowest">
+                {tBusiness("reviews.sortLowest")}
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
-      {hasFilters ? (
-        <CatalogClearButton
-          onClick={clearFilters}
-          ariaLabel={t("clearFiltersAll")}
-          label={t("clearFilters")}
-          className="sm:mb-0.5"
-        />
-      ) : null}
     </div>
   );
 
   const filteredItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-
-    return items.filter((item) => {
-      if (!matchesFollowingRatingFilter(item, ratingFilter)) return false;
+    const searchedItems = items.filter((item) => {
       if (query.length === 0) return true;
 
       const haystack = [
@@ -126,11 +150,26 @@ export function ConsumerFollowingPageClient() {
       ];
       return haystack.some((value) => value.toLowerCase().includes(query));
     });
-  }, [items, ratingFilter, searchQuery]);
+
+    if (sort === "newest") {
+      return [...searchedItems].sort((a, b) =>
+        compareFollowingByAddedOrder(a, b, followedOrderBySlug),
+      );
+    }
+
+    return [...searchedItems].sort((a, b) =>
+      compareFollowingByRating(
+        a,
+        b,
+        sort === "highest" ? "desc" : "asc",
+        followedOrderBySlug,
+      ),
+    );
+  }, [followedOrderBySlug, items, searchQuery, sort]);
 
   if (access.isLoading) {
     return (
-      <div className="mx-auto w-full max-w-6xl">
+      <div className="w-full">
         <CatalogResultGridSkeleton kind="businesses" count={6} />
       </div>
     );
@@ -138,7 +177,7 @@ export function ConsumerFollowingPageClient() {
 
   if (access.isGuest) {
     return (
-      <div className="mx-auto w-full max-w-6xl space-y-6">
+      <div className="w-full space-y-6">
         <ConsumerSavedEmptyState
           title={t("emptyGuestTitle")}
           description={t("emptyGuestDescription")}
@@ -150,7 +189,7 @@ export function ConsumerFollowingPageClient() {
 
   if (!access.canFollowBusiness) {
     return (
-      <div className="mx-auto w-full max-w-6xl space-y-6">
+      <div className="w-full space-y-6">
         <ConsumerSavedEmptyState
           title={t("notAvailableTitle")}
           description={t("notAvailableDescription")}
@@ -160,7 +199,7 @@ export function ConsumerFollowingPageClient() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
+    <div className="w-full space-y-6">
       {followedSlugs.length === 0 ? (
         <ConsumerSavedEmptyState
           title={t("emptyTitle")}
@@ -234,6 +273,46 @@ export function ConsumerFollowingPageClient() {
   );
 }
 
+function compareFollowingByAddedOrder(
+  a: ResolvedFollowingItem,
+  b: ResolvedFollowingItem,
+  followedOrderBySlug: ReadonlyMap<string, number>,
+): number {
+  const aOrder = followedOrderBySlug.get(a.slug) ?? -1;
+  const bOrder = followedOrderBySlug.get(b.slug) ?? -1;
+  return bOrder - aOrder;
+}
+
+function compareFollowingByRating(
+  a: ResolvedFollowingItem,
+  b: ResolvedFollowingItem,
+  order: "asc" | "desc",
+  followedOrderBySlug: ReadonlyMap<string, number>,
+): number {
+  const aRating = getFollowingRatingValue(a);
+  const bRating = getFollowingRatingValue(b);
+
+  if (aRating === null && bRating === null) {
+    return compareFollowingByAddedOrder(a, b, followedOrderBySlug);
+  }
+
+  if (aRating === null) return 1;
+  if (bRating === null) return -1;
+
+  const ratingDelta = order === "desc" ? bRating - aRating : aRating - bRating;
+  if (ratingDelta !== 0) return ratingDelta;
+
+  return compareFollowingByAddedOrder(a, b, followedOrderBySlug);
+}
+
+function getFollowingRatingValue(item: ResolvedFollowingItem): number | null {
+  if (!item.business) return null;
+  const averageRating = getBusinessAverageRating(item.business);
+  const reviewCount = getBusinessReviewCount(item.business);
+  if (averageRating === null || reviewCount <= 0) return null;
+  return averageRating;
+}
+
 function toCatalogSearchBusinessHit(
   business: BusinessPublic,
 ): CatalogSearchBusinessHit {
@@ -265,29 +344,6 @@ function getBusinessReviewCount(business: BusinessPublic): number {
     maybeReviewCount > 0
     ? Math.floor(maybeReviewCount)
     : 0;
-}
-
-function matchesFollowingRatingFilter(
-  item: ResolvedFollowingItem,
-  filter: FollowingRatingFilter,
-): boolean {
-  if (filter === "all") return true;
-
-  if (!item.business) {
-    return filter === "noRating";
-  }
-
-  const averageRating = getBusinessAverageRating(item.business);
-  const reviewCount = getBusinessReviewCount(item.business);
-  const hasRating = averageRating !== null && reviewCount > 0;
-
-  if (filter === "noRating") return !hasRating;
-  if (!hasRating) return false;
-
-  if (filter === "4plus") return averageRating >= 4;
-  if (filter === "3plus") return averageRating >= 3;
-  if (filter === "2plus") return averageRating >= 2;
-  return true;
 }
 
 function FollowRowSkeleton() {

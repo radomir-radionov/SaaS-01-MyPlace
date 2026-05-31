@@ -3,7 +3,7 @@
 import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, CheckCheck, Loader2, Plus, Send, X } from "lucide-react";
+import { Check, CheckCheck, Loader2, MessageCircle, Plus, Send, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
@@ -25,6 +25,7 @@ import {
 import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
 import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
 import { Button } from "@/shared/components/ui/button";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -482,18 +483,29 @@ export function ConversationMessagePanel({
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         {isLoading ? (
-          <div className="flex items-center justify-center gap-2 py-12 text-muted-foreground">
-            <Loader2 className="size-5 animate-spin" aria-hidden />
-            <span>{t("loadingMessages")}</span>
+          <div className="flex flex-col gap-3 py-2" aria-hidden>
+            <div className="flex justify-start">
+              <Skeleton className="h-16 w-[68%] rounded-2xl" />
+            </div>
+            <div className="flex justify-end">
+              <Skeleton className="h-14 w-[54%] rounded-2xl" />
+            </div>
+            <div className="flex justify-start">
+              <Skeleton className="h-20 w-[74%] rounded-2xl" />
+            </div>
+            <div className="flex justify-end">
+              <Skeleton className="h-12 w-[44%] rounded-2xl" />
+            </div>
           </div>
         ) : isError ? (
           <p className="py-8 text-center text-sm text-destructive">
             {t("loadError")}
           </p>
         ) : messages.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
-            {t("emptyThread")}
-          </p>
+          <div className="flex min-h-full flex-col items-center justify-center gap-2 text-center text-sm text-muted-foreground">
+            <MessageCircle className="size-6 text-muted-foreground/70" aria-hidden />
+            <p>{t("emptyThread")}</p>
+          </div>
         ) : (
           <ul className="flex flex-col gap-3">
             {messages.map((message) => {

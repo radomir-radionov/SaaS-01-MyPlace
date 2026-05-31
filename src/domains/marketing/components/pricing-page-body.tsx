@@ -31,7 +31,7 @@ export function PricingPageBody({ variant = "shell" }: PricingPageBodyProps) {
       <section className={cn(isShell ? "py-8 md:py-10" : "px-4 py-20")}>
         <div
           className={cn(
-            "mx-auto max-w-3xl text-center",
+            "w-full text-center",
             !isShell && "container",
           )}
         >
@@ -51,7 +51,7 @@ export function PricingPageBody({ variant = "shell" }: PricingPageBodyProps) {
       </section>
 
       <section className={cn("pb-12 md:pb-16", !isShell && "container px-4")}>
-        <div className="mx-auto max-w-3xl">
+        <div className="w-full">
           <h2 className="mb-6 text-center text-xl font-bold tracking-tight md:text-2xl">
             {t("faqTitle")}
           </h2>

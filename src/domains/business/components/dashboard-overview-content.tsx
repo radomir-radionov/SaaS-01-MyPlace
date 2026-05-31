@@ -35,7 +35,7 @@ export function DashboardOverviewContent() {
   const t = useTranslations("dashboard");
 
   return (
-    <div className="space-y-8 max-w-4xl">
+    <div className="w-full space-y-8">
       <div>
         <h1 className="font-heading text-2xl font-bold tracking-tight">{t("title")}</h1>
         <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">

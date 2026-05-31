@@ -77,7 +77,7 @@
       "clearFilters": "Сбросить",
       "clearFiltersAll": "Сбросить поиск и фильтры",
       "filteredEmptyTitle": "Ничего не найдено",
-      "filteredEmptyDescription": "Попробуйте изменить поиск или фильтр рейтинга.",
+      "filteredEmptyDescription": "Попробуйте изменить поиск или сортировку.",
       "ownerGroupTitle": "Владелец: {owner} ({count, plural, one {# страница} few {# страницы} many {# страниц} other {# страницы}})",
       "ownerUnknown": "Неизвестный владелец",
       "unresolvedGroupTitle": "Недоступные страницы",
