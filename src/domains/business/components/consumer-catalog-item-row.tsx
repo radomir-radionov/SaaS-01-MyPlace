@@ -58,12 +58,12 @@ export function ConsumerCatalogItemRow({
     ? item.averageRating
     : hasStatsRating
       ? statsAverageRating
-      : business?.averageRating ?? null;
+    : null;
   const displayReviewCount = hasItemRating
     ? item.reviewCount
     : hasStatsRating
       ? statsReviewCount
-      : business?.reviewCount ?? item.reviewCount;
+    : item.reviewCount;
   const imageFallback = (
     <CatalogMediaPlaceholder
       variant={entry.kind === "service" ? "service" : "product"}
