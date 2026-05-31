@@ -51,7 +51,6 @@ export function SegmentedControl<T extends string>({
   const containerRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef(new Map<T, HTMLButtonElement>());
   const [indicator, setIndicator] = useState<IndicatorState>(INDICATOR_INITIAL);
-  const [waveKey, setWaveKey] = useState(0);
 
   const updateIndicator = useCallback(() => {
     const container = containerRef.current;
@@ -71,10 +70,6 @@ export function SegmentedControl<T extends string>({
   useLayoutEffect(() => {
     updateIndicator();
   }, [updateIndicator, options]);
-
-  useEffect(() => {
-    setWaveKey((key) => key + 1);
-  }, [value]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -150,7 +145,7 @@ export function SegmentedControl<T extends string>({
           }}
           aria-hidden
         >
-          <span key={waveKey} className="business-segment-indicator-wave" />
+          <span key={value} className="business-segment-indicator-wave" />
         </div>
 
         {options.map((option) => {

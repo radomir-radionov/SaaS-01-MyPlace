@@ -75,16 +75,6 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
   const [pendingAvatarFile, setPendingAvatarFile] = React.useState<File | null>(null);
   const [isSavingProfile, setIsSavingProfile] = React.useState(false);
 
-  React.useEffect(() => {
-    setDisplayName(initialDisplayName);
-    setAccountKindDraft(null);
-    setPendingAvatarFile(null);
-    setSavedSnapshot({
-      displayName: initialDisplayName,
-      accountKind: serverAccountKind,
-    });
-  }, [initialDisplayName, serverAccountKind]);
-
   const avatarPreviewUrl = React.useMemo(() => {
     if (!pendingAvatarFile) return null;
     return URL.createObjectURL(pendingAvatarFile);
@@ -317,7 +307,10 @@ export function DashboardProfilePageClient() {
         <p className="mt-1 text-sm text-muted-foreground">{t("intro")}</p>
       </div>
 
-      <DashboardProfileEditor key={user.id} user={user} />
+      <DashboardProfileEditor
+        key={`${user.id}:${getProfileDisplayName(user)}:${accountKindFromPublicUser(user)}`}
+        user={user}
+      />
     </div>
   );
 }

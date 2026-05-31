@@ -84,7 +84,10 @@ function DashboardPagePortfolioEditForm({
     entriesFromUrls(initialImages),
   );
   const entriesRef = useRef(entries);
-  entriesRef.current = entries;
+
+  useEffect(() => {
+    entriesRef.current = entries;
+  }, [entries]);
 
   useEffect(() => {
     return () => {

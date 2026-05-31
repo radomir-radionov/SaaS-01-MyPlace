@@ -156,6 +156,7 @@ function PageAvatar({
 }: Readonly<{ name: string; imageUrl?: string | null }>) {
   if (imageUrl) {
     return (
+      // eslint-disable-next-line @next/next/no-img-element -- remote page avatar URL
       <img
         src={imageUrl}
         alt=""

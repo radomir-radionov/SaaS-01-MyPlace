@@ -137,6 +137,8 @@
       "sortDefault": "Default",
       "sortPriceAsc": "Price: low to high",
       "sortPriceDesc": "Price: high to low",
+      "sortRatingAsc": "Rating: low to high",
+      "sortRatingDesc": "Rating: high to low",
       "clearFilters": "Clear",
       "clearFiltersAll": "Clear search and filters",
       "filteredEmptyTitle": "No matches",

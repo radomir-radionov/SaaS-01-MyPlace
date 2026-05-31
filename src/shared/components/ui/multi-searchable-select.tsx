@@ -2,12 +2,14 @@
 
 import {
   createElement,
+  startTransition,
   useCallback,
   useEffect,
   useId,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
@@ -218,38 +220,46 @@ export function MultiSearchableSelect({
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const isControlled = openProp !== undefined;
   const open = isControlled ? openProp : uncontrolledOpen;
-
-  const setOpen = useCallback(
-    (next: boolean) => {
-      if (!isControlled) {
-        setUncontrolledOpen(next);
-      }
-      onOpenChange?.(next);
-    },
-    [isControlled, onOpenChange],
-  );
-
   const [query, setQuery] = useState("");
   const [highlightIndex, setHighlightIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const listScrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
-  const [portalReady, setPortalReady] = useState(false);
+  const portalReady = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
+
+  const setOpen = useCallback(
+    (next: boolean) => {
+      if (!isControlled) {
+        setUncontrolledOpen(next);
+      }
+      if (next) {
+        setPortalRoot(resolveListPortalRoot(containerRef.current));
+      } else {
+        setPortalRoot(null);
+      }
+      onOpenChange?.(next);
+    },
+    [isControlled, onOpenChange],
+  );
+
   const listLayout = useListLayout(open, containerRef, listAlign, listMinWidth);
 
   useEffect(() => {
+    if (!isControlled) return;
     if (!open) {
-      setPortalRoot(null);
+      startTransition(() => setPortalRoot(null));
       return;
     }
-    setPortalRoot(resolveListPortalRoot(containerRef.current));
-  }, [open]);
-
-  useEffect(() => {
-    setPortalReady(true);
-  }, []);
+    startTransition(() => {
+      setPortalRoot(resolveListPortalRoot(containerRef.current));
+    });
+  }, [isControlled, open]);
 
   const trimmedQuery = query.trim();
 

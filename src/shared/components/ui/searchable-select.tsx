@@ -2,12 +2,14 @@
 
 import {
   createElement,
+  startTransition,
   useCallback,
   useEffect,
   useId,
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type KeyboardEvent,
   type ReactNode,
 } from "react";
@@ -212,37 +214,49 @@ export function SearchableSelect({
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const isControlled = openProp !== undefined;
   const open = isControlled ? openProp : uncontrolledOpen;
-
-  const setOpen = useCallback(
-    (next: boolean) => {
-      if (!isControlled) {
-        setUncontrolledOpen(next);
-      }
-      onOpenChange?.(next);
-    },
-    [isControlled, onOpenChange],
-  );
   const [query, setQuery] = useState("");
   const [highlightIndex, setHighlightIndex] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
   const listScrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const listId = useId();
-  const [portalReady, setPortalReady] = useState(false);
+  const portalReady = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
   const [portalRoot, setPortalRoot] = useState<HTMLElement | null>(null);
+
+  const openDropdown = useCallback(() => {
+    if (!isControlled) {
+      setUncontrolledOpen(true);
+    }
+    setPortalRoot(resolveListPortalRoot(containerRef.current));
+    onOpenChange?.(true);
+  }, [isControlled, onOpenChange]);
+
+  const closeDropdown = useCallback(() => {
+    if (!isControlled) {
+      setUncontrolledOpen(false);
+    }
+    setPortalRoot(null);
+    onOpenChange?.(false);
+    setQuery("");
+    setHighlightIndex(0);
+  }, [isControlled, onOpenChange]);
+
   const listLayout = useListLayout(open, containerRef, listAlign, listMinWidth);
 
   useEffect(() => {
+    if (!isControlled) return;
     if (!open) {
-      setPortalRoot(null);
+      startTransition(() => setPortalRoot(null));
       return;
     }
-    setPortalRoot(resolveListPortalRoot(containerRef.current));
-  }, [open]);
-
-  useEffect(() => {
-    setPortalReady(true);
-  }, []);
+    startTransition(() => {
+      setPortalRoot(resolveListPortalRoot(containerRef.current));
+    });
+  }, [isControlled, open]);
 
   const displayLabel = resolveDisplayLabel(
     value,
@@ -345,10 +359,8 @@ export function SearchableSelect({
   ]);
 
   const close = useCallback(() => {
-    setOpen(false);
-    setQuery("");
-    setHighlightIndex(0);
-  }, [setOpen]);
+    closeDropdown();
+  }, [closeDropdown]);
 
   const selectEntry = useCallback(
     (entry: ListEntry) => {
@@ -385,12 +397,12 @@ export function SearchableSelect({
 
   const openList = useCallback(() => {
     if (disabled) return;
-    setOpen(true);
+    openDropdown();
     requestAnimationFrame(() => {
       inputRef.current?.focus();
       inputRef.current?.select();
     });
-  }, [disabled, setOpen]);
+  }, [disabled, openDropdown]);
 
   const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "Escape") {
@@ -578,11 +590,11 @@ export function SearchableSelect({
           onChange={(event) => {
             setQuery(event.target.value);
             setHighlightIndex(0);
-            if (!open) setOpen(true);
+            if (!open) openDropdown();
           }}
             onFocus={() => {
               if (disabled) return;
-              setOpen(true);
+              openDropdown();
               setQuery("");
             }}
             onKeyDown={onInputKeyDown}

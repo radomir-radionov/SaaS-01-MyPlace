@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, startTransition } from "react";
 import dynamic from "next/dynamic";
 import {
   ClipboardList,
@@ -267,14 +267,23 @@ export function BusinessCatalogueSection({
     }
 
     consumedDeepLinkRef.current = raw;
-    setActiveTab(view.tab);
-    setActiveCategory(view.category);
     scrollToCatalogueItems.current = true;
-    setSelectedEntry(view.entry);
-    setDetailOpen(true);
+    startTransition(() => {
+      setActiveTab(view.tab);
+      setActiveCategory(view.category);
+      setSelectedEntry(view.entry);
+      setDetailOpen(true);
+    });
   }, [
     businessId,
     deepLinkEnabled,
+    hasMoreProducts,
+    hasMoreServices,
+    infiniteEnabled,
+    isLoadingMoreProducts,
+    isLoadingMoreServices,
+    loadMoreProducts,
+    loadMoreServices,
     products,
     searchParams,
     services,
