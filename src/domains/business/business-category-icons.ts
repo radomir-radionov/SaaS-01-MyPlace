@@ -160,6 +160,31 @@ const CATEGORY_KEYWORD_ICONS: ReadonlyArray<{
   { test: /hotel|travel|lodg/i, icon: Plane },
 ];
 
+const CATEGORY_COLOR_CLASS_MAP: Record<string, string> = {
+  [DEFAULT_BUSINESS_CATEGORY]: "text-blue-500 dark:text-blue-400",
+  [BUSINESS_CATEGORY_OTHER]: "text-slate-500 dark:text-slate-400",
+};
+
+/** Color fallbacks keep category icons readable and distinguishable in dropdowns. */
+const CATEGORY_KEYWORD_COLORS: ReadonlyArray<{
+  test: RegExp;
+  className: string;
+}> = [
+  { test: /beauty|salon|spa|nail|lash|makeup|tattoo/i, className: "text-pink-500 dark:text-pink-400" },
+  { test: /food|restaurant|cafe|coffee|bakery|bar|cater|grocery|market/i, className: "text-amber-500 dark:text-amber-400" },
+  { test: /health|medical|dental|pharm|therapy|fitness|gym|yoga|nutrition/i, className: "text-emerald-500 dark:text-emerald-400" },
+  { test: /auto|car|tire|wash|detailing/i, className: "text-sky-500 dark:text-sky-400" },
+  { test: /home|clean|plumb|electric|hvac|landscape|moving|handyman|pest|paint|roof|construct/i, className: "text-orange-500 dark:text-orange-400" },
+  { test: /legal|account|tax|consult|insurance|real estate/i, className: "text-violet-500 dark:text-violet-400" },
+  { test: /photo|video|market|design/i, className: "text-rose-500 dark:text-rose-400" },
+  { test: /fashion|jewelry|electronics|furniture|gift|craft|art|book|stationery/i, className: "text-fuchsia-500 dark:text-fuchsia-400" },
+  { test: /pet|vet/i, className: "text-lime-500 dark:text-lime-400" },
+  { test: /tutor|education|music|dance|child|kid/i, className: "text-indigo-500 dark:text-indigo-400" },
+  { test: /event|wedding|dj|entertain/i, className: "text-red-500 dark:text-red-400" },
+  { test: /it|computer|web|software/i, className: "text-cyan-500 dark:text-cyan-400" },
+  { test: /hotel|travel|lodg/i, className: "text-teal-500 dark:text-teal-400" },
+];
+
 export function getBusinessCategoryIcon(
   category: string,
   options?: Readonly<{ allValue?: string }>,
@@ -179,4 +204,25 @@ export function getBusinessCategoryIcon(
   }
 
   return Store;
+}
+
+export function getBusinessCategoryIconClassName(
+  category: string,
+  options?: Readonly<{ allValue?: string }>,
+): string {
+  const trimmed = category.trim();
+  if (!trimmed) return "text-blue-500 dark:text-blue-400";
+
+  if (options?.allValue !== undefined && trimmed === options.allValue) {
+    return "text-muted-foreground";
+  }
+
+  const exact = CATEGORY_COLOR_CLASS_MAP[trimmed];
+  if (exact) return exact;
+
+  for (const { test, className } of CATEGORY_KEYWORD_COLORS) {
+    if (test.test(trimmed)) return className;
+  }
+
+  return "text-blue-500 dark:text-blue-400";
 }

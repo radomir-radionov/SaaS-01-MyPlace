@@ -61,12 +61,10 @@ export function CatalogSearchItemCardSkeleton({
     <div className={cn(ITEM_CARD_SHELL_CLASS, className)} aria-hidden>
       <Skeleton className="aspect-[25/33] w-full shrink-0 rounded-b-xl rounded-t-none" />
       <div className={CATALOG_SEARCH_ITEM_CARD_BODY_CLASS}>
-        <div className="flex items-center justify-between gap-2">
-          <Skeleton className="h-5 flex-1" />
-          <Skeleton className="h-7 w-14 shrink-0" />
-        </div>
-        <Skeleton className="h-4 w-2/3" />
-        <Skeleton className="h-6 w-24 rounded-full" />
+        <Skeleton className="h-7 w-14 shrink-0" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-11 shrink-0" />
+        <Skeleton className="mt-auto h-6 w-full rounded-full" />
       </div>
     </div>
   );

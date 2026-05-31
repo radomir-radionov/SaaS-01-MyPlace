@@ -32,10 +32,8 @@ export function useClientFavorites() {
     favoritesStore.getServerSnapshot,
   );
 
-  const itemKeys = useMemo(
-    () => [...keys].sort((a, b) => a.localeCompare(b)),
-    [keys],
-  );
+  // Preserve insertion order so UI can sort by when an item was favorited.
+  const itemKeys = useMemo(() => [...keys], [keys]);
 
   const isFavorite = useCallback(
     (entry: CatalogueItem) => keys.has(catalogItemStorageKey(entry)),

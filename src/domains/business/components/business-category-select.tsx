@@ -8,7 +8,10 @@ import {
   mergeBusinessCategories,
   orderBusinessCategoriesForSelect,
 } from "@/domains/business/business-categories";
-import { getBusinessCategoryIcon } from "@/domains/business/business-category-icons";
+import {
+  getBusinessCategoryIcon,
+  getBusinessCategoryIconClassName,
+} from "@/domains/business/business-category-icons";
 import {
   SearchableSelect,
   searchableSelectFooterActionClass,
@@ -70,6 +73,9 @@ export function BusinessCategorySelect({
       aria-label={ariaLabel}
       placeholder={placeholder}
       getOptionIcon={(optionValue) => getBusinessCategoryIcon(optionValue)}
+      getOptionIconClassName={(optionValue) =>
+        getBusinessCategoryIconClassName(optionValue)
+      }
       className={cn("w-full", className)}
       listFooter={
         <button

@@ -13,8 +13,9 @@ import {
   RequestStatusBadge,
   type RequestStatusTone,
 } from "@/domains/business/components/request-status-badge";
+import { CatalogueItemRating } from "@/domains/business/components/catalogue-item-rating";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
-import { useBusinessById } from "@/domains/business/queries";
+import { useBusinessById, useBusinessReviews } from "@/domains/business/queries";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
 
@@ -25,6 +26,7 @@ export type ConsumerCatalogItemRowProps = Readonly<{
   onSelect?: () => void;
   statusLabel?: string;
   statusTone?: RequestStatusTone;
+  footerAction?: React.ReactNode;
   className?: string;
 }>;
 
@@ -35,15 +37,33 @@ export function ConsumerCatalogItemRow({
   onSelect,
   statusLabel,
   statusTone = "neutral",
+  footerAction,
   className,
 }: ConsumerCatalogItemRowProps) {
   const t = useTranslations("dashboard.consumer");
   const [imageFailed, setImageFailed] = useState(false);
   const { data: business } = useBusinessById(entry.item.businessId);
+  const { data: reviewStats } = useBusinessReviews(entry.item.businessId, {
+    sort: "newest",
+    limit: 1,
+    offset: 0,
+  });
   const item = entry.item;
   const showImage = Boolean(item.image) && !imageFailed;
-  const kindLabel =
-    entry.kind === "service" ? t("itemKindService") : t("itemKindProduct");
+  const hasItemRating = item.averageRating != null && item.reviewCount > 0;
+  const statsAverageRating = reviewStats?.averageRating ?? null;
+  const statsReviewCount = reviewStats?.totalCount ?? 0;
+  const hasStatsRating = statsAverageRating != null && statsReviewCount > 0;
+  const displayAverageRating = hasItemRating
+    ? item.averageRating
+    : hasStatsRating
+      ? statsAverageRating
+      : business?.averageRating ?? null;
+  const displayReviewCount = hasItemRating
+    ? item.reviewCount
+    : hasStatsRating
+      ? statsReviewCount
+      : business?.reviewCount ?? item.reviewCount;
   const imageFallback = (
     <CatalogMediaPlaceholder
       variant={entry.kind === "service" ? "service" : "product"}
@@ -54,7 +74,7 @@ export function ConsumerCatalogItemRow({
   const businessHref = business ? `/business/${business.slug}` : null;
   const rowContent = (
     <>
-      <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-neutral-100">
+      <div className="relative h-full min-h-20 w-20 shrink-0 self-stretch overflow-hidden rounded-lg bg-neutral-100">
         {showImage && item.image ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -69,16 +89,32 @@ export function ConsumerCatalogItemRow({
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-muted">
-          {kindLabel}
-        </p>
-        <p className="truncate font-semibold text-foreground">{item.name}</p>
-        {business ? (
-          <p className="truncate text-sm text-neutral-600">{business.name}</p>
-        ) : null}
-        <p className={catalogPriceRowClassName}>
+        <p
+          className={cn(
+            catalogPriceRowClassName,
+            "text-xl font-bold leading-none tracking-tight",
+          )}
+        >
           {formatCataloguePrice(item.price, undefined, item.currency)}
         </p>
+        <p className="truncate text-sm leading-tight">
+          {business ? (
+            <>
+              <span className="font-semibold text-foreground">{business.name}</span>
+              <span className="px-1 text-neutral-500">/</span>
+              <span className="text-neutral-600">{item.name}</span>
+            </>
+          ) : (
+            <span className="font-semibold text-foreground">{item.name}</span>
+          )}
+        </p>
+        <CatalogueItemRating
+          averageRating={displayAverageRating}
+          reviewCount={displayReviewCount}
+          size="sm"
+          countDisplay="dot"
+          className="mt-0.5"
+        />
         {statusLabel ? (
           <RequestStatusBadge
             label={statusLabel}
@@ -86,6 +122,7 @@ export function ConsumerCatalogItemRow({
             className="mt-1"
           />
         ) : null}
+        {footerAction ? <div className="mt-1">{footerAction}</div> : null}
       </div>
     </>
   );
@@ -93,10 +130,12 @@ export function ConsumerCatalogItemRow({
   return (
     <div
       className={cn(
-        "group/request-row relative flex gap-4 rounded-xl border border-border/60 bg-card p-4 shadow-sm transition-colors",
+        "group/request-row relative flex gap-4 rounded-xl border border-border/60 bg-card p-3 shadow-sm transition-[background-color,border-color,box-shadow,transform] duration-200",
         onRemove && "pr-12",
+        onSelect &&
+          "cursor-pointer hover:-translate-y-px hover:border-border hover:bg-muted/40 hover:shadow-md",
         !onSelect && businessHref && "hover:bg-muted/30",
-        isSelected && "border-brand-border ring-2 ring-brand-border/40",
+        isSelected && "border-foreground/25 bg-muted/80 shadow-md ring-2 ring-foreground/15",
         className,
       )}
     >
@@ -135,7 +174,7 @@ export function ConsumerCatalogItemRow({
           type="button"
           variant="ghost"
           size="icon"
-          className="absolute right-2 top-2 z-20 size-8 rounded-lg text-neutral-500 opacity-0 transition-opacity hover:!bg-destructive/10 hover:!text-destructive focus-visible:opacity-100 focus-visible:ring-destructive/30 group-hover/request-row:opacity-100 group-focus-within/request-row:opacity-100"
+          className="absolute right-3 top-2 z-30 size-7 rounded-full border border-border/70 bg-background/90 text-muted-foreground opacity-0 shadow-sm backdrop-blur transition-[opacity,background-color,color] hover:!bg-destructive/10 hover:!text-destructive focus-visible:opacity-100 focus-visible:ring-destructive/30 group-hover/request-row:opacity-100 group-focus-within/request-row:opacity-100"
           onClick={(event) => {
             event.stopPropagation();
             onRemove();

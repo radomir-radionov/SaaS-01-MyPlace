@@ -12,6 +12,7 @@ import { cn } from "@/shared/lib/utils";
 export type CatalogueItemRatingProps = CatalogueRatingFields & {
   size?: "sm" | "md";
   className?: string;
+  countDisplay?: "parentheses" | "dot";
 };
 
 export function CatalogueItemRating({
@@ -19,6 +20,7 @@ export function CatalogueItemRating({
   reviewCount,
   size = "sm",
   className,
+  countDisplay = "parentheses",
 }: CatalogueItemRatingProps) {
   const t = useTranslations("business.catalogue");
   const hasRating = hasCatalogueItemRating({ averageRating, reviewCount });
@@ -49,7 +51,9 @@ export function CatalogueItemRating({
         {formatted}
       </span>
       <span className="text-brand-muted">
-        ({t("ratingCount", { count: reviewCount })})
+        {countDisplay === "dot"
+          ? `\u00B7 ${t("ratingCount", { count: reviewCount })}`
+          : `(${t("ratingCount", { count: reviewCount })})`}
       </span>
     </div>
   );

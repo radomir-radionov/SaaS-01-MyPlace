@@ -45,6 +45,8 @@ type SearchableSelectProps = Readonly<{
   listFooter?: ReactNode;
   /** Optional icon per option value (e.g. category industry glyphs). */
   getOptionIcon?: (value: string, label: string) => LucideIcon | undefined;
+  /** Optional className for option icons. */
+  getOptionIconClassName?: (value: string, label: string) => string | undefined;
   /** Let the trigger grow to fit the selected label (no ellipsis when closed). */
   triggerFitContent?: boolean;
   /** Minimum width (px) for the dropdown panel. */
@@ -205,6 +207,7 @@ export function SearchableSelect({
   suggestedOptions,
   listFooter,
   getOptionIcon,
+  getOptionIconClassName,
   triggerFitContent = false,
   listMinWidth,
   listAlign = "start",
@@ -444,6 +447,9 @@ export function SearchableSelect({
 
   const closedTriggerIcon =
     !open ? getOptionIcon?.(value, displayLabel) : undefined;
+  const closedTriggerIconClassName = !open
+    ? getOptionIconClassName?.(value, displayLabel)
+    : undefined;
 
   const closedDisplayText =
     displayLabel || placeholder || "";
@@ -480,6 +486,10 @@ export function SearchableSelect({
               entry.kind === "pinned" &&
               (index === 0 || listEntries[index - 1]?.kind !== "pinned");
             const optionIcon = getOptionIcon?.(entry.value, entry.label);
+            const optionIconClassName = getOptionIconClassName?.(
+              entry.value,
+              entry.label,
+            );
 
             return (
               <li
@@ -501,7 +511,10 @@ export function SearchableSelect({
                 }}
               >
                 <span className="flex min-w-0 items-center gap-2">
-                  {renderLucideIcon(optionIcon, "size-4 shrink-0 opacity-70")}
+                  {renderLucideIcon(
+                    optionIcon,
+                    cn("size-4 shrink-0 opacity-90", optionIconClassName),
+                  )}
                   <span className="min-w-0 break-words">{entry.label}</span>
                 </span>
                 {selected ? (
@@ -556,7 +569,10 @@ export function SearchableSelect({
               )}
               aria-hidden
             >
-              {renderLucideIcon(closedTriggerIcon, "size-4 shrink-0 opacity-70")}
+              {renderLucideIcon(
+                closedTriggerIcon,
+                cn("size-4 shrink-0 opacity-90", closedTriggerIconClassName),
+              )}
               <span>{closedDisplayText}</span>
             </span>
           ) : null}

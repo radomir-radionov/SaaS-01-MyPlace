@@ -24,6 +24,7 @@ import {
   displayAverageRating,
   hasCatalogueItemRating,
 } from "@/domains/business/components/catalogue-rating-utils";
+import { useBusinessReviews } from "@/domains/business/queries";
 import { cn } from "@/shared/lib/utils";
 
 type CatalogSearchItemCardProps = Readonly<{
@@ -48,15 +49,23 @@ export function CatalogSearchItemCard({
   className,
 }: CatalogSearchItemCardProps) {
   const tBusiness = useTranslations("business");
+  const tHomeCard = useTranslations("home.card");
   const isService = "service" in hit;
   const item = isService ? hit.service : hit.product;
   const { business } = hit;
   const formattedPrice = formatCataloguePrice(item.price, undefined, item.currency) ?? item.price;
-  const hasRating = hasCatalogueItemRating({
-    averageRating: item.averageRating,
-    reviewCount: item.reviewCount,
+  const { data: reviewStats } = useBusinessReviews(business.id, {
+    sort: "newest",
+    limit: 1,
+    offset: 0,
   });
-  const ratingLabel = displayAverageRating(item.averageRating, item.reviewCount);
+  const displayRatingValue = reviewStats?.averageRating ?? item.averageRating;
+  const displayReviewCount = reviewStats?.totalCount ?? item.reviewCount;
+  const hasRating = hasCatalogueItemRating({
+    averageRating: displayRatingValue,
+    reviewCount: displayReviewCount,
+  });
+  const ratingLabel = displayAverageRating(displayRatingValue, displayReviewCount);
   const imageFallback = (
     <CatalogMediaPlaceholder variant={isService ? "service" : "product"} />
   );
@@ -100,41 +109,41 @@ export function CatalogSearchItemCard({
       </div>
 
       <div className={CATALOG_SEARCH_ITEM_CARD_BODY_CLASS}>
-        <div className="flex items-center justify-between gap-2 xl:gap-3">
-          <h3 className="min-w-0 flex-1 truncate text-sm font-semibold leading-snug text-foreground xl:text-base">
-            {item.name}
-          </h3>
-          <div className="flex shrink-0 items-center gap-1 text-sm xl:text-base">
-            <Star
-              className={cn(
-                "size-4 shrink-0 xl:size-[1.125rem]",
-                hasRating
-                  ? "fill-amber-400 text-amber-400"
-                  : "text-muted-foreground",
-              )}
-              aria-hidden
-            />
-            <span
-              className={cn(
-                "font-semibold tabular-nums",
-                hasRating ? "text-foreground" : "text-muted-foreground",
-              )}
-            >
-              {ratingLabel}
-            </span>
-          </div>
+        <span className={cn(catalogPriceClassName, "self-start leading-none")}>
+          {formattedPrice}
+        </span>
+        <h3 className="line-clamp-1 text-sm leading-snug xl:text-base">
+          <span className="font-semibold text-foreground">{business.name}</span>
+          <span className="font-normal text-muted-foreground"> / {item.name}</span>
+        </h3>
+        <div className="flex items-center gap-1 text-xs xl:text-sm">
+          <Star
+            className={cn(
+              "size-3.5 shrink-0 xl:size-4",
+              hasRating
+                ? "fill-amber-400 text-amber-400"
+                : "text-muted-foreground",
+            )}
+            aria-hidden
+          />
           <span
             className={cn(
-              catalogPriceClassName,
-              "text-lg xl:text-2xl",
+              "font-semibold tabular-nums",
+              hasRating ? "text-foreground" : "text-muted-foreground",
             )}
           >
-            {formattedPrice}
+            {ratingLabel}
+          </span>
+          <span
+            className={cn(
+              "text-muted-foreground",
+              hasRating ? "inline" : "hidden",
+            )}
+          >
+            {" · "}
+            {tHomeCard("reviews", { count: displayReviewCount })}
           </span>
         </div>
-        <p className="line-clamp-1 text-xs text-muted-foreground xl:text-sm">
-          {business.name}
-        </p>
         <div className="mt-auto flex flex-col gap-2 pt-1">
           {requestAction ? (
             <CatalogItemCardRequestAction

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { ChevronLeft, Loader2 } from "lucide-react";
+import { ChevronLeft, X } from "lucide-react";
 import { Link, useRouter } from "@/shared/i18n/navigation";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
@@ -14,14 +14,17 @@ import {
   catalogItemStorageKey,
   parseCatalogItemStorageKey,
 } from "@/domains/business/catalog-item-storage-key";
-import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
+import {
+  UNCATEGORIZED,
+  type CatalogueItem,
+} from "@/domains/business/components/business-catalogue-utils";
 import { ConsumerSavedEmptyState } from "@/domains/business/components/consumer-saved-empty-state";
 import { ConsumerCatalogItemRow } from "@/domains/business/components/consumer-catalog-item-row";
+import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
 import {
-  requestStatusTone,
   resolveRequestStatusKey,
 } from "@/domains/business/components/request-status-badge";
-import { useMyBusinesses } from "@/domains/business/queries";
+import { useBusinessById, useMyBusinesses } from "@/domains/business/queries";
 import { ChatApiError } from "@/domains/chat/queries/api-client";
 import {
   useConversations,
@@ -32,9 +35,16 @@ import { NO_BUSINESS_OWNER_ERROR } from "@/domains/chat/schemas";
 import { ConversationMessagePanel } from "@/domains/chat/components/conversation-message-panel";
 import { Button } from "@/shared/components/ui/button";
 import { SegmentedControl } from "@/shared/components/segmented-control";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
 
 type RequestKindFilter = "all" | "service" | "product";
+type RequestGroup = {
+  businessId: number;
+  entries: CatalogueItem[];
+  primaryEntry: CatalogueItem;
+  primaryKey: string;
+};
 
 const requestsWorkspacePanelClassName = cn(
   "flex min-h-0 flex-1 overflow-hidden bg-card",
@@ -145,12 +155,7 @@ function RequestsChatPanelInner({
   }
 
   if (isOpening && openError == null) {
-    return (
-      <div className="flex flex-1 items-center justify-center gap-2 p-8 text-muted-foreground">
-        <Loader2 className="size-5 animate-spin" aria-hidden />
-        <span>{t("openingChat")}</span>
-      </div>
-    );
+    return <RequestsChatPanelSkeleton />;
   }
 
   if (openError != null) {
@@ -175,6 +180,7 @@ function RequestsChatPanelInner({
 
 export function ConsumerRequestsPageClient() {
   const t = useTranslations("dashboard.consumer.requests");
+  const tBusiness = useTranslations("business");
   const router = useRouter();
   const searchParams = useSearchParams();
   const itemFromUrl = searchParams.get("item");
@@ -199,14 +205,45 @@ export function ConsumerRequestsPageClient() {
     removeFromRequest,
   } = clientRequests;
   const [kindFilter, setKindFilter] = useState<RequestKindFilter>("all");
+  const [detailEntry, setDetailEntry] = useState<CatalogueItem | null>(null);
+  const [detailOpen, setDetailOpen] = useState(false);
   const { entries, isLoading } = useResolvedCatalogItemKeys(
     access.canAddToRequest ? itemKeys : [],
   );
+  const { data: detailBusiness } = useBusinessById(detailEntry?.item.businessId);
 
   const filteredEntries = useMemo(() => {
     if (kindFilter === "all") return entries;
     return entries.filter((entry) => entry.kind === kindFilter);
   }, [entries, kindFilter]);
+
+  const groupedEntries = useMemo(() => {
+    const groups = new Map<number, CatalogueItem[]>();
+    for (const entry of filteredEntries) {
+      const businessId = entry.item.businessId;
+      const bucket = groups.get(businessId);
+      if (bucket) {
+        bucket.push(entry);
+      } else {
+        groups.set(businessId, [entry]);
+      }
+    }
+
+    return [...groups.entries()]
+      .map<RequestGroup>(([businessId, businessEntries]) => {
+        const sortedEntries = [...businessEntries].sort((a, b) =>
+          catalogItemStorageKey(a).localeCompare(catalogItemStorageKey(b)),
+        );
+        const primaryEntry = sortedEntries[0]!;
+        return {
+          businessId,
+          entries: sortedEntries,
+          primaryEntry,
+          primaryKey: catalogItemStorageKey(primaryEntry),
+        };
+      })
+      .sort((a, b) => a.primaryKey.localeCompare(b.primaryKey));
+  }, [filteredEntries]);
 
   const entryByKey = useMemo(() => {
     const map = new Map<string, CatalogueItem>();
@@ -254,15 +291,48 @@ export function ConsumerRequestsPageClient() {
     }
   }, [activeItemKey, itemFromUrl, itemKeys, setActiveRequest]);
 
-  const activeEntry = selectedKey
-    ? (entryByKey.get(selectedKey) ?? null)
-    : null;
-  const activeBusinessId = useMemo(() => {
-    if (selectedKey) {
-      return parseCatalogItemStorageKey(selectedKey)?.businessId ?? null;
+  const selectedBusinessId = useMemo(() => {
+    const availableBusinessIds = new Set(
+      groupedEntries.map((group) => group.businessId),
+    );
+
+    if (businessIdFromUrl != null && availableBusinessIds.has(businessIdFromUrl)) {
+      return businessIdFromUrl;
     }
-    return businessIdFromUrl;
-  }, [businessIdFromUrl, selectedKey]);
+
+    if (selectedKey) {
+      const selectedBusiness = parseCatalogItemStorageKey(selectedKey)?.businessId;
+      if (selectedBusiness != null && availableBusinessIds.has(selectedBusiness)) {
+        return selectedBusiness;
+      }
+    }
+
+    return groupedEntries[0]?.businessId ?? null;
+  }, [businessIdFromUrl, groupedEntries, selectedKey]);
+
+  const activeGroup = useMemo(
+    () =>
+      selectedBusinessId == null
+        ? null
+        : groupedEntries.find((group) => group.businessId === selectedBusinessId) ??
+          null,
+    [groupedEntries, selectedBusinessId],
+  );
+
+  const activeEntry = useMemo(() => {
+    if (!activeGroup) return null;
+
+    if (selectedKey) {
+      const selected = activeGroup.entries.find(
+        (entry) => catalogItemStorageKey(entry) === selectedKey,
+      );
+      if (selected) return selected;
+    }
+
+    return activeGroup.primaryEntry;
+  }, [activeGroup, selectedKey]);
+
+  const activeBusinessId = selectedBusinessId;
 
   const ownsTargetBusiness = useMemo(() => {
     if (activeBusinessId == null) return false;
@@ -274,6 +344,12 @@ export function ConsumerRequestsPageClient() {
   }, [activeBusinessId, myBusinesses?.businesses]);
 
   const showMobilePanel = itemFromUrl != null || businessIdFromUrl != null;
+
+  const formatCategory = useCallback(
+    (category: string) =>
+      category === UNCATEGORIZED ? tBusiness("otherCategory") : category,
+    [tBusiness],
+  );
 
   const mobileChatHeaderAction = showMobilePanel ? (
     <Button
@@ -288,45 +364,107 @@ export function ConsumerRequestsPageClient() {
     </Button>
   ) : undefined;
 
-  const handleSelect = useCallback(
-    (entry: CatalogueItem) => {
-      const key = catalogItemStorageKey(entry);
-      setActiveRequest(key);
-      router.replace(`/requests?item=${encodeURIComponent(key)}`);
+  const handleSelectBusiness = useCallback(
+    (group: RequestGroup) => {
+      setActiveRequest(group.primaryKey);
+      router.replace(`/requests?business=${group.businessId}`);
     },
     [router, setActiveRequest],
   );
 
-  const handleRemove = useCallback(
+  const handleSelectItem = useCallback(
     (entry: CatalogueItem) => {
       const key = catalogItemStorageKey(entry);
-      const wasSelected = selectedKey === key;
+      setActiveRequest(key);
+      const businessId = parseCatalogItemStorageKey(key)?.businessId;
+      if (businessId != null) {
+        router.replace(`/requests?business=${businessId}`);
+      } else {
+        router.replace(`/requests?item=${encodeURIComponent(key)}`);
+      }
+    },
+    [router, setActiveRequest],
+  );
+
+  const handleOpenItemDetail = useCallback(
+    (entry: CatalogueItem) => {
+      setDetailEntry(entry);
+      setDetailOpen(true);
+    },
+    [],
+  );
+
+  const handleDetailOpenChange = useCallback((open: boolean) => {
+    setDetailOpen(open);
+    if (!open) {
+      setDetailEntry(null);
+    }
+  }, []);
+
+  const handleDetailRequestAction = useCallback((_entry: CatalogueItem) => {
+    // Requests page detail is informative; item is already in request list.
+  }, []);
+
+  const handleRemoveItem = useCallback(
+    (group: RequestGroup, entry: CatalogueItem) => {
+      const removedKey = catalogItemStorageKey(entry);
+      const isSelectedBusiness = selectedBusinessId === group.businessId;
+      const isSelectedItem = selectedKey === removedKey;
+
       removeFromRequest(entry);
       toast.success(t("removed"));
 
-      if (!wasSelected) return;
-
-      const remaining = filteredEntries.filter(
-        (item) => catalogItemStorageKey(item) !== key,
+      const remainingInGroup = group.entries.filter(
+        (groupEntry) => catalogItemStorageKey(groupEntry) !== removedKey,
       );
-      const next = remaining[0];
-      if (next) {
-        handleSelect(next);
-      } else {
+      if (remainingInGroup.length > 0) {
+        if (isSelectedBusiness && isSelectedItem) {
+          const nextEntry = remainingInGroup[0]!;
+          setActiveRequest(catalogItemStorageKey(nextEntry));
+          router.replace(`/requests?business=${group.businessId}`);
+        }
+        return;
+      }
+
+      const remainingGroups = groupedEntries.filter(
+        (existingGroup) => existingGroup.businessId !== group.businessId,
+      );
+
+      if (remainingGroups.length === 0) {
         clearActiveRequest();
         router.replace("/requests");
+        return;
+      }
+
+      if (isSelectedBusiness) {
+        const nextGroup = remainingGroups[0]!;
+        setActiveRequest(nextGroup.primaryKey);
+        router.replace(`/requests?business=${nextGroup.businessId}`);
       }
     },
     [
       clearActiveRequest,
-      filteredEntries,
-      handleSelect,
+      groupedEntries,
       removeFromRequest,
       router,
+      selectedBusinessId,
       selectedKey,
+      setActiveRequest,
       t,
     ],
   );
+
+  useEffect(() => {
+    if (!activeGroup) return;
+
+    const activeKeyBelongsToGroup =
+      activeItemKey != null &&
+      activeGroup.entries.some((entry) => catalogItemStorageKey(entry) === activeItemKey);
+
+    if (!activeKeyBelongsToGroup) {
+      setActiveRequest(activeGroup.primaryKey);
+    }
+  }, [activeGroup, activeItemKey, setActiveRequest]);
 
   const emptyTitle =
     kindFilter === "service"
@@ -346,12 +484,15 @@ export function ConsumerRequestsPageClient() {
 
   if (access.isLoading) {
     return (
-      <div className={cn(pageShellClassName, "items-center justify-center")}>
-        <div className="flex items-center justify-center gap-2 text-muted-foreground">
-          <Loader2 className="size-6 animate-spin" aria-hidden />
-          <span>{t("loading")}</span>
-        </div>
-      </div>
+      <RequestsWorkspaceSkeleton
+        header={
+          <RequestsListHeader
+            kindFilter={kindFilter}
+            onKindFilterChange={setKindFilter}
+            t={t}
+          />
+        }
+      />
     );
   }
 
@@ -396,12 +537,15 @@ export function ConsumerRequestsPageClient() {
 
   if (isLoading) {
     return (
-      <div className={cn(pageShellClassName, "items-center justify-center")}>
-        <div className="flex items-center justify-center gap-2 text-muted-foreground">
-          <Loader2 className="size-6 animate-spin" aria-hidden />
-          <span>{t("loading")}</span>
-        </div>
-      </div>
+      <RequestsWorkspaceSkeleton
+        header={
+          <RequestsListHeader
+            kindFilter={kindFilter}
+            onKindFilterChange={setKindFilter}
+            t={t}
+          />
+        }
+      />
     );
   }
 
@@ -470,22 +614,101 @@ export function ConsumerRequestsPageClient() {
             />
             <ul className="min-h-0 flex-1 overflow-y-auto p-3">
               <div className="flex flex-col gap-3">
-                {filteredEntries.map((entry) => {
-                  const key = catalogItemStorageKey(entry);
-                  const statusKey = resolveRequestStatusKey(
-                    threadByBusinessId.get(entry.item.businessId),
-                    user?.id,
-                  );
+                {groupedEntries.map((group) => {
+                  const previewEntry =
+                    selectedBusinessId === group.businessId && selectedKey
+                      ? group.entries.find(
+                          (entry) => catalogItemStorageKey(entry) === selectedKey,
+                        ) ?? group.primaryEntry
+                      : group.primaryEntry;
+                  const hasNewMessage =
+                    resolveRequestStatusKey(
+                      threadByBusinessId.get(group.businessId),
+                      user?.id,
+                    ) === "waitingYou";
                   return (
-                    <li key={key}>
-                      <ConsumerCatalogItemRow
-                        entry={entry}
-                        isSelected={selectedKey === key}
-                        onSelect={() => handleSelect(entry)}
-                        onRemove={() => handleRemove(entry)}
-                        statusLabel={t(`status.${statusKey}`)}
-                        statusTone={requestStatusTone(statusKey)}
-                      />
+                    <li key={group.businessId}>
+                      <div className="group/request-card relative">
+                        {group.entries.length > 1 ? (
+                          <span className="pointer-events-none absolute right-3 top-2 z-20 inline-flex size-7 items-center justify-center rounded-full bg-muted text-[11px] font-semibold leading-none text-muted-foreground transition-opacity group-hover/request-card:opacity-0">
+                            {group.entries.length}
+                          </span>
+                        ) : null}
+                        {hasNewMessage ? (
+                          <span
+                            className={cn(
+                              "pointer-events-none absolute z-20 inline-flex items-center rounded-full border border-destructive/20 bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold leading-none text-destructive",
+                              group.entries.length > 1
+                                ? "right-3 top-11"
+                                : "right-3 top-2",
+                            )}
+                          >
+                            {t("newMessage")}
+                          </span>
+                        ) : null}
+                        <ConsumerCatalogItemRow
+                          entry={previewEntry}
+                          isSelected={selectedBusinessId === group.businessId}
+                          onSelect={() => handleSelectBusiness(group)}
+                          onRemove={() => handleRemoveItem(group, previewEntry)}
+                          footerAction={
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                              onClick={() => handleOpenItemDetail(previewEntry)}
+                            >
+                              {t("viewRequestedItem")}
+                            </Button>
+                          }
+                        />
+                      </div>
+                      {selectedBusinessId === group.businessId &&
+                      group.entries.length > 1 ? (
+                        <ul className="mt-2 space-y-1 px-2">
+                          {group.entries.map((entry) => {
+                            const key = catalogItemStorageKey(entry);
+                            return (
+                              <li key={key}>
+                                <div className="group/request-subitem flex items-center gap-1">
+                                  <button
+                                    type="button"
+                                    className={cn(
+                                      "flex-1 truncate rounded-md px-2 py-1 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground",
+                                      selectedKey === key &&
+                                        "bg-muted/60 font-medium text-foreground",
+                                    )}
+                                    onClick={() => handleSelectItem(entry)}
+                                  >
+                                    {entry.item.name}
+                                  </button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-7 shrink-0 rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-muted/50 hover:text-destructive focus-visible:opacity-100 group-hover/request-subitem:opacity-100 group-focus-within/request-subitem:opacity-100"
+                                    onClick={() => handleRemoveItem(group, entry)}
+                                    aria-label={t("removeItem")}
+                                  >
+                                    <X className="size-4" aria-hidden />
+                                  </Button>
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="size-7 shrink-0 rounded-md text-muted-foreground opacity-0 transition-opacity hover:bg-muted/50 hover:text-foreground focus-visible:opacity-100 group-hover/request-subitem:opacity-100 group-focus-within/request-subitem:opacity-100"
+                                    onClick={() => handleOpenItemDetail(entry)}
+                                    aria-label={t("viewRequestedItem")}
+                                  >
+                                    <ChevronLeft className="size-4 rotate-180" aria-hidden />
+                                  </Button>
+                                </div>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : null}
                     </li>
                   );
                 })}
@@ -511,6 +734,18 @@ export function ConsumerRequestsPageClient() {
           </section>
         </div>
       )}
+
+      <BusinessCatalogueItemDetailDialog
+        businessId={detailEntry?.item.businessId ?? 0}
+        slug={detailBusiness?.slug ?? ""}
+        businessName={detailBusiness?.name}
+        entry={detailEntry}
+        open={detailOpen}
+        onOpenChange={handleDetailOpenChange}
+        formatCategory={formatCategory}
+        onAddToRequest={handleDetailRequestAction}
+        isInRequest={Boolean(detailEntry)}
+      />
     </div>
   );
 }
@@ -520,6 +755,77 @@ type RequestsListHeaderProps = Readonly<{
   onKindFilterChange: (value: RequestKindFilter) => void;
   t: ReturnType<typeof useTranslations<"dashboard.consumer.requests">>;
 }>;
+
+function RequestsWorkspaceSkeleton({
+  header,
+}: Readonly<{
+  header?: React.ReactNode;
+}>) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className={requestsWorkspacePanelClassName}>
+        <aside className="flex w-full flex-col border-border md:w-96 md:shrink-0 md:border-r">
+          {header ?? (
+            <div className="space-y-3 px-4 py-3" aria-hidden>
+              <Skeleton className="h-4 w-28" />
+              <Skeleton className="h-9 w-full rounded-lg" />
+            </div>
+          )}
+          <ul className="min-h-0 flex-1 overflow-y-auto p-3" aria-hidden>
+            <div className="flex flex-col gap-3">
+              {Array.from({ length: 6 }, (_, index) => (
+                <li key={index}>
+                  <RequestsListRowSkeleton />
+                </li>
+              ))}
+            </div>
+          </ul>
+        </aside>
+        <section className="hidden min-w-0 flex-1 flex-col md:flex">
+          <RequestsChatPanelSkeleton />
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function RequestsListRowSkeleton() {
+  return (
+    <div
+      className="relative flex gap-4 rounded-xl border border-border/60 bg-card p-4 shadow-sm"
+      aria-hidden
+    >
+      <Skeleton className="h-20 w-20 shrink-0 rounded-lg" />
+      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+        <Skeleton className="h-3 w-16" />
+        <Skeleton className="h-5 w-3/4" />
+        <Skeleton className="h-4 w-1/2" />
+        <Skeleton className="h-4 w-1/3" />
+        <Skeleton className="h-6 w-24 rounded-full" />
+      </div>
+      <Skeleton className="absolute right-3 top-3 h-7 w-7 rounded-lg" />
+    </div>
+  );
+}
+
+function RequestsChatPanelSkeleton() {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col p-6" aria-hidden>
+      <div className="flex items-center gap-3 border-b border-border/60 pb-4">
+        <Skeleton className="h-8 w-8 rounded-md" />
+        <Skeleton className="h-5 w-48" />
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-4 py-5">
+        <Skeleton className="h-16 w-2/3 rounded-2xl" />
+        <Skeleton className="ml-auto h-14 w-1/2 rounded-2xl" />
+        <Skeleton className="h-20 w-3/4 rounded-2xl" />
+      </div>
+      <div className="border-t border-border/60 pt-4">
+        <Skeleton className="h-11 w-full rounded-xl" />
+      </div>
+    </div>
+  );
+}
 
 function RequestsListHeader({
   kindFilter,
