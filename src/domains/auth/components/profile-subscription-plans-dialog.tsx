@@ -91,12 +91,16 @@ export function ProfileSubscriptionPlansDialog({
   const t = useTranslations("dashboard.profile.plans");
   const [billingPeriod, setBillingPeriod] = React.useState<BillingPeriod>("monthly");
 
-  React.useEffect(() => {
-    if (!open) setBillingPeriod("monthly");
-  }, [open]);
+  const handleOpenChange = React.useCallback(
+    (next: boolean) => {
+      if (!next) setBillingPeriod("monthly");
+      onOpenChange(next);
+    },
+    [onOpenChange],
+  );
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         className={cn(
           "max-h-[90dvh] max-w-2xl overflow-y-auto gap-0 p-0 sm:max-w-2xl",

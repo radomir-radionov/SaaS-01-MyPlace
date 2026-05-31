@@ -89,6 +89,7 @@ async function buildCartoStaticMap(
       const dataUrl = await tileToDataUrl(zoom, x, y);
       if (!dataUrl) return null;
       tileNodes.push(
+        // eslint-disable-next-line @next/next/no-img-element -- OG ImageResponse tile composite
         <img
           key={`${x}-${y}`}
           src={dataUrl}

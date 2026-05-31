@@ -148,6 +148,8 @@ function toCatalogSearchItemHit(
         currency: entry.item.currency,
         category: entry.item.category,
         image: entry.item.image,
+        averageRating: entry.item.averageRating,
+        reviewCount: entry.item.reviewCount,
       },
       business: businessHit,
     };
@@ -162,6 +164,8 @@ function toCatalogSearchItemHit(
       currency: entry.item.currency,
       category: entry.item.category,
       image: entry.item.image,
+      averageRating: entry.item.averageRating,
+      reviewCount: entry.item.reviewCount,
     },
     business: businessHit,
   };
