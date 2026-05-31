@@ -24,11 +24,11 @@ export function AboutFeatureCard({
   description: string;
 }>) {
   return (
-    <div className="group rounded-2xl border border-slate-100 bg-white p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-indigo-500/5">
-      <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-price/10 transition-transform duration-300 group-hover:scale-110">
+    <div className="group rounded-2xl border border-slate-100 bg-white p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-300/25">
+      <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-slate-100 transition-transform duration-300 group-hover:scale-110 group-hover:bg-white group-hover:ring-1 group-hover:ring-slate-200">
         {icon}
       </div>
-      <h3 className="mb-3 text-xl font-bold text-slate-900 transition-colors group-hover:text-price">
+      <h3 className="mb-3 bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] bg-clip-text text-xl font-bold text-transparent transition-opacity duration-200 group-hover:opacity-90">
         {title}
       </h3>
       <p className="leading-relaxed text-slate-500">{description}</p>
@@ -65,7 +65,7 @@ function AboutCtaBandCard({
         className={cn(
           "h-12 w-full rounded-full text-base sm:w-auto sm:min-w-[11rem]",
           variant === "outline" &&
-            "border-2 border-border bg-background hover:border-price/40 hover:bg-price/5 hover:text-price",
+            "border-2 border-neutral-200 bg-background text-black hover:border-black hover:bg-white hover:text-black",
         )}
         asChild
       >

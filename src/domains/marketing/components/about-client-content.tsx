@@ -39,7 +39,7 @@ export function AboutClientContent({
                 animate={{opacity: 1, y: 0}}
                 transition={{duration: 0.5}}
               >
-                <div className="mb-6 inline-flex items-center rounded-full border border-price/25 bg-price/10 px-4 py-1.5 text-sm font-semibold text-price">
+                <div className="mb-6 inline-flex items-center rounded-full border border-neutral-300 bg-white px-4 py-1.5 text-sm font-semibold text-black">
                   <Search className="mr-2 size-4" aria-hidden />
                   {isAuthenticated ? t("member.pill") : t("pill")}
                 </div>
@@ -91,7 +91,7 @@ export function AboutClientContent({
                     <Button
                       size="lg"
                       variant="outline"
-                      className="h-12 w-full rounded-full border-2 border-border bg-background px-8 text-lg hover:border-price/40 hover:bg-price/5 hover:text-price sm:w-auto"
+                      className="h-12 w-full rounded-full border-2 border-neutral-200 bg-background px-8 text-lg text-black hover:border-black hover:bg-white hover:text-black sm:w-auto"
                       asChild
                     >
                       <Link href="/following">
@@ -102,7 +102,7 @@ export function AboutClientContent({
                     <Button
                       size="lg"
                       variant="outline"
-                      className="h-12 w-full rounded-full border-2 border-border bg-background px-8 text-lg hover:border-price/40 hover:bg-price/5 hover:text-price sm:w-auto"
+                      className="h-12 w-full rounded-full border-2 border-neutral-200 bg-background px-8 text-lg text-black hover:border-black hover:bg-white hover:text-black sm:w-auto"
                       asChild
                     >
                       <Link href="/favorites">
@@ -127,7 +127,7 @@ export function AboutClientContent({
                     <Button
                       size="lg"
                       variant="outline"
-                      className="h-12 rounded-full border-2 border-border bg-background px-8 text-lg hover:border-price/40 hover:bg-price/5 hover:text-price"
+                      className="h-12 rounded-full border-2 border-neutral-200 bg-background px-8 text-lg text-black hover:border-black hover:bg-white hover:text-black"
                       asChild
                     >
                       <Link href={`/business/${DEMO_SLUG}`}>{t("ctaDemo")}</Link>
@@ -181,17 +181,17 @@ export function AboutClientContent({
           </div>
           <div className="grid gap-8 md:grid-cols-3">
             <AboutFeatureCard
-              icon={<Search className="size-8 text-price" aria-hidden />}
+              icon={<Search className="size-8 text-slate-900" aria-hidden />}
               title={t("features.search.title")}
               description={t("features.search.description")}
             />
             <AboutFeatureCard
-              icon={<Store className="size-8 text-price" aria-hidden />}
+              icon={<Store className="size-8 text-slate-900" aria-hidden />}
               title={t("features.pages.title")}
               description={t("features.pages.description")}
             />
             <AboutFeatureCard
-              icon={<Heart className="size-8 text-price" aria-hidden />}
+              icon={<Heart className="size-8 text-slate-900" aria-hidden />}
               title={t("features.save.title")}
               description={t("features.save.description")}
             />

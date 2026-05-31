@@ -39,7 +39,12 @@ import type {
   CatalogSearchServiceHit,
 } from "@/domains/business/schemas";
 
-type PriceSort = "default" | "priceAsc" | "priceDesc";
+type FavoritesSort =
+  | "default"
+  | "priceAsc"
+  | "priceDesc"
+  | "ratingAsc"
+  | "ratingDesc";
 
 type CatalogItemDetailTarget = Readonly<{
   entry: CatalogueItem;
@@ -175,7 +180,7 @@ export function ConsumerFavoritesPageClient() {
 
   const [searchQuery, setSearchQuery] = useState("");
   const [priceRangeInput, setPriceRangeInput] = useState("");
-  const [priceSort, setPriceSort] = useState<PriceSort>("default");
+  const [favoritesSort, setFavoritesSort] = useState<FavoritesSort>("default");
   const [catalogDetail, setCatalogDetail] = useState<CatalogItemDetailTarget | null>(
     null,
   );
@@ -239,13 +244,13 @@ export function ConsumerFavoritesPageClient() {
   const clearFilters = useCallback(() => {
     setSearchQuery("");
     setPriceRangeInput("");
-    setPriceSort("default");
+    setFavoritesSort("default");
   }, []);
 
   const hasFilters =
     searchQuery.trim().length > 0 ||
     priceRangeInput.trim().length > 0 ||
-    priceSort !== "default";
+    favoritesSort !== "default";
 
   const filteredEntries = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
@@ -275,32 +280,35 @@ export function ConsumerFavoritesPageClient() {
       });
     }
 
-    if (priceSort === "default") return filtered;
+    if (favoritesSort === "default") return filtered;
 
     return [...filtered].sort((a, b) => {
-      const missingPrice =
-        priceSort === "priceAsc" ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
-      const aPrice = parseItemPrice(a.item.price) ?? missingPrice;
-      const bPrice = parseItemPrice(b.item.price) ?? missingPrice;
+      if (favoritesSort === "priceAsc" || favoritesSort === "priceDesc") {
+        const missingPrice =
+          favoritesSort === "priceAsc"
+            ? Number.POSITIVE_INFINITY
+            : Number.NEGATIVE_INFINITY;
+        const aPrice = parseItemPrice(a.item.price) ?? missingPrice;
+        const bPrice = parseItemPrice(b.item.price) ?? missingPrice;
+        return favoritesSort === "priceAsc" ? aPrice - bPrice : bPrice - aPrice;
+      }
 
-      if (priceSort === "priceAsc") return aPrice - bPrice;
-      return bPrice - aPrice;
+      const missingRating =
+        favoritesSort === "ratingAsc"
+          ? Number.POSITIVE_INFINITY
+          : Number.NEGATIVE_INFINITY;
+      const aRating = a.item.averageRating ?? missingRating;
+      const bRating = b.item.averageRating ?? missingRating;
+      return favoritesSort === "ratingAsc"
+        ? aRating - bRating
+        : bRating - aRating;
     });
-  }, [entries, priceRangeInput, priceSort, searchQuery]);
+  }, [entries, favoritesSort, priceRangeInput, searchQuery]);
 
   const grouped = useMemo(
     () => groupEntriesByBusiness(filteredEntries),
     [filteredEntries],
   );
-
-  const notifyComingSoon = useCallback(() => {
-    toast.info(tBusiness("comingSoon"));
-  }, [tBusiness]);
-
-  const handleCheckout = useCallback(() => {
-    notifyComingSoon();
-    clientFavorites.clearFavorites();
-  }, [clientFavorites, notifyComingSoon]);
 
   const handleRemove = useCallback(
     (entry: CatalogueItem) => {
@@ -394,8 +402,8 @@ export function ConsumerFavoritesPageClient() {
             <div className="space-y-2 sm:w-[14rem]">
               <Label>{t("sortLabel")}</Label>
               <Select
-                value={priceSort}
-                onValueChange={(value) => setPriceSort(value as PriceSort)}
+                value={favoritesSort}
+                onValueChange={(value) => setFavoritesSort(value as FavoritesSort)}
               >
                 <SelectTrigger>
                   <SelectValue placeholder={t("sortPlaceholder")} />
@@ -404,6 +412,8 @@ export function ConsumerFavoritesPageClient() {
                   <SelectItem value="default">{t("sortDefault")}</SelectItem>
                   <SelectItem value="priceAsc">{t("sortPriceAsc")}</SelectItem>
                   <SelectItem value="priceDesc">{t("sortPriceDesc")}</SelectItem>
+                  <SelectItem value="ratingAsc">{t("sortRatingAsc")}</SelectItem>
+                  <SelectItem value="ratingDesc">{t("sortRatingDesc")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -442,16 +452,6 @@ export function ConsumerFavoritesPageClient() {
                     onOpenDetail={handleOpenItemDetail}
                   />
                 ))}
-              </div>
-              <div className="flex flex-wrap items-center gap-3 border-t border-border/60 pt-6">
-                <Button
-                  type="button"
-                  size="lg"
-                  className="min-w-[9.5rem] bg-neutral-900 font-semibold text-white hover:bg-neutral-800"
-                  onClick={handleCheckout}
-                >
-                  {t("checkout")}
-                </Button>
               </div>
             </>
           )}
