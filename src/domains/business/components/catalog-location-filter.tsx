@@ -1,11 +1,94 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
-import { Loader2, LocateFixed } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AlertTriangle, Loader2, LocateFixed, Map as MapIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { MultiSearchableSelect } from "@/shared/components/ui/multi-searchable-select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/shared/components/ui/dialog";
 import { cn } from "@/shared/lib/utils";
+
+const BusinessAddressMapLeaflet = dynamic(
+  () =>
+    import("@/domains/business/components/business-address-map-leaflet").then(
+      (mod) => mod.BusinessAddressMapLeaflet,
+    ),
+  {
+    ssr: false,
+    loading: () => (
+      <div
+        className="h-[min(60vh,34rem)] min-h-[18rem] animate-pulse rounded-lg bg-muted"
+        aria-hidden
+      />
+    ),
+  },
+);
+
+const LOCATION_CLICK_COUNT_STORAGE_KEY = "myplace-catalog-location-click-counts";
+const MAX_TOP_CLICKED_LOCATIONS = 3;
+
+type MapCenter = Readonly<{ lat: number; lon: number }>;
+type MapBusiness = Readonly<{
+  id: number;
+  slug: string;
+  name: string;
+  address: string;
+}>;
+type MapBusinessMarker = Readonly<{
+  id: number;
+  name: string;
+  lat: number;
+  lon: number;
+}>;
+type ReverseGeocodeResponse = Readonly<{
+  locality?: string;
+  formattedAddress?: string;
+}>;
+
+function resolveLocationLabel(data: ReverseGeocodeResponse): string | null {
+  const formatted = data.formattedAddress?.trim();
+  if (formatted) {
+    // Keep address specific, but avoid very long full-country strings.
+    const parts = formatted
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean);
+    if (parts.length >= 2) return `${parts[0]}, ${parts[1]}`;
+    if (parts.length === 1) return parts[0];
+  }
+
+  const locality = data.locality?.trim();
+  return locality || null;
+}
+
+function readLocationClickCountsFromStorage(): Record<string, number> {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = window.localStorage.getItem(LOCATION_CLICK_COUNT_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== "object") return {};
+
+    const next: Record<string, number> = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (typeof key !== "string") continue;
+      if (typeof value !== "number") continue;
+      if (!Number.isFinite(value) || value <= 0) continue;
+      const trimmed = key.trim();
+      if (!trimmed) continue;
+      next[trimmed] = value;
+    }
+    return next;
+  } catch {
+    return {};
+  }
+}
 
 type CatalogLocationFilterProps = {
   values: readonly string[];
@@ -19,6 +102,11 @@ type CatalogLocationFilterProps = {
   geolocationDeniedMessage: string;
   geolocationFailedMessage: string;
   reverseGeocodeFailedMessage: string;
+  pickOnMapLabel: string;
+  mapDialogTitle: string;
+  mapDialogHint: string;
+  mapDialogWarning: string;
+  mapBusinesses?: readonly MapBusiness[];
   className?: string;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
@@ -36,35 +124,300 @@ export function CatalogLocationFilter({
   geolocationDeniedMessage,
   geolocationFailedMessage,
   reverseGeocodeFailedMessage,
+  pickOnMapLabel,
+  mapDialogTitle,
+  mapDialogHint,
+  mapDialogWarning,
+  mapBusinesses = [],
   className,
   open,
   onOpenChange,
 }: CatalogLocationFilterProps) {
   const [locating, setLocating] = useState(false);
+  const [internalSelectOpen, setInternalSelectOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState(false);
+  const [mapCenter, setMapCenter] = useState<MapCenter | null>(null);
+  const [resolvingMapPick, setResolvingMapPick] = useState(false);
+  const [resolvingMapBusinesses, setResolvingMapBusinesses] = useState(false);
+  const [mapBusinessMarkers, setMapBusinessMarkers] = useState<MapBusinessMarker[]>([]);
+  const [currentLocationValue, setCurrentLocationValue] = useState<string | null>(
+    null,
+  );
+  const [locationClickCounts, setLocationClickCounts] = useState<
+    Record<string, number>
+  >(() => readLocationClickCountsFromStorage());
+  const currentLocationRequestRef = useRef(0);
+  const geocodeCacheRef = useRef(new Map<string, MapCenter | null>());
+  const selectOpen = open ?? internalSelectOpen;
 
-  const options = useMemo(() => {
+  const handleSelectOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (open === undefined) {
+        setInternalSelectOpen(nextOpen);
+      }
+      onOpenChange?.(nextOpen);
+    },
+    [onOpenChange, open],
+  );
+
+  const persistLocationClickCounts = useCallback((counts: Record<string, number>) => {
+    try {
+      window.localStorage.setItem(
+        LOCATION_CLICK_COUNT_STORAGE_KEY,
+        JSON.stringify(counts),
+      );
+    } catch {
+      // ignore localStorage write failures
+    }
+  }, []);
+
+  const topClickedLocations = useMemo(() => {
     const merged = new Set(locations);
     for (const entry of values) {
       const trimmed = entry.trim();
       if (trimmed) merged.add(trimmed);
     }
-    return [...merged].sort((a, b) =>
+
+    return Object.entries(locationClickCounts)
+      .filter(([location]) => merged.has(location))
+      .sort((a, b) => {
+        const countDiff = b[1] - a[1];
+        if (countDiff !== 0) return countDiff;
+        return a[0].localeCompare(b[0], undefined, { sensitivity: "base" });
+      })
+      .slice(0, MAX_TOP_CLICKED_LOCATIONS)
+      .map(([location]) => location);
+  }, [locationClickCounts, locations, values]);
+
+  const options = useMemo(() => {
+    const merged = new Set(locations);
+    const selectedValues = new Set<string>();
+    for (const entry of values) {
+      const trimmed = entry.trim();
+      if (!trimmed) continue;
+      merged.add(trimmed);
+      selectedValues.add(trimmed);
+    }
+
+    const sorted = [...merged].sort((a, b) =>
       a.localeCompare(b, undefined, { sensitivity: "base" }),
     );
-  }, [locations, values]);
+    const topClickedSet = new Set(topClickedLocations);
 
-  const suggestedOptions = useMemo(
-    () => popularLocations.slice(0, 3),
-    [popularLocations],
+    const selected = sorted.filter(
+      (location) => selectedValues.has(location) && !topClickedSet.has(location),
+    );
+    const rest = sorted.filter(
+      (location) => !selectedValues.has(location) && !topClickedSet.has(location),
+    );
+
+    return [...topClickedLocations, ...selected, ...rest];
+  }, [locations, topClickedLocations, values]);
+
+  const suggestedOptions = useMemo(() => {
+    if (topClickedLocations.length > 0) return topClickedLocations;
+    return popularLocations.slice(0, MAX_TOP_CLICKED_LOCATIONS);
+  }, [popularLocations, topClickedLocations]);
+
+  useEffect(() => {
+    const normalized = values
+      .map((value) => value.trim())
+      .filter((value) => value.length > 0);
+    if (normalized.length <= 1) return;
+
+    // Enforce single-select shape even if historical multi values are loaded.
+    const keep = normalized.at(-1);
+    if (!keep) return;
+    onValuesChange([keep]);
+  }, [onValuesChange, values]);
+
+  const handleValuesChange = useCallback(
+    (nextValues: string[]) => {
+      const normalizedNextValues = nextValues
+        .map((value) => value.trim())
+        .filter((value) => value.length > 0);
+      const currentNormalizedValues = values
+        .map((value) => value.trim())
+        .filter((value) => value.length > 0);
+      const currentSet = new Set(currentNormalizedValues);
+      const addedValues = normalizedNextValues.filter((value) => !currentSet.has(value));
+
+      // Keep single location: newest added value wins. If none added,
+      // keep the latest remaining value after deselection.
+      const nextSingleValue =
+        normalizedNextValues.length === 0
+          ? null
+          : (addedValues.at(-1) ?? normalizedNextValues.at(-1) ?? null);
+      const finalValues = nextSingleValue ? [nextSingleValue] : [];
+
+      if (nextSingleValue && !currentSet.has(nextSingleValue)) {
+        setLocationClickCounts((current) => {
+          const next = { ...current };
+          next[nextSingleValue] = (next[nextSingleValue] ?? 0) + 1;
+          persistLocationClickCounts(next);
+          return next;
+        });
+      }
+
+      if (
+        currentLocationValue &&
+        (finalValues.length === 0 || finalValues[0] !== currentLocationValue)
+      ) {
+        setCurrentLocationValue(null);
+      }
+
+      onValuesChange(finalValues);
+    },
+    [currentLocationValue, onValuesChange, persistLocationClickCounts, values],
+  );
+
+  useEffect(() => {
+    if (!mapOpen) return;
+    if (mapCenter != null) return;
+
+    const controller = new AbortController();
+    let cancelled = false;
+
+    const resolveBrowserLocation = () =>
+      new Promise<MapCenter | null>((resolve) => {
+        if (!navigator.geolocation) {
+          resolve(null);
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (position) => {
+            resolve({
+              lat: position.coords.latitude,
+              lon: position.coords.longitude,
+            });
+          },
+          () => resolve(null),
+          { enableHighAccuracy: false, timeout: 10_000, maximumAge: 120_000 },
+        );
+      });
+
+    void (async () => {
+      const browserLocation = await resolveBrowserLocation();
+      if (cancelled) return;
+      if (browserLocation) {
+        setMapCenter(browserLocation);
+        return;
+      }
+
+      const seedLocation =
+        values[0]?.trim() || popularLocations[0]?.trim() || locations[0]?.trim();
+
+      if (!seedLocation || seedLocation.length < 3) return;
+
+      try {
+        const response = await fetch(
+          `/api/maps/geocode?address=${encodeURIComponent(seedLocation)}`,
+          { signal: controller.signal },
+        );
+        if (!response.ok) return;
+        const data = (await response.json()) as MapCenter;
+        if (!Number.isFinite(data.lat) || !Number.isFinite(data.lon)) return;
+        if (cancelled) return;
+        setMapCenter({ lat: data.lat, lon: data.lon });
+      } catch {
+        // keep default map center when geocoding fails
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [locations, mapCenter, mapOpen, popularLocations, values]);
+
+  useEffect(() => {
+    if (!mapOpen) return;
+    if (mapBusinesses.length === 0) return;
+
+    let cancelled = false;
+    const controller = new AbortController();
+    const candidateBusinesses = mapBusinesses.filter(
+      (business) => business.address.trim().length >= 3,
+    );
+
+    const uniqueAddresses = [
+      ...new Set(candidateBusinesses.map((business) => business.address.trim())),
+    ];
+    const unresolvedAddresses = uniqueAddresses.filter(
+      (address) => !geocodeCacheRef.current.has(address),
+    );
+
+    const buildMarkers = () =>
+      candidateBusinesses
+        .map((business) => {
+          const center = geocodeCacheRef.current.get(business.address.trim());
+          if (!center) return null;
+          return {
+            id: business.id,
+            name: business.name,
+            lat: center.lat,
+            lon: center.lon,
+          } satisfies MapBusinessMarker;
+        })
+        .filter((marker): marker is MapBusinessMarker => marker != null);
+
+    void (async () => {
+      if (unresolvedAddresses.length > 0) {
+        setResolvingMapBusinesses(true);
+        await Promise.all(
+          unresolvedAddresses.map(async (address) => {
+            try {
+              const response = await fetch(
+                `/api/maps/geocode?address=${encodeURIComponent(address)}`,
+                { signal: controller.signal },
+              );
+              if (!response.ok) {
+                geocodeCacheRef.current.set(address, null);
+                return;
+              }
+              const data = (await response.json()) as MapCenter;
+              if (!Number.isFinite(data.lat) || !Number.isFinite(data.lon)) {
+                geocodeCacheRef.current.set(address, null);
+                return;
+              }
+              geocodeCacheRef.current.set(address, { lat: data.lat, lon: data.lon });
+            } catch {
+              geocodeCacheRef.current.set(address, null);
+            }
+          }),
+        );
+      }
+
+      if (cancelled) return;
+      setMapBusinessMarkers(buildMarkers());
+      setResolvingMapBusinesses(false);
+    })();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [mapBusinesses, mapOpen]);
+
+  const isCurrentLocationActive = Boolean(
+    currentLocationValue && values.includes(currentLocationValue),
   );
 
   const useCurrentLocation = useCallback(() => {
+    if (isCurrentLocationActive && currentLocationValue) {
+      onValuesChange([]);
+      setCurrentLocationValue(null);
+      return;
+    }
+
     if (!navigator.geolocation) {
       toast.error(geolocationFailedMessage);
       return;
     }
 
     setLocating(true);
+    const requestId = currentLocationRequestRef.current + 1;
+    currentLocationRequestRef.current = requestId;
     navigator.geolocation.getCurrentPosition(
       async (position) => {
         try {
@@ -79,20 +432,27 @@ export function CatalogLocationFilter({
             toast.error(reverseGeocodeFailedMessage);
             return;
           }
-          const data = (await response.json()) as { locality?: string };
-          if (!data.locality?.trim()) {
+          const data = (await response.json()) as ReverseGeocodeResponse;
+          const locationLabel = resolveLocationLabel(data);
+          if (!locationLabel) {
             toast.error(reverseGeocodeFailedMessage);
             return;
           }
-          onValuesChange([...new Set([...values, data.locality.trim()])]);
+          if (currentLocationRequestRef.current !== requestId) return;
+          onValuesChange([locationLabel]);
+          setCurrentLocationValue(locationLabel);
         } catch {
           toast.error(reverseGeocodeFailedMessage);
         } finally {
-          setLocating(false);
+          if (currentLocationRequestRef.current === requestId) {
+            setLocating(false);
+          }
         }
       },
       (error) => {
-        setLocating(false);
+        if (currentLocationRequestRef.current === requestId) {
+          setLocating(false);
+        }
         if (error.code === error.PERMISSION_DENIED) {
           toast.error(geolocationDeniedMessage);
           return;
@@ -104,44 +464,131 @@ export function CatalogLocationFilter({
   }, [
     geolocationDeniedMessage,
     geolocationFailedMessage,
+    currentLocationValue,
+    isCurrentLocationActive,
     onValuesChange,
     reverseGeocodeFailedMessage,
-    values,
   ]);
 
-  const listFooter = (
-    <button
-      type="button"
-      className="flex w-full items-center gap-2 whitespace-nowrap rounded-sm px-2 py-1.5 text-sm outline-none transition-colors hover:bg-neutral-100 hover:text-foreground disabled:pointer-events-none disabled:opacity-50"
-      disabled={locating || disabled}
-      onClick={useCurrentLocation}
-    >
-      {locating ? (
-        <Loader2 className="size-4 shrink-0 animate-spin" aria-hidden />
-      ) : (
-        <LocateFixed className="size-4 shrink-0" aria-hidden />
-      )}
-      {useCurrentLocationLabel}
-    </button>
+  const handleMapPick = useCallback(
+    async (center: MapCenter) => {
+      setMapCenter(center);
+      setResolvingMapPick(true);
+      try {
+        const params = new URLSearchParams({
+          lat: String(center.lat),
+          lon: String(center.lon),
+        });
+        const response = await fetch(
+          `/api/maps/reverse-geocode?${params.toString()}`,
+        );
+        if (!response.ok) {
+          toast.error(reverseGeocodeFailedMessage);
+          return;
+        }
+        const data = (await response.json()) as ReverseGeocodeResponse;
+        const locationLabel = resolveLocationLabel(data);
+        if (!locationLabel) {
+          toast.error(reverseGeocodeFailedMessage);
+          return;
+        }
+        setCurrentLocationValue(null);
+        onValuesChange([locationLabel]);
+        setMapOpen(false);
+      } catch {
+        toast.error(reverseGeocodeFailedMessage);
+      } finally {
+        setResolvingMapPick(false);
+      }
+    },
+    [onValuesChange, reverseGeocodeFailedMessage],
   );
 
   return (
-    <MultiSearchableSelect
-      values={values}
-      open={open}
-      onOpenChange={onOpenChange}
-      onValuesChange={onValuesChange}
-      options={options}
-      disabled={disabled}
-      aria-label={ariaLabel}
-      placeholder={allLabel}
-      suggestedOptions={suggestedOptions}
-      allowCustomValue
-      listFooter={listFooter}
-      listMinWidth={240}
-      listAlign="end"
-      triggerFitContent
-      className={cn("bg-background", className)}
-    />
+    <>
+      <MultiSearchableSelect
+        values={values}
+        open={selectOpen}
+        onOpenChange={handleSelectOpenChange}
+        onValuesChange={handleValuesChange}
+        options={options}
+        disabled={disabled}
+        aria-label={ariaLabel}
+        placeholder={allLabel}
+        suggestedOptions={suggestedOptions}
+        allowCustomValue
+        listMinWidth={240}
+        listAlign="end"
+        leadingAction={{
+          label: pickOnMapLabel,
+          icon: MapIcon,
+          onClick: () => {
+            handleSelectOpenChange(false);
+            setMapOpen(true);
+          },
+          disabled,
+        }}
+        trailingAction={{
+          label: useCurrentLocationLabel,
+          className: isCurrentLocationActive
+            ? "brand-cta-gradient"
+            : undefined,
+          iconNode: locating ? (
+            <Loader2
+              className={cn(
+                "size-4 animate-spin",
+                isCurrentLocationActive ? "text-white opacity-100" : "opacity-80",
+              )}
+              aria-hidden
+            />
+          ) : (
+            <LocateFixed
+              className={cn(
+                "size-4",
+                isCurrentLocationActive ? "text-white opacity-100" : "opacity-80",
+              )}
+              aria-hidden
+            />
+          ),
+          onClick: useCurrentLocation,
+          disabled: disabled || locating,
+        }}
+        triggerFitContent
+        className={cn("w-[278px] bg-background", className)}
+      />
+
+      <Dialog open={mapOpen} onOpenChange={setMapOpen}>
+        <DialogContent
+          className="w-[min(96vw,70rem)] max-w-[70rem]"
+          data-catalog-filter-floating=""
+        >
+          <DialogHeader>
+            <DialogTitle>{mapDialogTitle}</DialogTitle>
+          </DialogHeader>
+
+          <div className="grid gap-3">
+            <p className="text-sm text-muted-foreground">{mapDialogHint}</p>
+            <div className="relative h-[min(60vh,34rem)] min-h-[18rem] overflow-hidden rounded-lg border border-border bg-muted">
+              <BusinessAddressMapLeaflet
+                center={mapCenter}
+                markers={mapOpen && mapBusinesses.length > 0 ? mapBusinessMarkers : []}
+                className="h-full w-full"
+                onPick={(center) => void handleMapPick(center)}
+              />
+              {resolvingMapPick ||
+              (mapOpen && mapBusinesses.length > 0 && resolvingMapBusinesses) ? (
+                <div className="absolute inset-x-3 top-3 inline-flex items-center gap-2 rounded-md border border-border bg-background/90 px-3 py-1.5 text-xs text-muted-foreground shadow-sm backdrop-blur">
+                  <Loader2 className="size-3.5 animate-spin" aria-hidden />
+                </div>
+              ) : null}
+              <div className="pointer-events-none absolute bottom-3 left-3 z-[1000] inline-flex max-w-[min(92%,30rem)] items-start gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] leading-snug text-amber-900 shadow-sm">
+                <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                <span>{mapDialogWarning}</span>
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

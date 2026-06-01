@@ -7,10 +7,8 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import {
-  buildGoogleMapsPlaceUrl,
-  buildGoogleMapsSearchUrl,
-  buildYandexMapsPlaceUrl,
-  buildYandexMapsSearchUrl,
+  buildOpenStreetMapPlaceUrl,
+  buildOpenStreetMapSearchUrl,
 } from "@/domains/business/lib/map-external-links";
 import type { MapCenter } from "@/domains/business/lib/map-embed";
 import { Button } from "@/shared/components/ui/button";
@@ -171,12 +169,9 @@ export function BusinessAddressLocationPicker({
 
   const externalQuery = value.trim();
   const placeCenter = mapCenter;
-  const googleHref = placeCenter
-    ? buildGoogleMapsPlaceUrl(placeCenter)
-    : buildGoogleMapsSearchUrl(externalQuery);
-  const yandexHref = placeCenter
-    ? buildYandexMapsPlaceUrl(placeCenter)
-    : buildYandexMapsSearchUrl(externalQuery);
+  const openStreetMapHref = placeCenter
+    ? buildOpenStreetMapPlaceUrl(placeCenter)
+    : buildOpenStreetMapSearchUrl(externalQuery);
 
   return (
     <div className="grid gap-2">
@@ -227,22 +222,9 @@ export function BusinessAddressLocationPicker({
           disabled={disabled}
           asChild
         >
-          <a href={googleHref} target="_blank" rel="noopener noreferrer">
+          <a href={openStreetMapHref} target="_blank" rel="noopener noreferrer">
             <ExternalLink className="size-3.5 shrink-0" aria-hidden />
-            {t("addressOpenGoogle")}
-          </a>
-        </Button>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="h-8 gap-1.5 text-xs"
-          disabled={disabled}
-          asChild
-        >
-          <a href={yandexHref} target="_blank" rel="noopener noreferrer">
-            <ExternalLink className="size-3.5 shrink-0" aria-hidden />
-            {t("addressOpenYandex")}
+            {t("addressOpenMap")}
           </a>
         </Button>
       </div>

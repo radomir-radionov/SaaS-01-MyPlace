@@ -59,6 +59,16 @@ export type CatalogFilterFieldsProps = Readonly<{
   geolocationDeniedMessage: string;
   geolocationFailedMessage: string;
   reverseGeocodeFailedMessage: string;
+  pickOnMapLabel: string;
+  mapDialogTitle: string;
+  mapDialogHint: string;
+  mapDialogWarning: string;
+  mapBusinesses?: ReadonlyArray<{
+    id: number;
+    slug: string;
+    name: string;
+    address: string;
+  }>;
   layout?: "menu" | "inline";
 }>;
 
@@ -83,6 +93,11 @@ export function CatalogFilterFields({
   geolocationDeniedMessage,
   geolocationFailedMessage,
   reverseGeocodeFailedMessage,
+  pickOnMapLabel,
+  mapDialogTitle,
+  mapDialogHint,
+  mapDialogWarning,
+  mapBusinesses,
   layout = "menu",
 }: CatalogFilterFieldsProps) {
   const categoryInputId = useId();
@@ -172,6 +187,11 @@ export function CatalogFilterFields({
           geolocationDeniedMessage={geolocationDeniedMessage}
           geolocationFailedMessage={geolocationFailedMessage}
           reverseGeocodeFailedMessage={reverseGeocodeFailedMessage}
+          pickOnMapLabel={pickOnMapLabel}
+          mapDialogTitle={mapDialogTitle}
+          mapDialogHint={mapDialogHint}
+          mapDialogWarning={mapDialogWarning}
+          mapBusinesses={mapBusinesses}
           className={cn(inline ? "bg-background" : "w-full")}
         />
       </div>

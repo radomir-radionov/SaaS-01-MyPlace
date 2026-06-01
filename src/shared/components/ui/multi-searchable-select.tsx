@@ -46,6 +46,22 @@ type MultiSearchableSelectProps = Readonly<{
   listMinWidth?: number;
   /** Align dropdown to the anchor’s trailing edge (opens toward the left). */
   listAlign?: "start" | "end";
+  leadingAction?: Readonly<{
+    label: string;
+    onClick: () => void;
+    disabled?: boolean;
+    icon?: LucideIcon;
+    iconNode?: ReactNode;
+    className?: string;
+  }>;
+  trailingAction?: Readonly<{
+    label: string;
+    onClick: () => void;
+    disabled?: boolean;
+    icon?: LucideIcon;
+    iconNode?: ReactNode;
+    className?: string;
+  }>;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }>;
@@ -170,6 +186,48 @@ function renderLucideIcon(
   return createElement(Icon, { className, "aria-hidden": true });
 }
 
+function ActionIconButton({
+  label,
+  disabled,
+  onClick,
+  iconNode,
+  className,
+}: Readonly<{
+  label: string;
+  disabled: boolean;
+  onClick: () => void;
+  iconNode: ReactNode;
+  className?: string;
+}>) {
+  return (
+    <span className="group relative shrink-0">
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label={label}
+        disabled={disabled}
+        className={cn(
+          "inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-transparent p-0.5 text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-50",
+          className,
+        )}
+        onPointerDown={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          onClick();
+        }}
+      >
+        {iconNode}
+      </button>
+      <span
+        role="tooltip"
+        className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-foreground px-2 py-1 text-[10px] font-medium text-background opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+      >
+        {label}
+      </span>
+    </span>
+  );
+}
+
 function normalizeSelection(values: readonly string[]): string[] {
   const out: string[] = [];
   const seen = new Set<string>();
@@ -211,6 +269,8 @@ export function MultiSearchableSelect({
   triggerFitContent = false,
   listMinWidth,
   listAlign = "start",
+  leadingAction,
+  trailingAction,
   open: openProp,
   onOpenChange,
 }: MultiSearchableSelectProps) {
@@ -408,6 +468,10 @@ export function MultiSearchableSelect({
 
   const closedDisplayText = buildClosedLabel(normalizedValues, placeholder);
   const showClosedDisplay = !open && closedDisplayText.length > 0;
+  const openPlaceholderText =
+    open && query.length === 0 && normalizedValues.length > 0
+      ? closedDisplayText
+      : placeholder;
 
   const listbox =
     portalReady && open && listLayout && portalRoot ? (
@@ -427,7 +491,11 @@ export function MultiSearchableSelect({
         onPointerDown={(event) => event.stopPropagation()}
         onWheel={(event) => event.stopPropagation()}
       >
-        <ul id={listId} role="listbox" className="p-1 pb-4">
+        <ul
+          id={listId}
+          role="listbox"
+          className={cn("p-1", listFooter ? "pb-4" : "pb-1")}
+        >
           {listEntries.length === 0 ? (
             <li className="px-2 py-2 text-sm text-muted-foreground">
               {emptyMessage}
@@ -513,16 +581,35 @@ export function MultiSearchableSelect({
           disabled && "cursor-not-allowed opacity-50",
         )}
       >
+        {leadingAction ? (
+          <>
+            <ActionIconButton
+              label={leadingAction.label}
+              disabled={Boolean(disabled || leadingAction.disabled)}
+              onClick={leadingAction.onClick}
+            className={leadingAction.className}
+              iconNode={
+                leadingAction.iconNode ??
+                renderLucideIcon(leadingAction.icon, "size-4 opacity-80")
+              }
+            />
+            <span
+              className="mx-0.5 h-4 w-px shrink-0 bg-border"
+              aria-hidden
+            />
+          </>
+        ) : null}
+
         <div className="relative flex min-h-5 min-w-0 flex-1 items-center">
           {showClosedDisplay ? (
             <span
               className={cn(
-                "flex items-center gap-1.5 whitespace-nowrap text-sm",
+                "flex min-w-0 items-center gap-1.5 whitespace-nowrap text-sm",
                 normalizedValues.length === 0 && "text-muted-foreground",
               )}
               aria-hidden
             >
-              <span>{closedDisplayText}</span>
+              <span className="min-w-0 truncate">{closedDisplayText}</span>
             </span>
           ) : null}
           <input
@@ -542,7 +629,7 @@ export function MultiSearchableSelect({
             aria-label={ariaLabel}
             disabled={disabled}
             value={open ? query : closedDisplayText}
-            placeholder={open ? placeholder : undefined}
+            placeholder={open ? openPlaceholderText : undefined}
             title={!open && closedDisplayText ? closedDisplayText : undefined}
             className={cn(
               "w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
@@ -577,6 +664,24 @@ export function MultiSearchableSelect({
             )}
           />
         </button>
+        {trailingAction ? (
+          <>
+            <span
+              className="mx-0.5 h-4 w-px shrink-0 bg-border"
+              aria-hidden
+            />
+            <ActionIconButton
+              label={trailingAction.label}
+              disabled={Boolean(disabled || trailingAction.disabled)}
+              onClick={trailingAction.onClick}
+              className={trailingAction.className}
+              iconNode={
+                trailingAction.iconNode ??
+                renderLucideIcon(trailingAction.icon, "size-4 opacity-80")
+              }
+            />
+          </>
+        ) : null}
       </div>
 
       {portaledListbox}
