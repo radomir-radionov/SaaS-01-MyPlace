@@ -40,7 +40,7 @@ import {
   type CatalogSearchServiceHit,
 } from "@/domains/business/schemas/catalog-search";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, ArrowUpDown, Loader2, Search } from "lucide-react";
+import { ArrowUp, ArrowUpDown, Loader2, Search, SearchX } from "lucide-react";
 import { toast } from "sonner";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { catalogSearchHitToCatalogueItem } from "@/domains/business/catalog-search-hit";
@@ -183,7 +183,8 @@ function sortCatalogGridItems(
       if (aRating === null) return 1;
       if (bRating === null) return -1;
 
-      const ratingDelta = sort === "highest" ? bRating - aRating : aRating - bRating;
+      const ratingDelta =
+        sort === "highest" ? bRating - aRating : aRating - bRating;
       if (ratingDelta !== 0) return ratingDelta;
       return a.index - b.index;
     })
@@ -477,6 +478,9 @@ export function HomeCatalogSearchContent() {
     services: t("filters.typeServices"),
     products: t("filters.typeProducts"),
   };
+  const businessesForLocationMap = canSearch
+    ? (data?.businesses ?? [])
+    : (browseData?.businesses ?? []);
 
   /** Skeleton grid only while preloading — no toolbar “Loading” spinner. */
   const toolbarLoading = false;
@@ -538,6 +542,11 @@ export function HomeCatalogSearchContent() {
           reverseGeocodeFailedMessage={t(
             "filters.locationReverseGeocodeFailed",
           )}
+          pickOnMapLabel={t("filters.locationPickOnMap")}
+          mapDialogTitle={t("filters.locationMapDialogTitle")}
+          mapDialogHint={t("filters.locationMapDialogHint")}
+          mapDialogWarning={t("filters.locationMapDialogWarning")}
+          mapBusinesses={businessesForLocationMap}
           filtersToggleLabel={t("filters.toggle")}
           clearAllLabel={t("filters.clearAll")}
           clearShortLabel={t("filters.clearShort")}
@@ -553,7 +562,7 @@ export function HomeCatalogSearchContent() {
 
       <div
         className={cn(
-          "space-y-7 pt-4 transition-[padding] duration-300 ease-out",
+          "space-y-7 transition-[padding] duration-300 ease-out",
           showScrollTop && "pb-20 sm:pb-24",
         )}
       >
@@ -565,11 +574,7 @@ export function HomeCatalogSearchContent() {
           </p>
         ) : null}
 
-        {showEmpty ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
-            {t("empty")}
-          </p>
-        ) : null}
+        {showEmpty ? <CatalogEmptyState message={t("empty")} /> : null}
 
         {canSearch && data != null && resultCount > 0 ? (
           <CatalogResultSections
@@ -605,9 +610,7 @@ export function HomeCatalogSearchContent() {
         ) : null}
 
         {showBrowseEmpty ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
-            {t(browseEmptyKey(kind))}
-          </p>
+          <CatalogEmptyState message={t(browseEmptyKey(kind))} />
         ) : null}
 
         {showBrowse && browseData != null ? (
@@ -1017,6 +1020,17 @@ function CatalogBrowseKindToggle({
   );
 }
 
+function CatalogEmptyState({ message }: Readonly<{ message: string }>) {
+  return (
+    <div className="flex min-h-[calc(100dvh-14rem)] flex-col items-center justify-center gap-3 text-center">
+      <div className="flex size-12 items-center justify-center rounded-full border border-border bg-muted/40 text-muted-foreground">
+        <SearchX className="size-5" aria-hidden />
+      </div>
+      <p className="text-sm text-muted-foreground">{message}</p>
+    </div>
+  );
+}
+
 function SearchToolbar({
   input,
   onInputChange,
@@ -1046,6 +1060,11 @@ function SearchToolbar({
   geolocationDeniedMessage,
   geolocationFailedMessage,
   reverseGeocodeFailedMessage,
+  pickOnMapLabel,
+  mapDialogTitle,
+  mapDialogHint,
+  mapDialogWarning,
+  mapBusinesses,
   filtersToggleLabel,
   clearAllLabel,
   clearShortLabel,
@@ -1085,6 +1104,16 @@ function SearchToolbar({
   geolocationDeniedMessage: string;
   geolocationFailedMessage: string;
   reverseGeocodeFailedMessage: string;
+  pickOnMapLabel: string;
+  mapDialogTitle: string;
+  mapDialogHint: string;
+  mapDialogWarning: string;
+  mapBusinesses: Array<{
+    id: number;
+    slug: string;
+    name: string;
+    address: string;
+  }>;
   filtersToggleLabel: string;
   clearAllLabel: string;
   clearShortLabel: string;
@@ -1116,6 +1145,11 @@ function SearchToolbar({
     geolocationDeniedMessage,
     geolocationFailedMessage,
     reverseGeocodeFailedMessage,
+    pickOnMapLabel,
+    mapDialogTitle,
+    mapDialogHint,
+    mapDialogWarning,
+    mapBusinesses,
   };
 
   const hasActiveSearchOrFilters =
@@ -1201,7 +1235,9 @@ function SearchToolbar({
           <DropdownMenuContent align="end" className="min-w-[11rem]">
             <DropdownMenuRadioGroup
               value={sort}
-              onValueChange={(value) => onSortChange(value as CatalogResultSort)}
+              onValueChange={(value) =>
+                onSortChange(value as CatalogResultSort)
+              }
             >
               <DropdownMenuRadioItem value="newest">
                 {tReviews("sortNewest")}
@@ -1242,7 +1278,9 @@ function SearchToolbar({
           <DropdownMenuContent align="end" className="min-w-[11rem]">
             <DropdownMenuRadioGroup
               value={sort}
-              onValueChange={(value) => onSortChange(value as CatalogResultSort)}
+              onValueChange={(value) =>
+                onSortChange(value as CatalogResultSort)
+              }
             >
               <DropdownMenuRadioItem value="newest">
                 {tReviews("sortNewest")}

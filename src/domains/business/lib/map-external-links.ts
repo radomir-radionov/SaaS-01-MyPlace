@@ -1,21 +1,11 @@
 import type { MapCenter } from "@/domains/business/lib/map-embed";
 
-export function buildGoogleMapsSearchUrl(query: string): string {
+export function buildOpenStreetMapSearchUrl(query: string): string {
   const trimmed = query.trim();
-  if (!trimmed) return "https://www.google.com/maps";
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trimmed)}`;
+  if (!trimmed) return "https://www.openstreetmap.org";
+  return `https://www.openstreetmap.org/search?query=${encodeURIComponent(trimmed)}`;
 }
 
-export function buildGoogleMapsPlaceUrl(center: MapCenter): string {
-  return `https://www.google.com/maps/search/?api=1&query=${center.lat},${center.lon}`;
-}
-
-export function buildYandexMapsSearchUrl(query: string): string {
-  const trimmed = query.trim();
-  if (!trimmed) return "https://yandex.com/maps";
-  return `https://yandex.com/maps/?text=${encodeURIComponent(trimmed)}`;
-}
-
-export function buildYandexMapsPlaceUrl(center: MapCenter): string {
-  return `https://yandex.com/maps/?pt=${center.lon},${center.lat}&z=16&l=map`;
+export function buildOpenStreetMapPlaceUrl(center: MapCenter): string {
+  return `https://www.openstreetmap.org/?mlat=${center.lat}&mlon=${center.lon}#map=16/${center.lat}/${center.lon}`;
 }

@@ -6,8 +6,6 @@ import {
   TILE_SIZE,
 } from "@/domains/business/server/map-tile";
 
-const GOOGLE_STATIC_MAPS = "https://maps.googleapis.com/maps/api/staticmap";
-
 export type StaticMapPreviewOptions = {
   lat: number;
   lon: number;
@@ -16,41 +14,7 @@ export type StaticMapPreviewOptions = {
   zoom?: number;
 };
 
-export type StaticMapProvider = "google" | "carto";
-
-function getGoogleMapsApiKey(): string | undefined {
-  return (
-    process.env.GOOGLE_MAPS_API_KEY?.trim() ||
-    process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY?.trim() ||
-    undefined
-  );
-}
-
-async function fetchGoogleStaticMap(
-  lat: number,
-  lon: number,
-  width: number,
-  height: number,
-  zoom: number,
-  apiKey: string,
-): Promise<ArrayBuffer | null> {
-  const url = new URL(GOOGLE_STATIC_MAPS);
-  url.searchParams.set("center", `${lat},${lon}`);
-  url.searchParams.set("zoom", String(zoom));
-  url.searchParams.set(
-    "size",
-    `${Math.min(width, 640)}x${Math.min(height, 640)}`,
-  );
-  url.searchParams.set("scale", "2");
-  url.searchParams.set("maptype", "roadmap");
-  url.searchParams.set("key", apiKey);
-
-  const response = await fetch(url.toString(), {
-    next: { revalidate: 60 * 60 * 24 },
-  });
-  if (!response.ok) return null;
-  return response.arrayBuffer();
-}
+export type StaticMapProvider = "carto";
 
 async function tileToDataUrl(
   zoom: number,
@@ -146,21 +110,6 @@ export async function renderStaticMapPreview(
   const height = options.height ?? 400;
   const zoom = options.zoom ?? 16;
   const { lat, lon } = options;
-
-  const googleKey = getGoogleMapsApiKey();
-  if (googleKey) {
-    const googleBuffer = await fetchGoogleStaticMap(
-      lat,
-      lon,
-      width,
-      height,
-      zoom,
-      googleKey,
-    );
-    if (googleBuffer) {
-      return { buffer: googleBuffer, provider: "google" };
-    }
-  }
 
   const cartoBuffer = await buildCartoStaticMap(lat, lon, width, height, zoom);
   if (!cartoBuffer) return null;
