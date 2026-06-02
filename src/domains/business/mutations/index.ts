@@ -9,6 +9,7 @@ import type {
   InsertService,
   ReviewPublic,
   Service,
+  ReviewItemKind,
 } from "@/domains/business/schemas";
 import { applyOptimisticCatalogReorder } from "@/domains/business/components/business-catalogue-utils";
 import { fetchAPI } from "../queries/api-client";
@@ -38,13 +39,22 @@ export function useSyncBusinessFollow(businessId: number | undefined) {
 export function useSubmitBusinessReview(
   businessId: number | undefined,
   slug: string,
+  itemScope?: { itemKind: ReviewItemKind; itemId: number },
 ) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: CreateReviewBody) =>
       fetchAPI<ReviewPublic>(`/businesses/${businessId}/reviews`, {
         method: "POST",
-        body: JSON.stringify(body),
+        body: JSON.stringify(
+          itemScope
+            ? {
+                ...body,
+                itemKind: itemScope.itemKind,
+                itemId: itemScope.itemId,
+              }
+            : body,
+        ),
       }),
     onSuccess: () => {
       if (businessId == null) return;

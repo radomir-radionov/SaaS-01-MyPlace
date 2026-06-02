@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
+import { X } from "lucide-react";
 
 import { DashboardDialogImageAttachField } from "@/domains/business/components/dashboard-dialog-image-attach-field";
 import { dashboardDialogPrimaryButtonClass } from "@/domains/business/components/dashboard-dialog-styles";
@@ -18,6 +19,9 @@ import {
 import type { CatalogFormState, CatalogKind } from "@/domains/business/hooks/use-dashboard-page-catalog-edit";
 import { useUploadPortfolioImage } from "@/domains/business/mutations/use-upload-portfolio-image";
 import { portfolioImageFileError } from "@/domains/business/portfolio-image-constants";
+import { CATALOG_ITEM_DESCRIPTION_MAX_LENGTH } from "@/domains/business/schemas";
+import { CatalogImage } from "@/domains/business/components/catalog-image";
+import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -76,6 +80,17 @@ export function DashboardPageCatalogItemDialog({
   const uploadImage = useUploadPortfolioImage(businessId);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const [imageUploadTargetIndex, setImageUploadTargetIndex] = useState(0);
+
+  const normalizedImages = useMemo(
+    () =>
+      form.images
+        .map((value) => value.trim())
+        .filter(Boolean)
+        .filter((value, index, list) => list.indexOf(value) === index)
+        .slice(0, 6),
+    [form.images],
+  );
 
   const resolvedCategoryOptions = useMemo(() => {
     const names = categoryOptions.map((name) => name.trim()).filter(Boolean);
@@ -96,12 +111,34 @@ export function DashboardPageCatalogItemDialog({
     setForm((f) => ({ ...f, category: resolvedCategoryOptions[0] }));
   }, [editingId, form.category, open, resolvedCategoryOptions, setForm]);
 
-  function openImagePicker() {
+  function openImagePicker(index: number) {
     if (previewOnly) {
       toast.info(t("previewSaveNotice"));
       return;
     }
+    setImageUploadTargetIndex(index);
     fileInputRef.current?.click();
+  }
+
+  function setCatalogImageAt(index: number, nextUrl: string) {
+    const trimmed = nextUrl.trim();
+    if (!trimmed) return;
+    const current = normalizedImages.filter((image) => image !== trimmed);
+    const base = current.slice(0, 6);
+    const safeIndex = Math.max(0, Math.min(index, 5));
+    if (safeIndex >= base.length) {
+      base.push(trimmed);
+    } else {
+      base[safeIndex] = trimmed;
+    }
+    setForm((f) => ({ ...f, images: base.slice(0, 6) }));
+  }
+
+  function removeCatalogImageAt(index: number) {
+    const base = [...normalizedImages];
+    if (index < 0 || index >= base.length) return;
+    base.splice(index, 1);
+    setForm((f) => ({ ...f, images: base }));
   }
 
   async function handleImageFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -122,7 +159,7 @@ export function DashboardPageCatalogItemDialog({
     setIsUploadingImage(true);
     try {
       const publicUrl = await uploadImage.mutateAsync(file);
-      setForm((f) => ({ ...f, image: publicUrl }));
+      setCatalogImageAt(imageUploadTargetIndex, publicUrl);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("portfolioImageUploadError"));
     } finally {
@@ -153,11 +190,66 @@ export function DashboardPageCatalogItemDialog({
               variant="item"
               label={t("itemImage")}
               labelId="catalog-item-image-label"
-              imageUrl={form.image}
+              imageUrl={normalizedImages[0] ?? ""}
               disabled={formBusy}
               isUploading={isUploadingImage}
-              onAttach={openImagePicker}
+              onAttach={() => openImagePicker(0)}
             />
+            <div className="grid gap-2">
+              <Label>{t("itemImage")} (2-6)</Label>
+              <div className="grid grid-cols-5 gap-2">
+                {[1, 2, 3, 4, 5].map((index) => {
+                  const imageUrl = normalizedImages[index] ?? "";
+                  const hasImage = imageUrl.length > 0;
+                  const canAttach = hasImage || index <= normalizedImages.length;
+                  return (
+                    <div key={index} className="relative">
+                      <button
+                        type="button"
+                        className={cn(
+                          "relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-md border bg-muted transition-colors",
+                          hasImage
+                            ? "cursor-pointer hover:bg-muted/80"
+                            : canAttach
+                              ? "cursor-pointer border-dashed hover:bg-muted/80"
+                              : "cursor-not-allowed opacity-50",
+                        )}
+                        disabled={formBusy || !canAttach}
+                        onClick={() => openImagePicker(index)}
+                        aria-label={`Attach image ${index + 1}`}
+                      >
+                        {hasImage ? (
+                          <CatalogImage
+                            src={imageUrl}
+                            alt=""
+                            fill
+                            sizes="120px"
+                            className="object-cover"
+                          />
+                        ) : (
+                          <CatalogMediaPlaceholder
+                            variant={kind === "service" ? "service" : "product"}
+                          />
+                        )}
+                      </button>
+                      {hasImage ? (
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="outline"
+                          className="absolute -right-2 -top-2 z-10 h-6 w-6 rounded-full border-border bg-background shadow-sm"
+                          onClick={() => removeCatalogImageAt(index)}
+                          disabled={formBusy}
+                          aria-label={`Remove image ${index + 1}`}
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </Button>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
             <Field
               label={t("itemName")}
               value={form.name}
@@ -172,6 +264,7 @@ export function DashboardPageCatalogItemDialog({
                 onChange={(e) =>
                   setForm((f) => ({ ...f, description: e.target.value }))
                 }
+                maxLength={CATALOG_ITEM_DESCRIPTION_MAX_LENGTH}
                 rows={3}
               />
             </div>

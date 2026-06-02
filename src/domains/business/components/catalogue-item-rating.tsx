@@ -13,6 +13,7 @@ export type CatalogueItemRatingProps = CatalogueRatingFields & {
   size?: "sm" | "md";
   className?: string;
   countDisplay?: "parentheses" | "dot";
+  trailingAction?: React.ReactNode;
 };
 
 export function CatalogueItemRating({
@@ -21,6 +22,7 @@ export function CatalogueItemRating({
   size = "sm",
   className,
   countDisplay = "parentheses",
+  trailingAction,
 }: CatalogueItemRatingProps) {
   const t = useTranslations("business.catalogue");
   const hasRating = hasCatalogueItemRating({ averageRating, reviewCount });
@@ -55,6 +57,7 @@ export function CatalogueItemRating({
           ? `\u00B7 ${t("ratingCount", { count: reviewCount })}`
           : `(${t("ratingCount", { count: reviewCount })})`}
       </span>
+      {trailingAction ? <span className="ml-1">{trailingAction}</span> : null}
     </div>
   );
 }

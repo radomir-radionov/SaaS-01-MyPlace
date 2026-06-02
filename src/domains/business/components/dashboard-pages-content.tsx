@@ -157,11 +157,12 @@ export function DashboardPagesContent() {
           />
           );
         })}
-        <DashboardPageCreateCard
-          ariaLabel={t("layout.createPage")}
-          disabled={!canCreateBusiness}
-          onClick={handleCreateClick}
-        />
+        {canCreateBusiness ? (
+          <DashboardPageCreateCard
+            ariaLabel={t("layout.createPage")}
+            onClick={handleCreateClick}
+          />
+        ) : null}
       </div>
 
       <DashboardCreatePageDialog

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { ArrowUpDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useBusinessReviews } from "@/domains/business/queries";
-import type { ReviewSort } from "@/domains/business/schemas";
+import type { ReviewItemKind, ReviewSort } from "@/domains/business/schemas";
 import { BusinessReviewsList } from "@/domains/business/components/business-reviews-list";
 import { BusinessReviewComposeGate } from "@/domains/business/components/business-review-compose-gate";
 import { Button } from "@/shared/components/ui/button";
@@ -21,14 +21,25 @@ const PAGE_SIZE = 20;
 export type BusinessCatalogueReviewsPanelProps = {
   businessId: number;
   slug: string;
+  itemKind: ReviewItemKind;
+  itemId: number;
+  focusReviewId?: number | null;
+  /** e.g. back control — rendered at the start of the header row */
+  headerStart?: React.ReactNode;
   /** e.g. dialog close control — rendered at the end of the header row */
   headerEnd?: React.ReactNode;
+  className?: string;
 };
 
 export function BusinessCatalogueReviewsPanel({
   businessId,
   slug,
+  itemKind,
+  itemId,
+  focusReviewId,
+  headerStart,
   headerEnd,
+  className,
 }: BusinessCatalogueReviewsPanelProps) {
   const tDetail = useTranslations("business.catalogue.detail");
   const tReviews = useTranslations("business.reviews");
@@ -39,6 +50,8 @@ export function BusinessCatalogueReviewsPanel({
     sort,
     limit: loadedLimit,
     offset: 0,
+    itemKind,
+    itemId,
   });
 
   const reviews = data?.reviews ?? [];
@@ -47,11 +60,15 @@ export function BusinessCatalogueReviewsPanel({
 
   return (
     <aside
-      className="flex min-h-[280px] flex-col border-t border-brand-border md:max-h-[90vh] md:min-h-0 md:border-l md:border-t-0"
+      className={
+        className ??
+        "flex min-h-[280px] flex-col border-t border-brand-border md:max-h-[90vh] md:min-h-0 md:border-l md:border-t-0"
+      }
       aria-labelledby="catalogue-reviews-heading"
     >
-      <header className="shrink-0 border-b border-brand-border px-4 py-3">
+      <header className="shrink-0 px-4 py-3">
         <div className="flex items-center gap-2">
+          {headerStart}
           <h2
             id="catalogue-reviews-heading"
             className="text-sm font-bold text-brand-text"
@@ -110,13 +127,25 @@ export function BusinessCatalogueReviewsPanel({
         onLoadMore={() => setLoadedLimit((n) => n + PAGE_SIZE)}
         compact
         emptyTitle={tDetail("reviewsEmpty")}
-        emptyHint={tDetail("reviewsEmptyHint")}
         showSortControl={false}
+        focusReviewId={focusReviewId}
+        getReviewShareUrl={(review) => {
+          if (typeof window === "undefined") return null;
+          const url = new URL(window.location.href);
+          url.searchParams.set("businessSlug", slug);
+          url.searchParams.set("itemKind", itemKind);
+          url.searchParams.set("itemId", String(itemId));
+          url.searchParams.set("reviewId", String(review.id));
+          url.searchParams.set("openReviews", "1");
+          return url.toString();
+        }}
       />
 
       <BusinessReviewComposeGate
         businessId={businessId}
         slug={slug}
+        itemKind={itemKind}
+        itemId={itemId}
         compact
         idPrefix="catalogue-review"
       />

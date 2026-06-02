@@ -1,10 +1,10 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ArrowUpDown, Search, UserMinus } from "lucide-react";
-import { Link } from "@/shared/i18n/navigation";
+import { Link, useRouter } from "@/shared/i18n/navigation";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
 import { useResolvedFollowedBusinesses } from "@/domains/business/hooks/use-resolved-followed-businesses";
@@ -34,6 +34,29 @@ import type {
 } from "@/domains/business/schemas";
 
 type FollowingSort = "newest" | "highest" | "lowest";
+const FOLLOWING_SORTS = ["newest", "highest", "lowest"] as const satisfies readonly FollowingSort[];
+
+function parseFollowingSortParam(value: string | null): FollowingSort {
+  if (value && (FOLLOWING_SORTS as readonly string[]).includes(value)) {
+    return value as FollowingSort;
+  }
+  return "newest";
+}
+
+function getInitialFollowingSearchState(): {
+  searchQuery: string;
+  sort: FollowingSort;
+} {
+  if (typeof window === "undefined") {
+    return { searchQuery: "", sort: "newest" };
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  return {
+    searchQuery: params.get("q") ?? "",
+    sort: parseFollowingSortParam(params.get("sort")),
+  };
+}
 
 type ResolvedFollowingItem = Readonly<{
   slug: string;
@@ -46,6 +69,7 @@ type ResolvedFollowingItem = Readonly<{
 export function ConsumerFollowingPageClient() {
   const t = useTranslations("dashboard.consumer.following");
   const tBusiness = useTranslations("business");
+  const router = useRouter();
   const access = useConsumerAccess();
   const { followedSlugs, toggleFollow } = useBusinessFollows();
   const canResolveFollows = access.canFollowBusiness;
@@ -53,8 +77,12 @@ export function ConsumerFollowingPageClient() {
     canResolveFollows ? followedSlugs : [],
   );
   usePruneStaleFollows(followedSlugs, canResolveFollows);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [sort, setSort] = useState<FollowingSort>("newest");
+  const [searchQuery, setSearchQuery] = useState(
+    () => getInitialFollowingSearchState().searchQuery,
+  );
+  const [sort, setSort] = useState<FollowingSort>(
+    () => getInitialFollowingSearchState().sort,
+  );
   const followedOrderBySlug = useMemo(() => {
     const indexBySlug = new Map<string, number>();
     followedSlugs.forEach((slug, index) => {
@@ -75,6 +103,31 @@ export function ConsumerFollowingPageClient() {
     setSearchQuery("");
     setSort("newest");
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const currentParams = new URLSearchParams(window.location.search);
+    const nextParams = new URLSearchParams(currentParams.toString());
+    if (searchQuery.trim().length > 0) {
+      nextParams.set("q", searchQuery);
+    } else {
+      nextParams.delete("q");
+    }
+
+    if (sort !== "newest") {
+      nextParams.set("sort", sort);
+    } else {
+      nextParams.delete("sort");
+    }
+
+    const currentQuery = currentParams.toString();
+    const nextQuery = nextParams.toString();
+    if (currentQuery === nextQuery) return;
+
+    router.replace(nextQuery.length > 0 ? `/following?${nextQuery}` : "/following", {
+      scroll: false,
+    });
+  }, [router, searchQuery, sort]);
 
   const hasFilters = searchQuery.trim().length > 0 || sort !== "newest";
   const filtersPanel = (

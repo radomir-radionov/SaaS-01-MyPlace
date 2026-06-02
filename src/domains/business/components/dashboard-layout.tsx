@@ -527,12 +527,18 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
           sidebarCollapsed ? "w-16 overflow-visible" : "w-64",
         )}
       >
-        <div className="flex h-16 shrink-0 items-center gap-2 px-3">
+        <div
+          className={cn(
+            "flex h-16 shrink-0 items-center",
+            sidebarCollapsed ? "justify-center px-0" : "gap-2 px-3",
+          )}
+        >
           <AppLogo
             showLabel={!sidebarCollapsed}
             className={cn(
-              "justify-start",
-              sidebarCollapsed ? "w-8 shrink-0 gap-0" : "min-w-0 flex-1 gap-3",
+              sidebarCollapsed
+                ? "mx-auto w-8 shrink-0 justify-center gap-0"
+                : "min-w-0 flex-1 justify-start gap-3",
             )}
           />
           {!sidebarCollapsed ? (

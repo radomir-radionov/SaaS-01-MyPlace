@@ -30,7 +30,7 @@ export type CatalogFormState = {
   price: string;
   currency: CatalogCurrencyCode;
   category: string;
-  image: string;
+  images: string[];
   active: boolean;
 };
 
@@ -40,7 +40,7 @@ const emptyForm = (): CatalogFormState => ({
   price: "",
   currency: DEFAULT_CATALOG_CURRENCY,
   category: "",
-  image: "",
+  images: [],
   active: true,
 });
 
@@ -85,7 +85,7 @@ export function useDashboardPageCatalogEdit(
       price: item.price,
       currency: normalizeCatalogCurrency(item.currency),
       category: item.category ?? "",
-      image: item.image ?? "",
+      images: item.images.length ? item.images : item.image ? [item.image] : [],
       active: item.active,
     });
     setDialogOpen(true);
@@ -114,7 +114,8 @@ export function useDashboardPageCatalogEdit(
             price,
             currency: form.currency,
             category: form.category.trim() || null,
-            image: form.image.trim() || null,
+            image: form.images[0] ?? null,
+            images: form.images,
             active: form.active,
           };
           if (editingId != null) {
@@ -130,7 +131,8 @@ export function useDashboardPageCatalogEdit(
             price,
             currency: form.currency,
             category: form.category.trim() || null,
-            image: form.image.trim() || null,
+            image: form.images[0] ?? null,
+            images: form.images,
             active: form.active,
           };
           if (editingId != null) {

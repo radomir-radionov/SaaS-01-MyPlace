@@ -215,9 +215,24 @@ export function CatalogLocationFilter({
   }, [locations, topClickedLocations, values]);
 
   const suggestedOptions = useMemo(() => {
-    if (topClickedLocations.length > 0) return topClickedLocations;
-    return popularLocations.slice(0, MAX_TOP_CLICKED_LOCATIONS);
-  }, [popularLocations, topClickedLocations]);
+    const selected = values
+      .map((value) => value.trim())
+      .filter((value) => value.length > 0);
+    const baseline =
+      topClickedLocations.length > 0
+        ? topClickedLocations
+        : popularLocations.slice(0, MAX_TOP_CLICKED_LOCATIONS);
+
+    const merged = [...selected, ...baseline];
+    const deduped: string[] = [];
+    const seen = new Set<string>();
+    for (const option of merged) {
+      if (seen.has(option)) continue;
+      seen.add(option);
+      deduped.push(option);
+    }
+    return deduped;
+  }, [popularLocations, topClickedLocations, values]);
 
   useEffect(() => {
     const normalized = values

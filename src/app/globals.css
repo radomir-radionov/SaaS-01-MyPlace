@@ -283,6 +283,57 @@
     @apply h-9 w-full !rounded-full text-xs font-bold uppercase tracking-widest;
   }
 
+  /** Inactive request state — white fill + linear-gradient border. */
+  .catalog-card-cta-request-inactive {
+    @apply !border !border-transparent !bg-white text-transparent;
+    background:
+      linear-gradient(#fff, #fff) padding-box,
+      linear-gradient(to right, hsl(var(--logo-from)), hsl(var(--logo-to)))
+        border-box !important;
+    transition:
+      background 180ms ease,
+      box-shadow 180ms ease,
+      filter 180ms ease;
+    box-shadow: none !important;
+  }
+
+  .catalog-card-cta-request-inactive:hover {
+    background:
+      linear-gradient(
+          hsl(var(--logo-from) / 0.1),
+          hsl(var(--logo-to) / 0.1)
+        )
+        padding-box,
+      linear-gradient(to right, hsl(var(--logo-from)), hsl(var(--logo-to)))
+        border-box !important;
+    box-shadow: none !important;
+  }
+
+  /** Inactive request label — linear-gradient text. */
+  .catalog-card-cta-request-inactive-label {
+    @apply bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] bg-clip-text text-transparent;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .catalog-card-cta-request-inactive:hover
+    .catalog-card-cta-request-inactive-label {
+    background-image: none !important;
+    color: white !important;
+    -webkit-text-fill-color: white;
+  }
+
+  /** Text-only actions — switch to brand linear gradient on hover/focus. */
+  .catalog-gradient-text-hover {
+    @apply transition-all duration-200;
+  }
+
+  .catalog-gradient-text-hover:hover,
+  .group:hover .catalog-gradient-text-hover,
+  .group:focus-visible .catalog-gradient-text-hover {
+    @apply bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] bg-clip-text text-transparent;
+    -webkit-text-fill-color: transparent;
+  }
+
   /** Active saved state — logo gradient (Following / Requested). */
   .catalog-card-cta-saved {
     @apply brand-cta-gradient hover:brightness-[1.03];

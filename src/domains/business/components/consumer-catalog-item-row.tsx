@@ -47,6 +47,8 @@ export function ConsumerCatalogItemRow({
     sort: "newest",
     limit: 1,
     offset: 0,
+    itemKind: entry.kind,
+    itemId: entry.item.id,
   });
   const item = entry.item;
   const showImage = Boolean(item.image) && !imageFailed;

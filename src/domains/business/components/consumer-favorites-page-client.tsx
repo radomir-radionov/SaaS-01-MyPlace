@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { ArrowUpDown, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -50,6 +50,35 @@ type CatalogItemDetailTarget = Readonly<{
   businessName: string;
 }>;
 type FavoriteSort = "newest" | "highest" | "lowest";
+const FAVORITE_SORTS = ["newest", "highest", "lowest"] as const satisfies readonly FavoriteSort[];
+
+function parseFavoriteSortParam(value: string | null): FavoriteSort {
+  if (value && (FAVORITE_SORTS as readonly string[]).includes(value)) {
+    return value as FavoriteSort;
+  }
+  return "newest";
+}
+
+function getInitialFavoritesSearchState(): {
+  searchQuery: string;
+  priceRangeInput: string;
+  sort: FavoriteSort;
+} {
+  if (typeof window === "undefined") {
+    return {
+      searchQuery: "",
+      priceRangeInput: "",
+      sort: "newest",
+    };
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  return {
+    searchQuery: params.get("q") ?? "",
+    priceRangeInput: params.get("price") ?? "",
+    sort: parseFavoriteSortParam(params.get("sort")),
+  };
+}
 
 function FavoriteCatalogItemCell({
   entry,
@@ -122,6 +151,7 @@ function toCatalogSearchItemHit(
         currency: entry.item.currency,
         category: entry.item.category,
         image: entry.item.image,
+        images: entry.item.images,
         averageRating: entry.item.averageRating,
         reviewCount: entry.item.reviewCount,
       },
@@ -138,6 +168,7 @@ function toCatalogSearchItemHit(
       currency: entry.item.currency,
       category: entry.item.category,
       image: entry.item.image,
+      images: entry.item.images,
       averageRating: entry.item.averageRating,
       reviewCount: entry.item.reviewCount,
     },
@@ -156,9 +187,15 @@ export function ConsumerFavoritesPageClient() {
     access.canAddToFavorites ? clientFavorites.itemKeys : [],
   );
 
-  const [searchQuery, setSearchQuery] = useState("");
-  const [priceRangeInput, setPriceRangeInput] = useState("");
-  const [sort, setSort] = useState<FavoriteSort>("newest");
+  const [searchQuery, setSearchQuery] = useState(
+    () => getInitialFavoritesSearchState().searchQuery,
+  );
+  const [priceRangeInput, setPriceRangeInput] = useState(
+    () => getInitialFavoritesSearchState().priceRangeInput,
+  );
+  const [sort, setSort] = useState<FavoriteSort>(
+    () => getInitialFavoritesSearchState().sort,
+  );
   const addedOrderByKey = useMemo(() => {
     const indexByKey = new Map<string, number>();
     clientFavorites.itemKeys.forEach((key, index) => {
@@ -232,6 +269,38 @@ export function ConsumerFavoritesPageClient() {
     setPriceRangeInput("");
     setSort("newest");
   }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const currentParams = new URLSearchParams(window.location.search);
+    const nextParams = new URLSearchParams(currentParams.toString());
+    if (searchQuery.trim().length > 0) {
+      nextParams.set("q", searchQuery);
+    } else {
+      nextParams.delete("q");
+    }
+
+    if (priceRangeInput.trim().length > 0) {
+      nextParams.set("price", priceRangeInput);
+    } else {
+      nextParams.delete("price");
+    }
+
+    if (sort !== "newest") {
+      nextParams.set("sort", sort);
+    } else {
+      nextParams.delete("sort");
+    }
+
+    const currentQuery = currentParams.toString();
+    const nextQuery = nextParams.toString();
+    if (currentQuery === nextQuery) return;
+
+    router.replace(nextQuery.length > 0 ? `/favorites?${nextQuery}` : "/favorites", {
+      scroll: false,
+    });
+  }, [priceRangeInput, router, searchQuery, sort]);
 
   const hasFilters =
     searchQuery.trim().length > 0 ||

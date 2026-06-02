@@ -4,11 +4,14 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { BusinessReviewComposeForm } from "@/domains/business/components/business-review-compose-form";
+import type { ReviewItemKind } from "@/domains/business/schemas";
 import { Button } from "@/shared/components/ui/button";
 
 export type BusinessReviewComposeGateProps = Readonly<{
   businessId: number;
   slug: string;
+  itemKind?: ReviewItemKind;
+  itemId?: number;
   compact?: boolean;
   idPrefix?: string;
   title?: string;
@@ -17,6 +20,8 @@ export type BusinessReviewComposeGateProps = Readonly<{
 export function BusinessReviewComposeGate({
   businessId,
   slug,
+  itemKind,
+  itemId,
   compact = false,
   idPrefix = "review",
   title,
@@ -40,6 +45,8 @@ export function BusinessReviewComposeGate({
         <BusinessReviewComposeForm
           businessId={businessId}
           slug={slug}
+          itemKind={itemKind}
+          itemId={itemId}
           compact={compact}
           idPrefix={idPrefix}
         />

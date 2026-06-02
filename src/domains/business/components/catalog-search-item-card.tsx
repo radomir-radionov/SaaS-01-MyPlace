@@ -58,6 +58,8 @@ export function CatalogSearchItemCard({
     sort: "newest",
     limit: 1,
     offset: 0,
+    itemKind: isService ? "service" : "product",
+    itemId: item.id,
   });
   const displayRatingValue = reviewStats?.averageRating ?? item.averageRating;
   const displayReviewCount = reviewStats?.totalCount ?? item.reviewCount;
