@@ -2,6 +2,7 @@
 
 import { MapPin, MessageSquare, Share2 } from "lucide-react";
 import Image from "next/image";
+import { useEffect, useState } from "react";
 import { cn } from "@/shared/lib/utils";
 import {
   PageWorkspaceEditBadge,
@@ -110,17 +111,29 @@ export function BusinessProfileCard({
   onEditBrand,
   editLabel,
 }: BusinessProfileCardProps) {
+  const DESCRIPTION_PREVIEW_LIMIT = 170;
   const t = useTranslations("business");
+  const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
 
   const name = editable && basicsDraft ? basicsDraft.name : business.name;
   const category =
     editable && basicsDraft ? basicsDraft.category : business.category;
-  const description =
+  const descriptionSource =
     editable && basicsDraft ? basicsDraft.description : business.description;
+  const description = descriptionSource.trim();
+  const hasLongDescription = description.length > DESCRIPTION_PREVIEW_LIMIT;
+  const descriptionText =
+    isDescriptionExpanded || !hasLongDescription
+      ? description
+      : `${description.slice(0, DESCRIPTION_PREVIEW_LIMIT).trimEnd()}...`;
   const address =
     editable && basicsDraft ? basicsDraft.address : business.address;
   const addressLabel = address?.trim() || null;
   const avatarLogo = logoUrl !== undefined ? logoUrl : business.logo;
+
+  useEffect(() => {
+    setIsDescriptionExpanded(false);
+  }, [description]);
 
   return (
     <div
@@ -207,12 +220,23 @@ export function BusinessProfileCard({
           </div>
 
           <p className="max-w-2xl text-sm leading-relaxed text-brand-text/80">
-            {description}
+            {descriptionText}{" "}
+            {hasLongDescription ? (
+              <button
+                type="button"
+                className="inline h-auto px-0 text-sm font-medium text-primary transition-colors hover:text-primary/80"
+                onClick={() => setIsDescriptionExpanded((current) => !current)}
+              >
+                {isDescriptionExpanded
+                  ? t("profile.showLess")
+                  : t("profile.showMore")}
+              </button>
+            ) : null}
           </p>
 
           {addressLabel ? (
             <div className="flex flex-wrap items-center gap-6 pt-2">
-              <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-semibold text-brand-muted">
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-semibold text-brand-text/75">
                 <MapPin className="h-4 w-4 shrink-0" aria-hidden />
                 {addressLabel}
               </div>

@@ -30,6 +30,7 @@ export function CatalogItemCardRequestAction({
         size="sm"
         className={cn(
           "catalog-card-cta !rounded-full",
+          !isInRequest && "catalog-card-cta-request-inactive",
           isInRequest && "catalog-card-cta-saved",
         )}
         onClick={(e) => {
@@ -37,7 +38,13 @@ export function CatalogItemCardRequestAction({
           onToggle();
         }}
       >
-        {isInRequest ? t("catalogue.inRequest") : t("catalogue.addToRequest")}
+        {isInRequest ? (
+          t("catalogue.inRequest")
+        ) : (
+          <span className="catalog-card-cta-request-inactive-label">
+            {t("catalogue.addToRequest")}
+          </span>
+        )}
       </Button>
     </div>
   );

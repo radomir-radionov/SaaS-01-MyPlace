@@ -1,7 +1,9 @@
 import { NextRequest } from "next/server";
 import {
   createReviewBodySchema,
+  reviewItemKindSchema,
   reviewSortValues,
+  type ReviewItemKind,
   type ReviewSort,
 } from "@/domains/business/schemas";
 import { requireShopperRole } from "@/app/api/_lib/business-access-auth";
@@ -34,6 +36,21 @@ function parseSort(value: string | null): ReviewSort {
   return "newest";
 }
 
+function parseReviewScopeFromQuery(params: URLSearchParams): {
+  itemKind: ReviewItemKind;
+  itemId: number;
+} | null {
+  const itemKindRaw = params.get("itemKind");
+  const itemIdRaw = params.get("itemId");
+  if (!itemKindRaw && !itemIdRaw) return null;
+  if (!itemKindRaw || !itemIdRaw) {
+    throw new Error("itemKind and itemId must be provided together");
+  }
+  const itemKind = reviewItemKindSchema.parse(itemKindRaw);
+  const itemId = z.coerce.number().int().positive().parse(itemIdRaw);
+  return { itemKind, itemId };
+}
+
 export async function GET(request: NextRequest, context: RouteContext) {
   try {
     const { id } = await context.params;
@@ -43,6 +60,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
     }
 
     const sort = parseSort(request.nextUrl.searchParams.get("sort"));
+    const scope = parseReviewScopeFromQuery(request.nextUrl.searchParams);
     const limitRaw = parseInt(
       request.nextUrl.searchParams.get("limit") ?? "50",
       10,
@@ -55,8 +73,8 @@ export async function GET(request: NextRequest, context: RouteContext) {
     const offset = Math.max(Number.isNaN(offsetRaw) ? 0 : offsetRaw, 0);
 
     const [stats, reviewList] = await Promise.all([
-      getReviewStats(businessId),
-      getReviewsForBusiness(businessId, { sort, limit, offset }),
+      getReviewStats(businessId, scope),
+      getReviewsForBusiness(businessId, { sort, limit, offset, scope }),
     ]);
 
     return Response.json({
@@ -64,7 +82,16 @@ export async function GET(request: NextRequest, context: RouteContext) {
       totalCount: stats.totalCount,
       reviews: reviewList,
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof z.ZodError) {
+      return Response.json(
+        { error: "Invalid review scope", details: error.issues },
+        { status: 400 },
+      );
+    }
+    if (error instanceof Error && error.message.includes("itemKind")) {
+      return Response.json({ error: error.message }, { status: 400 });
+    }
     return Response.json({ error: "Failed to fetch reviews" }, { status: 500 });
   }
 }
@@ -102,6 +129,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
         { error: "You already submitted a review recently. Try again later." },
         { status: 429 },
       );
+    }
+    if (error instanceof Error && error.message === "Review target item not found") {
+      return Response.json({ error: error.message }, { status: 404 });
     }
     return Response.json({ error: "Failed to submit review" }, { status: 500 });
   }

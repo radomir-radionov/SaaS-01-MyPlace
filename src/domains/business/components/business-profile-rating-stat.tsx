@@ -13,7 +13,7 @@ export function BusinessProfileRatingStat({
   businessId: number;
   slug: string;
 }) {
-  const t = useTranslations("business.reviews");
+  const tCatalogue = useTranslations("business.catalogue");
   const { data, isPending } = useBusinessReviews(businessId, {
     sort: "newest",
     limit: 1,
@@ -36,8 +36,8 @@ export function BusinessProfileRatingStat({
   return (
     <Link
       href={`/business/${slug}/reviews`}
-      className="flex items-center gap-1.5 text-xs font-semibold text-brand-muted transition-colors hover:text-brand-accent"
-      aria-label={`${formatted} out of 5 (${data.totalCount})`}
+      className="flex items-center gap-1.5 text-sm transition-colors hover:text-brand-accent"
+      aria-label={`${formatted} out of 5, ${tCatalogue("ratingCount", { count: data.totalCount })}`}
     >
       <Star
         className={cn(
@@ -46,9 +46,12 @@ export function BusinessProfileRatingStat({
         )}
         aria-hidden
       />
-      <span>
-        <b className="text-brand-text">{formatted}</b> ({data.totalCount}){" "}
-        {t("title")}
+      <span className="font-semibold tabular-nums text-brand-text">{formatted}</span>
+      <span aria-hidden className="text-brand-muted/70">
+        &middot;
+      </span>
+      <span className="font-medium text-brand-muted">
+        {tCatalogue("ratingCount", { count: data.totalCount })}
       </span>
     </Link>
   );

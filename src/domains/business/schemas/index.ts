@@ -49,6 +49,7 @@ export type Service = {
   currency: CatalogCurrencyCode;
   category: string | null;
   image: string | null;
+  images: string[];
   active: boolean;
   sortOrder: number;
   averageRating: number | null;
@@ -64,6 +65,7 @@ export type Product = {
   currency: CatalogCurrencyCode;
   category: string | null;
   image: string | null;
+  images: string[];
   active: boolean;
   sortOrder: number;
   averageRating: number | null;
@@ -73,19 +75,25 @@ export type Product = {
 export type Review = {
   id: number;
   businessId: number;
+  itemKind: "service" | "product" | null;
+  itemId: number | null;
   rating: number;
   comment: string;
+  imageUrls: string[];
   authorName: string | null;
   submitterFingerprint: string;
   createdAt: Date;
 };
+
+export const BUSINESS_DESCRIPTION_MAX_LENGTH = 400;
+export const CATALOG_ITEM_DESCRIPTION_MAX_LENGTH = 400;
 
 export const insertBusinessSchema = z.object({
   slug: z.string(),
   name: z.string(),
   email: z.string().email(),
   password: z.string(),
-  description: z.string(),
+  description: z.string().trim().max(BUSINESS_DESCRIPTION_MAX_LENGTH),
   category: z.string(),
   address: z.string(),
   phone: z.string(),
@@ -110,15 +118,17 @@ export const insertBusinessSchema = z.object({
 export type InsertBusiness = z.infer<typeof insertBusinessSchema>;
 
 const priceField = z.union([z.string(), z.number()]);
+const catalogImagesField = z.array(z.string().trim().min(1)).max(6);
 
 export const insertServiceSchema = z.object({
   businessId: z.number().int(),
   name: z.string(),
-  description: z.string(),
+  description: z.string().trim().max(CATALOG_ITEM_DESCRIPTION_MAX_LENGTH),
   price: priceField,
   currency: catalogCurrencySchema.optional(),
   category: z.string().optional().nullable(),
   image: z.string().optional().nullable(),
+  images: catalogImagesField.optional(),
   active: z.boolean().optional(),
   sortOrder: z.number().int().min(0).optional(),
 });
@@ -128,11 +138,12 @@ export type InsertService = z.infer<typeof insertServiceSchema>;
 export const insertProductSchema = z.object({
   businessId: z.number().int(),
   name: z.string(),
-  description: z.string(),
+  description: z.string().trim().max(CATALOG_ITEM_DESCRIPTION_MAX_LENGTH),
   price: priceField,
   currency: catalogCurrencySchema.optional(),
   category: z.string().optional().nullable(),
   image: z.string().optional().nullable(),
+  images: catalogImagesField.optional(),
   active: z.boolean().optional(),
   sortOrder: z.number().int().min(0).optional(),
 });
@@ -147,10 +158,32 @@ export const catalogReorderBodySchema = z.object({
 
 export type CatalogReorderBody = z.infer<typeof catalogReorderBodySchema>;
 
+export const REVIEW_COMMENT_MAX_LENGTH = 360;
+export const REVIEW_COMMENT_MIN_LENGTH = 10;
+export const REVIEW_IMAGE_MAX_COUNT = 4;
+export const REVIEW_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+export const reviewItemKindValues = ["service", "product"] as const;
+export type ReviewItemKind = (typeof reviewItemKindValues)[number];
+export const reviewItemKindSchema = z.enum(reviewItemKindValues);
+
+const reviewImageUrlsField = z
+  .array(z.string().trim().url().min(1))
+  .max(REVIEW_IMAGE_MAX_COUNT)
+  .transform((urls) =>
+    urls.filter((url, index, list) => list.indexOf(url) === index),
+  );
+
 /** Client/API payload for creating a review (fingerprint is set server-side). */
 export const createReviewBodySchema = z.object({
   rating: z.number().int().min(1).max(5),
-  comment: z.string().trim().min(1).max(2000),
+  comment: z
+    .string()
+    .trim()
+    .min(REVIEW_COMMENT_MIN_LENGTH)
+    .max(REVIEW_COMMENT_MAX_LENGTH),
+  imageUrls: reviewImageUrlsField.optional().default([]),
+  itemKind: reviewItemKindSchema.optional().nullable(),
+  itemId: z.number().int().positive().optional().nullable(),
   authorName: z
     .union([z.string().max(120), z.null()])
     .optional()
@@ -159,6 +192,25 @@ export const createReviewBodySchema = z.object({
       const t = v.trim();
       return t.length ? t : null;
     }),
+}).superRefine((value, ctx) => {
+  const hasKind = value.itemKind != null;
+  const hasId = value.itemId != null;
+  if (hasKind !== hasId) {
+    if (!hasKind) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["itemKind"],
+        message: "itemKind is required when itemId is provided",
+      });
+    }
+    if (!hasId) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["itemId"],
+        message: "itemId is required when itemKind is provided",
+      });
+    }
+  }
 });
 
 export type CreateReviewBody = z.infer<typeof createReviewBodySchema>;

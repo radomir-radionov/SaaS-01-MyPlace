@@ -5,15 +5,15 @@ export const BUSINESS_CATALOGUE_CARD_HEIGHT_PX = 410;
 export const BUSINESS_CATALOGUE_CARD_IMAGE_HEIGHT_PX = 280;
 
 export const BUSINESS_CATALOGUE_CARD_SIZE_CLASS =
-  "flex min-h-[420px] w-full flex-col overflow-hidden";
+  "flex h-full w-full min-h-0 flex-col overflow-hidden";
 export const BUSINESS_CATALOGUE_CARD_IMAGE_CLASS =
   "relative aspect-[25/33] w-full shrink-0 overflow-hidden rounded-b-xl bg-muted/30";
 export const BUSINESS_CATALOGUE_CARD_BODY_CLASS =
-  "flex min-h-0 flex-1 flex-col gap-1.5 p-3 xl:gap-2";
+  "flex min-h-0 flex-1 flex-col justify-start gap-1.5 p-3 xl:gap-2";
 
 /** Shared responsive grid for business catalogue cards (public + editor). */
 export const BUSINESS_CATALOGUE_GRID_CLASS =
-  "scroll-mt-20 grid w-full gap-4 [grid-template-columns:repeat(auto-fit,minmax(210px,1fr))]";
+  "scroll-mt-20 grid w-full min-w-0 gap-3 grid-cols-1 catalog-2col:grid-cols-2 catalog-3col:grid-cols-3 catalog-4col:grid-cols-4 catalog-5col:grid-cols-5";
 
 /** Home catalog “Pages” — fixed image ratio + fixed body height → uniform cards. */
 export const CATALOG_SEARCH_PAGE_CARD_WIDTH_PX = 250;

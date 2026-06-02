@@ -61,6 +61,7 @@ export const DEMO_CAFE_MEDIA = {
 export type DemoCafeCatalogItem = {
   name: string;
   image: string | null;
+  images?: string[];
   category?: string | null;
 };
 
@@ -85,7 +86,8 @@ export function applyDemoCafeServiceImage<T extends DemoCafeCatalogItem>(
   item: T,
 ): T {
   if (businessSlug !== "demo-cafe" || item.image) return item;
-  return { ...item, image: serviceImageForCategory(item.category) };
+  const image = serviceImageForCategory(item.category);
+  return { ...item, image, images: item.images?.length ? item.images : [image] };
 }
 
 export function applyDemoCafeProductImage<T extends DemoCafeCatalogItem>(
@@ -93,5 +95,6 @@ export function applyDemoCafeProductImage<T extends DemoCafeCatalogItem>(
   item: T,
 ): T {
   if (businessSlug !== "demo-cafe" || item.image) return item;
-  return { ...item, image: productImageForCategory(item.category) };
+  const image = productImageForCategory(item.category);
+  return { ...item, image, images: item.images?.length ? item.images : [image] };
 }

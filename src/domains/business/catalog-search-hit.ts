@@ -22,6 +22,7 @@ function catalogSearchItemBase(
     currency: normalizeCatalogCurrency(raw.currency),
     category: raw.category,
     image: raw.image,
+    images: raw.images.length ? raw.images : raw.image ? [raw.image] : [],
     active: true,
     sortOrder: 0,
     averageRating: null,

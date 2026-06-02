@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback } from "react";
-import { ArrowUpDown } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { ArrowUpDown, Share2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import {
   DropdownMenu,
@@ -28,6 +29,8 @@ export type BusinessReviewsListProps = {
   emptyHint?: string;
   sortSelectId?: string;
   showSortControl?: boolean;
+  focusReviewId?: number | null;
+  getReviewShareUrl?: (review: ReviewPublic) => string | null;
 };
 
 export function BusinessReviewsList({
@@ -43,9 +46,19 @@ export function BusinessReviewsList({
   emptyHint,
   sortSelectId = "review-sort",
   showSortControl = true,
+  focusReviewId,
+  getReviewShareUrl,
 }: BusinessReviewsListProps) {
+  const REVIEW_PREVIEW_LENGTH = 220;
   const t = useTranslations("business.reviews");
   const locale = useLocale();
+  const [expandedReviewIds, setExpandedReviewIds] = useState<Set<number>>(
+    () => new Set(),
+  );
+  const getDisplayName = useCallback(
+    (authorName?: string | null) => authorName?.trim() || t("anonymous"),
+    [t],
+  );
 
   const formatDate = useCallback(
     (d: Date | string) => {
@@ -57,8 +70,64 @@ export function BusinessReviewsList({
     [locale],
   );
 
+  const getAvatarLetter = useCallback((name: string) => {
+    const firstChar = name.trim().charAt(0);
+    return firstChar ? firstChar.toUpperCase() : "?";
+  }, []);
+
+  const copyReviewLink = useCallback(
+    async (review: ReviewPublic) => {
+      if (typeof window === "undefined") return;
+
+      const shareUrl = getReviewShareUrl?.(review);
+      const reviewUrl = shareUrl ? new URL(shareUrl) : new URL(window.location.href);
+      reviewUrl.hash = `review-${review.id}`;
+
+      try {
+        await navigator.clipboard.writeText(reviewUrl.toString());
+        toast.success(t("copyLinkSuccess"));
+      } catch {
+        toast.error(t("copyLinkError"));
+      }
+    },
+    [getReviewShareUrl, t],
+  );
+  const toggleExpandedReview = useCallback((reviewId: number) => {
+    setExpandedReviewIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(reviewId)) {
+        next.delete(reviewId);
+      } else {
+        next.add(reviewId);
+      }
+      return next;
+    });
+  }, []);
+  const toPreviewComment = useCallback((comment: string) => {
+    if (comment.length <= REVIEW_PREVIEW_LENGTH) return comment;
+    const sliced = comment.slice(0, REVIEW_PREVIEW_LENGTH).trimEnd();
+    const lastSpaceIdx = sliced.lastIndexOf(" ");
+    const safeSlice =
+      lastSpaceIdx > REVIEW_PREVIEW_LENGTH * 0.6
+        ? sliced.slice(0, lastSpaceIdx)
+        : sliced;
+    return `${safeSlice}...`;
+  }, []);
+
+  useEffect(() => {
+    if (!focusReviewId) return;
+    const node = document.getElementById(`review-${focusReviewId}`);
+    if (!node) return;
+    node.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [focusReviewId, reviews]);
+
   return (
-    <div className={cn("flex min-h-0 flex-1 flex-col", compact && "gap-3")}>
+    <div
+      className={cn(
+        "flex min-h-0 flex-col",
+        compact ? "flex-1 gap-2" : "flex-1",
+      )}
+    >
       {showSortControl ? (
         <div className={cn("flex justify-end", compact ? "px-4 pt-3" : "mb-1")}>
           <DropdownMenu>
@@ -99,8 +168,10 @@ export function BusinessReviewsList({
 
       <div
         className={cn(
-          "min-h-0 flex-1 overflow-y-auto",
-          compact ? (showSortControl ? "px-4" : "px-4 pt-3") : "",
+          "min-h-0 overflow-y-auto",
+          compact
+            ? cn("flex-1", showSortControl ? "px-4" : "px-4 pt-1")
+            : "min-h-0 flex-1",
         )}
       >
         {isLoading ? (
@@ -115,36 +186,128 @@ export function BusinessReviewsList({
             ) : null}
           </div>
         ) : (
-          <ul className={cn("space-y-4", compact && "space-y-3")}>
-            {reviews.map((r) => (
-              <li
-                key={r.id}
-                className="border-b border-brand-border pb-4 last:border-0 last:pb-0"
-              >
-                <div className="mb-2 flex flex-wrap items-center gap-2">
-                  <StarRating value={r.rating} readOnly size="sm" />
-                  <span
-                    className={cn(
-                      "font-medium text-brand-text",
-                      compact ? "text-xs" : "text-sm",
-                    )}
-                  >
-                    {r.authorName?.trim() || t("anonymous")}
-                  </span>
-                  <span className="text-xs text-brand-muted">
-                    {formatDate(r.createdAt)}
-                  </span>
-                </div>
-                <p
+          <ul className={cn("space-y-5", compact && "space-y-4")}>
+            {reviews.map((r) => {
+              const displayName = getDisplayName(r.authorName);
+              const avatarLetter = getAvatarLetter(displayName);
+              const canExpand = r.comment.length > REVIEW_PREVIEW_LENGTH;
+              const isExpanded = expandedReviewIds.has(r.id);
+              const previewComment = toPreviewComment(r.comment);
+              const renderedComment =
+                canExpand && !isExpanded ? previewComment : r.comment;
+              const imageUrls = r.imageUrls ?? [];
+
+              return (
+                <li
+                  key={r.id}
+                  id={`review-${r.id}`}
                   className={cn(
-                    "whitespace-pre-wrap leading-relaxed text-brand-text/80",
-                    compact ? "text-xs" : "text-sm",
+                    "group relative rounded-2xl border border-brand-border/70 bg-background",
+                    compact ? "px-3 py-2.5" : "px-4 py-3",
                   )}
                 >
-                  {r.comment}
-                </p>
-              </li>
-            ))}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className={cn(
+                      "absolute bottom-3 right-3 shrink-0 rounded-2xl bg-muted/50 text-muted-foreground/70 opacity-0 pointer-events-none transition-opacity group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto hover:bg-muted/70 hover:text-muted-foreground/85 focus-visible:opacity-100 focus-visible:pointer-events-auto",
+                      compact ? "size-6" : "size-7",
+                    )}
+                    aria-label={t("copyLinkLabel")}
+                    title={t("copyLinkLabel")}
+                    onClick={() => void copyReviewLink(r)}
+                  >
+                    <Share2 className={compact ? "size-2.5" : "size-3"} />
+                  </Button>
+                  <div className="flex items-start gap-3">
+                    <div
+                      className={cn(
+                        "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted text-foreground",
+                        compact
+                          ? "size-7 text-[11px] font-semibold"
+                          : "size-8 text-xs font-semibold",
+                      )}
+                      aria-hidden="true"
+                    >
+                      {avatarLetter}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                          <span
+                            className={cn(
+                              "font-medium text-brand-text",
+                              compact ? "text-xs" : "text-sm",
+                            )}
+                          >
+                            {displayName}
+                          </span>
+                          <span className="text-xs text-brand-muted">
+                            {formatDate(r.createdAt)}
+                          </span>
+                        </div>
+                        <div className="shrink-0">
+                          <StarRating value={r.rating} readOnly size="sm" />
+                        </div>
+                      </div>
+                      <p
+                        className={cn(
+                          "mt-1.5 whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed text-brand-text/80",
+                          compact
+                            ? "min-h-10 pr-10 text-sm"
+                            : "min-h-12 pr-11 text-base",
+                        )}
+                      >
+                        {renderedComment}
+                        {canExpand && !isExpanded ? " " : null}
+                        {canExpand && !isExpanded ? (
+                          <button
+                            type="button"
+                            className="inline font-medium text-brand-accent hover:underline"
+                            onClick={() => toggleExpandedReview(r.id)}
+                          >
+                            {t("showMore")}
+                          </button>
+                        ) : null}
+                      </p>
+                      {canExpand && isExpanded ? (
+                        <button
+                          type="button"
+                          className="mt-1 text-xs font-medium text-brand-accent hover:underline"
+                          onClick={() => toggleExpandedReview(r.id)}
+                        >
+                          {t("showLess")}
+                        </button>
+                      ) : null}
+                      {imageUrls.length > 0 ? (
+                        <div className={cn("mt-2 grid grid-cols-4 gap-2", compact && "gap-1.5")}>
+                          {imageUrls.slice(0, 4).map((url, index) => (
+                            <a
+                              key={`${r.id}-${url}-${index}`}
+                              href={url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="relative block aspect-square overflow-hidden rounded-md border border-brand-border bg-muted"
+                              aria-label={t("viewImage", { index: index + 1 })}
+                            >
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={url}
+                                alt={t("attachedImageAlt", { index: index + 1 })}
+                                className="h-full w-full object-cover"
+                                referrerPolicy="no-referrer"
+                                loading="lazy"
+                              />
+                            </a>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         )}
       </div>

@@ -39,12 +39,20 @@ import { Skeleton } from "@/shared/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
 
 type RequestKindFilter = "all" | "service" | "product";
+const REQUEST_KIND_FILTERS = ["all", "service", "product"] as const satisfies readonly RequestKindFilter[];
 type RequestGroup = {
   businessId: number;
   entries: CatalogueItem[];
   primaryEntry: CatalogueItem;
   primaryKey: string;
 };
+
+function parseRequestKindFilter(value: string | null): RequestKindFilter {
+  if (value && (REQUEST_KIND_FILTERS as readonly string[]).includes(value)) {
+    return value as RequestKindFilter;
+  }
+  return "all";
+}
 
 const requestsWorkspacePanelClassName = cn(
   "flex min-h-0 flex-1 overflow-hidden bg-card",
@@ -204,7 +212,9 @@ export function ConsumerRequestsPageClient() {
     clearActiveRequest,
     removeFromRequest,
   } = clientRequests;
-  const [kindFilter, setKindFilter] = useState<RequestKindFilter>("all");
+  const [kindFilter, setKindFilter] = useState<RequestKindFilter>(() =>
+    parseRequestKindFilter(searchParams.get("kind")),
+  );
   const [detailEntry, setDetailEntry] = useState<CatalogueItem | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const { entries, isLoading } = useResolvedCatalogItemKeys(
@@ -345,6 +355,58 @@ export function ConsumerRequestsPageClient() {
 
   const showMobilePanel = itemFromUrl != null || businessIdFromUrl != null;
 
+  useEffect(() => {
+    const nextParams = new URLSearchParams(searchParams.toString());
+    if (kindFilter !== "all") {
+      nextParams.set("kind", kindFilter);
+    } else {
+      nextParams.delete("kind");
+    }
+
+    const currentQuery = searchParams.toString();
+    const nextQuery = nextParams.toString();
+    if (currentQuery === nextQuery) return;
+
+    router.replace(nextQuery.length > 0 ? `/requests?${nextQuery}` : "/requests", {
+      scroll: false,
+    });
+  }, [kindFilter, router, searchParams]);
+
+  const buildRequestsHref = useCallback(
+    (patch: {
+      business?: number | null;
+      item?: string | null;
+    }): string => {
+      const params = new URLSearchParams(searchParams.toString());
+
+      if (patch.business !== undefined) {
+        if (patch.business == null) {
+          params.delete("business");
+        } else {
+          params.set("business", String(patch.business));
+        }
+      }
+
+      if (patch.item !== undefined) {
+        if (!patch.item) {
+          params.delete("item");
+        } else {
+          params.set("item", patch.item);
+        }
+      }
+
+      if (kindFilter !== "all") {
+        params.set("kind", kindFilter);
+      } else {
+        params.delete("kind");
+      }
+
+      const query = params.toString();
+      return query.length > 0 ? `/requests?${query}` : "/requests";
+    },
+    [kindFilter, searchParams],
+  );
+
   const formatCategory = useCallback(
     (category: string) =>
       category === UNCATEGORIZED ? tBusiness("otherCategory") : category,
@@ -357,7 +419,9 @@ export function ConsumerRequestsPageClient() {
       variant="ghost"
       size="sm"
       className="h-9 gap-1.5 rounded-full bg-muted/80 px-4 text-foreground hover:bg-muted md:hidden"
-      onClick={() => router.replace("/requests")}
+      onClick={() =>
+        router.replace(buildRequestsHref({ business: null, item: null }))
+      }
     >
       <ChevronLeft className="size-4 shrink-0" aria-hidden />
       {t("backToList")}
@@ -367,9 +431,9 @@ export function ConsumerRequestsPageClient() {
   const handleSelectBusiness = useCallback(
     (group: RequestGroup) => {
       setActiveRequest(group.primaryKey);
-      router.replace(`/requests?business=${group.businessId}`);
+      router.replace(buildRequestsHref({ business: group.businessId, item: null }));
     },
-    [router, setActiveRequest],
+    [buildRequestsHref, router, setActiveRequest],
   );
 
   const handleSelectItem = useCallback(
@@ -378,12 +442,12 @@ export function ConsumerRequestsPageClient() {
       setActiveRequest(key);
       const businessId = parseCatalogItemStorageKey(key)?.businessId;
       if (businessId != null) {
-        router.replace(`/requests?business=${businessId}`);
+        router.replace(buildRequestsHref({ business: businessId, item: null }));
       } else {
-        router.replace(`/requests?item=${encodeURIComponent(key)}`);
+        router.replace(buildRequestsHref({ item: key, business: null }));
       }
     },
-    [router, setActiveRequest],
+    [buildRequestsHref, router, setActiveRequest],
   );
 
   const handleOpenItemDetail = useCallback(
@@ -421,7 +485,7 @@ export function ConsumerRequestsPageClient() {
         if (isSelectedBusiness && isSelectedItem) {
           const nextEntry = remainingInGroup[0]!;
           setActiveRequest(catalogItemStorageKey(nextEntry));
-          router.replace(`/requests?business=${group.businessId}`);
+          router.replace(buildRequestsHref({ business: group.businessId, item: null }));
         }
         return;
       }
@@ -432,17 +496,20 @@ export function ConsumerRequestsPageClient() {
 
       if (remainingGroups.length === 0) {
         clearActiveRequest();
-        router.replace("/requests");
+        router.replace(buildRequestsHref({ business: null, item: null }));
         return;
       }
 
       if (isSelectedBusiness) {
         const nextGroup = remainingGroups[0]!;
         setActiveRequest(nextGroup.primaryKey);
-        router.replace(`/requests?business=${nextGroup.businessId}`);
+        router.replace(
+          buildRequestsHref({ business: nextGroup.businessId, item: null }),
+        );
       }
     },
     [
+      buildRequestsHref,
       clearActiveRequest,
       groupedEntries,
       removeFromRequest,

@@ -7,6 +7,7 @@ import type {
   Service,
   ReviewPublic,
   ReviewSort,
+  ReviewItemKind,
   CatalogSearchResponse,
   CatalogFacetsResponse,
   CatalogPagesResponse,
@@ -96,15 +97,38 @@ export type BusinessReviewsPayload = {
 
 export function useBusinessReviews(
   businessId: number | undefined,
-  options: { sort: ReviewSort; limit: number; offset: number },
+  options: {
+    sort: ReviewSort;
+    limit: number;
+    offset: number;
+    itemKind?: ReviewItemKind;
+    itemId?: number;
+  },
 ) {
-  const { sort, limit, offset } = options;
+  const { sort, limit, offset, itemKind, itemId } = options;
   return useQuery({
-    queryKey: ["reviews", businessId, sort, limit, offset],
-    queryFn: () =>
-      fetchAPI<BusinessReviewsPayload>(
-        `/businesses/${businessId}/reviews?sort=${sort}&limit=${limit}&offset=${offset}`,
-      ),
+    queryKey: [
+      "reviews",
+      businessId,
+      itemKind ?? null,
+      itemId ?? null,
+      sort,
+      limit,
+      offset,
+    ],
+    queryFn: () => {
+      const params = new URLSearchParams();
+      params.set("sort", sort);
+      params.set("limit", String(limit));
+      params.set("offset", String(offset));
+      if (itemKind && itemId) {
+        params.set("itemKind", itemKind);
+        params.set("itemId", String(itemId));
+      }
+      return fetchAPI<BusinessReviewsPayload>(
+        `/businesses/${businessId}/reviews?${params.toString()}`,
+      );
+    },
     enabled: !!businessId,
   });
 }

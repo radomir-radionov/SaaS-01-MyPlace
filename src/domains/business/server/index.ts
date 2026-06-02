@@ -9,6 +9,7 @@ import {
   type Review,
   type ReviewPublic,
   type CreateReviewBody,
+  type ReviewItemKind,
   type ReviewSort,
   type CatalogSearchResponse,
   type CatalogSearchServiceHit,
@@ -161,17 +162,58 @@ type ServiceRow = {
   currency?: string | null;
   category: string | null;
   image: string | null;
+  images?: unknown;
   active: boolean;
   sort_order?: number | null;
   average_rating?: string | number | null;
   review_count?: number | null;
 };
 
+function normalizeCatalogImages(
+  images: unknown,
+  fallbackImage: string | null | undefined,
+): string[] {
+  const normalized = Array.isArray(images)
+    ? images
+        .filter((value): value is string => typeof value === "string")
+        .map((value) => value.trim())
+        .filter(Boolean)
+    : [];
+  if (normalized.length > 0) {
+    return normalized.slice(0, 6);
+  }
+  const fallback = fallbackImage?.trim();
+  return fallback ? [fallback] : [];
+}
+
+function resolveCatalogImagePayload(input: {
+  image?: string | null;
+  images?: string[];
+}): { image: string | null; images: string[] } {
+  const fromImages = (input.images ?? []).map((value) => value.trim()).filter(Boolean);
+  const normalized = fromImages.length > 0 ? fromImages.slice(0, 6) : [];
+  const fallback = input.image?.trim();
+  if (normalized.length > 0) {
+    return {
+      image: normalized[0] ?? null,
+      images: normalized,
+    };
+  }
+  if (fallback) {
+    return {
+      image: fallback,
+      images: [fallback],
+    };
+  }
+  return { image: null, images: [] };
+}
+
 function mapService(row: ServiceRow): Service {
   const reviewCount = row.review_count ?? 0;
   const rawAvg = row.average_rating;
   const averageRating =
     rawAvg != null && reviewCount > 0 ? Number(rawAvg) : null;
+  const images = normalizeCatalogImages(row.images, row.image);
   return {
     id: row.id,
     businessId: row.business_id,
@@ -180,7 +222,8 @@ function mapService(row: ServiceRow): Service {
     price: String(row.price),
     currency: normalizeCatalogCurrency(row.currency),
     category: row.category,
-    image: row.image,
+    image: images[0] ?? null,
+    images,
     active: row.active,
     sortOrder: row.sort_order ?? 0,
     averageRating,
@@ -197,6 +240,7 @@ type ProductRow = {
   currency?: string | null;
   category: string | null;
   image: string | null;
+  images?: unknown;
   active: boolean;
   sort_order?: number | null;
   average_rating?: string | number | null;
@@ -208,6 +252,7 @@ function mapProduct(row: ProductRow): Product {
   const rawAvg = row.average_rating;
   const averageRating =
     rawAvg != null && reviewCount > 0 ? Number(rawAvg) : null;
+  const images = normalizeCatalogImages(row.images, row.image);
   return {
     id: row.id,
     businessId: row.business_id,
@@ -216,7 +261,8 @@ function mapProduct(row: ProductRow): Product {
     price: String(row.price),
     currency: normalizeCatalogCurrency(row.currency),
     category: row.category,
-    image: row.image,
+    image: images[0] ?? null,
+    images,
     active: row.active,
     sortOrder: row.sort_order ?? 0,
     averageRating,
@@ -370,8 +416,11 @@ async function nextCatalogSortOrder(
 type ReviewRow = {
   id: number;
   business_id: number;
+  item_kind: ReviewItemKind | null;
+  item_id: number | null;
   rating: number;
   comment: string;
+  image_urls: string[] | null;
   author_name: string | null;
   submitter_fingerprint: string;
   created_at: string;
@@ -381,8 +430,11 @@ function mapReview(row: ReviewRow): Review {
   return {
     id: row.id,
     businessId: row.business_id,
+    itemKind: row.item_kind,
+    itemId: row.item_id,
     rating: row.rating,
     comment: row.comment,
+    imageUrls: (row.image_urls ?? []).filter((value) => value.trim().length > 0),
     authorName: row.author_name,
     submitterFingerprint: row.submitter_fingerprint,
     createdAt: new Date(row.created_at),
@@ -466,6 +518,7 @@ const demoServices: Service[] = DEMO_CAFE_SERVICES.map((seed, index) => {
     currency: DEFAULT_CATALOG_CURRENCY,
     category: seed.category,
     image: null,
+    images: [],
     active: true,
     sortOrder,
     averageRating: seed.averageRating ?? null,
@@ -477,9 +530,12 @@ const demoReviews: Review[] = [
   {
     id: 1,
     businessId: 1,
+    itemKind: null,
+    itemId: null,
     rating: 5,
     comment:
       "Wonderful experience from start to finish. The team was professional and the space is spotless.",
+    imageUrls: [],
     authorName: "Alex M.",
     submitterFingerprint: "demo-fp-1",
     createdAt: new Date(Date.now() - 5 * 86400000),
@@ -487,9 +543,12 @@ const demoReviews: Review[] = [
   {
     id: 2,
     businessId: 1,
+    itemKind: null,
+    itemId: null,
     rating: 4,
     comment:
       "Very happy with my visit. Only minor wait at peak time — still worth it.",
+    imageUrls: [],
     authorName: "Sam",
     submitterFingerprint: "demo-fp-2",
     createdAt: new Date(Date.now() - 2 * 86400000),
@@ -497,8 +556,11 @@ const demoReviews: Review[] = [
   {
     id: 3,
     businessId: 1,
+    itemKind: null,
+    itemId: null,
     rating: 5,
     comment: "Highly recommend. Fair prices and great attention to detail.",
+    imageUrls: [],
     authorName: null,
     submitterFingerprint: "demo-fp-3",
     createdAt: new Date(Date.now() - 86400000),
@@ -519,6 +581,7 @@ const demoProducts: Product[] = DEMO_CAFE_PRODUCTS.map((seed, index) => {
     currency: DEFAULT_CATALOG_CURRENCY,
     category: seed.category,
     image: null,
+    images: [],
     active: true,
     sortOrder,
     averageRating: seed.averageRating ?? null,
@@ -548,10 +611,21 @@ function isMissingCatalogCurrencyColumnError(message: string): boolean {
   return message.includes("Could not find the 'currency' column");
 }
 
+function isMissingCatalogImagesColumnError(message: string): boolean {
+  return message.includes("Could not find the 'images' column");
+}
+
 function withoutCatalogCurrencyColumn(
   row: Record<string, unknown>,
 ): Record<string, unknown> {
   const { currency: _omit, ...rest } = row;
+  return rest;
+}
+
+function withoutCatalogImagesColumn(
+  row: Record<string, unknown>,
+): Record<string, unknown> {
+  const { images: _omit, ...rest } = row;
   return rest;
 }
 
@@ -574,6 +648,17 @@ async function insertCatalogRow(
       .select()
       .single();
   }
+  if (
+    result.error &&
+    row.images !== undefined &&
+    isMissingCatalogImagesColumnError(result.error.message)
+  ) {
+    result = await sb
+      .from(table)
+      .insert(withoutCatalogImagesColumn(row))
+      .select()
+      .single();
+  }
   if (result.error) throw new Error(result.error.message);
   return result.data as ServiceRow | ProductRow;
 }
@@ -593,6 +678,18 @@ async function updateCatalogRow(
     result = await sb
       .from(table)
       .update(withoutCatalogCurrencyColumn(row))
+      .eq("id", id)
+      .select()
+      .single();
+  }
+  if (
+    result.error &&
+    row.images !== undefined &&
+    isMissingCatalogImagesColumnError(result.error.message)
+  ) {
+    result = await sb
+      .from(table)
+      .update(withoutCatalogImagesColumn(row))
       .eq("id", id)
       .select()
       .single();
@@ -811,6 +908,10 @@ export async function deleteBusiness(id: number): Promise<void> {
 }
 
 export async function createService(service: InsertService): Promise<Service> {
+  const media = resolveCatalogImagePayload({
+    image: service.image,
+    images: service.images,
+  });
   const sb = getSupabaseAdmin();
   if (!sb) {
     const nextId = demoServices.length
@@ -831,7 +932,8 @@ export async function createService(service: InsertService): Promise<Service> {
       price: priceStr,
       currency: normalizeCatalogCurrency(service.currency),
       category: service.category ?? null,
-      image: service.image ?? null,
+      image: media.image,
+      images: media.images,
       active: service.active ?? true,
       sortOrder,
       averageRating: null,
@@ -854,7 +956,8 @@ export async function createService(service: InsertService): Promise<Service> {
     price: priceToDecimalInput(service.price)!,
     currency: normalizeCatalogCurrency(service.currency),
     category: service.category ?? null,
-    image: service.image ?? null,
+    image: media.image,
+    images: media.images,
     active: service.active ?? true,
     sort_order: sortOrder,
   });
@@ -923,6 +1026,10 @@ export async function updateService(
   id: number,
   updates: Partial<InsertService>,
 ): Promise<Service> {
+  const media = resolveCatalogImagePayload({
+    image: updates.image,
+    images: updates.images,
+  });
   const sb = getSupabaseAdmin();
   if (!sb) {
     const index = demoServices.findIndex((s) => s.id === id);
@@ -934,6 +1041,14 @@ export async function updateService(
     const merged: Service = {
       ...prev,
       ...restUpd,
+      image:
+        updates.image !== undefined || updates.images !== undefined
+          ? media.image
+          : prev.image,
+      images:
+        updates.image !== undefined || updates.images !== undefined
+          ? media.images
+          : prev.images,
       price:
         nextPrice !== undefined
           ? typeof nextPrice === "number"
@@ -955,7 +1070,10 @@ export async function updateService(
     row.currency = normalizeCatalogCurrency(updates.currency);
   }
   if (updates.category !== undefined) row.category = updates.category;
-  if (updates.image !== undefined) row.image = updates.image;
+  if (updates.image !== undefined || updates.images !== undefined) {
+    row.image = media.image;
+    row.images = media.images;
+  }
   if (updates.active !== undefined) row.active = updates.active;
   const data = await updateCatalogRow(sb, "services", id, row);
   return mapService(data as ServiceRow);
@@ -975,6 +1093,10 @@ export async function deleteService(id: number): Promise<void> {
 }
 
 export async function createProduct(product: InsertProduct): Promise<Product> {
+  const media = resolveCatalogImagePayload({
+    image: product.image,
+    images: product.images,
+  });
   const sb = getSupabaseAdmin();
   if (!sb) {
     const nextId = demoProducts.length
@@ -993,7 +1115,8 @@ export async function createProduct(product: InsertProduct): Promise<Product> {
       price: priceStr,
       currency: normalizeCatalogCurrency(product.currency),
       category: product.category ?? null,
-      image: product.image ?? null,
+      image: media.image,
+      images: media.images,
       active: product.active ?? true,
       sortOrder,
       averageRating: null,
@@ -1016,7 +1139,8 @@ export async function createProduct(product: InsertProduct): Promise<Product> {
     price: priceToDecimalInput(product.price)!,
     currency: normalizeCatalogCurrency(product.currency),
     category: product.category ?? null,
-    image: product.image ?? null,
+    image: media.image,
+    images: media.images,
     active: product.active ?? true,
     sort_order: sortOrder,
   });
@@ -1047,6 +1171,10 @@ export async function updateProduct(
   id: number,
   updates: Partial<InsertProduct>,
 ): Promise<Product> {
+  const media = resolveCatalogImagePayload({
+    image: updates.image,
+    images: updates.images,
+  });
   const sb = getSupabaseAdmin();
   if (!sb) {
     const index = demoProducts.findIndex((g) => g.id === id);
@@ -1058,6 +1186,14 @@ export async function updateProduct(
     const merged: Product = {
       ...prev,
       ...restUpd,
+      image:
+        updates.image !== undefined || updates.images !== undefined
+          ? media.image
+          : prev.image,
+      images:
+        updates.image !== undefined || updates.images !== undefined
+          ? media.images
+          : prev.images,
       price:
         nextPrice !== undefined
           ? typeof nextPrice === "number"
@@ -1079,7 +1215,10 @@ export async function updateProduct(
     row.currency = normalizeCatalogCurrency(updates.currency);
   }
   if (updates.category !== undefined) row.category = updates.category;
-  if (updates.image !== undefined) row.image = updates.image;
+  if (updates.image !== undefined || updates.images !== undefined) {
+    row.image = media.image;
+    row.images = media.images;
+  }
   if (updates.active !== undefined) row.active = updates.active;
   const data = await updateCatalogRow(sb, "products", id, row);
   return mapProduct(data as ProductRow);
@@ -1150,10 +1289,10 @@ function resolveCatalogPageParams(options: {
 }
 
 const SERVICE_BROWSE_SELECT =
-  "id, business_id, name, description, price, currency, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)";
+  "id, business_id, name, description, price, currency, category, image, images, active, businesses!inner(slug, name, logo, category, address, page_active)";
 
 const PRODUCT_BROWSE_SELECT =
-  "id, business_id, name, description, price, currency, category, image, active, businesses!inner(slug, name, logo, category, address, page_active)";
+  "id, business_id, name, description, price, currency, category, image, images, active, businesses!inner(slug, name, logo, category, address, page_active)";
 
 function escapeIlikePattern(raw: string): string {
   return raw.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
@@ -1314,6 +1453,7 @@ async function fetchActiveServiceBrowseHits(
           currency: s.currency,
           category: s.category,
           image: s.image,
+          images: s.images,
           averageRating: s.averageRating,
           reviewCount: s.reviewCount,
         },
@@ -1370,6 +1510,7 @@ async function fetchActiveProductBrowseHits(
           currency: g.currency,
           category: g.category,
           image: g.image,
+          images: g.images,
           averageRating: g.averageRating,
           reviewCount: g.reviewCount,
         },
@@ -1479,6 +1620,7 @@ async function listPublicCatalogPagesDemo(
           currency: s.currency,
           category: s.category,
           image: s.image,
+          images: s.images,
           averageRating: s.averageRating,
           reviewCount: s.reviewCount,
         },
@@ -1508,6 +1650,7 @@ async function listPublicCatalogPagesDemo(
           currency: g.currency,
           category: g.category,
           image: g.image,
+          images: g.images,
           averageRating: g.averageRating,
           reviewCount: g.reviewCount,
         },
@@ -1630,6 +1773,7 @@ async function searchPublicCatalogDemo(
           currency: s.currency,
           category: s.category,
           image: s.image,
+          images: s.images,
           averageRating: s.averageRating,
           reviewCount: s.reviewCount,
         },
@@ -1668,6 +1812,7 @@ async function searchPublicCatalogDemo(
           currency: g.currency,
           category: g.category,
           image: g.image,
+          images: g.images,
           averageRating: g.averageRating,
           reviewCount: g.reviewCount,
         },
@@ -1761,6 +1906,7 @@ async function searchServiceCatalogHits(
           currency: s.currency,
           category: s.category,
           image: s.image,
+          images: s.images,
           averageRating: s.averageRating,
           reviewCount: s.reviewCount,
         },
@@ -1819,6 +1965,7 @@ async function searchProductCatalogHits(
           currency: g.currency,
           category: g.category,
           image: g.image,
+          images: g.images,
           averageRating: g.averageRating,
           reviewCount: g.reviewCount,
         },
@@ -1924,12 +2071,54 @@ function sortDemoReviews(list: Review[], sort: ReviewSort): Review[] {
   return copy;
 }
 
+type ReviewScope = { itemKind: ReviewItemKind; itemId: number } | null;
+
+function getReviewScopeFromCreateBody(body: CreateReviewBody): ReviewScope {
+  if (body.itemKind == null || body.itemId == null) return null;
+  return { itemKind: body.itemKind, itemId: body.itemId };
+}
+
+function matchesReviewScope(review: Review, scope: ReviewScope): boolean {
+  if (!scope) {
+    return review.itemKind == null && review.itemId == null;
+  }
+  return review.itemKind === scope.itemKind && review.itemId === scope.itemId;
+}
+
+async function ensureReviewScopeItemExists(
+  businessId: number,
+  scope: ReviewScope,
+): Promise<void> {
+  if (!scope) return;
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const source = scope.itemKind === "service" ? demoServices : demoProducts;
+    const found = source.some(
+      (item) => item.id === scope.itemId && item.businessId === businessId,
+    );
+    if (!found) throw new Error("Review target item not found");
+    return;
+  }
+  const table = scope.itemKind === "service" ? "services" : "products";
+  const { data, error } = await sb
+    .from(table)
+    .select("id")
+    .eq("id", scope.itemId)
+    .eq("business_id", businessId)
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  if (!data) throw new Error("Review target item not found");
+}
+
 export async function getReviewStats(
   businessId: number,
+  scope: ReviewScope = null,
 ): Promise<{ averageRating: number | null; totalCount: number }> {
   const sb = getSupabaseAdmin();
   if (!sb) {
-    const list = demoReviews.filter((r) => r.businessId === businessId);
+    const list = demoReviews.filter(
+      (r) => r.businessId === businessId && matchesReviewScope(r, scope),
+    );
     if (list.length === 0) {
       return { averageRating: null, totalCount: 0 };
     }
@@ -1939,14 +2128,24 @@ export async function getReviewStats(
       totalCount: list.length,
     };
   }
-  const { data, error, count } = await sb
+  let statsQuery = sb
     .from("reviews")
     .select("rating", { count: "exact" })
     .eq("business_id", businessId);
+  if (scope) {
+    statsQuery = statsQuery
+      .eq("item_kind", scope.itemKind)
+      .eq("item_id", scope.itemId);
+  } else {
+    statsQuery = statsQuery.is("item_kind", null).is("item_id", null);
+  }
+  const { data, error, count } = await statsQuery;
   if (error) {
     if (isCatalogTablePermissionDenied(error.message)) {
       warnCatalogGrantMissingOnce();
-      const list = demoReviews.filter((r) => r.businessId === businessId);
+      const list = demoReviews.filter(
+        (r) => r.businessId === businessId && matchesReviewScope(r, scope),
+      );
       if (list.length === 0) {
         return { averageRating: null, totalCount: 0 };
       }
@@ -1971,16 +2170,31 @@ export async function getReviewStats(
 
 export async function getReviewsForBusiness(
   businessId: number,
-  options: { sort: ReviewSort; limit: number; offset: number },
+  options: {
+    sort: ReviewSort;
+    limit: number;
+    offset: number;
+    scope?: ReviewScope;
+  },
 ): Promise<ReviewPublic[]> {
-  const { sort, limit, offset } = options;
+  const { sort, limit, offset, scope = null } = options;
   const sb = getSupabaseAdmin();
   if (!sb) {
-    const list = demoReviews.filter((r) => r.businessId === businessId);
+    const list = demoReviews.filter(
+      (r) => r.businessId === businessId && matchesReviewScope(r, scope),
+    );
     const sorted = sortDemoReviews(list, sort);
     return sorted.slice(offset, offset + limit).map(toPublicReview);
   }
-  let q = sb.from("reviews").select("*").eq("business_id", businessId);
+  let q = sb
+    .from("reviews")
+    .select("*")
+    .eq("business_id", businessId);
+  if (scope) {
+    q = q.eq("item_kind", scope.itemKind).eq("item_id", scope.itemId);
+  } else {
+    q = q.is("item_kind", null).is("item_id", null);
+  }
   if (sort === "highest") {
     q = q.order("rating", { ascending: false }).order("created_at", {
       ascending: false,
@@ -1996,7 +2210,9 @@ export async function getReviewsForBusiness(
   if (error) {
     if (isCatalogTablePermissionDenied(error.message)) {
       warnCatalogGrantMissingOnce();
-      const list = demoReviews.filter((r) => r.businessId === businessId);
+      const list = demoReviews.filter(
+        (r) => r.businessId === businessId && matchesReviewScope(r, scope),
+      );
       const sorted = sortDemoReviews(list, sort);
       return sorted.slice(offset, offset + limit).map(toPublicReview);
     }
@@ -2007,6 +2223,7 @@ export async function getReviewsForBusiness(
 
 async function hasRecentReviewFromFingerprint(
   businessId: number,
+  scope: ReviewScope,
   fingerprint: string,
   windowMs: number,
 ): Promise<boolean> {
@@ -2016,14 +2233,23 @@ async function hasRecentReviewFromFingerprint(
     return demoReviews.some(
       (r) =>
         r.businessId === businessId &&
+        matchesReviewScope(r, scope) &&
         r.submitterFingerprint === fingerprint &&
         r.createdAt >= since,
     );
   }
-  const { data, error } = await sb
+  let duplicateQuery = sb
     .from("reviews")
     .select("id")
-    .eq("business_id", businessId)
+    .eq("business_id", businessId);
+  if (scope) {
+    duplicateQuery = duplicateQuery
+      .eq("item_kind", scope.itemKind)
+      .eq("item_id", scope.itemId);
+  } else {
+    duplicateQuery = duplicateQuery.is("item_kind", null).is("item_id", null);
+  }
+  const { data, error } = await duplicateQuery
     .eq("submitter_fingerprint", fingerprint)
     .gte("created_at", since.toISOString())
     .limit(1)
@@ -2034,6 +2260,7 @@ async function hasRecentReviewFromFingerprint(
       return demoReviews.some(
         (r) =>
           r.businessId === businessId &&
+          matchesReviewScope(r, scope) &&
           r.submitterFingerprint === fingerprint &&
           r.createdAt >= since,
       );
@@ -2050,8 +2277,17 @@ export async function createReviewForBusiness(
   body: CreateReviewBody,
   fingerprint: string,
 ): Promise<ReviewPublic> {
+  const scope = getReviewScopeFromCreateBody(body);
+  await ensureReviewScopeItemExists(businessId, scope);
   const windowMs = 24 * 60 * 60 * 1000;
-  if (await hasRecentReviewFromFingerprint(businessId, fingerprint, windowMs)) {
+  if (
+    await hasRecentReviewFromFingerprint(
+      businessId,
+      scope,
+      fingerprint,
+      windowMs,
+    )
+  ) {
     throw new Error(DUPLICATE_REVIEW_ERROR);
   }
 
@@ -2067,8 +2303,11 @@ export async function createReviewForBusiness(
     const created: Review = {
       id: nextId,
       businessId,
+      itemKind: scope?.itemKind ?? null,
+      itemId: scope?.itemId ?? null,
       rating: body.rating,
       comment: body.comment,
+      imageUrls: body.imageUrls,
       authorName: body.authorName,
       submitterFingerprint: fingerprint,
       createdAt: new Date(),
@@ -2081,10 +2320,13 @@ export async function createReviewForBusiness(
     .from("reviews")
     .insert({
       business_id: businessId,
+      item_kind: scope?.itemKind ?? null,
+      item_id: scope?.itemId ?? null,
       rating: body.rating,
       comment: body.comment,
       author_name: body.authorName,
       submitter_fingerprint: fingerprint,
+      image_urls: body.imageUrls,
     })
     .select()
     .single();
@@ -2101,8 +2343,11 @@ export async function createReviewForBusiness(
       const created: Review = {
         id: nextId,
         businessId,
+        itemKind: scope?.itemKind ?? null,
+        itemId: scope?.itemId ?? null,
         rating: body.rating,
         comment: body.comment,
+        imageUrls: body.imageUrls,
         authorName: body.authorName,
         submitterFingerprint: fingerprint,
         createdAt: new Date(),
@@ -2122,3 +2367,4 @@ export {
   getRequestFingerprint,
   unfollowBusinessByFingerprint,
 } from "./follows";
+export { uploadReviewImage } from "./review-image-upload";

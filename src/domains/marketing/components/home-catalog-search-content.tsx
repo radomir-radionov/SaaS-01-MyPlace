@@ -39,6 +39,7 @@ import {
   type CatalogSearchResponse,
   type CatalogSearchServiceHit,
 } from "@/domains/business/schemas/catalog-search";
+import type { Product, Service } from "@/domains/business/schemas";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, ArrowUpDown, Loader2, Search, SearchX } from "lucide-react";
 import { toast } from "sonner";
@@ -52,6 +53,7 @@ import { useClientRequests } from "@/domains/business/hooks/use-client-requests"
 import { catalogItemStorageKey } from "@/domains/business/catalog-item-storage-key";
 import { useRouter } from "@/shared/i18n/navigation";
 import { CatalogHeroGnawEdges } from "@/domains/marketing/components/catalog-hero-gnaw-edges";
+import { normalizeCatalogCurrency } from "@/domains/business/lib/catalog-currencies";
 
 const SEARCH_DEBOUNCE_MS = 350;
 const SCROLL_TO_TOP_THRESHOLD_PX = 520;
@@ -93,6 +95,79 @@ type CatalogSearchItemHit =
   | CatalogSearchResponse["services"][number]
   | CatalogSearchResponse["products"][number];
 type CatalogResultSort = "newest" | "highest" | "lowest";
+type ReviewDeepLinkKind = "service" | "product";
+const CATALOG_RESULT_SORTS = ["newest", "highest", "lowest"] as const satisfies readonly CatalogResultSort[];
+
+function parseCatalogSortParam(value: string | null): CatalogResultSort {
+  if (
+    value &&
+    (CATALOG_RESULT_SORTS as readonly string[]).includes(value)
+  ) {
+    return value as CatalogResultSort;
+  }
+  return "newest";
+}
+
+function parseCatalogKindParam(value: string | null): CatalogBrowseKind {
+  if (
+    value &&
+    (CATALOG_BROWSE_KINDS as readonly string[]).includes(value)
+  ) {
+    return value as CatalogBrowseKind;
+  }
+  return "businesses";
+}
+
+function parseMultiValueParam(
+  searchParams: Pick<URLSearchParams, "getAll">,
+  key: string,
+): string[] {
+  const rawValues = searchParams.getAll(key);
+  if (rawValues.length === 0) return [];
+
+  const values = rawValues
+    .flatMap((value) => value.split(","))
+    .map((value) => value.trim())
+    .filter((value) => value.length > 0);
+
+  return [...new Set(values)];
+}
+
+function withParamArray(
+  params: URLSearchParams,
+  key: string,
+  values: readonly string[],
+): void {
+  params.delete(key);
+  values.forEach((value) => params.append(key, value));
+}
+
+function getInitialHomeSearchState(): {
+  input: string;
+  kind: CatalogBrowseKind;
+  sort: CatalogResultSort;
+  category: string[];
+  location: string[];
+} {
+  if (typeof window === "undefined") {
+    return {
+      input: "",
+      kind: "businesses",
+      sort: "newest",
+      category: [],
+      location: [],
+    };
+  }
+
+  const params = new URLSearchParams(window.location.search);
+  return {
+    input: params.get("q") ?? "",
+    kind: parseCatalogKindParam(params.get("kind")),
+    sort: parseCatalogSortParam(params.get("sort")),
+    category: parseMultiValueParam(params, "category"),
+    location: parseMultiValueParam(params, "location"),
+  };
+}
 
 function catalogSearchGridClassForItems(
   items: CatalogGridItem[],
@@ -336,16 +411,27 @@ export function HomeCatalogSearchContent() {
     [access.canFollowBusiness, access.isGuest, router, tBusiness, toggleFollow],
   );
 
-  const [input, setInput] = useState("");
+  const [input, setInput] = useState(() => getInitialHomeSearchState().input);
   const [debounced, setDebounced] = useState("");
-  const [kind, setKind] = useState<CatalogBrowseKind>("businesses");
-  const [sort, setSort] = useState<CatalogResultSort>("newest");
-  const [category, setCategory] = useState<string[]>([]);
-  const [location, setLocation] = useState<string[]>([]);
+  const [kind, setKind] = useState<CatalogBrowseKind>(
+    () => getInitialHomeSearchState().kind,
+  );
+  const [sort, setSort] = useState<CatalogResultSort>(
+    () => getInitialHomeSearchState().sort,
+  );
+  const [category, setCategory] = useState<string[]>(
+    () => getInitialHomeSearchState().category,
+  );
+  const [location, setLocation] = useState<string[]>(
+    () => getInitialHomeSearchState().location,
+  );
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [catalogDetail, setCatalogDetail] =
     useState<CatalogItemDetailTarget | null>(null);
   const [catalogDetailOpen, setCatalogDetailOpen] = useState(false);
+  const [openReviewsOnOpen, setOpenReviewsOnOpen] = useState(false);
+  const [focusReviewId, setFocusReviewId] = useState<number | null>(null);
+  const deepLinkResolvedRef = useRef(false);
 
   const formatCategory = useCallback((category: string) => category, []);
 
@@ -356,12 +442,18 @@ export function HomeCatalogSearchContent() {
       slug: hit.business.slug,
       businessName: hit.business.name,
     });
+    setOpenReviewsOnOpen(false);
+    setFocusReviewId(null);
     setCatalogDetailOpen(true);
   }, []);
 
   const handleCatalogDetailOpenChange = useCallback((open: boolean) => {
     setCatalogDetailOpen(open);
-    if (!open) setCatalogDetail(null);
+    if (!open) {
+      setCatalogDetail(null);
+      setOpenReviewsOnOpen(false);
+      setFocusReviewId(null);
+    }
   }, []);
 
   const { data: facets, isLoading: facetsLoading } = useCatalogFacets();
@@ -370,6 +462,41 @@ export function HomeCatalogSearchContent() {
     const id = window.setTimeout(() => setDebounced(input), SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(id);
   }, [input]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const currentParams = new URLSearchParams(window.location.search);
+    const nextParams = new URLSearchParams(currentParams.toString());
+    if (input.trim().length > 0) {
+      nextParams.set("q", input);
+    } else {
+      nextParams.delete("q");
+    }
+
+    if (kind !== "businesses") {
+      nextParams.set("kind", kind);
+    } else {
+      nextParams.delete("kind");
+    }
+
+    if (sort !== "newest") {
+      nextParams.set("sort", sort);
+    } else {
+      nextParams.delete("sort");
+    }
+
+    withParamArray(nextParams, "category", category);
+    withParamArray(nextParams, "location", location);
+
+    const currentQuery = currentParams.toString();
+    const nextQuery = nextParams.toString();
+    if (nextQuery === currentQuery) return;
+
+    router.replace(nextQuery.length > 0 ? `/?${nextQuery}` : "/", {
+      scroll: false,
+    });
+  }, [category, input, kind, location, router, sort]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -473,6 +600,107 @@ export function HomeCatalogSearchContent() {
     browseData != null &&
     browseCount === 0;
 
+  useEffect(() => {
+    if (deepLinkResolvedRef.current || typeof window === "undefined") return;
+
+    const params = new URLSearchParams(window.location.search);
+    const businessSlug = params.get("businessSlug");
+    const itemKindRaw = params.get("itemKind");
+    const itemIdRaw = params.get("itemId");
+    const openReviews = params.get("openReviews") === "1";
+    const reviewIdRaw = params.get("reviewId") ?? params.get("reviewid");
+
+    const hasDeepLinkParams =
+      Boolean(businessSlug) && Boolean(itemKindRaw) && Boolean(itemIdRaw);
+    if (!hasDeepLinkParams) {
+      deepLinkResolvedRef.current = true;
+      return;
+    }
+
+    if (itemKindRaw !== "service" && itemKindRaw !== "product") {
+      deepLinkResolvedRef.current = true;
+      return;
+    }
+    const itemKind = itemKindRaw as ReviewDeepLinkKind;
+    const itemId = Number.parseInt(itemIdRaw ?? "", 10);
+    const reviewId = reviewIdRaw ? Number.parseInt(reviewIdRaw, 10) : null;
+    if (!Number.isFinite(itemId) || itemId <= 0) {
+      deepLinkResolvedRef.current = true;
+      return;
+    }
+
+    let cancelled = false;
+    const resolveDeepLink = async () => {
+      try {
+        const businessRes = await fetch(
+          `/api/businesses/slug/${encodeURIComponent(businessSlug!)}`,
+          { credentials: "include" },
+        );
+        if (!businessRes.ok) return;
+        const business = (await businessRes.json()) as {
+          id: number;
+          slug: string;
+          name: string;
+        };
+
+        const endpoint =
+          itemKind === "service"
+            ? `/api/services?businessId=${business.id}`
+            : `/api/products?businessId=${business.id}`;
+        const itemRes = await fetch(endpoint, { credentials: "include" });
+        if (!itemRes.ok) return;
+
+        if (itemKind === "service") {
+          const services = (await itemRes.json()) as Service[];
+          const service = services.find((entry) => entry.id === itemId);
+          if (!service || cancelled) return;
+          setCatalogDetail({
+            entry: {
+              kind: "service",
+              item: {
+                ...service,
+                currency: normalizeCatalogCurrency(service.currency),
+              },
+            },
+            businessId: business.id,
+            slug: business.slug,
+            businessName: business.name,
+          });
+        } else {
+          const products = (await itemRes.json()) as Product[];
+          const product = products.find((entry) => entry.id === itemId);
+          if (!product || cancelled) return;
+          setCatalogDetail({
+            entry: {
+              kind: "product",
+              item: {
+                ...product,
+                currency: normalizeCatalogCurrency(product.currency),
+              },
+            },
+            businessId: business.id,
+            slug: business.slug,
+            businessName: business.name,
+          });
+        }
+
+        if (cancelled) return;
+        setOpenReviewsOnOpen(openReviews || Number.isFinite(reviewId));
+        setFocusReviewId(Number.isFinite(reviewId) ? reviewId : null);
+        setCatalogDetailOpen(true);
+      } finally {
+        if (!cancelled) {
+          deepLinkResolvedRef.current = true;
+        }
+      }
+    };
+
+    void resolveDeepLink();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const browseKindLabels: Record<CatalogBrowseKind, string> = {
     businesses: t("filters.typePages"),
     services: t("filters.typeServices"),
@@ -487,11 +715,11 @@ export function HomeCatalogSearchContent() {
 
   return (
     <div className="mx-auto w-full max-w-none">
-      <div className="relative -mx-3 mb-2 w-[calc(100%+1.5rem)] md:-mx-5 md:w-[calc(100%+2.5rem)]">
+      <div className="relative -mx-3 -mt-3 mb-2 w-[calc(100%+1.5rem)] md:-mx-5 md:-mt-4 md:w-[calc(100%+2.5rem)]">
         <div className="relative overflow-hidden border-b border-white/15">
           <CatalogHeroGnawEdges />
 
-          <div className="relative z-[2] px-10 py-8 text-center sm:px-14 md:px-20 md:py-10">
+          <div className="relative z-[2] px-10 py-10 text-center sm:px-14 sm:py-12 md:px-20 md:py-14">
             <h1 className="font-heading text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">
               {t("titleBefore")}{" "}
               <span className="font-extrabold text-white">
@@ -646,6 +874,8 @@ export function HomeCatalogSearchContent() {
         entry={catalogDetail?.entry ?? null}
         open={catalogDetailOpen}
         onOpenChange={handleCatalogDetailOpenChange}
+        openReviewsOnOpen={openReviewsOnOpen}
+        focusReviewId={focusReviewId}
         formatCategory={formatCategory}
         onAddToFavorites={
           access.canAddToFavorites && catalogDetail

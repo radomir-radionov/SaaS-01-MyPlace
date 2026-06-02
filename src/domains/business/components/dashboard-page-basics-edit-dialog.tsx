@@ -19,6 +19,7 @@ import {
   DialogTitle,
 } from "@/shared/components/ui/dialog";
 import { BusinessAddressLocationPicker } from "@/domains/business/components/business-address-location-picker";
+import { BUSINESS_DESCRIPTION_MAX_LENGTH } from "@/domains/business/schemas";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
@@ -92,6 +93,7 @@ function DashboardPageBasicsEditForm({
                 onChange={(e) =>
                   setLocal((s) => ({ ...s, description: e.target.value }))
                 }
+                maxLength={BUSINESS_DESCRIPTION_MAX_LENGTH}
                 rows={4}
               />
             </div>

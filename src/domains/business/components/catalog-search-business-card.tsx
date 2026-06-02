@@ -132,7 +132,7 @@ export function CatalogSearchBusinessCard({
           </div>
         </div>
         {addressLabel ? (
-          <p className="line-clamp-1 text-sm text-muted-foreground">
+          <p className="line-clamp-1 text-sm text-foreground/80">
             {addressLabel}
           </p>
         ) : null}

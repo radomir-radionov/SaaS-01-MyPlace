@@ -108,7 +108,7 @@ export function BusinessCatalogueItemCard({
           <CatalogImage
             src={item.image}
             fill
-            sizes="210px"
+            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
             className="transition-transform duration-300 group-hover:scale-[1.02]"
             fallback={imageFallback}
           />
