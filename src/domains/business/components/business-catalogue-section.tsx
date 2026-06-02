@@ -564,7 +564,7 @@ function CatalogueEditActions({
         <Button
           type="button"
           size="sm"
-          className="w-full cursor-pointer bg-neutral-900 text-white shadow-none hover:bg-neutral-800 focus-visible:ring-neutral-400"
+          className="w-full cursor-pointer"
           onClick={onAddActive}
         >
           <Plus className="mr-1 size-4" aria-hidden />

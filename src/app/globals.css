@@ -80,6 +80,44 @@
   * {
     @apply border-border;
   }
+  :where(
+      a,
+      button,
+      [role="button"],
+      input[type="button"],
+      input[type="submit"],
+      input[type="reset"],
+      summary
+    ) {
+    transition-property:
+      color,
+      background-color,
+      border-color,
+      text-decoration-color,
+      fill,
+      stroke,
+      opacity,
+      box-shadow,
+      transform,
+      filter;
+    transition-duration: 220ms;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :where(
+        a,
+        button,
+        [role="button"],
+        input[type="button"],
+        input[type="submit"],
+        input[type="reset"],
+        summary
+      ) {
+      transition-duration: 0.01ms;
+    }
+  }
+
   body {
     @apply overflow-x-hidden font-sans antialiased bg-background text-foreground;
   }
@@ -94,13 +132,17 @@
     @apply bg-gradient-to-br from-[#eee8f3] via-[#f5f2f6] to-[#f7f7f8];
   }
 
-  /* Solid brand accent — hero highlight word */
+  /* Brand gradient accent — hero highlight word */
   .marketing-hero-highlight {
-    color: var(--brand-accent);
-    background-image: none;
-    -webkit-background-clip: border-box;
-    background-clip: border-box;
-    -webkit-text-fill-color: currentColor;
+    background-image: linear-gradient(
+      to right,
+      hsl(var(--logo-from)),
+      hsl(var(--logo-to))
+    );
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
   }
 
   /* Marketing landings (/about) — Wildberries tokens; sync with currentPalette in palette-tokens.ts */
@@ -152,7 +194,19 @@
   }
 
   .marketing-page .marketing-hero-highlight {
-    color: hsl(var(--price));
+    background-image: linear-gradient(
+      to right,
+      hsl(var(--logo-from)),
+      hsl(var(--logo-to))
+    );
+  }
+
+  @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+    .marketing-hero-highlight {
+      background-image: none;
+      color: hsl(var(--logo-from));
+      -webkit-text-fill-color: hsl(var(--logo-from));
+    }
   }
 
   .dashboard-nav-link {
@@ -404,7 +458,7 @@
   }
 
   .business-btn-primary {
-    @apply rounded-xl bg-neutral-900 px-6 py-2.5 text-sm font-medium text-white transition-colors hover:bg-neutral-800;
+    @apply brand-cta-gradient rounded-xl px-6 py-2.5 text-sm font-medium;
   }
 
   .business-btn-secondary {

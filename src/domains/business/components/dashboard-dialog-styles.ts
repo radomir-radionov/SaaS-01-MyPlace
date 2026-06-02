@@ -5,9 +5,9 @@ export const dashboardDialogContentScrollClass =
 /** Form field stack inside seller workspace modals. */
 export const dashboardDialogFormStackClass = "grid gap-3 py-4";
 
-/** Primary actions in seller workspace modals — black, white, and gray only. */
+/** Primary actions in seller workspace modals — brand gradient CTA. */
 export const dashboardDialogPrimaryButtonClass =
-  "border-neutral-900 bg-neutral-900 text-white shadow-none hover:bg-neutral-800 hover:text-white focus-visible:ring-neutral-400";
+  "brand-cta-gradient";
 
 /** Small overlay control on portfolio thumbnails — red delete affordance. */
 export const dashboardDialogPortfolioRemoveButtonClass =

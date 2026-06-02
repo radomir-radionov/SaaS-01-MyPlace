@@ -43,7 +43,7 @@ import { Textarea } from "@/shared/components/ui/textarea";
 import { cn } from "@/shared/lib/utils";
 
 const dialogToggleSelectedClass =
-  "border-neutral-900 bg-neutral-900 text-white shadow-sm hover:bg-neutral-900 hover:text-white";
+  "brand-cta-gradient";
 type DashboardPageCatalogItemDialogProps = Readonly<{
   open: boolean;
   onOpenChange: (open: boolean) => void;

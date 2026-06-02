@@ -24,11 +24,11 @@ export function AboutFeatureCard({
   description: string;
 }>) {
   return (
-    <div className="group rounded-2xl border border-slate-100 bg-white p-8 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-300/25">
-      <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-slate-100 transition-transform duration-300 group-hover:scale-110 group-hover:bg-white group-hover:ring-1 group-hover:ring-slate-200">
+    <div className="group rounded-2xl border border-slate-100 bg-white p-8 transition-all duration-300 hover:-translate-y-0.5 hover:border-slate-200 hover:shadow-lg hover:shadow-slate-300/20">
+      <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-slate-200 bg-white text-slate-900 transition-all duration-300 group-hover:border-slate-300 group-hover:bg-slate-50 group-hover:shadow-sm">
         {icon}
       </div>
-      <h3 className="mb-3 bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] bg-clip-text text-xl font-bold text-transparent transition-opacity duration-200 group-hover:opacity-90">
+      <h3 className="mb-3 inline-block bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] bg-clip-text text-xl font-bold text-slate-900 transition-colors duration-300 group-hover:text-transparent">
         {title}
       </h3>
       <p className="leading-relaxed text-slate-500">{description}</p>
@@ -62,11 +62,7 @@ function AboutCtaBandCard({
       <Button
         size="lg"
         variant={variant === "outline" ? "outline" : "gradient"}
-        className={cn(
-          "h-12 w-full rounded-full text-base sm:w-auto sm:min-w-[11rem]",
-          variant === "outline" &&
-            "border-2 border-neutral-200 bg-background text-black hover:border-black hover:bg-white hover:text-black",
-        )}
+        className={cn("h-12 w-full rounded-full text-base sm:w-auto sm:min-w-[11rem]")}
         asChild
       >
         <Link href={buttonHref}>{buttonLabel}</Link>
@@ -199,7 +195,7 @@ export function AboutPreviewMockup({
           >
             ·
           </span>
-          <p className="marketing-hero-highlight text-balance text-xl font-semibold sm:text-2xl lg:text-3xl min-[1600px]:shrink-0">
+          <p className="marketing-hero-highlight inline-block text-balance text-xl font-semibold sm:text-2xl lg:text-3xl min-[1600px]:shrink-0">
             {secondaryLine}
           </p>
         </div>
