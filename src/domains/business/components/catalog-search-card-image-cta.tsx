@@ -20,7 +20,7 @@ export function CatalogSearchCardImageCta({
     >
       <div className="h-1/2 min-h-[3rem] bg-gradient-to-t from-black/55 via-black/25 to-transparent" />
       <div className="absolute inset-x-0 bottom-0 flex justify-center p-3">
-        <span className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-foreground shadow-md ring-1 ring-black/5">
+        <span className="business-btn-secondary pointer-events-auto !px-5 !py-2 hover:!bg-[rgb(250_250_250/var(--tw-bg-opacity,1))]">
           {label}
         </span>
       </div>

@@ -266,7 +266,7 @@ function DashboardNavItem({
             />
             {collapsed && item.badgeCount != null ? (
               <span
-                className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-neutral-900 ring-2 ring-card"
+                className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-[hsl(var(--logo-from))] ring-2 ring-card"
                 aria-hidden
               />
             ) : null}
@@ -285,7 +285,7 @@ function DashboardNavItem({
               className={cn(
                 "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums transition-all duration-200 ease-out",
                 isActive
-                  ? "scale-105 bg-neutral-900 text-white"
+                  ? "scale-105 bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] text-white"
                   : "bg-neutral-100 text-neutral-600 group-hover:scale-105 group-hover:bg-neutral-200 group-hover:text-neutral-900",
               )}
               aria-hidden
@@ -590,7 +590,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             ))}
           </div>
         </div>
-        <div className={cn(sidebarCollapsed ? "px-2 py-3" : "p-3")}>
+        <div className="p-3">
           <DashboardSidebarAuth collapsed={sidebarCollapsed} />
         </div>
       </aside>

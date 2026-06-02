@@ -49,10 +49,10 @@ export function DashboardSidebarAuth({
     <div className={cn("flex w-full min-w-0 flex-col gap-2", className)}>
       <div className={dashboardSidebarItemShellClassName()}>
         <Button
-          variant="outline"
+          variant="gradient"
           className={cn(
-            "h-9 w-full min-w-0 gap-0 overflow-hidden border-neutral-900 bg-neutral-900 text-white shadow-none hover:bg-neutral-800 hover:text-white",
-            "justify-start px-3",
+            "h-9 w-full min-w-0 gap-0 overflow-hidden",
+            collapsed ? "justify-center rounded-full px-0" : "justify-start rounded-xl px-3",
           )}
           asChild
           aria-label={collapsed ? signInLabel : undefined}
@@ -77,8 +77,8 @@ export function DashboardSidebarAuth({
         <Button
           variant="outline"
           className={cn(
-            "h-9 w-full min-w-0 gap-0 overflow-hidden",
-            "justify-start px-3",
+            "business-btn-secondary h-9 min-w-0 justify-start gap-0 overflow-hidden !py-0 text-brand-text",
+            collapsed ? "size-9 justify-center rounded-full px-0" : "w-full rounded-xl px-6",
           )}
           asChild
           aria-label={collapsed ? signUpLabel : undefined}
@@ -90,7 +90,7 @@ export function DashboardSidebarAuth({
                 "truncate text-left transition-[margin,opacity,width] duration-200 ease-out",
                 collapsed
                   ? "pointer-events-none ml-0 w-0 overflow-hidden opacity-0"
-                  : "ml-3 min-w-0 flex-1 opacity-100",
+                  : "ml-3 max-w-[12rem] truncate opacity-100",
               )}
             >
               {signUpLabel}

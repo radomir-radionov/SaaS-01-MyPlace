@@ -243,7 +243,6 @@ export function DashboardPageWorkspaceContent({
             variant="default"
             size="sm"
             asChild
-            className="bg-neutral-900 text-white shadow-none hover:bg-neutral-800 focus-visible:ring-neutral-400"
           >
             <Link
               href={publicHref}

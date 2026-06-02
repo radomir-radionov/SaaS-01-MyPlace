@@ -94,7 +94,7 @@ export function AboutOwnerContent({
                     <Button
                       size="lg"
                       variant="outline"
-                      className="h-12 w-full rounded-full border-2 border-neutral-200 bg-background px-8 text-lg text-black hover:border-black hover:bg-white hover:text-black sm:w-auto"
+                      className="h-12 w-full rounded-full px-8 text-lg sm:w-auto"
                       asChild
                     >
                       <Link href={`/business/${DEMO_SLUG}`}>{t("ctaDemo")}</Link>
@@ -116,7 +116,7 @@ export function AboutOwnerContent({
                     <Button
                       size="lg"
                       variant="outline"
-                      className="h-12 rounded-full border-2 border-neutral-200 bg-background px-8 text-lg text-black hover:border-black hover:bg-white hover:text-black"
+                      className="h-12 rounded-full px-8 text-lg"
                       asChild
                     >
                       <Link href={`/business/${DEMO_SLUG}`}>{t("ctaDemo")}</Link>
@@ -170,17 +170,17 @@ export function AboutOwnerContent({
           </div>
           <div className="grid gap-8 md:grid-cols-3">
             <AboutFeatureCard
-              icon={<User className="size-8 text-slate-900" aria-hidden />}
+              icon={<User className="size-8" aria-hidden />}
               title={t("features.sellerPage.title")}
               description={t("features.sellerPage.description")}
             />
             <AboutFeatureCard
-              icon={<Calendar className="size-8 text-slate-900" aria-hidden />}
+              icon={<Calendar className="size-8" aria-hidden />}
               title={t("features.servicesProducts.title")}
               description={t("features.servicesProducts.description")}
             />
             <AboutFeatureCard
-              icon={<Shield className="size-8 text-slate-900" aria-hidden />}
+              icon={<Shield className="size-8" aria-hidden />}
               title={t("features.share.title")}
               description={t("features.share.description")}
             />

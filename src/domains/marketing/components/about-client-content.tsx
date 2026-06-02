@@ -91,7 +91,7 @@ export function AboutClientContent({
                     <Button
                       size="lg"
                       variant="outline"
-                      className="h-12 w-full rounded-full border-2 border-neutral-200 bg-background px-8 text-lg text-black hover:border-black hover:bg-white hover:text-black sm:w-auto"
+                      className="h-12 w-full rounded-full px-8 text-lg sm:w-auto"
                       asChild
                     >
                       <Link href="/following">
@@ -102,7 +102,7 @@ export function AboutClientContent({
                     <Button
                       size="lg"
                       variant="outline"
-                      className="h-12 w-full rounded-full border-2 border-neutral-200 bg-background px-8 text-lg text-black hover:border-black hover:bg-white hover:text-black sm:w-auto"
+                      className="h-12 w-full rounded-full px-8 text-lg sm:w-auto"
                       asChild
                     >
                       <Link href="/favorites">
@@ -127,7 +127,7 @@ export function AboutClientContent({
                     <Button
                       size="lg"
                       variant="outline"
-                      className="h-12 rounded-full border-2 border-neutral-200 bg-background px-8 text-lg text-black hover:border-black hover:bg-white hover:text-black"
+                      className="h-12 rounded-full px-8 text-lg"
                       asChild
                     >
                       <Link href={`/business/${DEMO_SLUG}`}>{t("ctaDemo")}</Link>
@@ -181,17 +181,17 @@ export function AboutClientContent({
           </div>
           <div className="grid gap-8 md:grid-cols-3">
             <AboutFeatureCard
-              icon={<Search className="size-8 text-slate-900" aria-hidden />}
+              icon={<Search className="size-8" aria-hidden />}
               title={t("features.search.title")}
               description={t("features.search.description")}
             />
             <AboutFeatureCard
-              icon={<Store className="size-8 text-slate-900" aria-hidden />}
+              icon={<Store className="size-8" aria-hidden />}
               title={t("features.pages.title")}
               description={t("features.pages.description")}
             />
             <AboutFeatureCard
-              icon={<Heart className="size-8 text-slate-900" aria-hidden />}
+              icon={<Heart className="size-8" aria-hidden />}
               title={t("features.save.title")}
               description={t("features.save.description")}
             />

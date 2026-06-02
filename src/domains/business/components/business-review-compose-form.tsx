@@ -218,7 +218,7 @@ export function BusinessReviewComposeForm({
                 <CatalogImage src={url} alt={t("attachedImageAlt", { index: index + 1 })} fill />
                 <button
                   type="button"
-                  className="absolute right-0.5 top-0.5 rounded-full bg-black/65 p-0.5 text-white"
+                  className="absolute right-0.5 top-0.5 rounded-full border border-white/80 bg-white/95 p-0.5 text-neutral-700 shadow-sm transition-colors hover:bg-white"
                   onClick={() => removeAttachedImage(index)}
                   aria-label={t("removeImage")}
                 >
@@ -232,7 +232,7 @@ export function BusinessReviewComposeForm({
           {isCompactRatingPopupOpen ? (
             <button
               type="button"
-              className="fixed inset-0 z-10 bg-black/10 backdrop-blur-[2px]"
+              className="fixed inset-0 z-10 bg-fuchsia-500/10 backdrop-blur-[2px]"
               aria-label={t("cancel")}
               onClick={() => setIsCompactRatingPopupOpen(false)}
             />
@@ -398,7 +398,7 @@ export function BusinessReviewComposeForm({
                 <button
                   type="button"
                   className={cn(
-                    "absolute right-1 top-1 rounded-full bg-black/70 p-1 text-white transition-opacity hover:bg-black/85",
+                    "absolute right-1 top-1 rounded-full border border-white/80 bg-white/95 p-1 text-neutral-700 shadow-sm transition-colors hover:bg-white",
                     submitMutation.isPending || isUploadingImage
                       ? "pointer-events-none opacity-50"
                       : "",

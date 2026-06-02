@@ -913,8 +913,8 @@ export function HomeCatalogSearchContent() {
             <Button
               type="button"
               size="icon"
-              variant="outline"
-              className="size-11 rounded-full border-neutral-300/80 bg-neutral-900 text-white shadow-lg hover:bg-neutral-800 hover:text-white"
+              variant="gradient"
+              className="size-11 rounded-full"
               onClick={scrollToTop}
               aria-label={t("scrollToTop")}
             >
