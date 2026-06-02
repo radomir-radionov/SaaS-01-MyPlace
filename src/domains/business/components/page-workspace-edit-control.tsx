@@ -19,8 +19,8 @@ export function editableWorkspaceShellClasses(editable?: boolean) {
 
   return cn(
     "group cursor-pointer outline-none ring-offset-2 transition-shadow",
-    "hover:ring-2 hover:ring-brand-accent/40",
-    "focus-visible:ring-2 focus-visible:ring-brand-accent/40",
+    "hover:ring-2 hover:ring-[hsl(var(--logo-from)/0.45)]",
+    "focus-visible:ring-2 focus-visible:ring-[hsl(var(--logo-from)/0.45)]",
     editPulseOnCardHoverClass,
   );
 }
@@ -35,16 +35,16 @@ export function editableCatalogueItemShellClasses(
   if (isEditing) {
     return cn(
       "outline-none ring-offset-2 transition-shadow",
-      "border-brand-accent ring-2 ring-brand-accent/40",
-      "focus-visible:ring-2 focus-visible:ring-brand-accent/40",
+      "border-[hsl(var(--logo-from))] ring-2 ring-[hsl(var(--logo-from)/0.45)]",
+      "focus-visible:ring-2 focus-visible:ring-[hsl(var(--logo-from)/0.45)]",
       editPulseAlwaysClass,
     );
   }
 
   return cn(
     "outline-none ring-offset-2 transition-shadow",
-    "hover:border-brand-accent hover:ring-2 hover:ring-brand-accent/40",
-    "focus-visible:ring-2 focus-visible:ring-brand-accent/40",
+    "hover:border-[hsl(var(--logo-from))] hover:ring-2 hover:ring-[hsl(var(--logo-from)/0.45)]",
+    "focus-visible:ring-2 focus-visible:ring-[hsl(var(--logo-from)/0.45)]",
     editPulseOnCardHoverClass,
   );
 }
@@ -65,7 +65,7 @@ function editControlClasses(
 
   return {
     className: cn(
-      "inline-flex items-center rounded-full border border-brand-accent/35 bg-white font-semibold text-brand-accent shadow-sm",
+      "inline-flex items-center rounded-full border border-white/20 bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] font-semibold text-white shadow-[var(--shadow-logo)]",
       "outline-none",
       sizeClass,
       pulse === "always" ? editPulseAlwaysClass : editPulseOnParentHoverClass,
@@ -143,8 +143,8 @@ export function PageWorkspaceEditButton({
       }}
       className={cn(
         controlClass,
-        "cursor-pointer transition-colors hover:border-brand-accent hover:bg-white hover:shadow-md",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-accent/50 focus-visible:ring-offset-2 focus-visible:ring-offset-white",
+        "cursor-pointer transition-[filter,box-shadow,transform] hover:brightness-[1.04] hover:shadow-[var(--shadow-logo-hover)] active:scale-[0.99]",
+        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--logo-from)/0.45)] focus-visible:ring-offset-2 focus-visible:ring-offset-white",
         placement === "corner" && cornerPlacementClass,
         className,
       )}

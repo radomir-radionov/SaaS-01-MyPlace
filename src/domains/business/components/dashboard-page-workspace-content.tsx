@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Copy, ExternalLink, Loader2 } from "lucide-react";
+import { Copy, ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -17,6 +17,7 @@ import {
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 import { useBusinessBySlug } from "@/domains/business/queries";
 import { Button } from "@/shared/components/ui/button";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Link, useRouter } from "@/shared/i18n/navigation";
 
 type DashboardPageWorkspaceContentProps = Readonly<{
@@ -71,10 +72,25 @@ export function DashboardPageWorkspaceContent({
 
   if (sessionLoading || workspaceLoading || isLoading) {
     return (
-      <p className="flex items-center justify-center gap-2 py-24 text-muted-foreground">
-        <Loader2 className="size-6 animate-spin" aria-hidden />
-        <span>{t("loading")}</span>
-      </p>
+      <section aria-busy="true" className="flex min-h-0 flex-1 flex-col gap-2 pt-2">
+        <div className="sticky top-16 z-20 -mx-3 flex min-h-20 items-center justify-between gap-3 border-b px-3 md:top-0 md:-mx-5 md:px-5">
+          <div className="space-y-2">
+            <Skeleton className="h-7 w-44" />
+            <Skeleton className="h-4 w-28" />
+          </div>
+          <div className="flex gap-2">
+            <Skeleton className="h-9 w-24 rounded-md" />
+            <Skeleton className="h-9 w-32 rounded-md" />
+          </div>
+        </div>
+        <div className="min-h-0 flex-1 overflow-hidden rounded-lg border bg-muted/20 p-4 sm:p-6">
+          <div className="space-y-6">
+            <Skeleton className="h-44 w-full rounded-xl" />
+            <Skeleton className="h-56 w-full rounded-xl" />
+            <Skeleton className="h-64 w-full rounded-xl" />
+          </div>
+        </div>
+      </section>
     );
   }
 

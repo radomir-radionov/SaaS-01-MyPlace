@@ -64,11 +64,11 @@ const config: Config = {
         "edit-pulse": {
           "0%, 100%": {
             boxShadow:
-              "0 0 0 0 rgba(23, 23, 23, 0.2), 0 0 0 1px rgba(23, 23, 23, 0.1), 0 1px 2px rgba(0, 0, 0, 0.06)",
+              "0 0 0 0 hsl(var(--logo-from) / 0.32), 0 0 0 1px hsl(var(--logo-from) / 0.32), 0 2px 8px hsl(var(--logo-to) / 0.24)",
           },
           "50%": {
             boxShadow:
-              "0 0 0 8px rgba(23, 23, 23, 0), 0 0 0 1px rgba(23, 23, 23, 0.2), 0 4px 14px rgba(0, 0, 0, 0.08)",
+              "0 0 0 10px hsl(var(--logo-to) / 0), 0 0 0 1px hsl(var(--logo-from) / 0.5), 0 8px 22px hsl(var(--logo-to) / 0.32)",
           },
         },
       },

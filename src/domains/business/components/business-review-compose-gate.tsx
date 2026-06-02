@@ -6,6 +6,7 @@ import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { BusinessReviewComposeForm } from "@/domains/business/components/business-review-compose-form";
 import type { ReviewItemKind } from "@/domains/business/schemas";
 import { Button } from "@/shared/components/ui/button";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 
 export type BusinessReviewComposeGateProps = Readonly<{
   businessId: number;
@@ -32,7 +33,18 @@ export function BusinessReviewComposeGate({
 
   if (isLoading) {
     return (
-      <p className="text-sm text-brand-muted">{t("loading")}</p>
+      <div
+        aria-busy="true"
+        className="rounded-lg border border-dashed border-brand-border bg-muted/20 px-4 py-5"
+      >
+        <div className="space-y-3" aria-hidden>
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-20 w-full rounded-md" />
+          <div className="flex justify-end">
+            <Skeleton className="h-9 w-28 rounded-md" />
+          </div>
+        </div>
+      </div>
     );
   }
 

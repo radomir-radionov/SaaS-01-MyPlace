@@ -5,6 +5,7 @@ import { SegmentedControl } from "@/shared/components/segmented-control";
 import { useTranslations } from "next-intl";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import { CatalogClearButton } from "@/domains/business/components/catalog-clear-button";
 import {
   DropdownMenu,
@@ -1422,7 +1423,8 @@ function SearchToolbar({
             aria-live="polite"
           >
             <Loader2 className="size-4 animate-spin" aria-hidden />
-            <span className="hidden sm:inline">{loadingLabel}</span>
+            <span className="sr-only">{loadingLabel}</span>
+            <Skeleton className="hidden h-3 w-20 rounded-full sm:block" aria-hidden />
           </span>
         ) : null}
 

@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 
 import { BusinessCategorySelect } from "@/domains/business/components/business-category-select";
 import {
-  dashboardDialogContentScrollClass,
   dashboardDialogFormStackClass,
   dashboardDialogPrimaryButtonClass,
 } from "@/domains/business/components/dashboard-dialog-styles";
@@ -54,78 +53,83 @@ function DashboardPageBasicsEditForm({
   }
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)}>
-          <DialogHeader>
-            <DialogTitle>{t("sectionBasics")}</DialogTitle>
-          </DialogHeader>
-          <div className={dashboardDialogFormStackClass}>
-            <div className="grid gap-2">
-              <Label>{t("nameLabel")}</Label>
-              <Input
-                value={local.name}
-                onChange={(e) => setLocal((s) => ({ ...s, name: e.target.value }))}
-                required
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label>{t("slugLabel")}</Label>
-              <Input value={slug} readOnly disabled className="bg-muted" />
-              <p className="text-xs text-muted-foreground">
-                {t("slugHint", { slug })}
-              </p>
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="page-category">{t("categoryLabel")}</Label>
-              <BusinessCategorySelect
-                id="page-category"
-                value={local.category}
-                onValueChange={(category) =>
-                  setLocal((s) => ({ ...s, category }))
-                }
-                aria-label={t("categoryLabel")}
-                placeholder={t("categoryPlaceholder")}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label>{t("descriptionLabel")}</Label>
-              <Textarea
-                value={local.description}
-                onChange={(e) =>
-                  setLocal((s) => ({ ...s, description: e.target.value }))
-                }
-                maxLength={BUSINESS_DESCRIPTION_MAX_LENGTH}
-                rows={4}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="page-address">{t("addressLabel")}</Label>
-              <BusinessAddressLocationPicker
-                id="page-address"
-                value={local.address}
-                onChange={(address) =>
-                  setLocal((s) => ({ ...s, address }))
-                }
-                disabled={isSaving}
-              />
-            </div>
+    <form
+      onSubmit={(e) => void handleSubmit(e)}
+      className="flex max-h-[90vh] min-h-0 flex-col overflow-hidden"
+    >
+      <DialogHeader className="shrink-0 px-6 pb-4 pt-6">
+        <DialogTitle>{t("sectionBasics")}</DialogTitle>
+      </DialogHeader>
+      <div className="min-h-0 flex-1 overflow-y-auto px-6">
+        <div className={dashboardDialogFormStackClass}>
+          <div className="grid gap-2">
+            <Label>{t("nameLabel")}</Label>
+            <Input
+              value={local.name}
+              onChange={(e) => setLocal((s) => ({ ...s, name: e.target.value }))}
+              required
+            />
           </div>
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => onOpenChange(false)}
-            >
-              {t("cancel")}
-            </Button>
-            <Button
-              type="submit"
-              variant="outline"
-              className={dashboardDialogPrimaryButtonClass}
+          <div className="grid gap-2">
+            <Label>{t("slugLabel")}</Label>
+            <Input value={slug} readOnly disabled className="bg-muted" />
+            <p className="text-xs text-muted-foreground">
+              {t("slugHint", { slug })}
+            </p>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="page-category">{t("categoryLabel")}</Label>
+            <BusinessCategorySelect
+              id="page-category"
+              value={local.category}
+              onValueChange={(category) =>
+                setLocal((s) => ({ ...s, category }))
+              }
+              aria-label={t("categoryLabel")}
+              placeholder={t("categoryPlaceholder")}
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label>{t("descriptionLabel")}</Label>
+            <Textarea
+              value={local.description}
+              onChange={(e) =>
+                setLocal((s) => ({ ...s, description: e.target.value }))
+              }
+              maxLength={BUSINESS_DESCRIPTION_MAX_LENGTH}
+              rows={4}
+            />
+          </div>
+          <div className="grid gap-2 pb-1">
+            <Label htmlFor="page-address">{t("addressLabel")}</Label>
+            <BusinessAddressLocationPicker
+              id="page-address"
+              value={local.address}
+              onChange={(address) =>
+                setLocal((s) => ({ ...s, address }))
+              }
               disabled={isSaving}
-            >
-              {isSaving ? t("saving") : t("saveSection")}
-            </Button>
-          </DialogFooter>
+            />
+          </div>
+        </div>
+      </div>
+      <DialogFooter className="shrink-0 gap-2 border-t bg-background px-6 pb-6 pt-4 sm:gap-0">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => onOpenChange(false)}
+        >
+          {t("cancel")}
+        </Button>
+        <Button
+          type="submit"
+          variant="outline"
+          className={dashboardDialogPrimaryButtonClass}
+          disabled={isSaving}
+        >
+          {isSaving ? t("saving") : t("saveSection")}
+        </Button>
+      </DialogFooter>
     </form>
   );
 }
@@ -137,7 +141,7 @@ export function DashboardPageBasicsEditDialog({
 }: DashboardPageBasicsEditDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("max-w-lg", dashboardDialogContentScrollClass)}>
+      <DialogContent className={cn("max-w-lg gap-0 overflow-hidden p-0")}>
         {open ? (
           <DashboardPageBasicsEditForm
             key="editing"

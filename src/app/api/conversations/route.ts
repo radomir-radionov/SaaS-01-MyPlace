@@ -22,10 +22,10 @@ function mapChatError(error: unknown): Response | null {
     case NO_BUSINESS_OWNER_ERROR:
       return Response.json(
         {
+          status: "no-owner",
           error: "This business is not ready to receive messages yet.",
           code: NO_BUSINESS_OWNER_ERROR,
         },
-        { status: 409 },
       );
     case MESSAGING_UNAVAILABLE_ERROR:
       return Response.json(

@@ -79,6 +79,7 @@ function DashboardPagePortfolioEditForm({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const uploadTasksRef = useRef<Set<Promise<void>>>(new Set());
   const [pendingUploadIndex, setPendingUploadIndex] = useState<number | null>(null);
+  const [allowMultiSelect, setAllowMultiSelect] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [entries, setEntries] = useState<PortfolioImageEntry[]>(() =>
     entriesFromUrls(initialImages),
@@ -101,13 +102,14 @@ function DashboardPagePortfolioEditForm({
 
   const canAddMore = entries.length < MAX_IMAGES;
 
-  function openFilePicker(index: number) {
+  function openFilePicker(index: number, options?: Readonly<{ allowMultiple?: boolean }>) {
     if (previewOnly) {
       toast.info(t("previewSaveNotice"));
       return;
     }
     if (isSaving) return;
     setPendingUploadIndex(index);
+    setAllowMultiSelect(options?.allowMultiple ?? false);
     fileInputRef.current?.click();
   }
 
@@ -120,25 +122,12 @@ function DashboardPagePortfolioEditForm({
     });
   }
 
-  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    const index = pendingUploadIndex;
-    setPendingUploadIndex(null);
-    if (!file || index == null) return;
-
-    const fileError = portfolioImageFileError(file);
-    if (fileError === "invalidType") {
-      toast.error(t("portfolioImageInvalidType"));
-      return;
-    }
-    if (fileError === "tooLarge") {
-      toast.error(t("portfolioImageTooLarge"));
-      return;
-    }
-
+  function startUpload(
+    file: File,
+    index: number,
+    previousEntry: PortfolioImageEntry | undefined,
+  ) {
     const previewUrl = URL.createObjectURL(file);
-    const previousEntry = entries[index];
 
     setEntries((prev) => {
       const next = [...prev];
@@ -190,6 +179,43 @@ function DashboardPagePortfolioEditForm({
     });
   }
 
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    const index = pendingUploadIndex;
+    setPendingUploadIndex(null);
+    const shouldAllowMultiple = allowMultiSelect;
+    setAllowMultiSelect(false);
+    if (files.length === 0 || index == null) return;
+
+    const availableSlots = Math.max(MAX_IMAGES - index, 0);
+    const filesToUpload = shouldAllowMultiple ? files.slice(0, availableSlots) : files.slice(0, 1);
+
+    if (shouldAllowMultiple && files.length > filesToUpload.length) {
+      toast.info(t("portfolioMaxImagesError"));
+    }
+
+    if (filesToUpload.length === 0) {
+      toast.info(t("portfolioMaxImagesError"));
+      return;
+    }
+
+    filesToUpload.forEach((file, offset) => {
+      const targetIndex = index + offset;
+      const fileError = portfolioImageFileError(file);
+      if (fileError === "invalidType") {
+        toast.error(t("portfolioImageInvalidType"));
+        return;
+      }
+      if (fileError === "tooLarge") {
+        toast.error(t("portfolioImageTooLarge"));
+        return;
+      }
+      const previousEntry = entriesRef.current[targetIndex];
+      startUpload(file, targetIndex, previousEntry);
+    });
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (previewOnly) {
@@ -225,6 +251,7 @@ function DashboardPagePortfolioEditForm({
         ref={fileInputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"
+        multiple
         className="sr-only"
         disabled={isSaving}
         onChange={(e) => void handleFileChange(e)}
@@ -282,7 +309,7 @@ function DashboardPagePortfolioEditForm({
               isSaving && "cursor-not-allowed opacity-60",
             )}
             disabled={isSaving}
-            onClick={() => openFilePicker(entries.length)}
+            onClick={() => openFilePicker(entries.length, { allowMultiple: true })}
             aria-label={
               entries.length === 0 ? t("portfolioAttachImage") : t("portfolioAddImage")
             }

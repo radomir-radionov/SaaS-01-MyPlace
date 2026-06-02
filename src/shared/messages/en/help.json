@@ -11,7 +11,6 @@
   "contactTitle": "Contact us",
   "contactDescription": "Describe your issue and we will get back to you by email.",
   "contactReplyHint": "We'll reply to {email}.",
-  "contactLoading": "Loading…",
   "contactSignInRequiredTitle": "Sign in to contact us",
   "contactSignInRequiredDescription": "Messages are sent from your account email so we can follow up with you.",
   "contactSignInCta": "Sign in",

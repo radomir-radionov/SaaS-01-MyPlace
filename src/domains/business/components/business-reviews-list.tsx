@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowUpDown, Share2 } from "lucide-react";
+import { ArrowUpDown, Loader2, Share2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -175,7 +176,7 @@ export function BusinessReviewsList({
         )}
       >
         {isLoading ? (
-          <p className="text-sm text-brand-muted">{t("loading")}</p>
+          <ReviewsListSkeleton compact={compact} />
         ) : reviews.length === 0 ? (
           <div className={cn("py-8 text-center", compact && "py-12")}>
             <p className="text-sm font-semibold text-brand-text">
@@ -324,10 +325,45 @@ export function BusinessReviewsList({
             disabled={isFetching}
             onClick={onLoadMore}
           >
-            {isFetching ? t("loading") : t("loadMore")}
+            {isFetching ? (
+              <>
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+                <span className="sr-only">{t("loading")}</span>
+              </>
+            ) : (
+              t("loadMore")
+            )}
           </Button>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function ReviewsListSkeleton({ compact }: Readonly<{ compact: boolean }>) {
+  return (
+    <div className={cn("space-y-3", compact ? "pb-2" : "pb-4")} aria-hidden>
+      {Array.from({ length: compact ? 3 : 4 }, (_, index) => (
+        <div
+          key={index}
+          className={cn(
+            "rounded-2xl border border-brand-border/70 bg-background",
+            compact ? "px-3 py-2.5" : "px-4 py-3",
+          )}
+        >
+          <div className="flex items-start gap-3">
+            <Skeleton className={cn("rounded-full", compact ? "size-7" : "size-8")} />
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <Skeleton className={cn(compact ? "h-3 w-24" : "h-4 w-32")} />
+                <Skeleton className={cn(compact ? "h-3 w-14" : "h-4 w-16")} />
+              </div>
+              <Skeleton className={cn(compact ? "h-3 w-full" : "h-4 w-full")} />
+              <Skeleton className={cn(compact ? "h-3 w-4/5" : "h-4 w-2/3")} />
+            </div>
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

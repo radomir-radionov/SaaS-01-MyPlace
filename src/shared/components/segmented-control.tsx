@@ -37,6 +37,7 @@ type IndicatorState = Readonly<{
 }>;
 
 const INDICATOR_INITIAL: IndicatorState = { left: 0, width: 0, ready: false };
+const INDICATOR_EPSILON = 0.5;
 
 export function SegmentedControl<T extends string>({
   value,
@@ -60,10 +61,20 @@ export function SegmentedControl<T extends string>({
     const containerRect = container.getBoundingClientRect();
     const activeRect = activeEl.getBoundingClientRect();
 
-    setIndicator({
-      left: activeRect.left - containerRect.left,
-      width: activeRect.width,
-      ready: true,
+    const nextLeft = activeRect.left - containerRect.left;
+    const nextWidth = activeRect.width;
+    setIndicator((prev) => {
+      const leftUnchanged = Math.abs(prev.left - nextLeft) < INDICATOR_EPSILON;
+      const widthUnchanged = Math.abs(prev.width - nextWidth) < INDICATOR_EPSILON;
+      if (prev.ready && leftUnchanged && widthUnchanged) {
+        return prev;
+      }
+
+      return {
+        left: nextLeft,
+        width: nextWidth,
+        ready: true,
+      };
     });
   }, [value]);
 

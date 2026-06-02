@@ -30,6 +30,7 @@ import {
 } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
 
 const AVATAR_INPUT_ID = "profile-avatar-input";
@@ -272,12 +273,7 @@ export function DashboardProfilePageClient() {
   const { data: user, isLoading, isError, error, refetch } = useCurrentUser();
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center gap-2 py-24 text-muted-foreground">
-        <Loader2 className="size-6 animate-spin" aria-hidden />
-        <span>{t("loading")}</span>
-      </div>
-    );
+    return <DashboardProfilePageSkeleton />;
   }
 
   if (isError) {
@@ -311,6 +307,43 @@ export function DashboardProfilePageClient() {
         key={`${user.id}:${getProfileDisplayName(user)}:${accountKindFromPublicUser(user)}`}
         user={user}
       />
+    </div>
+  );
+}
+
+function DashboardProfilePageSkeleton() {
+  return (
+    <div aria-busy="true" className="w-full space-y-6">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-56" />
+        <Skeleton className="h-4 w-80 max-w-full" />
+      </div>
+      <Card>
+        <CardHeader className="space-y-2">
+          <Skeleton className="h-6 w-48" />
+          <Skeleton className="h-4 w-72 max-w-full" />
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+            <Skeleton className="size-16 rounded-full" />
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-9 w-40 rounded-md" />
+            </div>
+          </div>
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-24" />
+            <Skeleton className="h-10 w-full rounded-md" />
+          </div>
+          <div className="space-y-2">
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-10 w-full rounded-md" />
+          </div>
+          <div className="flex justify-end">
+            <Skeleton className="h-10 w-36 rounded-md" />
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
