@@ -105,7 +105,6 @@
       "inboxLabel": "Conversations",
       "emptyInbox": "No conversations yet. Open a business page and tap Message to start.",
       "selectThread": "Select a conversation to view messages.",
-      "loadingMessages": "Loading messages…",
       "loadError": "Could not load messages. Try again.",
       "emptyThread": "No messages yet. Say hello!",
       "composePlaceholder": "Write a message…",
@@ -197,6 +196,8 @@
       "backToList": "Back to requests",
       "viewBusinessPage": "View business page",
       "noClientMessages": "No client messages for this business yet.",
+      "chatUnavailableTitle": "Chat unavailable",
+      "chatUnavailableHint": "Pick another request or try again after the owner sets up messaging.",
       "notAvailableTitle": "Not available",
       "notAvailableDescription": "Requests are for signed-in clients and owners browsing the marketplace.",
       "status": {
@@ -233,6 +234,11 @@
     "metaDescription": "Metrics, activity, and quick actions for your seller presence."
   },
   "overview": {
+    "comingSoonBadge": "Coming soon",
+    "comingSoonIntro": "Overview analytics and activity are in development.",
+    "comingSoonTitle": "Overview is coming soon",
+    "comingSoonDescription": "We're building metrics, activity feed, and quick actions for this section.",
+    "comingSoonHint": "For now, use Pages and Settings to manage your business.",
     "guestBannerTitle": "Sign in to manage your businesses",
     "guestBannerDescription": "Create a seller page and manage your listing from here.",
     "guestBannerSignIn": "Sign in",
@@ -340,6 +346,7 @@
       "portfolioAttachImage": "Attach image",
       "portfolioImageInvalidType": "Only JPEG, PNG, or WebP images are allowed.",
       "portfolioImageTooLarge": "Image must be 5 MB or smaller.",
+      "portfolioMaxImagesError": "You can upload up to 6 images.",
       "portfolioImageUploadError": "Could not upload image",
       "portfolioRemoveImage": "Remove image",
       "copyLink": "Copy link",
@@ -519,7 +526,7 @@
           "feature3": "20 categories",
           "feature4": "100+ services",
           "feature5": "100+ products",
-          "feature6": "Overview dashboard",
+          "feature6": "Overview dashboard (coming soon)",
           "feature7": "Priority support"
         }
       }

@@ -269,6 +269,20 @@ export async function assertConversationParticipant(
   return row;
 }
 
+export async function deleteConversation(
+  conversationId: string,
+  userId: string,
+): Promise<void> {
+  await assertConversationParticipant(conversationId, userId);
+  const sb = requireMessagingDb();
+  const { error } = await sb
+    .from("business_conversations")
+    .delete()
+    .eq("id", conversationId);
+
+  if (error) throw new Error(error.message);
+}
+
 export async function getOrCreateConversation(
   businessId: number,
   clientUserId: string,

@@ -324,14 +324,24 @@
 
   /** Text-only actions — switch to brand linear gradient on hover/focus. */
   .catalog-gradient-text-hover {
-    @apply transition-all duration-200;
+    @apply inline-block;
+    color: currentColor;
+    -webkit-text-fill-color: currentColor;
+    background-image: none;
   }
 
   .catalog-gradient-text-hover:hover,
   .group:hover .catalog-gradient-text-hover,
   .group:focus-visible .catalog-gradient-text-hover {
-    @apply bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] bg-clip-text text-transparent;
+    background-image: linear-gradient(
+      to right,
+      hsl(var(--logo-from)),
+      hsl(var(--logo-to))
+    );
+    color: transparent;
     -webkit-text-fill-color: transparent;
+    -webkit-background-clip: text;
+    background-clip: text;
   }
 
   /** Active saved state — logo gradient (Following / Requested). */

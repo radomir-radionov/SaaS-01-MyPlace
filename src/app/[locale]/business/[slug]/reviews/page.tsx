@@ -10,6 +10,7 @@ import { Button } from "@/shared/components/ui/button";
 import { useBusinessBySlug } from "@/domains/business/queries";
 import { BusinessPublicChrome } from "@/domains/business/components/business-public-chrome";
 import { BusinessPublicHeaderAccount } from "@/domains/business/components/business-public-header-account";
+import { BusinessPublicPageSkeleton } from "@/domains/business/components/business-public-page-skeleton";
 import { BusinessProfileBanner } from "@/domains/business/components/business-profile-hero";
 import { BusinessReviewsSection } from "@/domains/business/components/business-reviews-section";
 import { pageMainReviewsClassName } from "@/domains/business/components/business-public-page-layout";
@@ -31,11 +32,7 @@ export default function BusinessReviewsPage() {
   }, [t]);
 
   if (isLoading) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-brand-bg font-sans">
-        <p className="text-brand-muted">{t("loading")}</p>
-      </div>
-    );
+    return <BusinessPublicPageSkeleton />;
   }
 
   if (error || !business) {

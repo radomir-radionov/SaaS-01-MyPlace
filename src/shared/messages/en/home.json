@@ -47,7 +47,6 @@
     "browsing": "Browsing {type}"
   },
   "browseTitle": "Seller pages",
-  "browseLoading": "Loading pages…",
   "browseEmpty": "No seller pages match these filters yet.",
   "browseEmptyAll": "No results match these filters yet.",
   "browseEmptyServices": "No services match these filters yet.",

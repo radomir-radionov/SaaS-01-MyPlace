@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { ChevronLeft, X } from "lucide-react";
+import { ChevronLeft, CircleAlert, X } from "lucide-react";
 import { Link, useRouter } from "@/shared/i18n/navigation";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
@@ -25,13 +25,12 @@ import {
   resolveRequestStatusKey,
 } from "@/domains/business/components/request-status-badge";
 import { useBusinessById, useMyBusinesses } from "@/domains/business/queries";
-import { ChatApiError } from "@/domains/chat/queries/api-client";
 import {
   useConversations,
   useOpenConversationForBusiness,
   type ConversationThread,
 } from "@/domains/chat/queries";
-import { NO_BUSINESS_OWNER_ERROR } from "@/domains/chat/schemas";
+import { useDeleteConversation } from "@/domains/chat/mutations";
 import { ConversationMessagePanel } from "@/domains/chat/components/conversation-message-panel";
 import { Button } from "@/shared/components/ui/button";
 import { SegmentedControl } from "@/shared/components/segmented-control";
@@ -132,24 +131,27 @@ function RequestsChatPanelInner({
   const needsCreate = !ownsTargetBusiness && existingThread == null;
 
   const {
-    data: createdThread,
+    data: openConversationResult,
     isLoading: isCreating,
-    error: createError,
   } = useOpenConversationForBusiness(businessId, needsCreate);
 
+  const createdThread = useMemo(
+    () =>
+      openConversationResult?.status === "opened"
+        ? openConversationResult.thread
+        : null,
+    [openConversationResult],
+  );
   const thread = existingThread ?? createdThread ?? null;
 
-  const openError = useMemo(() => {
+  const openError = useMemo<"noOwner" | "generic" | null>(() => {
     if (ownsTargetBusiness) return null;
-    if (createError == null) return null;
-    if (
-      createError instanceof ChatApiError &&
-      createError.code === NO_BUSINESS_OWNER_ERROR
-    ) {
-      return "noOwner" as const;
+    if (openConversationResult?.status === "no-owner") return "noOwner";
+    if (openConversationResult == null || openConversationResult.status === "opened") {
+      return null;
     }
-    return "generic" as const;
-  }, [createError, ownsTargetBusiness]);
+    return "generic";
+  }, [openConversationResult, ownsTargetBusiness]);
 
   const isOpening =
     threadsLoading || (needsCreate && isCreating && thread == null);
@@ -167,11 +169,25 @@ function RequestsChatPanelInner({
   }
 
   if (openError != null) {
+    const openErrorMessage =
+      openError === "noOwner"
+        ? tBusiness("toast.messageNoOwner")
+        : tBusiness("toast.messageOpenError");
+
     return (
-      <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-destructive">
-        {openError === "noOwner"
-          ? tBusiness("toast.messageNoOwner")
-          : tBusiness("toast.messageOpenError")}
+      <div className="flex flex-1 items-center justify-center p-6">
+        <div className="max-w-md rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-center shadow-sm">
+          <div className="mx-auto mb-3 flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+            <CircleAlert className="size-5" aria-hidden />
+          </div>
+          <p className="text-sm font-semibold text-foreground">
+            {t("chatUnavailableTitle")}
+          </p>
+          <p className="mt-1 text-sm text-muted-foreground">{openErrorMessage}</p>
+          <p className="mt-3 text-xs text-muted-foreground">
+            {t("chatUnavailableHint")}
+          </p>
+        </div>
       </div>
     );
   }
@@ -204,6 +220,7 @@ export function ConsumerRequestsPageClient() {
   const { data: conversationThreads = [] } = useConversations(
     access.canAccessMessages,
   );
+  const deleteConversation = useDeleteConversation();
   const clientRequests = useClientRequests();
   const {
     itemKeys,
@@ -294,27 +311,20 @@ export function ConsumerRequestsPageClient() {
     return first ? catalogItemStorageKey(first) : null;
   }, [activeItemKey, filteredEntries, itemFromUrl, itemKeys]);
 
-  useEffect(() => {
-    if (!itemFromUrl || !itemKeys.includes(itemFromUrl)) return;
-    if (activeItemKey !== itemFromUrl) {
-      setActiveRequest(itemFromUrl);
-    }
-  }, [activeItemKey, itemFromUrl, itemKeys, setActiveRequest]);
-
   const selectedBusinessId = useMemo(() => {
     const availableBusinessIds = new Set(
       groupedEntries.map((group) => group.businessId),
     );
-
-    if (businessIdFromUrl != null && availableBusinessIds.has(businessIdFromUrl)) {
-      return businessIdFromUrl;
-    }
 
     if (selectedKey) {
       const selectedBusiness = parseCatalogItemStorageKey(selectedKey)?.businessId;
       if (selectedBusiness != null && availableBusinessIds.has(selectedBusiness)) {
         return selectedBusiness;
       }
+    }
+
+    if (businessIdFromUrl != null && availableBusinessIds.has(businessIdFromUrl)) {
+      return businessIdFromUrl;
     }
 
     return groupedEntries[0]?.businessId ?? null;
@@ -490,6 +500,11 @@ export function ConsumerRequestsPageClient() {
         return;
       }
 
+      const threadToDelete = threadByBusinessId.get(group.businessId);
+      if (threadToDelete) {
+        deleteConversation.mutate(threadToDelete.id);
+      }
+
       const remainingGroups = groupedEntries.filter(
         (existingGroup) => existingGroup.businessId !== group.businessId,
       );
@@ -518,11 +533,14 @@ export function ConsumerRequestsPageClient() {
       selectedKey,
       setActiveRequest,
       t,
+      threadByBusinessId,
+      deleteConversation,
     ],
   );
 
   useEffect(() => {
     if (!activeGroup) return;
+    if (itemFromUrl && itemKeys.includes(itemFromUrl)) return;
 
     const activeKeyBelongsToGroup =
       activeItemKey != null &&
@@ -531,7 +549,7 @@ export function ConsumerRequestsPageClient() {
     if (!activeKeyBelongsToGroup) {
       setActiveRequest(activeGroup.primaryKey);
     }
-  }, [activeGroup, activeItemKey, setActiveRequest]);
+  }, [activeGroup, activeItemKey, itemFromUrl, itemKeys, setActiveRequest]);
 
   const emptyTitle =
     kindFilter === "service"
@@ -723,10 +741,12 @@ export function ConsumerRequestsPageClient() {
                               type="button"
                               variant="ghost"
                               size="sm"
-                              className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                              className="group h-7 px-2 text-xs text-muted-foreground"
                               onClick={() => handleOpenItemDetail(previewEntry)}
                             >
-                              {t("viewRequestedItem")}
+                              <span className="catalog-gradient-text-hover">
+                                {t("viewRequestedItem")}
+                              </span>
                             </Button>
                           }
                         />
@@ -742,13 +762,15 @@ export function ConsumerRequestsPageClient() {
                                   <button
                                     type="button"
                                     className={cn(
-                                      "flex-1 truncate rounded-md px-2 py-1 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground",
+                                      "group flex-1 truncate rounded-md px-2 py-1 text-left text-sm text-muted-foreground transition-colors hover:bg-muted/50",
                                       selectedKey === key &&
                                         "bg-muted/60 font-medium text-foreground",
                                     )}
                                     onClick={() => handleSelectItem(entry)}
                                   >
-                                    {entry.item.name}
+                                    <span className="catalog-gradient-text-hover">
+                                      {entry.item.name}
+                                    </span>
                                   </button>
                                   <Button
                                     type="button"

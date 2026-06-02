@@ -1,6 +1,5 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -19,6 +18,7 @@ import {
   EXAMPLE_DEMO_PAGE,
   EXAMPLE_DEMO_PAGE_SLUG,
 } from "@/domains/business/example-demo-page";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import { useRouter } from "@/shared/i18n/navigation";
 
 export function DashboardPagesContent() {
@@ -52,10 +52,25 @@ export function DashboardPagesContent() {
 
   if (sessionLoading || workspaceLoading) {
     return (
-      <p className="flex items-center justify-center gap-2 py-24 text-muted-foreground">
-        <Loader2 className="size-6 animate-spin" aria-hidden />
-        <span>{t("loading")}</span>
-      </p>
+      <section aria-busy="true" className="space-y-6">
+        <div className="space-y-2">
+          <Skeleton className="h-8 w-52" />
+          <Skeleton className="h-4 w-72 max-w-full" />
+        </div>
+        <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className="rounded-xl border p-4">
+              <Skeleton className="mb-4 h-28 w-full rounded-lg" />
+              <Skeleton className="h-5 w-2/3" />
+              <Skeleton className="mt-2 h-4 w-1/2" />
+              <div className="mt-5 flex gap-2">
+                <Skeleton className="h-9 w-20 rounded-md" />
+                <Skeleton className="h-9 w-20 rounded-md" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
     );
   }
 

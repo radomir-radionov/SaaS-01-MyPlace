@@ -34,6 +34,7 @@ import {
 } from "@/domains/chat/queries";
 import { useSendConversationMessage } from "@/domains/chat/mutations";
 import type { ConversationMessage } from "@/domains/chat/schemas";
+import { ChatApiError } from "@/domains/chat/queries/api-client";
 import {
   extForConversationImageMime,
   MAX_CONVERSATION_IMAGE_BYTES,
@@ -340,7 +341,7 @@ export function ConversationMessagePanel({
     return () => URL.revokeObjectURL(attachmentPreviewUrl);
   }, [attachmentPreviewUrl]);
 
-  const { data, isLoading, isError } = useConversationMessages(thread?.id, {
+  const { data, isLoading, isError, error } = useConversationMessages(thread?.id, {
     enabled: thread != null,
     refetchInterval: thread != null ? 5000 : false,
   });
@@ -384,6 +385,24 @@ export function ConversationMessagePanel({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [data?.messages.length, thread?.id]);
+
+  useEffect(() => {
+    if (!thread || !isError) return;
+    const isConversationMissing =
+      error instanceof ChatApiError && error.message === "Conversation not found";
+    if (!isConversationMissing) return;
+
+    queryClient.setQueryData<ConversationThread[]>(["conversations"], (old) =>
+      old?.filter((row) => row.id !== thread.id) ?? old,
+    );
+    void queryClient.removeQueries({
+      queryKey: ["conversation-messages", thread.id],
+    });
+    void queryClient.removeQueries({
+      queryKey: ["open-conversation", thread.businessId],
+    });
+    void queryClient.invalidateQueries({ queryKey: ["conversations"] });
+  }, [error, isError, queryClient, thread]);
 
   const clearAttachment = useCallback(() => {
     setAttachedFile(null);

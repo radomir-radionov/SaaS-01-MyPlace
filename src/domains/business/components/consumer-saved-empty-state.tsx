@@ -27,7 +27,7 @@ export function ConsumerSavedEmptyState({
   action,
 }: ConsumerSavedEmptyStateProps) {
   return (
-    <Card className="max-w-lg border-dashed">
+    <Card className="mx-auto w-full max-w-lg border-dashed">
       <CardHeader>
         <CardTitle className="text-lg">{title}</CardTitle>
         <CardDescription>{description}</CardDescription>

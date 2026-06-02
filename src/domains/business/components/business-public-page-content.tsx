@@ -7,9 +7,6 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link, useRouter } from "@/shared/i18n/navigation";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
-import { useCreateOrOpenConversation } from "@/domains/chat/mutations";
-import { ChatApiError } from "@/domains/chat/queries/api-client";
-import { NO_BUSINESS_OWNER_ERROR } from "@/domains/chat/schemas";
 import { useOptimisticBusinessFollow } from "@/domains/business/hooks/use-optimistic-business-follow";
 import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
 import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
@@ -65,7 +62,6 @@ export function BusinessPublicPageContent({
   const t = useTranslations("business");
   const router = useRouter();
   const access = useConsumerAccess();
-  const createConversation = useCreateOrOpenConversation();
   const clientFavorites = useClientFavorites();
   const clientRequests = useClientRequests();
   const { data: business, isLoading, error } = useBusinessBySlug(slug);
@@ -158,31 +154,31 @@ export function BusinessPublicPageContent({
       );
       return;
     }
-    createConversation.mutate(
-      { businessId: business.id },
-      {
-        onSuccess: () => {
-          router.push(`/requests?business=${business.id}`);
-        },
-        onError: (error) => {
-          if (
-            error instanceof ChatApiError &&
-            error.code === NO_BUSINESS_OWNER_ERROR
-          ) {
-            toast.error(t("toast.messageNoOwner"));
-            return;
-          }
-          toast.error(t("toast.messageOpenError"));
-        },
-      },
-    );
+
+    const firstRequestableItem =
+      services[0] != null
+        ? ({ kind: "service", item: services[0] } as const)
+        : productsList[0] != null
+          ? ({ kind: "product", item: productsList[0] } as const)
+          : null;
+
+    if (!firstRequestableItem) {
+      toast.error(t("toast.messageOpenError"));
+      return;
+    }
+
+    clientRequests.addToRequest(firstRequestableItem);
+    const seededRequestKey = catalogItemStorageKey(firstRequestableItem);
+    router.push(`/requests?item=${encodeURIComponent(seededRequestKey)}`);
   }, [
     access.canAccessMessages,
     access.isGuest,
     business,
     clientRequests.itemKeys,
-    createConversation,
+    clientRequests,
+    productsList,
     router,
+    services,
     t,
   ]);
 

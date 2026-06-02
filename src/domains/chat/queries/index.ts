@@ -4,7 +4,12 @@ import type {
   ConversationMessagesResponse,
   ConversationThread,
 } from "@/domains/chat/schemas";
-import { fetchChatAPI } from "./api-client";
+import { NO_BUSINESS_OWNER_ERROR } from "@/domains/chat/schemas";
+import { ChatApiError, fetchChatAPI } from "./api-client";
+
+export type OpenConversationResult =
+  | Readonly<{ status: "opened"; thread: ConversationThread }>
+  | Readonly<{ status: "no-owner"; thread: null }>;
 
 export function useConversations(
   enabled = true,
@@ -29,12 +34,30 @@ export function useOpenConversationForBusiness(
   return useQuery({
     queryKey: ["open-conversation", businessId],
     queryFn: async () => {
-      const thread = await fetchChatAPI<ConversationThread>("/conversations", {
+      const response = await fetch("/api/conversations", {
         method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ businessId }),
       });
+      const data = (await response.json().catch(() => ({
+        error: "Request failed",
+      }))) as { error?: string; code?: string };
+
+      if (data.code === NO_BUSINESS_OWNER_ERROR) {
+        return { status: "no-owner", thread: null } satisfies OpenConversationResult;
+      }
+
+      if (!response.ok) {
+        const message =
+          typeof data.error === "string" ? data.error : "Request failed";
+        const code = typeof data.code === "string" ? data.code : undefined;
+        throw new ChatApiError(message, code);
+      }
+
+      const thread = data as ConversationThread;
       void queryClient.invalidateQueries({ queryKey: ["conversations"] });
-      return thread;
+      return { status: "opened", thread } satisfies OpenConversationResult;
     },
     enabled: enabled && businessId != null,
     staleTime: Number.POSITIVE_INFINITY,
