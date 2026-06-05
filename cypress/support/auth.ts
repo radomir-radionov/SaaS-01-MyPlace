@@ -1,26 +1,14 @@
 export type AuthRole = "client" | "owner";
 
-export function getAuthCredentials(
-  role: AuthRole,
-): { email: string; password: string } | null {
-  const email = Cypress.env(
-    role === "owner" ? "E2E_OWNER_EMAIL" : "E2E_CLIENT_EMAIL",
-  ) as string | undefined;
-  const password = Cypress.env(
-    role === "owner" ? "E2E_OWNER_PASSWORD" : "E2E_CLIENT_PASSWORD",
-  ) as string | undefined;
-
-  if (!email || !password) return null;
-  return { email, password };
-}
-
-export function hasAuthCredentials(role: AuthRole): boolean {
-  return getAuthCredentials(role) !== null;
+function hasAuthCredentials(role: AuthRole): boolean {
+  return role === "owner"
+    ? Boolean(Cypress.expose("HAS_E2E_OWNER"))
+    : Boolean(Cypress.expose("HAS_E2E_CLIENT"));
 }
 
 export function assertAuthCredentialsInCi(role: AuthRole): void {
-  if (!Cypress.env("CI")) return;
-  if (Cypress.env("E2E_SKIP_AUTH")) return;
+  if (!Cypress.expose("CI")) return;
+  if (Cypress.expose("E2E_SKIP_AUTH")) return;
   if (!hasAuthCredentials(role)) {
     throw new Error(
       `Missing E2E_${role.toUpperCase()}_EMAIL / E2E_${role.toUpperCase()}_PASSWORD in CI`,
@@ -33,14 +21,30 @@ export function skipUnlessAuthRole(
   this: Mocha.Context,
   role: AuthRole,
 ): boolean {
-  if (Cypress.env("E2E_SKIP_AUTH")) {
+  if (Cypress.expose("E2E_SKIP_AUTH")) {
     this.skip();
     return false;
   }
   assertAuthCredentialsInCi(role);
-  if (!hasAuthCredentials(role) && !Cypress.env("CI")) {
+  if (!hasAuthCredentials(role) && !Cypress.expose("CI")) {
     this.skip();
     return false;
   }
   return true;
+}
+
+export function authEnvKeys(role: AuthRole): {
+  emailKey: "E2E_CLIENT_EMAIL" | "E2E_OWNER_EMAIL";
+  passwordKey: "E2E_CLIENT_PASSWORD" | "E2E_OWNER_PASSWORD";
+} {
+  if (role === "owner") {
+    return {
+      emailKey: "E2E_OWNER_EMAIL",
+      passwordKey: "E2E_OWNER_PASSWORD",
+    };
+  }
+  return {
+    emailKey: "E2E_CLIENT_EMAIL",
+    passwordKey: "E2E_CLIENT_PASSWORD",
+  };
 }

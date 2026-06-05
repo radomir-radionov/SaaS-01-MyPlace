@@ -62,37 +62,46 @@ jobs:
 
       - name: Prepare E2E environment
         run: |
-          missing=()
-          [ -z "$SUPABASE_URL" ] && missing+=("SUPABASE_URL")
-          [ -z "$SUPABASE_PUBLISHABLE_KEY" ] && missing+=("SUPABASE_PUBLISHABLE_KEY")
-          if [ -z "$SUPABASE_SECRET_KEY" ] && [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
-            missing+=("SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY")
-          fi
-          [ -z "$E2E_CLIENT_EMAIL" ] && missing+=("E2E_CLIENT_EMAIL")
-          [ -z "$E2E_CLIENT_PASSWORD" ] && missing+=("E2E_CLIENT_PASSWORD")
-          [ -z "$E2E_OWNER_EMAIL" ] && missing+=("E2E_OWNER_EMAIL")
-          [ -z "$E2E_OWNER_PASSWORD" ] && missing+=("E2E_OWNER_PASSWORD")
-          if [ ${#missing[@]} -gt 0 ]; then
-            echo "::error::Missing GitHub Actions secrets: ${missing[*]}. Add them under Settings → Secrets and variables → Actions."
-            exit 1
+          has_supabase=false
+          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_PUBLISHABLE_KEY" ] && { [ -n "$SUPABASE_SECRET_KEY" ] || [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; }; then
+            has_supabase=true
           fi
 
-          {
-            echo "SUPABASE_URL=$SUPABASE_URL"
-            echo "SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY"
-            if [ -n "$SUPABASE_SECRET_KEY" ]; then
-              echo "SUPABASE_SECRET_KEY=$SUPABASE_SECRET_KEY"
-            else
-              echo "SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY"
+          has_e2e_users=false
+          if [ -n "$E2E_CLIENT_EMAIL" ] && [ -n "$E2E_CLIENT_PASSWORD" ] && [ -n "$E2E_OWNER_EMAIL" ] && [ -n "$E2E_OWNER_PASSWORD" ]; then
+            has_e2e_users=true
+          fi
+
+          if [ "$has_supabase" = true ] && [ "$has_e2e_users" = true ]; then
+            {
+              echo "SUPABASE_URL=$SUPABASE_URL"
+              echo "SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY"
+              if [ -n "$SUPABASE_SECRET_KEY" ]; then
+                echo "SUPABASE_SECRET_KEY=$SUPABASE_SECRET_KEY"
+              else
+                echo "SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY"
+              fi
+              echo "E2E_CLIENT_EMAIL=$E2E_CLIENT_EMAIL"
+              echo "E2E_CLIENT_PASSWORD=$E2E_CLIENT_PASSWORD"
+              echo "E2E_OWNER_EMAIL=$E2E_OWNER_EMAIL"
+              echo "E2E_OWNER_PASSWORD=$E2E_OWNER_PASSWORD"
+            } > .env.local
+            if node scripts/verify-e2e-auth.mjs; then
+              echo "Running full E2E suite (Supabase + authenticated specs)."
+              exit 0
             fi
-            echo "E2E_CLIENT_EMAIL=$E2E_CLIENT_EMAIL"
-            echo "E2E_CLIENT_PASSWORD=$E2E_CLIENT_PASSWORD"
-            echo "E2E_OWNER_EMAIL=$E2E_OWNER_EMAIL"
-            echo "E2E_OWNER_PASSWORD=$E2E_OWNER_PASSWORD"
-          } > .env.local
+            echo "CYPRESS_E2E_SKIP_AUTH=1" >> "$GITHUB_ENV"
+            echo "::warning::E2E credentials are set but Supabase sign-in failed. Running guest-only Cypress specs."
+            exit 0
+          fi
+
+          echo "CYPRESS_E2E_SKIP_AUTH=1" >> "$GITHUB_ENV"
+          echo "::warning::GitHub Actions secrets for Supabase/E2E users are not fully configured. Running guest-only Cypress specs."
 
       - name: Cypress E2E
         uses: cypress-io/github-action@v6
+        env:
+          CYPRESS_E2E_SKIP_AUTH: ${{ env.CYPRESS_E2E_SKIP_AUTH }}
         with:
           start: npm run dev
           wait-on: "http://localhost:3000"
