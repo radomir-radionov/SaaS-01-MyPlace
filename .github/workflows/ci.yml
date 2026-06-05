@@ -40,14 +40,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      E2E_CLIENT_EMAIL: ${{ secrets.E2E_CLIENT_EMAIL }}
-      E2E_CLIENT_PASSWORD: ${{ secrets.E2E_CLIENT_PASSWORD }}
-      E2E_OWNER_EMAIL: ${{ secrets.E2E_OWNER_EMAIL }}
-      E2E_OWNER_PASSWORD: ${{ secrets.E2E_OWNER_PASSWORD }}
+      # Prefer Actions secrets; fall back to repository variables if names match there instead.
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY || vars.SUPABASE_PUBLISHABLE_KEY }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || vars.SUPABASE_SECRET_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY || vars.SUPABASE_SERVICE_ROLE_KEY }}
+      E2E_CLIENT_EMAIL: ${{ secrets.E2E_CLIENT_EMAIL || vars.E2E_CLIENT_EMAIL }}
+      E2E_CLIENT_PASSWORD: ${{ secrets.E2E_CLIENT_PASSWORD || vars.E2E_CLIENT_PASSWORD }}
+      E2E_OWNER_EMAIL: ${{ secrets.E2E_OWNER_EMAIL || vars.E2E_OWNER_EMAIL }}
+      E2E_OWNER_PASSWORD: ${{ secrets.E2E_OWNER_PASSWORD || vars.E2E_OWNER_PASSWORD }}
       CI: true
     steps:
       - uses: actions/checkout@v4
@@ -96,12 +97,16 @@ jobs:
           fi
 
           echo "CYPRESS_E2E_SKIP_AUTH=1" >> "$GITHUB_ENV"
-          echo "::warning::GitHub Actions secrets for Supabase/E2E users are not fully configured. Running guest-only Cypress specs."
+          echo "::warning::Supabase and/or E2E user credentials are not fully configured (check Actions secrets or variables). Running guest-only Cypress specs."
 
       - name: Cypress E2E
         uses: cypress-io/github-action@v6
         env:
           CYPRESS_E2E_SKIP_AUTH: ${{ env.CYPRESS_E2E_SKIP_AUTH }}
+          E2E_CLIENT_EMAIL: ${{ env.E2E_CLIENT_EMAIL }}
+          E2E_CLIENT_PASSWORD: ${{ env.E2E_CLIENT_PASSWORD }}
+          E2E_OWNER_EMAIL: ${{ env.E2E_OWNER_EMAIL }}
+          E2E_OWNER_PASSWORD: ${{ env.E2E_OWNER_PASSWORD }}
         with:
           start: npm run dev
           wait-on: "http://localhost:3000"
