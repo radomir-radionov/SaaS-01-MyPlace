@@ -39,6 +39,16 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+      SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      E2E_CLIENT_EMAIL: ${{ secrets.E2E_CLIENT_EMAIL }}
+      E2E_CLIENT_PASSWORD: ${{ secrets.E2E_CLIENT_PASSWORD }}
+      E2E_OWNER_EMAIL: ${{ secrets.E2E_OWNER_EMAIL }}
+      E2E_OWNER_PASSWORD: ${{ secrets.E2E_OWNER_PASSWORD }}
+      CI: true
     steps:
       - uses: actions/checkout@v4
 
@@ -50,17 +60,39 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Prepare E2E environment
+        run: |
+          missing=()
+          [ -z "$SUPABASE_URL" ] && missing+=("SUPABASE_URL")
+          [ -z "$SUPABASE_PUBLISHABLE_KEY" ] && missing+=("SUPABASE_PUBLISHABLE_KEY")
+          if [ -z "$SUPABASE_SECRET_KEY" ] && [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            missing+=("SUPABASE_SECRET_KEY or SUPABASE_SERVICE_ROLE_KEY")
+          fi
+          [ -z "$E2E_CLIENT_EMAIL" ] && missing+=("E2E_CLIENT_EMAIL")
+          [ -z "$E2E_CLIENT_PASSWORD" ] && missing+=("E2E_CLIENT_PASSWORD")
+          [ -z "$E2E_OWNER_EMAIL" ] && missing+=("E2E_OWNER_EMAIL")
+          [ -z "$E2E_OWNER_PASSWORD" ] && missing+=("E2E_OWNER_PASSWORD")
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::Missing GitHub Actions secrets: ${missing[*]}. Add them under Settings → Secrets and variables → Actions."
+            exit 1
+          fi
+
+          {
+            echo "SUPABASE_URL=$SUPABASE_URL"
+            echo "SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY"
+            if [ -n "$SUPABASE_SECRET_KEY" ]; then
+              echo "SUPABASE_SECRET_KEY=$SUPABASE_SECRET_KEY"
+            else
+              echo "SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY"
+            fi
+            echo "E2E_CLIENT_EMAIL=$E2E_CLIENT_EMAIL"
+            echo "E2E_CLIENT_PASSWORD=$E2E_CLIENT_PASSWORD"
+            echo "E2E_OWNER_EMAIL=$E2E_OWNER_EMAIL"
+            echo "E2E_OWNER_PASSWORD=$E2E_OWNER_PASSWORD"
+          } > .env.local
+
       - name: Cypress E2E
         uses: cypress-io/github-action@v6
-        env:
-          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
-          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
-          E2E_CLIENT_EMAIL: ${{ secrets.E2E_CLIENT_EMAIL }}
-          E2E_CLIENT_PASSWORD: ${{ secrets.E2E_CLIENT_PASSWORD }}
-          E2E_OWNER_EMAIL: ${{ secrets.E2E_OWNER_EMAIL }}
-          E2E_OWNER_PASSWORD: ${{ secrets.E2E_OWNER_PASSWORD }}
-          CI: true
         with:
           start: npm run dev
           wait-on: "http://localhost:3000"
