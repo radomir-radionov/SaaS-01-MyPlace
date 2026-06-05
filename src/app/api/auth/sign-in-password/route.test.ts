@@ -14,7 +14,7 @@ vi.mock("next/headers", () => ({
   cookies: mocks.cookies,
 }));
 
-vi.mock("@/utils/supabase/server", () => ({
+vi.mock("@/shared/lib/supabase/auth/server", () => ({
   createClient: mocks.createClient,
   isSupabaseAuthConfigured: mocks.isSupabaseAuthConfigured,
 }));
@@ -99,5 +99,52 @@ describe("POST /api/auth/sign-in-password", () => {
       role: "owner",
       subscriptionTier: "free",
     });
+  });
+
+  test("returns 400 for invalid JSON", async () => {
+    const { POST } = await loadRoute();
+    const response = await POST(
+      new Request("https://myplace.test/api/auth/sign-in-password", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{",
+      }),
+    );
+    expect(response.status).toBe(400);
+  });
+
+  test("returns 400 for invalid credentials shape", async () => {
+    const { POST } = await loadRoute();
+    const response = await POST(jsonRequest({ email: "bad", password: "" }));
+    expect(response.status).toBe(400);
+  });
+
+  test("returns 503 when auth is not configured", async () => {
+    const { POST } = await loadRoute();
+    mocks.isSupabaseAuthConfigured.mockReturnValue(false);
+    const response = await POST(
+      jsonRequest({ email: "owner@example.com", password: "password123" }),
+    );
+    expect(response.status).toBe(503);
+  });
+
+  test("returns 401 when Supabase rejects credentials", async () => {
+    const { POST } = await loadRoute();
+    mocks.signInWithPassword.mockResolvedValue({
+      error: { message: "Invalid login credentials" },
+    });
+    const response = await POST(
+      jsonRequest({ email: "owner@example.com", password: "wrong" }),
+    );
+    expect(response.status).toBe(401);
+  });
+
+  test("returns 500 when signed-in user cannot be loaded", async () => {
+    const { POST } = await loadRoute();
+    mocks.getUser.mockResolvedValue({ data: { user: null }, error: null });
+    const response = await POST(
+      jsonRequest({ email: "owner@example.com", password: "password123" }),
+    );
+    expect(response.status).toBe(500);
   });
 });

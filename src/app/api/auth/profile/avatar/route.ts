@@ -7,7 +7,7 @@ import {
   updateAuthUserProfileMetadata,
 } from "@/domains/auth/server/profile-metadata";
 import { toPublicUser } from "@/domains/auth/server/public-user";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/shared/lib/supabase/auth/server";
 
 export const runtime = "nodejs";
 

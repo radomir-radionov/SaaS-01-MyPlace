@@ -1,0 +1,163 @@
+import { beforeEach, describe, expect, test, vi } from "vitest";
+
+import { mockRouteContext, nextJsonRequest } from "@/test/route-handler-helpers";
+
+const accessMocks = vi.hoisted(() => ({
+  requireBusinessAccess: vi.fn(),
+}));
+
+const domainMocks = vi.hoisted(() => ({
+  getProductById: vi.fn(),
+  updateProduct: vi.fn(),
+  deleteProduct: vi.fn(),
+}));
+
+vi.mock("@/app/api/_lib/business-access-auth", () => ({
+  requireBusinessAccess: accessMocks.requireBusinessAccess,
+}));
+vi.mock("@/domains/business/server", () => ({
+  getProductById: domainMocks.getProductById,
+  updateProduct: domainMocks.updateProduct,
+  deleteProduct: domainMocks.deleteProduct,
+}));
+
+import { DELETE, GET, PUT } from "./route";
+
+const product = {
+  id: 1,
+  businessId: 1,
+  name: "Shampoo",
+  description: "Organic shampoo",
+  price: "12.5",
+  currency: "USD" as const,
+  category: null,
+  image: null,
+  images: [],
+  active: true,
+  sortOrder: 0,
+  averageRating: null,
+  reviewCount: 0,
+};
+
+const ctx = mockRouteContext({ id: "1" });
+
+describe("GET /api/products/:id", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    domainMocks.getProductById.mockResolvedValue(product);
+  });
+
+  test("returns product", async () => {
+    const response = await GET(new Request("https://myplace.test/api/products/1"), ctx);
+    expect(response.status).toBe(200);
+  });
+
+  test("returns 404 when missing", async () => {
+    domainMocks.getProductById.mockResolvedValue(null);
+    const response = await GET(new Request("https://myplace.test/api/products/1"), ctx);
+    expect(response.status).toBe(404);
+  });
+
+  test("returns 400 for invalid product id", async () => {
+    const response = await GET(
+      new Request("https://myplace.test/api/products/bad"),
+      mockRouteContext({ id: "bad" }),
+    );
+    expect(response.status).toBe(400);
+  });
+
+  test("returns 500 when lookup fails", async () => {
+    domainMocks.getProductById.mockRejectedValue(new Error("db down"));
+    const response = await GET(new Request("https://myplace.test/api/products/1"), ctx);
+    expect(response.status).toBe(500);
+  });
+});
+
+describe("PUT /api/products/:id", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    domainMocks.getProductById.mockResolvedValue(product);
+    domainMocks.updateProduct.mockResolvedValue(product);
+    accessMocks.requireBusinessAccess.mockResolvedValue({
+      ok: true,
+      userId: "user-1",
+      role: "owner",
+    });
+  });
+
+  test("returns 403 when forbidden", async () => {
+    accessMocks.requireBusinessAccess.mockResolvedValue({
+      ok: false,
+      response: Response.json({ error: "Forbidden" }, { status: 403 }),
+    });
+    const response = await PUT(
+      nextJsonRequest("/api/products/1", "PUT", { name: "Updated" }),
+      ctx,
+    );
+    expect(response.status).toBe(403);
+  });
+
+  test("updates product", async () => {
+    const response = await PUT(
+      nextJsonRequest("/api/products/1", "PUT", { name: "Updated" }),
+      ctx,
+    );
+    expect(response.status).toBe(200);
+  });
+
+  test("returns 400 for invalid update payload", async () => {
+    const response = await PUT(
+      nextJsonRequest("/api/products/1", "PUT", { sortOrder: -1 }),
+      ctx,
+    );
+    expect(response.status).toBe(400);
+  });
+
+  test("returns 404 when product missing", async () => {
+    domainMocks.getProductById.mockResolvedValue(null);
+    const response = await PUT(
+      nextJsonRequest("/api/products/1", "PUT", { name: "Updated" }),
+      ctx,
+    );
+    expect(response.status).toBe(404);
+  });
+
+  test("returns 500 when update fails", async () => {
+    domainMocks.updateProduct.mockRejectedValue(new Error("db down"));
+    const response = await PUT(
+      nextJsonRequest("/api/products/1", "PUT", { name: "Updated" }),
+      ctx,
+    );
+    expect(response.status).toBe(500);
+  });
+});
+
+describe("DELETE /api/products/:id", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    domainMocks.getProductById.mockResolvedValue(product);
+    domainMocks.deleteProduct.mockResolvedValue(undefined);
+    accessMocks.requireBusinessAccess.mockResolvedValue({
+      ok: true,
+      userId: "user-1",
+      role: "owner",
+    });
+  });
+
+  test("deletes product", async () => {
+    const response = await DELETE(new Request("https://myplace.test/api/products/1"), ctx);
+    expect(response.status).toBe(200);
+  });
+
+  test("returns 404 when product missing", async () => {
+    domainMocks.getProductById.mockResolvedValue(null);
+    const response = await DELETE(new Request("https://myplace.test/api/products/1"), ctx);
+    expect(response.status).toBe(404);
+  });
+
+  test("returns 500 when delete fails", async () => {
+    domainMocks.deleteProduct.mockRejectedValue(new Error("db down"));
+    const response = await DELETE(new Request("https://myplace.test/api/products/1"), ctx);
+    expect(response.status).toBe(500);
+  });
+});

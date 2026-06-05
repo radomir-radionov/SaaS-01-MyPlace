@@ -106,12 +106,12 @@ describe("updateSession protected routes", () => {
     const { updateSession } = await loadUpdateSession();
 
     const response = await updateSession(
-      new NextRequest(new URL("/help/contact", "https://myplace.test")),
+      new NextRequest(new URL("/following", "https://myplace.test")),
       NextResponse.next(),
     );
 
     expect(response.headers.get("location")).toBe(
-      "https://myplace.test/sign-in?next=%2Fhelp%2Fcontact",
+      "https://myplace.test/sign-in?next=%2Ffollowing",
     );
     expect(mocks.createServerClient).not.toHaveBeenCalled();
   });
@@ -130,17 +130,19 @@ describe("updateSession protected routes", () => {
     );
   });
 
-  test("redirects guests on help FAQ to sign-in", async () => {
+  test("allows help routes without auth cookies", async () => {
     const { updateSession } = await loadUpdateSession();
 
-    const response = await updateSession(
-      new NextRequest(new URL("/help/faq", "https://myplace.test")),
-      NextResponse.next(),
-    );
+    for (const path of ["/help/faq", "/help/contact"]) {
+      const response = await updateSession(
+        new NextRequest(new URL(path, "https://myplace.test")),
+        NextResponse.next(),
+      );
 
-    expect(response.headers.get("location")).toBe(
-      "https://myplace.test/sign-in?next=%2Fhelp%2Ffaq",
-    );
+      expect(response.status).toBe(200);
+      expect(response.headers.get("location")).toBeNull();
+    }
+
     expect(mocks.createServerClient).not.toHaveBeenCalled();
   });
 

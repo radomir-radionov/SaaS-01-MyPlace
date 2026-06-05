@@ -319,6 +319,7 @@ export function BusinessPublicPageContent({
           followersCount={followersCount}
           isFollowersCountPending={isFollowersCountPending}
           isFollowPending={isFollowTogglePending}
+          showFollow={access.canFollowBusiness}
           showMessage={access.canAccessMessages || access.isGuest}
           onFollow={handleFollow}
           onMessage={handleMessage}
@@ -373,6 +374,7 @@ function ReadOnlyBusinessPageBody({
   followersCount,
   isFollowersCountPending,
   isFollowPending,
+  showFollow,
   showMessage,
   onFollow,
   onMessage,
@@ -386,6 +388,7 @@ function ReadOnlyBusinessPageBody({
   followersCount: number;
   isFollowersCountPending: boolean;
   isFollowPending: boolean;
+  showFollow: boolean;
   showMessage: boolean;
   onFollow: () => void;
   onMessage: () => void;
@@ -408,6 +411,7 @@ function ReadOnlyBusinessPageBody({
             isFollowPending={isFollowPending}
             followersCount={followersCount}
             isFollowersCountPending={isFollowersCountPending}
+            showFollow={showFollow}
             showMessage={showMessage}
             onMessage={onMessage}
             onShare={onShare}

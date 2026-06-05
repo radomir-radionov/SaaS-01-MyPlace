@@ -68,7 +68,7 @@ export const SHELL_SESSION_REQUIRED_EXACT_PATHS = [
 ] as const;
 
 /** Prefixes (path equals prefix or starts with `prefix/`). */
-export const SHELL_SESSION_REQUIRED_PREFIX_PATHS = ["/pages", "/help"] as const;
+export const SHELL_SESSION_REQUIRED_PREFIX_PATHS = ["/pages"] as const;
 
 function matchesProtectedPrefix(
   pathWithoutLocale: string,

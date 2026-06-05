@@ -85,6 +85,8 @@ export type BusinessProfileCardProps = {
   onShare: () => void;
   /** When false, hide the message control (role-gated). */
   showMessage?: boolean;
+  /** When false, hide follow (guests and other roles without follow access). */
+  showFollow?: boolean;
   editable?: boolean;
   basicsDraft?: BusinessBasicsDraft;
   onEditBasics?: () => void;
@@ -104,6 +106,7 @@ export function BusinessProfileCard({
   onMessage,
   onShare,
   showMessage = true,
+  showFollow = true,
   editable = false,
   basicsDraft,
   onEditBasics,
@@ -184,20 +187,22 @@ export function BusinessProfileCard({
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={onFollow}
-                disabled={isFollowPending}
-                className={cn(
-                  "business-btn-primary rounded-full",
-                  isFollowing &&
-                    "brand-following-pill !border-white/20 shadow-[var(--shadow-logo)] hover:!brightness-[1.03]",
-                )}
-                aria-pressed={isFollowing}
-                aria-busy={isFollowPending}
-              >
-                {isFollowing ? t("profile.following") : t("profile.follow")}
-              </button>
+              {showFollow ? (
+                <button
+                  type="button"
+                  onClick={onFollow}
+                  disabled={isFollowPending}
+                  className={cn(
+                    "business-btn-primary rounded-full",
+                    isFollowing &&
+                      "brand-following-pill !border-white/20 shadow-[var(--shadow-logo)] hover:!brightness-[1.03]",
+                  )}
+                  aria-pressed={isFollowing}
+                  aria-busy={isFollowPending}
+                >
+                  {isFollowing ? t("profile.following") : t("profile.follow")}
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={onShare}

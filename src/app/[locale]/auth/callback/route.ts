@@ -5,7 +5,7 @@ import { NextResponse } from "next/server";
 import { syncOAuthDisplayNameIfMissing } from "@/domains/auth/server/profile-metadata";
 import { sanitizeNextPath, withLocalePrefix } from "@/shared/i18n/auth-paths";
 import { routing } from "@/shared/i18n/routing";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/shared/lib/supabase/auth/server";
 
 /**
  * OAuth/PKCE callback: exchanges the `code` for a session and redirects to the

@@ -10,7 +10,7 @@ vi.mock("next/headers", () => ({
   cookies: mocks.cookies,
 }));
 
-vi.mock("@/utils/supabase/server", () => ({
+vi.mock("@/shared/lib/supabase/auth/server", () => ({
   createClient: mocks.createClient,
 }));
 
@@ -60,6 +60,34 @@ describe("POST /api/auth/sign-in-google", () => {
         }),
       }),
     );
+  });
+
+  test("returns 400 for invalid JSON", async () => {
+    const { POST } = await loadRoute();
+    const response = await POST(
+      new Request("https://myplace.test/api/auth/sign-in-google", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{",
+      }),
+    );
+    expect(response.status).toBe(400);
+  });
+
+  test("returns 400 for invalid locale", async () => {
+    const { POST } = await loadRoute();
+    const response = await POST(jsonRequest({ locale: "xx" }));
+    expect(response.status).toBe(400);
+  });
+
+  test("returns 400 when OAuth start fails", async () => {
+    const { POST } = await loadRoute();
+    mocks.signInWithOAuth.mockResolvedValue({
+      data: { url: null },
+      error: { message: "OAuth disabled" },
+    });
+    const response = await POST(jsonRequest({ locale: "en" }));
+    expect(response.status).toBe(400);
   });
 
   test("omits unsafe next destinations from the OAuth callback URL", async () => {

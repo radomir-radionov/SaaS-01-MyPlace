@@ -12,7 +12,7 @@ import { useSignOut } from "@/domains/auth/mutations/use-sign-out";
 import { useUpdatePassword } from "@/domains/auth/mutations/use-update-password";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { createClient } from "@/utils/supabase/client";
+import { createClient } from "@/shared/lib/supabase/auth/client";
 
 /**
  * Recovery tokens are delivered in the URL hash; only this page uses the

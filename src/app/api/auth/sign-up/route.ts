@@ -6,7 +6,7 @@ import { USER_METADATA_DISPLAY_NAME } from "@/domains/auth/profile-metadata-keys
 import { ACCOUNT_KIND_USER_METADATA_KEY } from "@/domains/auth/server/user-profile-keys";
 import { upsertUserProfile } from "@/domains/auth/server/user-profile";
 import { withLocalePrefix } from "@/shared/i18n/auth-paths";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/shared/lib/supabase/auth/server";
 
 export const runtime = "nodejs";
 
