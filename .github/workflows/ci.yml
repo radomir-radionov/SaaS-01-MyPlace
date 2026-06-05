@@ -40,7 +40,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      # Prefer Actions secrets; fall back to repository variables if names match there instead.
       SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL }}
       SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY || vars.SUPABASE_PUBLISHABLE_KEY }}
       SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY || vars.SUPABASE_SECRET_KEY }}
@@ -62,46 +61,15 @@ jobs:
         run: npm ci
 
       - name: Prepare E2E environment
-        run: |
-          has_supabase=false
-          if [ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_PUBLISHABLE_KEY" ] && { [ -n "$SUPABASE_SECRET_KEY" ] || [ -n "$SUPABASE_SERVICE_ROLE_KEY" ]; }; then
-            has_supabase=true
-          fi
-
-          has_e2e_users=false
-          if [ -n "$E2E_CLIENT_EMAIL" ] && [ -n "$E2E_CLIENT_PASSWORD" ] && [ -n "$E2E_OWNER_EMAIL" ] && [ -n "$E2E_OWNER_PASSWORD" ]; then
-            has_e2e_users=true
-          fi
-
-          if [ "$has_supabase" = true ] && [ "$has_e2e_users" = true ]; then
-            {
-              echo "SUPABASE_URL=$SUPABASE_URL"
-              echo "SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY"
-              if [ -n "$SUPABASE_SECRET_KEY" ]; then
-                echo "SUPABASE_SECRET_KEY=$SUPABASE_SECRET_KEY"
-              else
-                echo "SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_ROLE_KEY"
-              fi
-              echo "E2E_CLIENT_EMAIL=$E2E_CLIENT_EMAIL"
-              echo "E2E_CLIENT_PASSWORD=$E2E_CLIENT_PASSWORD"
-              echo "E2E_OWNER_EMAIL=$E2E_OWNER_EMAIL"
-              echo "E2E_OWNER_PASSWORD=$E2E_OWNER_PASSWORD"
-            } > .env.local
-            if node scripts/verify-e2e-auth.mjs; then
-              echo "Running full E2E suite (Supabase + authenticated specs)."
-              exit 0
-            fi
-            echo "CYPRESS_E2E_SKIP_AUTH=1" >> "$GITHUB_ENV"
-            echo "::warning::E2E credentials are set but Supabase sign-in failed. Running guest-only Cypress specs."
-            exit 0
-          fi
-
-          echo "CYPRESS_E2E_SKIP_AUTH=1" >> "$GITHUB_ENV"
-          echo "::warning::Supabase and/or E2E user credentials are not fully configured (check Actions secrets or variables). Running guest-only Cypress specs."
+        run: node scripts/prepare-e2e.mjs
 
       - name: Cypress E2E
         uses: cypress-io/github-action@v6
         env:
+          SUPABASE_URL: ${{ env.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ env.SUPABASE_PUBLISHABLE_KEY }}
+          SUPABASE_SECRET_KEY: ${{ env.SUPABASE_SECRET_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SUPABASE_SERVICE_ROLE_KEY }}
           CYPRESS_E2E_SKIP_AUTH: ${{ env.CYPRESS_E2E_SKIP_AUTH }}
           E2E_CLIENT_EMAIL: ${{ env.E2E_CLIENT_EMAIL }}
           E2E_CLIENT_PASSWORD: ${{ env.E2E_CLIENT_PASSWORD }}

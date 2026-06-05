@@ -13,7 +13,9 @@
     "test:coverage": "vitest run --coverage",
     "e2e:open": "cypress open",
     "e2e:run": "cypress run --browser electron",
-    "e2e": "start-server-and-test \"npm run dev\" http-get://localhost:3000 \"npm run e2e:run\""
+    "e2e:prepare": "node scripts/prepare-e2e.mjs",
+    "e2e:guest": "CYPRESS_E2E_SKIP_AUTH=1 start-server-and-test \"npm run dev\" http-get://localhost:3000 \"npm run e2e:run\"",
+    "e2e": "node scripts/run-e2e.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

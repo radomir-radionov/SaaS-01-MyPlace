@@ -29,7 +29,13 @@ Cypress.Commands.add("loginWithRole", (role: AuthRole) => {
       .then((response) => {
         const ok = response.status === 200;
         if (!ok) {
-          cy.log(`Login failed for ${role}: status ${response.status}`);
+          const detail =
+            typeof response.body === "object" && response.body !== null
+              ? JSON.stringify(response.body)
+              : String(response.body ?? "");
+          cy.log(
+            `Login failed for ${role}: status ${response.status}${detail ? ` — ${detail}` : ""}`,
+          );
         }
         return cy.wrap(ok, { log: false });
       });

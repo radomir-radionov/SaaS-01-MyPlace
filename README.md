@@ -153,15 +153,24 @@ npm run e2e:open
 | `E2E_OWNER_EMAIL` | Seeded owner test user |
 | `E2E_OWNER_PASSWORD` | Owner password |
 
-- **CI:** GitHub Actions secrets `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, and `E2E_*` are required for the full E2E job; authenticated specs fail if missing.
-- **Local without auth users:** `CYPRESS_E2E_SKIP_AUTH=1 npm run e2e` runs guest specs only (authenticated suites skip).
+- **CI:** set repository secrets `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`), and `E2E_*` — the workflow passes them as env vars (no `.env.local` file).
+- **Local (same as CI):** put Supabase + `E2E_*` in `.env` or `.env.local`, then `npm run e2e` — loads env, seeds users, verifies sign-in, sets `CI=true`, and runs authenticated specs.
+- **Local guest-only:** `npm run e2e:guest` skips authenticated suites.
 
 **Test Supabase seed (recommended):**
 
 1. Apply migrations from `supabase/migrations/`.
 2. Keep public demo slug `demo-cafe` claimable.
-3. Create one `client` and one `owner` user with known passwords; store credentials in `.env.local` or GitHub secrets.
-4. Reset claim/conversation state between runs if tests mutate shared data.
+3. Set `E2E_*` emails/passwords in `.env.local` or GitHub Actions secrets (same dedicated test project as `SUPABASE_URL`).
+4. Provision or sync Auth users from those credentials:
+
+   ```bash
+   node scripts/seed-e2e-users.mjs
+   node scripts/verify-e2e-auth.mjs
+   ```
+
+   CI runs both before Cypress. A `401` on `/api/auth/sign-in-password` means the user does not exist in that Supabase project or the password does not match — re-run the seed script or fix the secrets.
+5. Reset claim/conversation state between runs if tests mutate shared data.
 
 **Manual staging checklist** (not automated in CI):
 

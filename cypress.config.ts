@@ -1,4 +1,45 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { defineConfig } from "cypress";
+
+function unquoteEnvValue(value: string): string {
+  let next = value.trim();
+  if (
+    (next.startsWith('"') && next.endsWith('"')) ||
+    (next.startsWith("'") && next.endsWith("'"))
+  ) {
+    return next.slice(1, -1);
+  }
+  if (next.startsWith('"') || next.startsWith("'")) next = next.slice(1);
+  if (next.endsWith('"') || next.endsWith("'")) next = next.slice(0, -1);
+  return next.trim();
+}
+
+function loadDotenvFiles() {
+  for (const file of [".env", ".env.local"]) {
+    const path = join(process.cwd(), file);
+    if (!existsSync(path)) continue;
+
+    for (const line of readFileSync(path, "utf8").split("\n")) {
+      let trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith("#")) continue;
+      if (trimmed.endsWith("\\")) trimmed = trimmed.slice(0, -1).trimEnd();
+
+      const eq = trimmed.indexOf("=");
+      if (eq === -1) continue;
+
+      const key = trimmed.slice(0, eq).trim();
+      process.env[key] = unquoteEnvValue(trimmed.slice(eq + 1));
+    }
+  }
+}
+
+loadDotenvFiles();
+
+function trimEnv(value: string | undefined): string | undefined {
+  return value?.trim();
+}
 
 export default defineConfig({
   allowCypressEnv: false,
@@ -13,19 +54,21 @@ export default defineConfig({
     specPattern: "cypress/e2e/**/*.cy.{ts,tsx}",
     supportFile: "cypress/support/e2e.ts",
     env: {
-      E2E_CLIENT_EMAIL: process.env.E2E_CLIENT_EMAIL,
-      E2E_CLIENT_PASSWORD: process.env.E2E_CLIENT_PASSWORD,
-      E2E_OWNER_EMAIL: process.env.E2E_OWNER_EMAIL,
-      E2E_OWNER_PASSWORD: process.env.E2E_OWNER_PASSWORD,
+      E2E_CLIENT_EMAIL: trimEnv(process.env.E2E_CLIENT_EMAIL),
+      E2E_CLIENT_PASSWORD: trimEnv(process.env.E2E_CLIENT_PASSWORD),
+      E2E_OWNER_EMAIL: trimEnv(process.env.E2E_OWNER_EMAIL),
+      E2E_OWNER_PASSWORD: trimEnv(process.env.E2E_OWNER_PASSWORD),
     },
     setupNodeEvents(_on, config) {
       config.expose = {
         ...config.expose,
         HAS_E2E_CLIENT: Boolean(
-          process.env.E2E_CLIENT_EMAIL && process.env.E2E_CLIENT_PASSWORD,
+          trimEnv(process.env.E2E_CLIENT_EMAIL) &&
+            trimEnv(process.env.E2E_CLIENT_PASSWORD),
         ),
         HAS_E2E_OWNER: Boolean(
-          process.env.E2E_OWNER_EMAIL && process.env.E2E_OWNER_PASSWORD,
+          trimEnv(process.env.E2E_OWNER_EMAIL) &&
+            trimEnv(process.env.E2E_OWNER_PASSWORD),
         ),
       };
       return config;
