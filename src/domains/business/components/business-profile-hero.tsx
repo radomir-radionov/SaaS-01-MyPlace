@@ -2,7 +2,7 @@
 
 import { MapPin, MessageSquare, Share2 } from "lucide-react";
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { cn } from "@/shared/lib/utils";
 import {
   PageWorkspaceEditBadge,
@@ -125,6 +125,13 @@ export function BusinessProfileCard({
     editable && basicsDraft ? basicsDraft.description : business.description;
   const description = descriptionSource.trim();
   const hasLongDescription = description.length > DESCRIPTION_PREVIEW_LIMIT;
+  const [prevDescription, setPrevDescription] = useState(description);
+
+  if (description !== prevDescription) {
+    setPrevDescription(description);
+    setIsDescriptionExpanded(false);
+  }
+
   const descriptionText =
     isDescriptionExpanded || !hasLongDescription
       ? description
@@ -133,10 +140,6 @@ export function BusinessProfileCard({
     editable && basicsDraft ? basicsDraft.address : business.address;
   const addressLabel = address?.trim() || null;
   const avatarLogo = logoUrl !== undefined ? logoUrl : business.logo;
-
-  useEffect(() => {
-    setIsDescriptionExpanded(false);
-  }, [description]);
 
   return (
     <div

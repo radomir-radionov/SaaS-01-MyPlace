@@ -245,7 +245,7 @@ describe("POST /api/conversations/:id/messages", () => {
 
   test("returns 400 for invalid multipart body", async () => {
     const response = await POST(
-      new Request("http://localhost/api/conversations/conv-1/messages", {
+      new NextRequest("http://localhost/api/conversations/conv-1/messages", {
         method: "POST",
         headers: { "content-type": "multipart/form-data; boundary=bad" },
         body: "not-multipart",

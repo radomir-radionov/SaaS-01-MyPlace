@@ -174,7 +174,6 @@ export function BusinessPublicPageContent({
     access.canAccessMessages,
     access.isGuest,
     business,
-    clientRequests.itemKeys,
     clientRequests,
     productsList,
     router,

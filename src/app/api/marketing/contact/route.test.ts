@@ -105,7 +105,12 @@ describe("POST /api/marketing/contact", () => {
       "@/domains/marketing/server/support-contact-upload"
     );
     vi.mocked(uploadMocks.uploadSupportContactFiles).mockResolvedValue([
-      { path: "support/msg-1/a.png", url: "https://cdn.test/a.png" },
+      {
+        object_path: "support/msg-1/a.png",
+        original_filename: "a.png",
+        content_type: "image/png",
+        size_bytes: 5,
+      },
     ]);
     mocks.getSupabaseAdmin.mockReturnValue({ storage: {} });
 
