@@ -1,0 +1,161 @@
+import {
+  assertAuthCredentialsInCi,
+  authEnvKeys,
+  type AuthRole,
+} from "./auth";
+
+Cypress.Commands.add("loginWithRole", (role: AuthRole) => {
+  const { emailKey, passwordKey } = authEnvKeys(role);
+
+  return cy.env([emailKey, passwordKey]).then((env) => {
+    const email = env[emailKey];
+    const password = env[passwordKey];
+
+    if (!email || !password) {
+      if (Cypress.expose("CI") && !Cypress.expose("E2E_SKIP_AUTH")) {
+        throw new Error(`Missing E2E credentials for ${role} in CI`);
+      }
+      cy.log(`Skipping login: missing ${role} E2E credentials`);
+      return cy.wrap(false, { log: false });
+    }
+
+    return cy
+      .request({
+        method: "POST",
+        url: "/api/auth/sign-in-password",
+        body: { email, password },
+        failOnStatusCode: false,
+      })
+      .then((response) => {
+        const ok = response.status === 200;
+        if (!ok) {
+          const detail =
+            typeof response.body === "object" && response.body !== null
+              ? JSON.stringify(response.body)
+              : String(response.body ?? "");
+          cy.log(
+            `Login failed for ${role}: status ${response.status}${detail ? ` — ${detail}` : ""}`,
+          );
+        }
+        return cy.wrap(ok, { log: false });
+      });
+  });
+});
+
+Cypress.Commands.add("logout", () => {
+  cy.request({
+    method: "POST",
+    url: "/api/auth/sign-out",
+    failOnStatusCode: false,
+  });
+});
+
+/** Clears server session and stubs `/api/auth/me` as guest for stable guest-only specs. */
+Cypress.Commands.add("ensureGuestSession", () => {
+  cy.logout();
+  cy.intercept("GET", "**/api/auth/me*", {
+    statusCode: 200,
+    body: { user: null },
+  }).as("guestAuthMe");
+});
+
+Cypress.Commands.add("clearConsumerStorage", () => {
+  cy.window().then((win) => {
+    for (const key of Object.keys(win.localStorage)) {
+      if (key.startsWith("myplace-")) {
+        win.localStorage.removeItem(key);
+      }
+    }
+  });
+});
+
+Cypress.Commands.add("requireAuthInCi", (role: AuthRole) => {
+  assertAuthCredentialsInCi(role);
+});
+
+/** Icon-only create tile on `/pages` (label is `aria-label`, not visible text). */
+Cypress.Commands.add("getCreatePageButton", () => {
+  return cy.get('button[aria-label="Create new page"]');
+});
+
+/** Clicks Follow when needed, then asserts the Following state. */
+Cypress.Commands.add("followBusinessOnPage", () => {
+  cy.contains("button", /^Follow$|^Following$/i, { timeout: 10000 })
+    .should("be.visible")
+    .then(($btn) => {
+      if (/^Follow$/i.test($btn.text().trim())) {
+        cy.wrap($btn).click();
+        cy.contains("button", /^Following$/i, { timeout: 10000 }).should(
+          "be.visible",
+        );
+      }
+    });
+});
+
+/** Opens the first catalogue item on a loaded business page. */
+Cypress.Commands.add("openFirstCatalogueItem", () => {
+  cy.contains("Catalogue").should("be.visible");
+  cy.get(".scroll-mt-20.grid .business-card", { timeout: 15000 }).should(
+    "have.length.at.least",
+    1,
+  );
+  cy.get(".scroll-mt-20.grid .business-card").first().as("firstCatalogueCard");
+  cy.get("@firstCatalogueCard").scrollIntoView().click({ force: true });
+  cy.get('[role="dialog"]', { timeout: 10000 }).should("be.visible");
+});
+
+/** Request CTA inside the open catalogue item dialog. */
+Cypress.Commands.add("clickRequestInCatalogueDialog", () => {
+  cy.get('[role="dialog"]').within(() => {
+    cy.contains("button", /^Request$/).click();
+  });
+});
+
+/** Signed-in favorites shell (empty state or populated filters). */
+Cypress.Commands.add("assertSignedInFavoritesPage", () => {
+  cy.location("pathname").should("eq", "/favorites");
+  cy.get("body").should(($body) => {
+    const hasSearch = $body.find("#favorites-search").length > 0;
+    const hasEmpty = $body.text().includes("Your favorites list is empty");
+    expect(hasSearch || hasEmpty).to.eq(true);
+  });
+});
+
+/** Signed-in following shell (empty state or populated filters). */
+Cypress.Commands.add("assertSignedInFollowingPage", () => {
+  cy.location("pathname").should("eq", "/following");
+  cy.get("body").should(($body) => {
+    const hasSearch = $body.find("#following-search").length > 0;
+    const hasEmpty = $body.text().includes("Not following anyone yet");
+    expect(hasSearch || hasEmpty).to.eq(true);
+  });
+});
+
+/** Signed-in requests workspace (`/messages` redirects here). */
+Cypress.Commands.add("assertSignedInRequestsPage", () => {
+  cy.location("pathname").should("eq", "/requests");
+  cy.get("body").should(($body) => {
+    const hasWorkspace = $body.text().includes("Your requests");
+    const hasEmpty = $body.text().includes("No requests yet");
+    expect(hasWorkspace || hasEmpty).to.eq(true);
+  });
+});
+
+declare global {
+  namespace Cypress {
+    interface Chainable {
+      loginWithRole(role: AuthRole): Chainable<boolean>;
+      logout(): Chainable<void>;
+      ensureGuestSession(): Chainable<void>;
+      clearConsumerStorage(): Chainable<void>;
+      requireAuthInCi(role: AuthRole): Chainable<void>;
+      getCreatePageButton(): Chainable<JQuery<HTMLElement>>;
+      followBusinessOnPage(): Chainable<void>;
+      openFirstCatalogueItem(): Chainable<void>;
+      clickRequestInCatalogueDialog(): Chainable<void>;
+      assertSignedInFavoritesPage(): Chainable<void>;
+      assertSignedInFollowingPage(): Chainable<void>;
+      assertSignedInRequestsPage(): Chainable<void>;
+    }
+  }
+}

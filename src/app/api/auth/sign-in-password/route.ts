@@ -9,7 +9,7 @@ import {
 import {
   createClient,
   isSupabaseAuthConfigured,
-} from "@/utils/supabase/server";
+} from "@/shared/lib/supabase/auth/server";
 
 const AUTH_NOT_CONFIGURED =
   "Sign-in is not configured on this deployment. Add SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in Vercel → Project → Settings → Environment Variables, then redeploy.";

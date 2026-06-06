@@ -24,7 +24,7 @@ flowchart LR
 ```
 
 1. **User signs in** (email/password, Google, or sign-up) → client mutation → `POST /api/auth/...` → Supabase sets **auth cookies**.
-2. **Every page load** → `src/proxy.ts` runs next-intl, then **`updateSession`** ([`src/utils/supabase/middleware.ts`](../src/utils/supabase/middleware.ts)) refreshes the session when auth cookies exist.
+2. **Every page load** → `src/proxy.ts` runs next-intl, then **`updateSession`** ([`src/shared/lib/supabase/auth/middleware.ts`](../src/shared/lib/supabase/auth/middleware.ts)) refreshes the session when auth cookies exist.
 3. **App knows who you are** → TanStack Query calls **`GET /api/auth/me`** → `{ user: PublicUser }` or `{ user: null }` (guest is **not** 401).
 4. **Mutations that need a user** → Route Handlers call `getSessionUser()` / `requireSessionUser()` → **401/403** if missing or wrong role.
 
@@ -52,7 +52,7 @@ The app does **not** implement its own “token about to expire?” timer. Refre
 
 | Trigger | Behavior |
 | ------- | -------- |
-| **Every page navigation** (proxy matcher: not `/api`, not `_next`, not static files) | [`src/proxy.ts`](../src/proxy.ts) → [`updateSession`](../src/utils/supabase/middleware.ts): if auth cookies exist → `getUser()` → Supabase validates/refreshes JWTs → updated cookies via `setAll()` (copied onto redirects). |
+| **Every page navigation** (proxy matcher: not `/api`, not `_next`, not static files) | [`src/proxy.ts`](../src/proxy.ts) → [`updateSession`](../src/shared/lib/supabase/auth/middleware.ts): if auth cookies exist → `getUser()` → Supabase validates/refreshes JWTs → updated cookies via `setAll()` (copied onto redirects). |
 | **Sign-in / sign-up / OAuth callback** | Auth routes or callback exchange credentials → **new** cookies. |
 | **Some `/api/auth/*` handlers** | Same cookie client; may refresh when the cookie store is writable. |
 
@@ -75,8 +75,8 @@ Request (page)
 | Layer | Path | Role |
 | ----- | ---- | ---- |
 | Proxy | [`src/proxy.ts`](../src/proxy.ts) | Locale + session refresh |
-| Session middleware | [`src/utils/supabase/middleware.ts`](../src/utils/supabase/middleware.ts) | `getUser()`, redirects, cookie copy on redirect |
-| Cookie Supabase client | [`src/utils/supabase/server.ts`](../src/utils/supabase/server.ts) | Used by `/api/auth/*` and callback |
+| Session middleware | [`src/shared/lib/supabase/auth/middleware.ts`](../src/shared/lib/supabase/auth/middleware.ts) | `getUser()`, redirects, cookie copy on redirect |
+| Cookie Supabase client | [`src/shared/lib/supabase/auth/server.ts`](../src/shared/lib/supabase/auth/server.ts) | Used by `/api/auth/*` and callback |
 | Auth API | [`src/app/api/auth/`](../src/app/api/auth/) | Sign-in, sign-up, sign-out, me, profile, … |
 | Auth domain (UI) | [`src/domains/auth/`](../src/domains/auth/) | Forms, mutations, `useCurrentUser`, schemas |
 | OAuth callback | [`src/app/[locale]/auth/callback/route.ts`](../src/app/[locale]/auth/callback/route.ts) | **Only** place that exchanges PKCE `code` |
@@ -119,7 +119,7 @@ Browsing without login is allowed; creating/updating protected resources require
 
 ## Password reset (exception)
 
-[`reset-password`](../src/app/[locale]/auth/reset-password/page.tsx) uses the **browser** Supabase client ([`src/utils/supabase/client.ts`](../src/utils/supabase/client.ts)) so recovery tokens in the URL **hash** can be read client-side. Setting the new password uses **`POST /api/auth/update-password`**.
+[`reset-password`](../src/app/[locale]/auth/reset-password/page.tsx) uses the **browser** Supabase client ([`src/shared/lib/supabase/auth/client.ts`](../src/shared/lib/supabase/auth/client.ts)) so recovery tokens in the URL **hash** can be read client-side. Setting the new password uses **`POST /api/auth/update-password`**.
 
 ---
 

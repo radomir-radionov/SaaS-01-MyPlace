@@ -7,7 +7,7 @@ import {
   getOrCreateUserProfile,
   readRoleFromUserMetadata,
 } from "@/domains/auth/server/user-profile";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/shared/lib/supabase/auth/server";
 
 export const runtime = "nodejs";
 

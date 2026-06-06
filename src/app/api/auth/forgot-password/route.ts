@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 
 import { forgotPasswordSchema } from "@/domains/auth/schemas";
 import { withLocalePrefix } from "@/shared/i18n/auth-paths";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/shared/lib/supabase/auth/server";
 
 export const runtime = "nodejs";
 

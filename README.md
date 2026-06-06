@@ -105,6 +105,79 @@ npm run build
 npm run start
 ```
 
+## Tests
+
+### Unit and API tests (Vitest)
+
+```bash
+npm run test
+npm run test:watch
+npm run test:coverage
+```
+
+Coverage reports **~99% lines / ~88% branches** across Route Handlers plus schemas/guards (`npm run test:coverage`). CI enforces global floors (98% lines, 97% statements, 87% branches, 99% functions) and stricter per-path thresholds on `src/app/api/_lib/*`, domain schemas, `user-role.ts`, and `auth-paths.ts`. UI/components are exercised via Cypress, not Vitest line coverage.
+
+Route Handler tests live next to each `route.ts` under `src/app/api/**` and use shared helpers in `src/test/route-handler-helpers.ts`.
+
+### End-to-end tests (Cypress)
+
+Run Cypress with an auto-started dev server:
+
+```bash
+npm run e2e
+```
+
+Open Cypress UI:
+
+```bash
+npm run e2e:open
+```
+
+**E2E spec groups** (`cypress/e2e/`):
+
+| Spec | Coverage |
+| ---- | -------- |
+| `public-smoke`, `auth-guards` | Guest catalog + protected-route redirects |
+| `guest-marketing`, `guest-catalog`, `guest-business`, `guest-catalog-guards` | Marketing shell, search/filters, business read-only, catalogue guards |
+| `auth-ui` | Sign-in/sign-up surfaces + signed-in redirect |
+| `client-*`, `authenticated-user-flows`, `client-catalog-consumer`, `client-reviews`, `client-messages` | Client consumer, profile, catalogue, reviews, messaging (requires E2E client user) |
+| `owner-*`, `owner-claim-demo` | Seller workspace, demo claim, shopper flows (requires E2E owner user) |
+| `locale` | `/ru` routing |
+
+**Authenticated E2E environment variables** (dedicated test Supabase project — not production):
+
+| Variable | Purpose |
+| -------- | ------- |
+| `E2E_CLIENT_EMAIL` | Seeded client test user |
+| `E2E_CLIENT_PASSWORD` | Client password |
+| `E2E_OWNER_EMAIL` | Seeded owner test user |
+| `E2E_OWNER_PASSWORD` | Owner password |
+
+- **CI:** set repository secrets `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`), and `E2E_*` — the workflow passes them as env vars (no `.env.local` file).
+- **Local (same as CI):** put Supabase + `E2E_*` in `.env` or `.env.local`, then `npm run e2e` — loads env, seeds users, verifies sign-in, sets `CI=true`, and runs authenticated specs.
+- **Local guest-only:** `npm run e2e:guest` skips authenticated suites.
+
+**Test Supabase seed (recommended):**
+
+1. Apply migrations from `supabase/migrations/`.
+2. Keep public demo slug `demo-cafe` claimable.
+3. Set `E2E_*` emails/passwords in `.env.local` or GitHub Actions secrets (same dedicated test project as `SUPABASE_URL`).
+4. Provision or sync Auth users from those credentials:
+
+   ```bash
+   node scripts/seed-e2e-users.mjs
+   node scripts/verify-e2e-auth.mjs
+   ```
+
+   CI runs both before Cypress. A `401` on `/api/auth/sign-in-password` means the user does not exist in that Supabase project or the password does not match — re-run the seed script or fix the secrets.
+5. Reset claim/conversation state between runs if tests mutate shared data.
+
+**Manual staging checklist** (not automated in CI):
+
+- Google OAuth full browser redirect flow
+- Reset-password page with URL hash tokens
+- Platform admin (`app_metadata.platform_admin`) seller overview
+
 ## Supabase
 
 1. Create a project at [https://supabase.com](https://supabase.com).

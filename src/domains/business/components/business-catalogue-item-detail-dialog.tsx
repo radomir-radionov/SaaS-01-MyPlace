@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useId, useState } from "react";
 import { ArrowLeft, ChevronRight, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
@@ -129,16 +129,22 @@ export function BusinessCatalogueItemDetailDialog({
     itemId: reviewItemId,
   });
   const entryKey = entry ? `${entry.kind}-${entry.item.id}` : null;
+  const shouldShowReviewsOnOpen = Boolean(open && openReviewsOnOpen);
+  const [prevEntryKey, setPrevEntryKey] = useState(entryKey);
+  const [prevShouldShowReviewsOnOpen, setPrevShouldShowReviewsOnOpen] =
+    useState(shouldShowReviewsOnOpen);
 
-  useEffect(() => {
-    setShowReviews(false);
+  if (entryKey !== prevEntryKey) {
+    setPrevEntryKey(entryKey);
+    setShowReviews(shouldShowReviewsOnOpen);
     setIsDescriptionExpanded(false);
-  }, [entryKey]);
-
-  useEffect(() => {
-    if (!open || !openReviewsOnOpen) return;
-    setShowReviews(true);
-  }, [open, openReviewsOnOpen, entryKey]);
+    setPrevShouldShowReviewsOnOpen(shouldShowReviewsOnOpen);
+  } else if (shouldShowReviewsOnOpen !== prevShouldShowReviewsOnOpen) {
+    setPrevShouldShowReviewsOnOpen(shouldShowReviewsOnOpen);
+    if (shouldShowReviewsOnOpen) {
+      setShowReviews(true);
+    }
+  }
 
   if (!entry) return null;
 

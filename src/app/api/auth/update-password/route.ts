@@ -2,7 +2,7 @@ import { cookies } from "next/headers";
 
 import { updatePasswordSchema } from "@/domains/auth/schemas";
 import { getSessionUser } from "@/domains/auth/server/get-session-user";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/shared/lib/supabase/auth/server";
 
 export const runtime = "nodejs";
 

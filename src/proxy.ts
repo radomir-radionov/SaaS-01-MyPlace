@@ -3,7 +3,7 @@ import type {NextRequest} from "next/server";
 
 import {routing} from "@/shared/i18n/routing";
 import {withStrictAcceptLanguage} from "@/shared/i18n/locale-detection";
-import {updateSession} from "@/utils/supabase/middleware";
+import {updateSession} from "@/shared/lib/supabase/auth/middleware";
 
 const handleI18n = createMiddleware(routing);
 

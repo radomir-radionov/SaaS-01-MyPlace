@@ -18,7 +18,7 @@ import {
   upsertUserProfile,
 } from "@/domains/auth/server/user-profile";
 import { syncActivePagesForSubscriptionTier } from "@/domains/business/server/page-active";
-import { createClient } from "@/utils/supabase/server";
+import { createClient } from "@/shared/lib/supabase/auth/server";
 
 export const runtime = "nodejs";
 

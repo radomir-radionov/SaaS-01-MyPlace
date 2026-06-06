@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import {
   createClient,
   isSupabaseAuthConfigured,
-} from "@/utils/supabase/server";
+} from "@/shared/lib/supabase/auth/server";
 
 export async function getSessionUser() {
   if (!isSupabaseAuthConfigured()) return null;
