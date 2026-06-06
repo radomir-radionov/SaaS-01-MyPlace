@@ -14,11 +14,7 @@ describe("Client catalogue consumer flows", () => {
 
     cy.visit(demoBusinessPath(), { failOnStatusCode: false });
     cy.wait("@services");
-    cy.get(".scroll-mt-20.grid .business-card .catalog-card-overlay-toggle", {
-      timeout: 15000,
-    })
-      .first()
-      .click({ force: true });
+    cy.clickFirstCatalogueFavorite();
 
     cy.visit("/favorites");
     cy.get("#favorites-search").should("be.visible");
@@ -30,13 +26,7 @@ describe("Client catalogue consumer flows", () => {
 
     cy.visit(demoBusinessPath(), { failOnStatusCode: false });
     cy.wait("@services");
-    cy.contains(
-      ".scroll-mt-20.grid .business-card button",
-      /^Request$/,
-      { timeout: 15000 },
-    )
-      .first()
-      .click({ force: true });
+    cy.clickFirstCatalogueRequest();
 
     cy.location("pathname").should("eq", "/requests");
     cy.location("search").should("include", "item=");

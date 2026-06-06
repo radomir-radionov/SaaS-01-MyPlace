@@ -111,6 +111,29 @@ Cypress.Commands.add("clickRequestInCatalogueDialog", () => {
   });
 });
 
+/** Sidebar / nav link by route (locale-agnostic). */
+Cypress.Commands.add("clickNavLink", (href: string) => {
+  cy.get(`a[href="${href}"]`).first().click({ force: true });
+});
+
+/** First catalogue card request CTA on a loaded business page. */
+Cypress.Commands.add("clickFirstCatalogueRequest", () => {
+  cy.get(".scroll-mt-20.grid .business-card button.catalog-card-cta", {
+    timeout: 15000,
+  })
+    .first()
+    .click({ force: true });
+});
+
+/** First catalogue card favorites toggle on a loaded business page. */
+Cypress.Commands.add("clickFirstCatalogueFavorite", () => {
+  cy.get(".scroll-mt-20.grid .business-card .catalog-card-overlay-toggle", {
+    timeout: 15000,
+  })
+    .first()
+    .click({ force: true });
+});
+
 /** Signed-in favorites shell (empty state or populated filters). */
 Cypress.Commands.add("assertSignedInFavoritesPage", () => {
   cy.location("pathname").should("eq", "/favorites");
@@ -153,6 +176,9 @@ declare global {
       followBusinessOnPage(): Chainable<void>;
       openFirstCatalogueItem(): Chainable<void>;
       clickRequestInCatalogueDialog(): Chainable<void>;
+      clickNavLink(href: string): Chainable<void>;
+      clickFirstCatalogueRequest(): Chainable<void>;
+      clickFirstCatalogueFavorite(): Chainable<void>;
       assertSignedInFavoritesPage(): Chainable<void>;
       assertSignedInFollowingPage(): Chainable<void>;
       assertSignedInRequestsPage(): Chainable<void>;
