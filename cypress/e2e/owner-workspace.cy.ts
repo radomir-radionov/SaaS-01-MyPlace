@@ -10,7 +10,7 @@ describe("Owner workspace", () => {
   it("opens pages list with create action", () => {
     cy.visit("/pages");
     cy.contains("h1", "Pages").should("be.visible");
-    cy.contains("button", "Create new page").should("be.visible");
+    cy.getCreatePageButton().should("be.visible");
   });
 
   it("opens overview and your-page shells", () => {

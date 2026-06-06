@@ -14,13 +14,15 @@ describe("Client catalogue consumer flows", () => {
 
     cy.visit(demoBusinessPath(), { failOnStatusCode: false });
     cy.wait("@services");
-    cy.contains("Catalogue").should("be.visible");
-
-    cy.get(".scroll-mt-20.grid .business-card").first().click();
-    cy.contains("button", "Add to favorites").click();
+    cy.get(
+      '.scroll-mt-20.grid .business-card button[aria-label="Add to favorites"]',
+      { timeout: 15000 },
+    )
+      .first()
+      .click({ force: true });
 
     cy.visit("/favorites");
-    cy.contains("h1", "Favorites").should("be.visible");
+    cy.get("#favorites-search").should("be.visible");
     cy.contains("Your favorites list is empty").should("not.exist");
   });
 
@@ -29,13 +31,16 @@ describe("Client catalogue consumer flows", () => {
 
     cy.visit(demoBusinessPath(), { failOnStatusCode: false });
     cy.wait("@services");
-    cy.contains("Catalogue").should("be.visible");
+    cy.contains(
+      ".scroll-mt-20.grid .business-card button",
+      /^Request$/,
+      { timeout: 15000 },
+    )
+      .first()
+      .click({ force: true });
 
-    cy.get(".scroll-mt-20.grid .business-card").first().click();
-    cy.contains("button", /^Request$/).click();
-
-    cy.visit("/requests");
-    cy.contains("h1", "Requests").should("be.visible");
-    cy.contains("No requests yet").should("not.exist");
+    cy.location("pathname").should("eq", "/requests");
+    cy.location("search").should("include", "item=");
+    cy.contains("Your requests", { timeout: 10000 }).should("be.visible");
   });
 });

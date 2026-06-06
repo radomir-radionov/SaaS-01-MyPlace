@@ -10,13 +10,13 @@ describe("Authenticated user flows", () => {
 
     it("opens protected client pages and can access business follow action", () => {
       cy.visit("/favorites");
-      cy.contains("h1", "Favorites").should("be.visible");
+      cy.assertSignedInFavoritesPage();
 
       cy.visit("/following");
-      cy.contains("h1", "Following").should("be.visible");
+      cy.assertSignedInFollowingPage();
 
       cy.visit("/business/demo-cafe", { failOnStatusCode: false });
-      cy.contains("button", /^Follow$/).should("be.visible");
+      cy.contains("button", /^Follow$|^Following$/i).should("be.visible");
     });
   });
 
@@ -30,7 +30,7 @@ describe("Authenticated user flows", () => {
     it("opens seller workspace pages", () => {
       cy.visit("/pages");
       cy.contains("h1", "Pages").should("be.visible");
-      cy.contains("button", "Create new page").should("be.visible");
+      cy.getCreatePageButton().should("be.visible");
     });
   });
 });

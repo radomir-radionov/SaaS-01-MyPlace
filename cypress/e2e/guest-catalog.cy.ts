@@ -7,9 +7,10 @@ describe("Guest catalog discovery", () => {
     cy.intercept("GET", "/api/catalog/search*").as("catalogSearch");
 
     cy.visit("/");
-    cy.get('input[type="search"][name="q"]').type("cafe{enter}");
-
-    cy.wait("@catalogSearch").its("response.statusCode").should("eq", 200);
+    cy.get("#catalog-search").type("cafe");
+    cy.wait("@catalogSearch", { timeout: 10000 })
+      .its("response.statusCode")
+      .should("eq", 200);
   });
 
   it("switches catalog kind to services", () => {
@@ -17,8 +18,10 @@ describe("Guest catalog discovery", () => {
 
     cy.visit("/");
     cy.wait("@catalogPages");
-
-    cy.contains("button", "Services").click();
-    cy.wait("@catalogPages").its("response.statusCode").should("eq", 200);
+    cy.contains('[role="tab"]:visible', "Services").click();
+    cy.wait("@catalogPages")
+      .its("request.url")
+      .should("include", "kind=services");
+    cy.get('[role="tab"]:visible[aria-selected="true"]').contains("Services");
   });
 });

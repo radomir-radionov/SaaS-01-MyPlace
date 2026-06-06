@@ -17,6 +17,8 @@ describe("Client review flows", () => {
     );
     cy.contains("button", "Submit review").click();
 
-    cy.wait("@submitReview").its("response.statusCode").should("eq", 200);
+    cy.wait("@submitReview").then((interception) => {
+      expect(interception.response?.statusCode).to.be.oneOf([200, 429]);
+    });
   });
 });

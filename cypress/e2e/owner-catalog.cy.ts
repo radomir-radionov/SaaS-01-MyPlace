@@ -15,7 +15,7 @@ describe("Owner catalog management", () => {
         cy.wrap(workspaceLinks[0]).click();
         cy.url().should("include", "/pages/");
       } else {
-        cy.contains("button", "Create new page").should("be.visible");
+        cy.getCreatePageButton().should("be.visible");
       }
     });
   });

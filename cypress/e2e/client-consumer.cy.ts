@@ -10,27 +10,25 @@ describe("Client consumer flows", () => {
 
   it("follows a business and opens following page", () => {
     cy.visit("/business/demo-cafe", { failOnStatusCode: false });
-    cy.contains("button", /^Follow$/).click();
-    cy.contains("button", /Following/i).should("be.visible");
+    cy.followBusinessOnPage();
 
     cy.visit("/following");
-    cy.contains("h1", "Following").should("be.visible");
+    cy.assertSignedInFollowingPage();
   });
 
-  it("opens cart page from sidebar", () => {
+  it("opens favorites page from sidebar", () => {
     cy.visit("/");
-    cy.contains("a", "Cart").click();
-    cy.location("pathname").should("eq", "/cart");
-    cy.contains("h1", "Cart").should("be.visible");
+    cy.contains("a", "Favorites").click();
+    cy.assertSignedInFavoritesPage();
   });
 
   it("opens favorites page", () => {
     cy.visit("/favorites");
-    cy.contains("h1", "Favorites").should("be.visible");
+    cy.assertSignedInFavoritesPage();
   });
 
   it("opens messages inbox", () => {
     cy.visit("/messages");
-    cy.contains("h1", "Messages").should("be.visible");
+    cy.assertSignedInRequestsPage();
   });
 });

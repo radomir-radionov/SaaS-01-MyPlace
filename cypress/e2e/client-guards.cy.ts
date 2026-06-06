@@ -15,8 +15,7 @@ describe("Client route guards", () => {
   it("shows consumer nav destinations", () => {
     cy.visit("/");
     cy.contains("a", "Following").should("be.visible");
-    cy.contains("a", "Cart").should("be.visible");
+    cy.contains("a", "Favorites").should("be.visible");
     cy.contains("a", "Requests").should("be.visible");
-    cy.contains("a", "Messages").should("be.visible");
   });
 });

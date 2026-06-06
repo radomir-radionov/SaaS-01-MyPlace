@@ -10,12 +10,11 @@ describe("Owner shopper flows", () => {
 
   it("can follow another business as a shopper", () => {
     cy.visit("/business/demo-cafe", { failOnStatusCode: false });
-    cy.contains("button", /^Follow$/).click();
-    cy.contains("button", /Following/i).should("be.visible");
+    cy.followBusinessOnPage();
   });
 
   it("can access messages inbox", () => {
     cy.visit("/messages");
-    cy.contains("h1", "Messages").should("be.visible");
+    cy.assertSignedInRequestsPage();
   });
 });

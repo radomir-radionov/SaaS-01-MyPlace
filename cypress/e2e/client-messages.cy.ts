@@ -8,14 +8,14 @@ describe("Client messaging flows", () => {
     cy.loginWithRole("client").should("eq", true);
   });
 
-  it("starts a conversation from a business page", () => {
-    cy.intercept("POST", "/api/conversations").as("createConversation");
+  it("opens requests workspace from the business message action", () => {
+    cy.intercept("GET", "/api/services*").as("services");
 
     cy.visit(demoBusinessPath(), { failOnStatusCode: false });
+    cy.wait("@services");
     cy.get('button[aria-label="Message"]').click({ force: true });
 
-    cy.wait("@createConversation").then((interception) => {
-      expect(interception.response?.statusCode).to.be.oneOf([200, 403, 404]);
-    });
+    cy.location("pathname").should("eq", "/requests");
+    cy.location("search").should("include", "item=");
   });
 });
