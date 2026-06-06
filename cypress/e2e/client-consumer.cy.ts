@@ -18,7 +18,7 @@ describe("Client consumer flows", () => {
 
   it("opens favorites page from sidebar", () => {
     cy.visit("/");
-    cy.contains("a", "Favorites").click();
+    cy.get('a[href="/favorites"]').first().click({ force: true });
     cy.assertSignedInFavoritesPage();
   });
 

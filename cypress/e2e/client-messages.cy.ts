@@ -13,7 +13,10 @@ describe("Client messaging flows", () => {
 
     cy.visit(demoBusinessPath(), { failOnStatusCode: false });
     cy.wait("@services");
-    cy.get('button[aria-label="Message"]').click({ force: true });
+    cy.get("button svg.lucide-message-square", { timeout: 15000 })
+      .first()
+      .closest("button")
+      .click({ force: true });
 
     cy.location("pathname").should("eq", "/requests");
     cy.location("search").should("include", "item=");

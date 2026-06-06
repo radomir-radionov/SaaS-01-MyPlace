@@ -14,10 +14,9 @@ describe("Client catalogue consumer flows", () => {
 
     cy.visit(demoBusinessPath(), { failOnStatusCode: false });
     cy.wait("@services");
-    cy.get(
-      '.scroll-mt-20.grid .business-card button[aria-label="Add to favorites"]',
-      { timeout: 15000 },
-    )
+    cy.get(".scroll-mt-20.grid .business-card .catalog-card-overlay-toggle", {
+      timeout: 15000,
+    })
       .first()
       .click({ force: true });
 
