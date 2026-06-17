@@ -7,6 +7,7 @@ import { ProfileAvatar } from "@/domains/auth/components/profile-avatar";
 import { UserAccountMenuDropdown } from "@/domains/auth/components/user-account-menu-dropdown";
 import {
   DashboardSidebarHoverLabel,
+  dashboardSidebarIconRailClassName,
   dashboardSidebarItemShellClassName,
 } from "@/domains/business/components/dashboard-sidebar-hover-label";
 import { getProfileDisplayName } from "@/domains/auth/profile-display";
@@ -54,28 +55,28 @@ export function DashboardSidebarUserMenu({
       className={cn(
         "flex w-full min-w-0",
         collapsed
-          ? "mx-auto w-fit flex-col items-center gap-1"
+          ? "flex-col gap-1"
           : "items-center gap-1 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 p-2",
         className,
       )}
     >
       <div
         className={dashboardSidebarItemShellClassName(
-          collapsed ? "w-fit" : "min-w-0 flex-1",
+          collapsed ? undefined : "min-w-0 flex-1",
         )}
       >
         <Link
           href="/profile"
           prefetch={false}
           className={cn(
-            "flex items-center rounded-lg outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2",
-            collapsed
-              ? "mx-auto h-9 w-9 shrink-0 justify-center px-0 hover:opacity-80"
-              : "min-w-0 w-full gap-2 overflow-hidden",
+            "flex h-9 w-full items-center justify-start rounded-lg outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2",
+            !collapsed && "min-w-0 gap-2 overflow-hidden",
           )}
           aria-label={displayName}
         >
-          <ProfileAvatar user={user} className="shrink-0" />
+          <span className={dashboardSidebarIconRailClassName()}>
+            <ProfileAvatar user={user} className="shrink-0" />
+          </span>
           <div
             className={cn(
               "min-w-0 overflow-hidden transition-[opacity,width,margin] duration-200 ease-out",
@@ -96,7 +97,7 @@ export function DashboardSidebarUserMenu({
       </div>
       <div
         className={dashboardSidebarItemShellClassName(
-          collapsed ? "w-fit" : "shrink-0",
+          collapsed ? undefined : "shrink-0",
         )}
       >
         <UserAccountMenuDropdown
@@ -108,14 +109,22 @@ export function DashboardSidebarUserMenu({
             <Button
               type="button"
               variant="ghost"
-              size={collapsed ? "default" : "icon"}
+              size={collapsed ? undefined : "icon"}
               className={cn(
                 "dashboard-sidebar-control shrink-0",
-                collapsed ? "mx-auto h-9 w-9 justify-center px-0" : "size-8",
+                collapsed
+                  ? "h-9 w-full justify-start gap-0 px-0"
+                  : "size-8",
               )}
               aria-label={openMenuLabel}
             >
-              <MoreHorizontal className="size-5 shrink-0" />
+              {collapsed ? (
+                <span className={dashboardSidebarIconRailClassName()}>
+                  <MoreHorizontal className="size-5 shrink-0" />
+                </span>
+              ) : (
+                <MoreHorizontal className="size-5 shrink-0" />
+              )}
             </Button>
           }
         />

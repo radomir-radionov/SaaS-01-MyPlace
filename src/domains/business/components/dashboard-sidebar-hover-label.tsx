@@ -28,3 +28,8 @@ export function DashboardSidebarHoverLabel({
 export function dashboardSidebarItemShellClassName(className?: string) {
   return cn("group/sidebar-item relative", className);
 }
+
+/** Fixed-width slot so icons and logo stay aligned when the sidebar collapses. */
+export function dashboardSidebarIconRailClassName(className?: string) {
+  return cn("flex size-10 shrink-0 items-center justify-center", className);
+}

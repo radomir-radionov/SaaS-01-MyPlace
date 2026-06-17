@@ -50,7 +50,9 @@ export default defineConfig({
     E2E_SKIP_AUTH: process.env.CYPRESS_E2E_SKIP_AUTH === "1",
   },
   e2e: {
-    baseUrl: process.env.CYPRESS_BASE_URL ?? "http://localhost:3000",
+    baseUrl:
+      process.env.CYPRESS_BASE_URL?.trim() ||
+      `http://localhost:${process.env.PORT?.trim() || "3000"}`,
     specPattern: "cypress/e2e/**/*.cy.{ts,tsx}",
     supportFile: "cypress/support/e2e.ts",
     env: {

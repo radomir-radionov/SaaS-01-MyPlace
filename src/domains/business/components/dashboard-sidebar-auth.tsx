@@ -7,6 +7,7 @@ import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { DashboardSidebarUserMenu } from "@/domains/business/components/dashboard-sidebar-user-menu";
 import {
   DashboardSidebarHoverLabel,
+  dashboardSidebarIconRailClassName,
   dashboardSidebarItemShellClassName,
 } from "@/domains/business/components/dashboard-sidebar-hover-label";
 import { Button } from "@/shared/components/ui/button";
@@ -50,15 +51,14 @@ export function DashboardSidebarAuth({
       <div className={dashboardSidebarItemShellClassName()}>
         <Button
           variant="gradient"
-          className={cn(
-            "h-9 w-full min-w-0 gap-0 overflow-hidden",
-            collapsed ? "justify-center rounded-full px-0" : "justify-start rounded-xl px-3",
-          )}
+          className="h-9 w-full min-w-0 justify-start gap-0 overflow-hidden rounded-xl px-0"
           asChild
           aria-label={collapsed ? signInLabel : undefined}
         >
           <Link href="/sign-in">
-            <LogIn className="size-5 shrink-0" />
+            <span className={dashboardSidebarIconRailClassName()}>
+              <LogIn className="size-5 shrink-0" />
+            </span>
             <span
               className={cn(
                 "truncate text-left transition-[margin,opacity,width] duration-200 ease-out",
@@ -77,14 +77,16 @@ export function DashboardSidebarAuth({
         <Button
           variant="outline"
           className={cn(
-            "business-btn-secondary h-9 min-w-0 justify-start gap-0 overflow-hidden !py-0 text-brand-text",
-            collapsed ? "size-9 justify-center rounded-full px-0" : "w-full rounded-xl px-6",
+            "business-btn-secondary h-9 w-full min-w-0 justify-start gap-0 overflow-hidden rounded-xl px-0 !py-0 text-brand-text",
+            !collapsed && "pr-3",
           )}
           asChild
           aria-label={collapsed ? signUpLabel : undefined}
         >
           <Link href="/sign-up">
-            <UserPlus className="size-5 shrink-0" />
+            <span className={dashboardSidebarIconRailClassName()}>
+              <UserPlus className="size-5 shrink-0" />
+            </span>
             <span
               className={cn(
                 "truncate text-left transition-[margin,opacity,width] duration-200 ease-out",

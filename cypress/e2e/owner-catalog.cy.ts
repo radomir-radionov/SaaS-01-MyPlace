@@ -9,6 +9,7 @@ describe("Owner catalog management", () => {
 
   it("opens an owned page workspace when pages exist", () => {
     cy.visit("/pages");
+    cy.contains("h1", "Pages").should("be.visible");
     cy.get("body").then(($body) => {
       const workspaceLinks = $body.find(
         'a[href^="/pages/"]:not([href="/pages/"])',

@@ -22,6 +22,7 @@ import { Button } from "@/shared/components/ui/button";
 import { DashboardSidebarAuth } from "@/domains/business/components/dashboard-sidebar-auth";
 import {
   DashboardSidebarHoverLabel,
+  dashboardSidebarIconRailClassName,
   dashboardSidebarItemShellClassName,
 } from "@/domains/business/components/dashboard-sidebar-hover-label";
 import { DashboardWorkspaceProvider } from "@/domains/business/components/dashboard-workspace-context";
@@ -250,15 +251,14 @@ function DashboardNavItem({
           variant="ghost"
           className={dashboardNavButtonClass(
             isActive,
-            cn(
-              "h-9 w-full min-w-0 gap-0 overflow-hidden",
-              "justify-start px-3",
-            ),
+            "h-9 w-full min-w-0 justify-start gap-0 overflow-hidden px-0",
           )}
           aria-label={collapsed ? collapsedLabel : undefined}
           aria-current={isActive ? "page" : undefined}
         >
-          <span className="relative shrink-0">
+          <span
+            className={cn(dashboardSidebarIconRailClassName(), "relative")}
+          >
             <Icon
               className="size-5 transition-all duration-200 ease-out"
               strokeWidth={isActive ? 2.5 : 1.75}
@@ -527,19 +527,11 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
           sidebarCollapsed ? "w-16 overflow-visible" : "w-64",
         )}
       >
-        <div
-          className={cn(
-            "flex h-16 shrink-0 items-center",
-            sidebarCollapsed ? "justify-center px-0" : "gap-2 px-3",
-          )}
-        >
+        <div className="flex h-16 shrink-0 items-center gap-2 px-3">
           <AppLogo
             showLabel={!sidebarCollapsed}
-            className={cn(
-              sidebarCollapsed
-                ? "mx-auto w-8 shrink-0 justify-center gap-0"
-                : "min-w-0 flex-1 justify-start gap-3",
-            )}
+            iconWrapperClassName={dashboardSidebarIconRailClassName()}
+            className="min-w-0 flex-1 justify-start"
           />
           {!sidebarCollapsed ? (
             <Button
@@ -560,13 +552,14 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             <Button
               type="button"
               variant="ghost"
-              size="icon"
-              className="dashboard-sidebar-control size-9 w-full shrink-0"
+              className="dashboard-sidebar-control h-9 w-full shrink-0 justify-start gap-0 px-0"
               onClick={toggleSidebar}
               aria-label={sidebarToggleLabel}
               aria-expanded={!sidebarCollapsed}
             >
-              <PanelRightOpen className="size-5" />
+              <span className={dashboardSidebarIconRailClassName()}>
+                <PanelRightOpen className="size-5" />
+              </span>
             </Button>
             <DashboardSidebarHoverLabel label={sidebarToggleLabel} />
           </div>
