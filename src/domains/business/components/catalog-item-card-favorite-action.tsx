@@ -23,6 +23,7 @@ export function CatalogItemCardFavoriteAction({
   return (
     <button
       type="button"
+      data-cy="catalog-favorite-btn"
       onClick={(e) => {
         e.stopPropagation();
         onToggle();

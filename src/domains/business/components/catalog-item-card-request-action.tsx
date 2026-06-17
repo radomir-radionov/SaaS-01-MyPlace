@@ -26,6 +26,7 @@ export function CatalogItemCardRequestAction({
     >
       <Button
         type="button"
+        data-cy="catalog-request-btn"
         variant="gradient"
         size="sm"
         className={cn(

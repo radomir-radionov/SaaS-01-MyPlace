@@ -9,7 +9,10 @@ import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
 import { useResolvedFollowedBusinesses } from "@/domains/business/hooks/use-resolved-followed-businesses";
 import { usePruneStaleFollows } from "@/domains/business/hooks/use-prune-stale-follows";
-import { ConsumerSavedEmptyState } from "@/domains/business/components/consumer-saved-empty-state";
+import {
+  ConsumerSavedEmptyPage,
+  ConsumerSavedEmptyState,
+} from "@/domains/business/components/consumer-saved-empty-state";
 import { CatalogSearchBusinessCard } from "@/domains/business/components/catalog-search-business-card";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { CatalogClearButton } from "@/domains/business/components/catalog-clear-button";
@@ -230,71 +233,77 @@ export function ConsumerFollowingPageClient() {
 
   if (access.isGuest) {
     return (
-      <div className="w-full space-y-6">
+      <ConsumerSavedEmptyPage>
         <ConsumerSavedEmptyState
           title={t("emptyGuestTitle")}
           description={t("emptyGuestDescription")}
           signInLabel={t("signInCta")}
         />
-      </div>
+      </ConsumerSavedEmptyPage>
     );
   }
 
   if (!access.canFollowBusiness) {
     return (
-      <div className="w-full space-y-6">
+      <ConsumerSavedEmptyPage>
         <ConsumerSavedEmptyState
           title={t("notAvailableTitle")}
           description={t("notAvailableDescription")}
         />
-      </div>
+      </ConsumerSavedEmptyPage>
     );
   }
 
   return (
     <div className="w-full space-y-6">
       {followedSlugs.length === 0 ? (
-        <ConsumerSavedEmptyState
-          title={t("emptyTitle")}
-          description={t("emptyDescription")}
-          action={
-            <Button variant="outline" asChild>
-              <Link href="/">{t("browseCta")}</Link>
-            </Button>
-          }
-        />
+        <ConsumerSavedEmptyPage>
+          <ConsumerSavedEmptyState
+            title={t("emptyTitle")}
+            description={t("emptyDescription")}
+            action={
+              <Button variant="outline" asChild>
+                <Link href="/">{t("browseCta")}</Link>
+              </Button>
+            }
+          />
+        </ConsumerSavedEmptyPage>
       ) : isLoading ? (
         <>
           {filtersPanel}
           <CatalogResultGridSkeleton kind="businesses" count={6} />
         </>
       ) : items.length === 0 ? (
-        <ConsumerSavedEmptyState
-          title={t("emptyTitle")}
-          description={t("emptyDescription")}
-          action={
-            <Button variant="outline" asChild>
-              <Link href="/">{t("browseCta")}</Link>
-            </Button>
-          }
-        />
+        <ConsumerSavedEmptyPage>
+          <ConsumerSavedEmptyState
+            title={t("emptyTitle")}
+            description={t("emptyDescription")}
+            action={
+              <Button variant="outline" asChild>
+                <Link href="/">{t("browseCta")}</Link>
+              </Button>
+            }
+          />
+        </ConsumerSavedEmptyPage>
       ) : (
         <>
           {filtersPanel}
 
           {filteredItems.length === 0 ? (
-            <ConsumerSavedEmptyState
-              title={t("filteredEmptyTitle")}
-              description={t("filteredEmptyDescription")}
-              action={
-                <CatalogClearButton
-                  onClick={clearFilters}
-                  ariaLabel={t("clearFiltersAll")}
-                  label={t("clearFilters")}
-                  alwaysShowLabel
-                />
-              }
-            />
+            <div className="flex w-full justify-center py-8">
+              <ConsumerSavedEmptyState
+                title={t("filteredEmptyTitle")}
+                description={t("filteredEmptyDescription")}
+                action={
+                  <CatalogClearButton
+                    onClick={clearFilters}
+                    ariaLabel={t("clearFiltersAll")}
+                    label={t("clearFilters")}
+                    alwaysShowLabel
+                  />
+                }
+              />
+            </div>
           ) : (
             <ul className={CATALOG_SEARCH_BUSINESS_GRID_CLASS}>
               {filteredItems.map((item) => (

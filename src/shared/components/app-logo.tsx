@@ -11,6 +11,8 @@ export type AppLogoProps = Readonly<{
   labelClassName?: string;
   className?: string;
   logoVariant?: "brand" | "monochrome";
+  /** Wraps the mark in a fixed slot (e.g. dashboard sidebar icon rail). */
+  iconWrapperClassName?: string;
 }>;
 
 type BrandLogoIconProps = Readonly<{
@@ -62,15 +64,29 @@ function AppLogoContent({
   showLabel,
   labelClassName,
   logoVariant = "brand",
-}: Pick<AppLogoProps, "showLabel" | "labelClassName" | "logoVariant">) {
+  iconWrapperClassName,
+}: Pick<
+  AppLogoProps,
+  "showLabel" | "labelClassName" | "logoVariant" | "iconWrapperClassName"
+>) {
+  const logoMark = (
+    <BrandLogoIcon size={32} className="shrink-0" variant={logoVariant} />
+  );
+
   return (
     <>
-      <BrandLogoIcon size={32} className="shrink-0" variant={logoVariant} />
+      {iconWrapperClassName ? (
+        <span className={iconWrapperClassName}>{logoMark}</span>
+      ) : (
+        logoMark
+      )}
       <p
         className={cn(
           "truncate font-bold tracking-tight text-foreground transition-[margin,opacity,width] duration-200 ease-out",
           showLabel
-            ? "ml-0 min-w-0 flex-1 opacity-100"
+            ? iconWrapperClassName
+              ? "ml-3 min-w-0 flex-1 opacity-100"
+              : "ml-0 min-w-0 flex-1 opacity-100"
             : "pointer-events-none ml-0 w-0 overflow-hidden opacity-0",
           labelClassName,
         )}
@@ -87,17 +103,23 @@ export function AppLogo({
   labelClassName,
   className,
   logoVariant = "brand",
+  iconWrapperClassName,
 }: AppLogoProps) {
   return (
     <Link
       href={href}
-      className={cn("flex min-w-0 items-center gap-3", className)}
+      className={cn(
+        "flex min-w-0 items-center",
+        iconWrapperClassName ? "gap-0" : "gap-3",
+        className,
+      )}
       title="MyPlace"
     >
       <AppLogoContent
         showLabel={showLabel}
         labelClassName={labelClassName}
         logoVariant={logoVariant}
+        iconWrapperClassName={iconWrapperClassName}
       />
     </Link>
   );

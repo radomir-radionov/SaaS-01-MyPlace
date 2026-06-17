@@ -111,10 +111,128 @@ Cypress.Commands.add("clickRequestInCatalogueDialog", () => {
   });
 });
 
+function visitPathname(url: string): string {
+  const withoutQuery = url.split("?")[0] || "/";
+  if (withoutQuery.startsWith("http")) {
+    return new URL(withoutQuery).pathname;
+  }
+  return withoutQuery;
+}
+
+/** Stops infinite catalog scroll from issuing extra paginated API calls in E2E. */
+Cypress.Commands.add("stubCatalogInfinitePagination", () => {
+  const stopFollowUpPages = (req: { url: string; reply: (r: object) => void; continue: () => void }) => {
+    const offset = Number(new URL(req.url).searchParams.get("offset") ?? "0");
+    if (offset > 0) {
+      req.reply({ statusCode: 200, body: [] });
+      return;
+    }
+    req.continue();
+  };
+
+  cy.intercept("GET", "**/api/services?businessId=*&limit=*&offset=*", stopFollowUpPages);
+  cy.intercept("GET", "**/api/products?businessId=*&limit=*&offset=*", stopFollowUpPages);
+});
+
+/** Visit a route and wait until auth is applied in the browser UI. */
+Cypress.Commands.add(
+  "visitWithAuth",
+  (url: string, options?: Partial<Cypress.VisitOptions>) => {
+    cy.intercept("GET", "**/api/auth/me**").as("authMe");
+    cy.visit(url, options);
+    cy.wait("@authMe").its("response.body.user").should("not.be.null");
+
+    const pathname = visitPathname(url);
+    if (pathname.startsWith("/business/")) {
+      cy.waitForCatalogueConsumerActions();
+      return;
+    }
+
+    // Browse shell: nav items mount only after layout resolves the signed-in user.
+    cy.get('[data-cy="nav-link"][data-nav-href="/favorites"]', {
+      timeout: 15000,
+    }).should("be.visible");
+  },
+);
+
+/** Waits until the server session resolves to a signed-in user. */
+Cypress.Commands.add("waitForAuthenticatedSession", () => {
+  cy.request("/api/auth/me")
+    .its("body.user")
+    .should("not.be.null");
+});
+
+/** Sidebar / nav link by route (locale-agnostic). */
+Cypress.Commands.add("clickNavLink", (href: string) => {
+  cy.get(`[data-cy="nav-link"][data-nav-href="${href}"]`, { timeout: 15000 })
+    .filter(":visible")
+    .first()
+    .should("be.visible")
+    .scrollIntoView()
+    .click();
+
+  cy.location("pathname", { timeout: 15000 }).should("eq", href);
+});
+
+/** Waits for catalogue cards with consumer actions on a loaded business page. */
+Cypress.Commands.add("waitForCatalogueConsumerActions", () => {
+  cy.contains("h2", "Catalogue", { timeout: 15000 }).should("be.visible");
+  cy.get(".scroll-mt-20.grid .business-card", { timeout: 15000 }).should(
+    "have.length.at.least",
+    1,
+  );
+  cy.get('[data-cy="catalog-favorite-btn"]', { timeout: 15000 }).should(
+    "have.length.at.least",
+    1,
+  );
+  cy.get('[data-cy="catalog-request-btn"]', { timeout: 15000 }).should(
+    "have.length.at.least",
+    1,
+  );
+});
+
+/** First catalogue card request CTA on a loaded business page. */
+Cypress.Commands.add("clickFirstCatalogueRequest", () => {
+  cy.intercept("GET", /\/api\/businesses\/\d+$/).as("requestsBusiness");
+  cy.intercept(
+    "GET",
+    /\/api\/services\?businessId=\d+$/,
+  ).as("requestsServices");
+  cy.intercept(
+    "GET",
+    /\/api\/products\?businessId=\d+$/,
+  ).as("requestsProducts");
+
+  cy.waitForCatalogueConsumerActions();
+  cy.get('[data-cy="catalog-request-btn"]')
+    .filter(":visible")
+    .first()
+    .should("be.visible")
+    .scrollIntoView()
+    .click({ force: true });
+
+  cy.location("pathname", { timeout: 20_000 }).should("eq", "/requests");
+  cy.location("search", { timeout: 20_000 }).should("include", "item=");
+
+  cy.wait("@requestsBusiness", { timeout: 20_000 });
+  cy.wait("@requestsServices", { timeout: 20_000 });
+  cy.wait("@requestsProducts", { timeout: 20_000 });
+});
+
+/** First catalogue card favorites toggle on a loaded business page. */
+Cypress.Commands.add("clickFirstCatalogueFavorite", () => {
+  cy.waitForCatalogueConsumerActions();
+  cy.get('[data-cy="catalog-favorite-btn"]')
+    .filter(":visible")
+    .first()
+    .should("be.visible")
+    .click({ force: true });
+});
+
 /** Signed-in favorites shell (empty state or populated filters). */
 Cypress.Commands.add("assertSignedInFavoritesPage", () => {
-  cy.location("pathname").should("eq", "/favorites");
-  cy.get("body").should(($body) => {
+  cy.location("pathname", { timeout: 15000 }).should("eq", "/favorites");
+  cy.get("body", { timeout: 15000 }).should(($body) => {
     const hasSearch = $body.find("#favorites-search").length > 0;
     const hasEmpty = $body.text().includes("Your favorites list is empty");
     expect(hasSearch || hasEmpty).to.eq(true);
@@ -133,12 +251,8 @@ Cypress.Commands.add("assertSignedInFollowingPage", () => {
 
 /** Signed-in requests workspace (`/messages` redirects here). */
 Cypress.Commands.add("assertSignedInRequestsPage", () => {
-  cy.location("pathname").should("eq", "/requests");
-  cy.get("body").should(($body) => {
-    const hasWorkspace = $body.text().includes("Your requests");
-    const hasEmpty = $body.text().includes("No requests yet");
-    expect(hasWorkspace || hasEmpty).to.eq(true);
-  });
+  cy.location("pathname", { timeout: 20_000 }).should("eq", "/requests");
+  cy.contains("Your requests", { timeout: 20_000 }).should("be.visible");
 });
 
 declare global {
@@ -153,6 +267,16 @@ declare global {
       followBusinessOnPage(): Chainable<void>;
       openFirstCatalogueItem(): Chainable<void>;
       clickRequestInCatalogueDialog(): Chainable<void>;
+      waitForAuthenticatedSession(): Chainable<void>;
+      visitWithAuth(
+        url: string,
+        options?: Partial<Cypress.VisitOptions>,
+      ): Chainable<void>;
+      stubCatalogInfinitePagination(): Chainable<void>;
+      waitForCatalogueConsumerActions(): Chainable<void>;
+      clickNavLink(href: string): Chainable<void>;
+      clickFirstCatalogueRequest(): Chainable<void>;
+      clickFirstCatalogueFavorite(): Chainable<void>;
       assertSignedInFavoritesPage(): Chainable<void>;
       assertSignedInFollowingPage(): Chainable<void>;
       assertSignedInRequestsPage(): Chainable<void>;

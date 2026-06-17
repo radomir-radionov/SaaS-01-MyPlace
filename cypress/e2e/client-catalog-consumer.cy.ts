@@ -7,19 +7,12 @@ describe("Client catalogue consumer flows", () => {
     cy.logout();
     cy.clearConsumerStorage();
     cy.loginWithRole("client").should("eq", true);
+    cy.stubCatalogInfinitePagination();
   });
 
   it("adds a catalogue item to favorites from the business page", () => {
-    cy.intercept("GET", "/api/services*").as("services");
-
-    cy.visit(demoBusinessPath(), { failOnStatusCode: false });
-    cy.wait("@services");
-    cy.get(
-      '.scroll-mt-20.grid .business-card button[aria-label="Add to favorites"]',
-      { timeout: 15000 },
-    )
-      .first()
-      .click({ force: true });
+    cy.visitWithAuth(demoBusinessPath(), { failOnStatusCode: false });
+    cy.clickFirstCatalogueFavorite();
 
     cy.visit("/favorites");
     cy.get("#favorites-search").should("be.visible");
@@ -27,20 +20,8 @@ describe("Client catalogue consumer flows", () => {
   });
 
   it("adds a catalogue item to the request list", () => {
-    cy.intercept("GET", "/api/services*").as("services");
-
-    cy.visit(demoBusinessPath(), { failOnStatusCode: false });
-    cy.wait("@services");
-    cy.contains(
-      ".scroll-mt-20.grid .business-card button",
-      /^Request$/,
-      { timeout: 15000 },
-    )
-      .first()
-      .click({ force: true });
-
-    cy.location("pathname").should("eq", "/requests");
-    cy.location("search").should("include", "item=");
-    cy.contains("Your requests", { timeout: 10000 }).should("be.visible");
+    cy.visitWithAuth(demoBusinessPath(), { failOnStatusCode: false });
+    cy.clickFirstCatalogueRequest();
+    cy.assertSignedInRequestsPage();
   });
 });
