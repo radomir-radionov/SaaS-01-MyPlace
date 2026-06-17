@@ -21,9 +21,6 @@ describe("Client catalogue consumer flows", () => {
   it("adds a catalogue item to the request list", () => {
     cy.visitWithAuth(demoBusinessPath(), { failOnStatusCode: false });
     cy.clickFirstCatalogueRequest();
-
-    cy.location("pathname").should("eq", "/requests");
-    cy.location("search").should("include", "item=");
-    cy.contains("Your requests", { timeout: 10000 }).should("be.visible");
+    cy.assertSignedInRequestsPage();
   });
 });

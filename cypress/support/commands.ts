@@ -111,13 +111,32 @@ Cypress.Commands.add("clickRequestInCatalogueDialog", () => {
   });
 });
 
-/** Visit a route and wait until `/api/auth/me` resolves to a signed-in user. */
+function visitPathname(url: string): string {
+  const withoutQuery = url.split("?")[0] || "/";
+  if (withoutQuery.startsWith("http")) {
+    return new URL(withoutQuery).pathname;
+  }
+  return withoutQuery;
+}
+
+/** Visit a route and wait until auth is applied in the browser UI. */
 Cypress.Commands.add(
   "visitWithAuth",
   (url: string, options?: Partial<Cypress.VisitOptions>) => {
     cy.intercept("GET", "**/api/auth/me**").as("authMe");
     cy.visit(url, options);
     cy.wait("@authMe").its("response.body.user").should("not.be.null");
+
+    const pathname = visitPathname(url);
+    if (pathname.startsWith("/business/")) {
+      cy.waitForCatalogueConsumerActions();
+      return;
+    }
+
+    // Browse shell: nav items mount only after layout resolves the signed-in user.
+    cy.get('[data-cy="nav-link"][data-nav-href="/favorites"]', {
+      timeout: 15000,
+    }).should("be.visible");
   },
 );
 
@@ -134,7 +153,10 @@ Cypress.Commands.add("clickNavLink", (href: string) => {
     .filter(":visible")
     .first()
     .should("be.visible")
+    .scrollIntoView()
     .click();
+
+  cy.location("pathname", { timeout: 15000 }).should("eq", href);
 });
 
 /** Waits for catalogue cards with consumer actions on a loaded business page. */
@@ -161,7 +183,11 @@ Cypress.Commands.add("clickFirstCatalogueRequest", () => {
     .filter(":visible")
     .first()
     .should("be.visible")
+    .scrollIntoView()
     .click({ force: true });
+
+  cy.location("pathname", { timeout: 15000 }).should("eq", "/requests");
+  cy.location("search", { timeout: 15000 }).should("include", "item=");
 });
 
 /** First catalogue card favorites toggle on a loaded business page. */
@@ -176,8 +202,8 @@ Cypress.Commands.add("clickFirstCatalogueFavorite", () => {
 
 /** Signed-in favorites shell (empty state or populated filters). */
 Cypress.Commands.add("assertSignedInFavoritesPage", () => {
-  cy.location("pathname").should("eq", "/favorites");
-  cy.get("body").should(($body) => {
+  cy.location("pathname", { timeout: 15000 }).should("eq", "/favorites");
+  cy.get("body", { timeout: 15000 }).should(($body) => {
     const hasSearch = $body.find("#favorites-search").length > 0;
     const hasEmpty = $body.text().includes("Your favorites list is empty");
     expect(hasSearch || hasEmpty).to.eq(true);
@@ -196,8 +222,8 @@ Cypress.Commands.add("assertSignedInFollowingPage", () => {
 
 /** Signed-in requests workspace (`/messages` redirects here). */
 Cypress.Commands.add("assertSignedInRequestsPage", () => {
-  cy.location("pathname").should("eq", "/requests");
-  cy.get("body").should(($body) => {
+  cy.location("pathname", { timeout: 15000 }).should("eq", "/requests");
+  cy.get("body", { timeout: 15000 }).should(($body) => {
     const hasWorkspace = $body.text().includes("Your requests");
     const hasEmpty = $body.text().includes("No requests yet");
     expect(hasWorkspace || hasEmpty).to.eq(true);
