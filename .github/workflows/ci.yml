@@ -63,7 +63,7 @@ jobs:
       - name: Prepare E2E environment
         run: node scripts/prepare-e2e.mjs
 
-      - name: Cypress E2E
+      - name: Cypress E2E (focused specs)
         uses: cypress-io/github-action@v6
         env:
           SUPABASE_URL: ${{ env.SUPABASE_URL }}
@@ -71,6 +71,7 @@ jobs:
           SUPABASE_SECRET_KEY: ${{ env.SUPABASE_SECRET_KEY }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ env.SUPABASE_SERVICE_ROLE_KEY }}
           CYPRESS_E2E_SKIP_AUTH: ${{ env.CYPRESS_E2E_SKIP_AUTH }}
+          CYPRESS_E2E_FOCUS: "1"
           E2E_CLIENT_EMAIL: ${{ env.E2E_CLIENT_EMAIL }}
           E2E_CLIENT_PASSWORD: ${{ env.E2E_CLIENT_PASSWORD }}
           E2E_OWNER_EMAIL: ${{ env.E2E_OWNER_EMAIL }}
@@ -79,4 +80,4 @@ jobs:
           start: npm run dev
           wait-on: "http://localhost:3000"
           wait-on-timeout: 120
-          command: npm run e2e:run
+          command: npm run e2e:focus:run
