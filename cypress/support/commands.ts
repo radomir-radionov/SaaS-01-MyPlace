@@ -119,6 +119,21 @@ function visitPathname(url: string): string {
   return withoutQuery;
 }
 
+/** Stops infinite catalog scroll from issuing extra paginated API calls in E2E. */
+Cypress.Commands.add("stubCatalogInfinitePagination", () => {
+  const stopFollowUpPages = (req: { url: string; reply: (r: object) => void; continue: () => void }) => {
+    const offset = Number(new URL(req.url).searchParams.get("offset") ?? "0");
+    if (offset > 0) {
+      req.reply({ statusCode: 200, body: [] });
+      return;
+    }
+    req.continue();
+  };
+
+  cy.intercept("GET", "**/api/services?businessId=*&limit=*&offset=*", stopFollowUpPages);
+  cy.intercept("GET", "**/api/products?businessId=*&limit=*&offset=*", stopFollowUpPages);
+});
+
 /** Visit a route and wait until auth is applied in the browser UI. */
 Cypress.Commands.add(
   "visitWithAuth",
@@ -178,6 +193,16 @@ Cypress.Commands.add("waitForCatalogueConsumerActions", () => {
 
 /** First catalogue card request CTA on a loaded business page. */
 Cypress.Commands.add("clickFirstCatalogueRequest", () => {
+  cy.intercept("GET", /\/api\/businesses\/\d+$/).as("requestsBusiness");
+  cy.intercept(
+    "GET",
+    /\/api\/services\?businessId=\d+$/,
+  ).as("requestsServices");
+  cy.intercept(
+    "GET",
+    /\/api\/products\?businessId=\d+$/,
+  ).as("requestsProducts");
+
   cy.waitForCatalogueConsumerActions();
   cy.get('[data-cy="catalog-request-btn"]')
     .filter(":visible")
@@ -186,8 +211,12 @@ Cypress.Commands.add("clickFirstCatalogueRequest", () => {
     .scrollIntoView()
     .click({ force: true });
 
-  cy.location("pathname", { timeout: 15000 }).should("eq", "/requests");
-  cy.location("search", { timeout: 15000 }).should("include", "item=");
+  cy.location("pathname", { timeout: 20_000 }).should("eq", "/requests");
+  cy.location("search", { timeout: 20_000 }).should("include", "item=");
+
+  cy.wait("@requestsBusiness", { timeout: 20_000 });
+  cy.wait("@requestsServices", { timeout: 20_000 });
+  cy.wait("@requestsProducts", { timeout: 20_000 });
 });
 
 /** First catalogue card favorites toggle on a loaded business page. */
@@ -222,12 +251,8 @@ Cypress.Commands.add("assertSignedInFollowingPage", () => {
 
 /** Signed-in requests workspace (`/messages` redirects here). */
 Cypress.Commands.add("assertSignedInRequestsPage", () => {
-  cy.location("pathname", { timeout: 15000 }).should("eq", "/requests");
-  cy.get("body", { timeout: 15000 }).should(($body) => {
-    const hasWorkspace = $body.text().includes("Your requests");
-    const hasEmpty = $body.text().includes("No requests yet");
-    expect(hasWorkspace || hasEmpty).to.eq(true);
-  });
+  cy.location("pathname", { timeout: 20_000 }).should("eq", "/requests");
+  cy.contains("Your requests", { timeout: 20_000 }).should("be.visible");
 });
 
 declare global {
@@ -247,6 +272,7 @@ declare global {
         url: string,
         options?: Partial<Cypress.VisitOptions>,
       ): Chainable<void>;
+      stubCatalogInfinitePagination(): Chainable<void>;
       waitForCatalogueConsumerActions(): Chainable<void>;
       clickNavLink(href: string): Chainable<void>;
       clickFirstCatalogueRequest(): Chainable<void>;

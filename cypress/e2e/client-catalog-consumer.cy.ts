@@ -7,6 +7,7 @@ describe("Client catalogue consumer flows", () => {
     cy.logout();
     cy.clearConsumerStorage();
     cy.loginWithRole("client").should("eq", true);
+    cy.stubCatalogInfinitePagination();
   });
 
   it("adds a catalogue item to favorites from the business page", () => {

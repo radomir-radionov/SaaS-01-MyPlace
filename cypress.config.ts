@@ -43,17 +43,23 @@ function trimEnv(value: string | undefined): string | undefined {
   return value?.trim();
 }
 
+const isCi = Boolean(process.env.CI);
+
 export default defineConfig({
   projectId: 'c9eq92',
   allowCypressEnv: false,
   video: false,
   screenshotOnRunFailure: true,
   expose: {
-    CI: Boolean(process.env.CI),
+    CI: isCi,
     E2E_SKIP_AUTH: process.env.CYPRESS_E2E_SKIP_AUTH === "1",
   },
   e2e: {
     experimentalRunAllSpecs: true,
+    defaultCommandTimeout: isCi ? 20_000 : 15_000,
+    requestTimeout: isCi ? 15_000 : 10_000,
+    responseTimeout: isCi ? 30_000 : 15_000,
+    pageLoadTimeout: isCi ? 60_000 : 30_000,
     baseUrl:
       process.env.CYPRESS_BASE_URL?.trim() ||
       `http://localhost:${process.env.PORT?.trim() || "3000"}`,
