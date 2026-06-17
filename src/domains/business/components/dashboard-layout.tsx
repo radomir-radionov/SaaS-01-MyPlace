@@ -257,7 +257,13 @@ function DashboardNavItem({
         aria-label={collapsed ? collapsedLabel : undefined}
         aria-current={isActive ? "page" : undefined}
       >
-        <Link href={item.href} prefetch={false} onClick={onNavigate}>
+        <Link
+          href={item.href}
+          prefetch={false}
+          onClick={onNavigate}
+          data-cy="nav-link"
+          data-nav-href={item.href}
+        >
           <span
             className={cn(dashboardSidebarIconRailClassName(), "relative")}
           >

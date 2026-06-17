@@ -10,10 +10,7 @@ describe("Client catalogue consumer flows", () => {
   });
 
   it("adds a catalogue item to favorites from the business page", () => {
-    cy.intercept("GET", "/api/services*").as("services");
-
-    cy.visit(demoBusinessPath(), { failOnStatusCode: false });
-    cy.wait("@services");
+    cy.visitWithAuth(demoBusinessPath(), { failOnStatusCode: false });
     cy.clickFirstCatalogueFavorite();
 
     cy.visit("/favorites");
@@ -22,10 +19,7 @@ describe("Client catalogue consumer flows", () => {
   });
 
   it("adds a catalogue item to the request list", () => {
-    cy.intercept("GET", "/api/services*").as("services");
-
-    cy.visit(demoBusinessPath(), { failOnStatusCode: false });
-    cy.wait("@services");
+    cy.visitWithAuth(demoBusinessPath(), { failOnStatusCode: false });
     cy.clickFirstCatalogueRequest();
 
     cy.location("pathname").should("eq", "/requests");

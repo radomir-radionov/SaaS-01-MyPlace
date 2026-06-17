@@ -111,26 +111,66 @@ Cypress.Commands.add("clickRequestInCatalogueDialog", () => {
   });
 });
 
+/** Visit a route and wait until `/api/auth/me` resolves to a signed-in user. */
+Cypress.Commands.add(
+  "visitWithAuth",
+  (url: string, options?: Partial<Cypress.VisitOptions>) => {
+    cy.intercept("GET", "**/api/auth/me**").as("authMe");
+    cy.visit(url, options);
+    cy.wait("@authMe").its("response.body.user").should("not.be.null");
+  },
+);
+
+/** Waits until the server session resolves to a signed-in user. */
+Cypress.Commands.add("waitForAuthenticatedSession", () => {
+  cy.request("/api/auth/me")
+    .its("body.user")
+    .should("not.be.null");
+});
+
 /** Sidebar / nav link by route (locale-agnostic). */
 Cypress.Commands.add("clickNavLink", (href: string) => {
-  cy.get(`a[href="${href}"]`).first().click({ force: true });
+  cy.get(`[data-cy="nav-link"][data-nav-href="${href}"]`, { timeout: 15000 })
+    .filter(":visible")
+    .first()
+    .should("be.visible")
+    .click();
+});
+
+/** Waits for catalogue cards with consumer actions on a loaded business page. */
+Cypress.Commands.add("waitForCatalogueConsumerActions", () => {
+  cy.contains("h2", "Catalogue", { timeout: 15000 }).should("be.visible");
+  cy.get(".scroll-mt-20.grid .business-card", { timeout: 15000 }).should(
+    "have.length.at.least",
+    1,
+  );
+  cy.get('[data-cy="catalog-favorite-btn"]', { timeout: 15000 }).should(
+    "have.length.at.least",
+    1,
+  );
+  cy.get('[data-cy="catalog-request-btn"]', { timeout: 15000 }).should(
+    "have.length.at.least",
+    1,
+  );
 });
 
 /** First catalogue card request CTA on a loaded business page. */
 Cypress.Commands.add("clickFirstCatalogueRequest", () => {
-  cy.get(".scroll-mt-20.grid .business-card button.catalog-card-cta", {
-    timeout: 15000,
-  })
+  cy.waitForCatalogueConsumerActions();
+  cy.get('[data-cy="catalog-request-btn"]')
+    .filter(":visible")
     .first()
+    .should("be.visible")
     .click({ force: true });
 });
 
 /** First catalogue card favorites toggle on a loaded business page. */
 Cypress.Commands.add("clickFirstCatalogueFavorite", () => {
-  cy.get(".scroll-mt-20.grid .business-card .catalog-card-overlay-toggle", {
-    timeout: 15000,
-  })
+  cy.waitForCatalogueConsumerActions();
+  cy.get('[data-cy="catalog-favorite-btn"]')
+    .filter(":visible")
     .first()
+    .should("be.visible")
     .click({ force: true });
 });
 
@@ -176,6 +216,12 @@ declare global {
       followBusinessOnPage(): Chainable<void>;
       openFirstCatalogueItem(): Chainable<void>;
       clickRequestInCatalogueDialog(): Chainable<void>;
+      waitForAuthenticatedSession(): Chainable<void>;
+      visitWithAuth(
+        url: string,
+        options?: Partial<Cypress.VisitOptions>,
+      ): Chainable<void>;
+      waitForCatalogueConsumerActions(): Chainable<void>;
       clickNavLink(href: string): Chainable<void>;
       clickFirstCatalogueRequest(): Chainable<void>;
       clickFirstCatalogueFavorite(): Chainable<void>;
