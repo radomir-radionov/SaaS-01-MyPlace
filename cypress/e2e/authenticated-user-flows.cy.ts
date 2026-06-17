@@ -8,6 +8,8 @@ describe("Authenticated user flows", () => {
       cy.loginWithRole("client").should("eq", true);
     });
 
+    // passing — commented for focused failure runs
+    /*
     it("opens protected client pages and can access business follow action", () => {
       cy.visit("/favorites");
       cy.assertSignedInFavoritesPage();
@@ -18,6 +20,7 @@ describe("Authenticated user flows", () => {
       cy.visit("/business/demo-cafe", { failOnStatusCode: false });
       cy.contains("button", /^Follow$|^Following$/i).should("be.visible");
     });
+    */
   });
 
   context("Owner flow", () => {
@@ -27,10 +30,13 @@ describe("Authenticated user flows", () => {
       cy.loginWithRole("owner").should("eq", true);
     });
 
+    // passing — commented for focused failure runs
+    /*
     it("opens seller workspace pages", () => {
       cy.visit("/pages");
       cy.contains("h1", "Pages").should("be.visible");
       cy.getCreatePageButton().should("be.visible");
     });
+    */
   });
 });

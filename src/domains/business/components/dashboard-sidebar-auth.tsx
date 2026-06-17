@@ -50,12 +50,13 @@ export function DashboardSidebarAuth({
     <div className={cn("flex w-full min-w-0 flex-col gap-2", className)}>
       <div className={dashboardSidebarItemShellClassName()}>
         <Button
+          type="button"
           variant="gradient"
           className="h-9 w-full min-w-0 justify-start gap-0 overflow-hidden rounded-xl px-0"
           asChild
           aria-label={collapsed ? signInLabel : undefined}
         >
-          <Link href="/sign-in">
+          <Link href="/sign-in" prefetch={false}>
             <span className={dashboardSidebarIconRailClassName()}>
               <LogIn className="size-5 shrink-0" />
             </span>
@@ -75,6 +76,7 @@ export function DashboardSidebarAuth({
       </div>
       <div className={dashboardSidebarItemShellClassName()}>
         <Button
+          type="button"
           variant="outline"
           className={cn(
             "business-btn-secondary h-9 w-full min-w-0 justify-start gap-0 overflow-hidden rounded-xl px-0 !py-0 text-brand-text",
@@ -83,7 +85,7 @@ export function DashboardSidebarAuth({
           asChild
           aria-label={collapsed ? signUpLabel : undefined}
         >
-          <Link href="/sign-up">
+          <Link href="/sign-up" prefetch={false}>
             <span className={dashboardSidebarIconRailClassName()}>
               <UserPlus className="size-5 shrink-0" />
             </span>

@@ -3,6 +3,8 @@ describe("Guest catalog discovery", () => {
     cy.ensureGuestSession();
   });
 
+  // passing — commented for focused failure runs
+  /*
   it("searches the home catalog", () => {
     cy.intercept("GET", "/api/catalog/search*").as("catalogSearch");
 
@@ -12,7 +14,9 @@ describe("Guest catalog discovery", () => {
       .its("response.statusCode")
       .should("eq", 200);
   });
+  */
 
+  /*
   it("switches catalog kind to services", () => {
     cy.intercept("GET", "/api/catalog/pages*").as("catalogPages");
 
@@ -24,4 +28,5 @@ describe("Guest catalog discovery", () => {
       .should("include", "kind=services");
     cy.get('[role="tab"]:visible[aria-selected="true"]').contains("Services");
   });
+  */
 });

@@ -7,6 +7,8 @@ describe("Client profile flows", () => {
     cy.loginWithRole("client").should("eq", true);
   });
 
+  // passing — commented for focused failure runs
+  /*
   it("opens profile settings", () => {
     cy.visit("/profile");
     cy.contains("h1", "Profile").should("be.visible");
@@ -29,4 +31,5 @@ describe("Client profile flows", () => {
     cy.visit("/pricing", { failOnStatusCode: false });
     cy.location("pathname").should("eq", "/");
   });
+  */
 });

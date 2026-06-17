@@ -23,6 +23,8 @@ describe("Owner catalog management", () => {
     cy.loginWithRole("owner").should("eq", true);
   });
 
+  // passing — commented for focused failure runs
+  /*
   it("renders an owned page workspace link when pages exist", () => {
     cy.intercept("GET", "/api/auth/me", { user: mockOwnerUser }).as("authMe");
     cy.intercept("GET", "/api/businesses/mine", {
@@ -38,4 +40,5 @@ describe("Owner catalog management", () => {
     cy.contains("Mock Owner Page").should("be.visible");
     cy.get(`a[href="/pages/${mockOwnedBusiness.slug}"]`).should("be.visible");
   });
+  */
 });

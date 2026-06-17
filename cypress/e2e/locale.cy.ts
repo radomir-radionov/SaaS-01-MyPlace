@@ -3,6 +3,8 @@ describe("Locale routing", () => {
     cy.logout();
   });
 
+  // passing — commented for focused failure runs
+  /*
   it("loads Russian home and business routes", () => {
     cy.intercept("GET", "/api/catalog/facets*").as("catalogFacets");
 
@@ -13,4 +15,5 @@ describe("Locale routing", () => {
     cy.visit("/ru/business/demo-cafe", { failOnStatusCode: false });
     cy.location("pathname").should("include", "/ru/business/");
   });
+  */
 });

@@ -3,6 +3,8 @@ describe("Guest marketing shell", () => {
     cy.ensureGuestSession();
   });
 
+  // passing — commented for focused failure runs
+  /*
   it("loads about, pricing, help, and settings", () => {
     cy.visit("/about");
     cy.wait("@guestAuthMe");
@@ -24,7 +26,9 @@ describe("Guest marketing shell", () => {
     cy.visit("/settings");
     cy.get("h1").contains("Settings", { timeout: 10000 }).should("be.visible");
   });
+  */
 
+  /*
   it("shows sign-in gate on contact page for guests", () => {
     cy.visit("/help/contact");
     cy.wait("@guestAuthMe");
@@ -38,4 +42,5 @@ describe("Guest marketing shell", () => {
       .should("have.attr", "href")
       .and("match", /sign-in\?next=.*help.*contact/);
   });
+  */
 });

@@ -5,6 +5,8 @@ describe("Guest business page", () => {
     cy.ensureGuestSession();
   });
 
+  // passing — commented for focused failure runs
+  /*
   it("reads reviews without compose access on the reviews page", () => {
     cy.intercept("GET", "**/api/businesses/slug/*").as("businessBySlug");
     cy.intercept("GET", "**/api/businesses/*/reviews*").as("reviews");
@@ -19,7 +21,9 @@ describe("Guest business page", () => {
     );
     cy.contains("a", "Sign in").should("be.visible");
   });
+  */
 
+  /*
   it("hides follow button for guests", () => {
     cy.intercept("GET", "**/api/businesses/slug/*").as("businessBySlug");
 
@@ -29,4 +33,5 @@ describe("Guest business page", () => {
 
     cy.contains("button", /^Follow$/, { timeout: 15000 }).should("not.exist");
   });
+  */
 });

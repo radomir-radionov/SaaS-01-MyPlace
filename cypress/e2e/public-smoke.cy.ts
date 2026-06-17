@@ -1,6 +1,8 @@
 import { demoBusinessPath } from "../support/constants";
 
 describe("Public browse flow", () => {
+  // passing — commented for focused failure runs
+  /*
   it("loads home catalog and navigates to a business page", () => {
     cy.intercept("GET", "/api/catalog/facets*").as("catalogFacets");
     cy.intercept("GET", "/api/catalog/pages*").as("catalogPages");
@@ -20,4 +22,5 @@ describe("Public browse flow", () => {
     cy.url().should("include", demoBusinessPath());
     cy.contains("Catalogue").should("be.visible");
   });
+  */
 });

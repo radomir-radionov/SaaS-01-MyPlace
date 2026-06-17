@@ -246,16 +246,18 @@ function DashboardNavItem({
 
   return (
     <div className={dashboardSidebarItemShellClassName()}>
-      <Link href={item.href} prefetch={false} onClick={onNavigate}>
-        <Button
-          variant="ghost"
-          className={dashboardNavButtonClass(
-            isActive,
-            "h-9 w-full min-w-0 justify-start gap-0 overflow-hidden px-0",
-          )}
-          aria-label={collapsed ? collapsedLabel : undefined}
-          aria-current={isActive ? "page" : undefined}
-        >
+      <Button
+        type="button"
+        variant="ghost"
+        className={dashboardNavButtonClass(
+          isActive,
+          "h-9 w-full min-w-0 justify-start gap-0 overflow-hidden px-0",
+        )}
+        asChild
+        aria-label={collapsed ? collapsedLabel : undefined}
+        aria-current={isActive ? "page" : undefined}
+      >
+        <Link href={item.href} prefetch={false} onClick={onNavigate}>
           <span
             className={cn(dashboardSidebarIconRailClassName(), "relative")}
           >
@@ -293,8 +295,8 @@ function DashboardNavItem({
               {item.badgeCount > 9 ? "9+" : item.badgeCount}
             </span>
           ) : null}
-        </Button>
-      </Link>
+        </Link>
+      </Button>
       {collapsed ? <DashboardSidebarHoverLabel label={collapsedLabel} /> : null}
     </div>
   );

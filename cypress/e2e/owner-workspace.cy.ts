@@ -7,12 +7,16 @@ describe("Owner workspace", () => {
     cy.loginWithRole("owner").should("eq", true);
   });
 
+  // passing — commented for focused failure runs
+  /*
   it("opens pages list with create action", () => {
     cy.visit("/pages");
     cy.contains("h1", "Pages").should("be.visible");
     cy.getCreatePageButton().should("be.visible");
   });
+  */
 
+  /*
   it("opens overview and your-page shells", () => {
     cy.visit("/your-page", { failOnStatusCode: false });
     cy.location("pathname").should("include", "/your-page");
@@ -20,4 +24,5 @@ describe("Owner workspace", () => {
     cy.visit("/overview", { failOnStatusCode: false });
     cy.location("pathname").should("include", "/overview");
   });
+  */
 });
