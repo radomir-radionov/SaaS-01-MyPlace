@@ -15,7 +15,10 @@ import {
 } from "@/domains/business/components/business-catalogue-utils";
 import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
 import { CatalogSearchItemCard } from "@/domains/business/components/catalog-search-item-card";
-import { ConsumerSavedEmptyState } from "@/domains/business/components/consumer-saved-empty-state";
+import {
+  ConsumerSavedEmptyPage,
+  ConsumerSavedEmptyState,
+} from "@/domains/business/components/consumer-saved-empty-state";
 import { CatalogClearButton } from "@/domains/business/components/catalog-clear-button";
 import {
   CatalogResultGridSkeleton,
@@ -438,71 +441,77 @@ export function ConsumerFavoritesPageClient() {
 
   if (access.isGuest) {
     return (
-      <div className="w-full">
+      <ConsumerSavedEmptyPage>
         <ConsumerSavedEmptyState
           title={t("emptyGuestTitle")}
           description={t("emptyGuestDescription")}
           signInLabel={t("signInCta")}
         />
-      </div>
+      </ConsumerSavedEmptyPage>
     );
   }
 
   if (!access.canAddToFavorites) {
     return (
-      <div className="w-full">
+      <ConsumerSavedEmptyPage>
         <ConsumerSavedEmptyState
           title={t("notAvailableTitle")}
           description={t("notAvailableDescription")}
         />
-      </div>
+      </ConsumerSavedEmptyPage>
     );
   }
 
   return (
     <div className="w-full space-y-6">
       {clientFavorites.itemKeys.length === 0 ? (
-        <ConsumerSavedEmptyState
-          title={t("emptyTitle")}
-          description={t("emptyDescription")}
-          action={
-            <Button variant="secondary" asChild>
-              <Link href="/">{t("browseCta")}</Link>
-            </Button>
-          }
-        />
+        <ConsumerSavedEmptyPage>
+          <ConsumerSavedEmptyState
+            title={t("emptyTitle")}
+            description={t("emptyDescription")}
+            action={
+              <Button variant="secondary" asChild>
+                <Link href="/">{t("browseCta")}</Link>
+              </Button>
+            }
+          />
+        </ConsumerSavedEmptyPage>
       ) : isLoading ? (
         <>
           {filtersPanel}
           <CatalogResultGridSkeleton kind="all" count={8} />
         </>
       ) : entries.length === 0 ? (
-        <ConsumerSavedEmptyState
-          title={t("emptyTitle")}
-          description={t("staleDescription")}
-          action={
-            <Button variant="secondary" asChild>
-              <Link href="/">{t("browseCta")}</Link>
-            </Button>
-          }
-        />
+        <ConsumerSavedEmptyPage>
+          <ConsumerSavedEmptyState
+            title={t("emptyTitle")}
+            description={t("staleDescription")}
+            action={
+              <Button variant="secondary" asChild>
+                <Link href="/">{t("browseCta")}</Link>
+              </Button>
+            }
+          />
+        </ConsumerSavedEmptyPage>
       ) : (
         <>
           {filtersPanel}
 
           {filteredEntries.length === 0 ? (
-            <ConsumerSavedEmptyState
-              title={t("filteredEmptyTitle")}
-              description={t("filteredEmptyDescription")}
-              action={
-                <CatalogClearButton
-                  onClick={clearFilters}
-                  ariaLabel={t("clearFiltersAll")}
-                  label={t("clearFilters")}
-                  alwaysShowLabel
-                />
-              }
-            />
+            <div className="flex w-full justify-center py-8">
+              <ConsumerSavedEmptyState
+                title={t("filteredEmptyTitle")}
+                description={t("filteredEmptyDescription")}
+                action={
+                  <CatalogClearButton
+                    onClick={clearFilters}
+                    ariaLabel={t("clearFiltersAll")}
+                    label={t("clearFilters")}
+                    alwaysShowLabel
+                  />
+                }
+              />
+            </div>
           ) : (
             <ul className={CATALOG_SEARCH_ITEM_GRID_CLASS}>
               {filteredEntries.map((entry) => (

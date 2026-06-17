@@ -42,6 +42,7 @@ function trimEnv(value: string | undefined): string | undefined {
 }
 
 export default defineConfig({
+  projectId: 'c9eq92',
   allowCypressEnv: false,
   video: false,
   screenshotOnRunFailure: true,
@@ -50,6 +51,7 @@ export default defineConfig({
     E2E_SKIP_AUTH: process.env.CYPRESS_E2E_SKIP_AUTH === "1",
   },
   e2e: {
+    experimentalRunAllSpecs: true,
     baseUrl:
       process.env.CYPRESS_BASE_URL?.trim() ||
       `http://localhost:${process.env.PORT?.trim() || "3000"}`,
