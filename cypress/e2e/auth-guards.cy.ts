@@ -3,8 +3,6 @@ describe("Auth guard flow", () => {
     cy.logout();
   });
 
-  // passing — commented for focused failure runs
-  /*
   it("redirects guests away from protected pages to sign-in", () => {
     cy.visit("/profile", { failOnStatusCode: false });
     cy.location("pathname").should("eq", "/sign-in");
@@ -15,9 +13,7 @@ describe("Auth guard flow", () => {
     cy.location("pathname").should("eq", "/sign-in");
     cy.location("search").should("include", "next=%2Fpages");
   });
-  */
 
-  /*
   it("keeps public pages accessible for guests", () => {
     cy.visit("/");
     cy.location("pathname").should("eq", "/");
@@ -26,5 +22,4 @@ describe("Auth guard flow", () => {
     cy.visit("/business/demo-cafe", { failOnStatusCode: false });
     cy.location("pathname").should("include", "/business/");
   });
-  */
 });

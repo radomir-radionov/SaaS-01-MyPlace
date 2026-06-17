@@ -3,6 +3,8 @@ import { join } from "node:path";
 
 import { defineConfig } from "cypress";
 
+import { e2eFocusSpecs } from "./cypress/e2e-focus";
+
 function unquoteEnvValue(value: string): string {
   let next = value.trim();
   if (
@@ -55,7 +57,10 @@ export default defineConfig({
     baseUrl:
       process.env.CYPRESS_BASE_URL?.trim() ||
       `http://localhost:${process.env.PORT?.trim() || "3000"}`,
-    specPattern: "cypress/e2e/**/*.cy.{ts,tsx}",
+    specPattern:
+      process.env.CYPRESS_E2E_FOCUS === "1"
+        ? [...e2eFocusSpecs]
+        : "cypress/e2e/**/*.cy.{ts,tsx}",
     supportFile: "cypress/support/e2e.ts",
     env: {
       E2E_CLIENT_EMAIL: trimEnv(process.env.E2E_CLIENT_EMAIL),

@@ -9,8 +9,6 @@ describe("Client catalogue consumer flows", () => {
     cy.loginWithRole("client").should("eq", true);
   });
 
-  // passing — commented for focused failure runs
-  /*
   it("adds a catalogue item to favorites from the business page", () => {
     cy.intercept("GET", "/api/services*").as("services");
 
@@ -22,7 +20,6 @@ describe("Client catalogue consumer flows", () => {
     cy.get("#favorites-search").should("be.visible");
     cy.contains("Your favorites list is empty").should("not.exist");
   });
-  */
 
   it("adds a catalogue item to the request list", () => {
     cy.intercept("GET", "/api/services*").as("services");

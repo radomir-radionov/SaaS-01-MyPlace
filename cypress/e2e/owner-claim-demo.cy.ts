@@ -8,8 +8,6 @@ describe("Owner demo claim flow", () => {
     cy.loginWithRole("owner").should("eq", true);
   });
 
-  // passing — commented for focused failure runs
-  /*
   it("shows claim or edit controls on the demo workspace", () => {
     cy.intercept("GET", "/api/businesses/mine*").as("mine");
 
@@ -26,5 +24,4 @@ describe("Owner demo claim flow", () => {
       expect(hasClaim || hasEditor, "claim CTA or editor shell").to.be.true;
     });
   });
-  */
 });

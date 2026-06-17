@@ -16,7 +16,10 @@
     "e2e:prepare": "node scripts/prepare-e2e.mjs",
     "e2e:guest": "node scripts/run-e2e-guest.mjs",
     "e2e": "node scripts/run-e2e.mjs",
-    "e2e:existing": "node scripts/run-e2e-existing.mjs"
+    "e2e:existing": "node scripts/run-e2e-existing.mjs",
+    "e2e:focus": "CYPRESS_E2E_FOCUS=1 node scripts/run-e2e.mjs",
+    "e2e:focus:existing": "CYPRESS_E2E_FOCUS=1 node scripts/run-e2e-existing.mjs",
+    "e2e:focus:open": "CYPRESS_E2E_FOCUS=1 cypress open"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",

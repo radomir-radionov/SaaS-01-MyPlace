@@ -6,8 +6,6 @@ describe("Guest catalogue guards", () => {
     cy.clearConsumerStorage();
   });
 
-  // passing — commented for focused failure runs
-  /*
   it("opens catalogue item detail without consumer actions", () => {
     cy.intercept("GET", "/api/services*").as("services");
 
@@ -19,5 +17,4 @@ describe("Guest catalogue guards", () => {
     cy.contains("button", "Add to favorites").should("not.exist");
     cy.contains("button", /^Request$/).should("not.exist");
   });
-  */
 });

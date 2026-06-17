@@ -55,8 +55,6 @@ describe("Client messaging flows", () => {
     cy.loginWithRole("client").should("eq", true);
   });
 
-  // passing — commented for focused failure runs
-  /*
   it("opens requests workspace from the business message action", () => {
     cy.intercept("GET", "/api/auth/me", { user: mockClientUser }).as("authMe");
     cy.intercept("GET", "/api/businesses/slug/demo-cafe", mockBusiness).as(
@@ -88,5 +86,4 @@ describe("Client messaging flows", () => {
     cy.location("pathname", { timeout: 15000 }).should("eq", "/requests");
     cy.location("search").should("include", "item=");
   });
-  */
 });

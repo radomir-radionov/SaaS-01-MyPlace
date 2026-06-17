@@ -8,8 +8,6 @@ describe("Client consumer flows", () => {
     cy.loginWithRole("client").should("eq", true);
   });
 
-  // passing — commented for focused failure runs
-  /*
   it("follows a business and opens following page", () => {
     cy.visit("/business/demo-cafe", { failOnStatusCode: false });
     cy.followBusinessOnPage();
@@ -17,7 +15,6 @@ describe("Client consumer flows", () => {
     cy.visit("/following");
     cy.assertSignedInFollowingPage();
   });
-  */
 
   it("opens favorites page from sidebar", () => {
     cy.visit("/");
@@ -25,8 +22,6 @@ describe("Client consumer flows", () => {
     cy.assertSignedInFavoritesPage();
   });
 
-  // passing — commented for focused failure runs
-  /*
   it("opens favorites page", () => {
     cy.visit("/favorites");
     cy.assertSignedInFavoritesPage();
@@ -36,5 +31,4 @@ describe("Client consumer flows", () => {
     cy.visit("/messages");
     cy.assertSignedInRequestsPage();
   });
-  */
 });
