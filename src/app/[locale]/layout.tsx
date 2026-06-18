@@ -3,6 +3,7 @@ import {getMessages, setRequestLocale} from "next-intl/server";
 import {hasLocale} from "next-intl";
 import {notFound} from "next/navigation";
 
+import {CookieConsentBanner} from "@/domains/marketing/components/cookie-consent-banner";
 import {routing} from "@/shared/i18n/routing";
 
 export function generateStaticParams() {
@@ -28,6 +29,7 @@ export default async function LocaleLayout({
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
       {children}
+      <CookieConsentBanner />
     </NextIntlClientProvider>
   );
 }

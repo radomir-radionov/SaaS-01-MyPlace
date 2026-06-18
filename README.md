@@ -81,7 +81,7 @@ Request/response bodies are validated with Zod via shared insert schemas. In Nex
 
 ## Running the App
 
-**Prerequisites:** Node.js 20.9+.
+**Prerequisites:** Node.js 22.12+ or 24+ (CI uses Node 24).
 
 Without `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (or the legacy equivalents), the app serves **in-memory demo data** (e.g. slug `demo-cafe`). To use a real database, create a Supabase project, apply migrations, then set env vars below.
 

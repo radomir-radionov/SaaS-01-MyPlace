@@ -1,0 +1,37 @@
+{
+  "banner": {
+    "eyebrow": "Cookie preferences",
+    "title": "We use cookies to keep MyPlace reliable and useful.",
+    "description": "Necessary cookies keep the site working. With your permission, we also use analytics and marketing cookies to understand performance and improve what we show you.",
+    "acceptAll": "Accept all",
+    "rejectOptional": "Reject optional",
+    "customize": "Customize"
+  },
+  "dialog": {
+    "title": "Cookie preferences",
+    "description": "Choose which optional cookies MyPlace can use. You can change this choice anytime from Settings.",
+    "cancel": "Cancel",
+    "save": "Save preferences",
+    "savedToast": "Cookie preferences saved"
+  },
+  "categories": {
+    "necessary": {
+      "title": "Necessary cookies",
+      "description": "Required for sign-in, security, locale selection, and core site behavior. These cookies cannot be turned off.",
+      "alwaysOn": "Always on"
+    },
+    "analytics": {
+      "title": "Analytics cookies",
+      "description": "Help us understand page performance and usage patterns so we can improve the product."
+    },
+    "marketing": {
+      "title": "Marketing cookies",
+      "description": "Help us measure campaigns and show more relevant updates about MyPlace."
+    }
+  },
+  "settings": {
+    "title": "Cookie preferences",
+    "description": "Review or change the optional cookies MyPlace can use on this device.",
+    "action": "Manage cookie preferences"
+  }
+}
