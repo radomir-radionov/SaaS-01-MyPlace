@@ -264,9 +264,7 @@ function DashboardNavItem({
           data-cy="nav-link"
           data-nav-href={item.href}
         >
-          <span
-            className={cn(dashboardSidebarIconRailClassName(), "relative")}
-          >
+          <span className={cn(dashboardSidebarIconRailClassName(), "relative")}>
             <Icon
               className="size-5 transition-all duration-200 ease-out"
               strokeWidth={isActive ? 2.5 : 1.75}
@@ -591,7 +589,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             ))}
           </div>
         </div>
-        <div className="p-3">
+        <div className="px-3 pb-3 pt-2">
           <DashboardSidebarAuth collapsed={sidebarCollapsed} />
         </div>
       </aside>
@@ -636,8 +634,11 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
                       onNavigate={closeMobileNav}
                     />
                   ))}
-                  <div className="my-2 h-px bg-border" />
-                  <DashboardSidebarAuth onAfterSignOut={closeMobileNav} />
+                  <DashboardSidebarAuth
+                    className="mt-2"
+                    onAfterSignOut={closeMobileNav}
+                    onNavigate={closeMobileNav}
+                  />
                 </div>
               </SheetContent>
             </Sheet>

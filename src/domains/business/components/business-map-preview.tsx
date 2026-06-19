@@ -7,6 +7,7 @@ import {
   type MapCenter,
 } from "@/domains/business/lib/map-embed";
 import { GoogleMapPin } from "@/domains/business/components/google-map-pin";
+import { cn } from "@/shared/lib/utils";
 
 type GeocodeResponse = MapCenter & {
   imageUrl: string;
@@ -18,12 +19,14 @@ export type BusinessMapPreviewProps = {
   directionsUrl?: string | null;
   /** When true, never render an outer link (e.g. inside an edit affordance). */
   disableDirectionsLink?: boolean;
+  shellClassName?: string;
 };
 
 type MapPreviewShellProps = Readonly<{
   address: string;
   directionsUrl?: string | null;
   disableDirectionsLink?: boolean;
+  shellClassName?: string;
   status: "loading" | "ready" | "error";
   imageUrl: string | null;
   onImageError?: () => void;
@@ -33,6 +36,7 @@ function MapPreviewShell({
   address,
   directionsUrl = null,
   disableDirectionsLink = false,
+  shellClassName,
   status,
   imageUrl,
   onImageError,
@@ -69,8 +73,10 @@ function MapPreviewShell({
     </>
   );
 
-  const shellClassName =
+  const baseShellClassName =
     "relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-brand-border bg-[#e8eaed] shadow-inner transition-shadow group-hover:shadow-md";
+
+  const resolvedShellClassName = cn(baseShellClassName, shellClassName);
 
   if (directionsUrl && status === "ready" && !disableDirectionsLink) {
     return (
@@ -78,7 +84,7 @@ function MapPreviewShell({
         href={directionsUrl}
         target="_blank"
         rel="noopener noreferrer"
-        className={`${shellClassName} block`}
+        className={cn(resolvedShellClassName, "block")}
         aria-label={t("openMapAria", { address })}
       >
         {mapContent}
@@ -86,7 +92,7 @@ function MapPreviewShell({
     );
   }
 
-  return <div className={shellClassName}>{mapContent}</div>;
+  return <div className={resolvedShellClassName}>{mapContent}</div>;
 }
 
 function MapUnavailable() {
@@ -197,6 +203,7 @@ export function BusinessMapPreview({
   mapCenter = null,
   directionsUrl = null,
   disableDirectionsLink = false,
+  shellClassName,
 }: BusinessMapPreviewProps) {
   if (mapCenter) {
     return (
@@ -205,6 +212,7 @@ export function BusinessMapPreview({
         mapCenter={mapCenter}
         directionsUrl={directionsUrl}
         disableDirectionsLink={disableDirectionsLink}
+        shellClassName={shellClassName}
       />
     );
   }
@@ -214,6 +222,7 @@ export function BusinessMapPreview({
       address={address}
       directionsUrl={directionsUrl}
       disableDirectionsLink={disableDirectionsLink}
+      shellClassName={shellClassName}
     />
   );
 }

@@ -205,6 +205,7 @@ type CatalogFiltersMenuProps = CatalogFilterFieldsProps &
     onOpenChange: (open: boolean) => void;
     toggleLabel: string;
     activeFilterCount: number;
+    contentAlign?: "start" | "center" | "end";
     className?: string;
   }>;
 
@@ -214,6 +215,7 @@ export function CatalogFiltersMenu({
   onOpenChange,
   toggleLabel,
   activeFilterCount,
+  contentAlign = "start",
   className,
   ...fields
 }: CatalogFiltersMenuProps) {
@@ -225,23 +227,23 @@ export function CatalogFiltersMenu({
           variant="outline"
           size="sm"
           className={cn(
-            "h-9 shrink-0 gap-1.5 border-border bg-background shadow-xs",
+            "h-9 shrink-0 gap-1.5 border-border bg-background shadow-xs max-[439px]:w-9 max-[439px]:px-0",
             className,
           )}
           aria-label={toggleLabel}
           aria-expanded={open}
         >
           <SlidersHorizontal className="size-4 shrink-0" aria-hidden />
-          {toggleLabel}
+          <span className="max-[439px]:hidden">{toggleLabel}</span>
           {activeFilterCount > 0 ? (
-            <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground">
+            <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground max-[439px]:absolute max-[439px]:-right-1 max-[439px]:-top-1 max-[439px]:size-4 max-[439px]:p-0 max-[439px]:text-[9px]">
               {activeFilterCount}
             </span>
           ) : null}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        align="start"
+        align={contentAlign}
         sideOffset={8}
         className="z-[120] w-[min(calc(100vw-1.5rem),20rem)] space-y-3 border p-3 shadow-lg"
         onCloseAutoFocus={(event) => event.preventDefault()}

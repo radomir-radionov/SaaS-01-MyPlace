@@ -12,6 +12,11 @@ export type UserProfile = {
   userId: string;
   role: UserRole;
   subscriptionTier: SubscriptionTier;
+  bepaidCustomerId?: string | null;
+  bepaidSubscriptionId?: string | null;
+  bepaidSubscriptionState?: string | null;
+  bepaidPlanId?: string | null;
+  bepaidActiveTo?: string | null;
   createdAt: string;
   updatedAt: string;
 };

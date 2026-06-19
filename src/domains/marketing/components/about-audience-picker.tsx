@@ -14,7 +14,7 @@ export function AboutAudiencePicker({ value, onChange }: AboutAudiencePickerProp
   const t = useTranslations("about.audience");
 
   return (
-    <div className="flex justify-center">
+    <div className="flex justify-center px-4 sm:px-0">
       <SegmentedControl
         value={value}
         onChange={onChange}
@@ -23,7 +23,10 @@ export function AboutAudiencePicker({ value, onChange }: AboutAudiencePickerProp
           { value: "owner" as const, label: t("owner") },
         ]}
         ariaLabel={t("switchLabel")}
-        controlClassName="border bg-muted/60 sm:w-auto"
+        controlClassName="w-full border bg-muted/60 sm:w-auto"
+        compact
+        stretch
+        className="w-full max-w-[14rem] sm:w-auto"
       />
     </div>
   );

@@ -17,7 +17,6 @@ import {
   readRoleFromUserMetadata,
   upsertUserProfile,
 } from "@/domains/auth/server/user-profile";
-import { syncActivePagesForSubscriptionTier } from "@/domains/business/server/page-active";
 import { createClient } from "@/shared/lib/supabase/auth/server";
 
 export const runtime = "nodejs";
@@ -40,6 +39,12 @@ export async function PATCH(request: Request) {
     return Response.json(
       { error: parsed.error.issues[0]?.message ?? "Invalid request" },
       { status: 400 },
+    );
+  }
+  if (parsed.data.subscriptionTier !== undefined) {
+    return Response.json(
+      { error: "Subscription changes are managed through billing" },
+      { status: 403 },
     );
   }
 
@@ -89,32 +94,6 @@ export async function PATCH(request: Request) {
       console.error("[profile] Failed to update account kind:", profileError);
       return Response.json(
         { error: "Could not update account type" },
-        { status: 500 },
-      );
-    }
-  }
-
-  if (parsed.data.subscriptionTier !== undefined) {
-    const profileRow = await getOrCreateUserProfile(
-      authUser.id,
-      readRoleFromUserMetadata(authUser.user_metadata) ?? "client",
-    );
-    if (profileRow.role !== "owner") {
-      return Response.json(
-        { error: "Only owner accounts can change subscription plans" },
-        { status: 403 },
-      );
-    }
-    try {
-      await upsertUserProfile(authUser.id, profileRow.role, parsed.data.subscriptionTier);
-      await syncActivePagesForSubscriptionTier(
-        authUser.id,
-        parsed.data.subscriptionTier,
-      );
-    } catch (profileError) {
-      console.error("[profile] Failed to update subscription tier:", profileError);
-      return Response.json(
-        { error: "Could not update subscription" },
         { status: 500 },
       );
     }

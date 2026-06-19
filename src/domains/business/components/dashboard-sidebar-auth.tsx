@@ -18,12 +18,14 @@ type DashboardSidebarAuthProps = Readonly<{
   collapsed?: boolean;
   className?: string;
   onAfterSignOut?: () => void;
+  onNavigate?: () => void;
 }>;
 
 export function DashboardSidebarAuth({
   collapsed = false,
   className,
   onAfterSignOut,
+  onNavigate,
 }: DashboardSidebarAuthProps) {
   const t = useTranslations("dashboard.layout");
   const { data: user, isLoading } = useCurrentUser();
@@ -38,6 +40,7 @@ export function DashboardSidebarAuth({
         collapsed={collapsed}
         className={className}
         onAfterSignOut={onAfterSignOut}
+        onNavigate={onNavigate}
       />
     );
   }
@@ -47,12 +50,12 @@ export function DashboardSidebarAuth({
   const signUpLabel = t("signUp");
 
   return (
-    <div className={cn("flex w-full min-w-0 flex-col gap-2", className)}>
+    <div className={cn("flex w-full min-w-0 flex-col gap-1", className)}>
       <div className={dashboardSidebarItemShellClassName()}>
         <Button
           type="button"
           variant="gradient"
-          className="h-9 w-full min-w-0 justify-start gap-0 overflow-hidden rounded-xl px-0"
+          className="h-9 w-full min-w-0 justify-start gap-0 overflow-hidden rounded-xl px-0 !shadow-sm"
           asChild
           aria-label={collapsed ? signInLabel : undefined}
         >

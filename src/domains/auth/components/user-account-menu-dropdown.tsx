@@ -12,13 +12,12 @@ import {
   Sparkles,
   User,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { ProfileSubscriptionPlansDialog } from "@/domains/auth/components/profile-subscription-plans-dialog";
 import { getProfileDisplayName } from "@/domains/auth/profile-display";
 import { useSignOut } from "@/domains/auth/mutations/use-sign-out";
-import { useUpdateProfile } from "@/domains/auth/mutations/use-update-profile";
 import type { SubscriptionTier } from "@/domains/auth/schemas/user-profile";
 import { resolveSubscriptionTier } from "@/domains/auth/subscription-tier";
 import type { PublicUser } from "@/domains/auth/types/public-user";
@@ -26,6 +25,9 @@ import {
   canAccessPricing,
   canSubscribe,
 } from "@/domains/auth/user-role";
+import { useCreateCheckoutSession } from "@/domains/billing/mutations/use-create-checkout-session";
+import { useCreatePortalSession } from "@/domains/billing/mutations/use-create-portal-session";
+import type { BillingPeriod } from "@/domains/billing/types";
 import { Button } from "@/shared/components/ui/button";
 import {
   DropdownMenu,
@@ -48,6 +50,8 @@ type UserAccountMenuDropdownProps = Readonly<{
   /** When false, omits sign-out (e.g. public business page chrome). Default true. */
   showLogOut?: boolean;
   onAfterSignOut?: () => void;
+  /** Called when a menu item is selected (e.g. close mobile nav sheet). */
+  onNavigate?: () => void;
 }>;
 
 function isUserMenuLinkActive(pathname: string, href: string): boolean {
@@ -81,16 +85,19 @@ export function UserAccountMenuDropdown({
   side,
   showLogOut = true,
   onAfterSignOut,
+  onNavigate,
 }: UserAccountMenuDropdownProps) {
   const t = useTranslations("dashboard.layout");
   const tHelp = useTranslations("help.menu");
   const tCommon = useTranslations("common");
   const tProfile = useTranslations("dashboard.profile");
   const tPlans = useTranslations("dashboard.profile.plans");
+  const locale = useLocale() as "en" | "ru";
   const router = useRouter();
   const pathname = usePathname();
   const signOut = useSignOut();
-  const updateProfile = useUpdateProfile();
+  const checkout = useCreateCheckoutSession();
+  const portal = useCreatePortalSession();
 
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [plansOpen, setPlansOpen] = React.useState(false);
@@ -113,32 +120,60 @@ export function UserAccountMenuDropdown({
       })
     : t("userMenu.changePlan");
 
+  function closeMenu() {
+    setMenuOpen(false);
+    if (onNavigate) {
+      window.setTimeout(onNavigate, 0);
+    }
+  }
+
+  const isInsideMobileSheet = onNavigate != null;
+
   function handlePlansOpenChange(open: boolean) {
     setPlansOpen(open);
-    if (open) setMenuOpen(false);
+    if (open) closeMenu();
     if (!open) setPendingTier(null);
   }
 
   function openPlansDialog() {
-    setMenuOpen(false);
+    closeMenu();
     setPlansOpen(true);
   }
 
-  function handleSelectPlanTier(selectedTier: SubscriptionTier) {
+  function redirectToPaymentProvider(url: string) {
+    window.location.assign(url);
+  }
+
+  function handleSelectPlanTier(
+    selectedTier: SubscriptionTier,
+    billingPeriod: BillingPeriod,
+  ) {
     if (!allowSubscribe) {
       toast.error(tProfile("subscriptionClientOnly"));
       return;
     }
     if (selectedTier === tier) return;
     setPendingTier(selectedTier);
-    updateProfile.mutate(
-      { subscriptionTier: selectedTier },
-      {
-        onSuccess: () => {
-          toast.success(tProfile("plans.saveSuccess"));
-          setPlansOpen(false);
-          setPendingTier(null);
+    if (selectedTier === "pro") {
+      checkout.mutate(
+        { period: billingPeriod, locale },
+        {
+          onSuccess: redirectToPaymentProvider,
+          onError: (err) => {
+            toast.error(
+              err instanceof Error ? err.message : tProfile("saveError"),
+            );
+            setPendingTier(null);
+          },
         },
+      );
+      return;
+    }
+
+    portal.mutate(
+      { locale },
+      {
+        onSuccess: redirectToPaymentProvider,
         onError: (err) => {
           toast.error(
             err instanceof Error ? err.message : tProfile("saveError"),
@@ -161,12 +196,19 @@ export function UserAccountMenuDropdown({
 
   return (
     <>
-      <DropdownMenu open={menuOpen} onOpenChange={setMenuOpen}>
+      <DropdownMenu
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+        modal={!isInsideMobileSheet}
+      >
         <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
         <DropdownMenuContent
           side={side}
           align={align}
           className="w-64 rounded-xl border-neutral-200 p-0 shadow-lg"
+          onCloseAutoFocus={
+            isInsideMobileSheet ? (event) => event.preventDefault() : undefined
+          }
         >
           <div className="p-3">
             <p className="truncate text-sm font-semibold leading-none text-black">
@@ -196,6 +238,7 @@ export function UserAccountMenuDropdown({
             <DropdownMenuItem
               asChild
               className={userMenuItemClass(isUserMenuLinkActive(pathname, "/profile"))}
+              onSelect={closeMenu}
             >
               <Link href="/profile" prefetch={false}>
                 <User className="size-4" />
@@ -205,6 +248,7 @@ export function UserAccountMenuDropdown({
             <DropdownMenuItem
               asChild
               className={userMenuItemClass(isUserMenuLinkActive(pathname, "/settings"))}
+              onSelect={closeMenu}
             >
               <Link href="/settings" prefetch={false}>
                 <Settings className="size-4" />
@@ -214,6 +258,7 @@ export function UserAccountMenuDropdown({
             <DropdownMenuItem
               asChild
               className={userMenuItemClass(isUserMenuLinkActive(pathname, "/about"))}
+              onSelect={closeMenu}
             >
               <Link href="/about" prefetch={false}>
                 <Info className="size-4" />
@@ -224,6 +269,7 @@ export function UserAccountMenuDropdown({
               <DropdownMenuItem
                 asChild
                 className={userMenuItemClass(isUserMenuLinkActive(pathname, "/pricing"))}
+                onSelect={closeMenu}
               >
                 <Link href="/pricing" prefetch={false}>
                   <CreditCard className="size-4" />
@@ -242,6 +288,7 @@ export function UserAccountMenuDropdown({
                 <DropdownMenuItem
                   asChild
                   className={userMenuItemClass(isUserMenuLinkActive(pathname, "/help/faq"))}
+                  onSelect={closeMenu}
                 >
                   <Link href="/help/faq" prefetch={false}>
                     <BookOpen className="size-4" />
@@ -251,6 +298,7 @@ export function UserAccountMenuDropdown({
                 <DropdownMenuItem
                   asChild
                   className={userMenuItemClass(isUserMenuLinkActive(pathname, "/help/contact"))}
+                  onSelect={closeMenu}
                 >
                   <Link href="/help/contact" prefetch={false}>
                     <MessageCircle className="size-4" />
@@ -269,6 +317,7 @@ export function UserAccountMenuDropdown({
                   disabled={signOut.isPending}
                   onSelect={(e) => {
                     e.preventDefault();
+                    closeMenu();
                     handleSignOut();
                   }}
                 >
@@ -287,7 +336,7 @@ export function UserAccountMenuDropdown({
           onOpenChange={handlePlansOpenChange}
           currentTier={tier}
           onSelectTier={handleSelectPlanTier}
-          isPending={updateProfile.isPending}
+          isPending={checkout.isPending || portal.isPending}
           pendingTier={pendingTier}
         />
       ) : null}

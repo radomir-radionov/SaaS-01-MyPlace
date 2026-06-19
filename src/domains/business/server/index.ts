@@ -30,6 +30,7 @@ import {
   DEFAULT_CATALOG_CURRENCY,
   normalizeCatalogCurrency,
 } from "@/domains/business/lib/catalog-currencies";
+import { categoryMatchesFilter } from "@/domains/business/lib/catalog-filters";
 import {
   collectCatalogLocations,
   collectPopularCatalogLocations,
@@ -1298,18 +1299,6 @@ function escapeIlikePattern(raw: string): string {
   return raw.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
 }
 
-function categoryMatchesFilter(
-  businessCategory: string,
-  filterCategory: string[] | undefined,
-): boolean {
-  if (!filterCategory?.length) return true;
-  const business = businessCategory.trim().toLowerCase();
-  return filterCategory.some((raw) => {
-    const needle = raw.trim().toLowerCase();
-    if (!needle) return false;
-    return business === needle;
-  });
-}
 
 function applyCatalogSearchKind(
   result: CatalogSearchResponse,

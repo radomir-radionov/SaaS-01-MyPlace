@@ -111,10 +111,10 @@ export function CatalogSearchBusinessCard({
           <h3 className="min-w-0 flex-1 line-clamp-1 text-base font-semibold leading-snug text-foreground">
             {business.name}
           </h3>
-          <div className="flex shrink-0 items-center gap-1 text-base">
+          <div className="flex shrink-0 items-center gap-0.5 text-sm leading-none">
             <Star
               className={cn(
-                "size-[1.125rem] shrink-0",
+                "size-4 shrink-0",
                 hasRating
                   ? "fill-amber-400 text-amber-400"
                   : "text-muted-foreground",
@@ -123,7 +123,7 @@ export function CatalogSearchBusinessCard({
             />
             <span
               className={cn(
-                "font-semibold tabular-nums",
+                "text-sm font-semibold tabular-nums",
                 hasRating ? "text-foreground" : "text-muted-foreground",
               )}
             >
@@ -131,11 +131,9 @@ export function CatalogSearchBusinessCard({
             </span>
           </div>
         </div>
-        {addressLabel ? (
-          <p className="line-clamp-1 text-sm text-foreground/80">
-            {addressLabel}
-          </p>
-        ) : null}
+        <p className="line-clamp-1 min-h-5 text-sm leading-5 text-foreground/80">
+          {addressLabel ?? "\u00A0"}
+        </p>
         <p className={CATALOG_SEARCH_PAGE_FOOTER_CLASS}>
           <span className={cn("font-medium", getBusinessCategoryIconClassName(business.category))}>
             {business.category}

@@ -121,6 +121,22 @@
   body {
     @apply overflow-x-hidden font-sans antialiased bg-background text-foreground;
   }
+
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration,
+  input[type="search"]::-webkit-search-results-button,
+  input[type="search"]::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  input[type="search"]::-ms-clear,
+  input[type="search"]::-ms-reveal {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
   h1, h2, h3, h4, h5, h6 {
     @apply font-heading tracking-tight;
   }
@@ -132,7 +148,8 @@
     @apply bg-gradient-to-br from-[#eee8f3] via-[#f5f2f6] to-[#f7f7f8];
   }
 
-  /* Brand gradient accent — hero highlight word */
+  /* Brand gradient text — app wordmark and hero accents */
+  .brand-wordmark,
   .marketing-hero-highlight {
     background-image: linear-gradient(
       to right,
@@ -202,6 +219,7 @@
   }
 
   @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
+    .brand-wordmark,
     .marketing-hero-highlight {
       background-image: none;
       color: hsl(var(--logo-from));
@@ -231,8 +249,32 @@
   }
 
   .dashboard-nav-idle svg {
-    @apply !text-black;
+    @apply !text-black transition-colors duration-200 ease-out;
     stroke-width: 1.75;
+  }
+
+  .dashboard-nav-idle:hover svg {
+    stroke-width: 1.75;
+  }
+
+  .dashboard-sidebar-control svg {
+    @apply !text-black transition-all duration-200 ease-out;
+    stroke-width: 1.75;
+  }
+
+  .dashboard-sidebar-control:hover svg {
+    @apply !text-black;
+    stroke-width: 2.5;
+  }
+
+  .dashboard-user-menu-item:not(.dashboard-user-menu-item-active):hover svg,
+  .dashboard-user-menu-item:not(.dashboard-user-menu-item-active):focus svg,
+  .dashboard-user-menu-item:not(.dashboard-user-menu-item-active)[data-highlighted] svg,
+  .dashboard-user-menu-subtrigger:not(.dashboard-user-menu-subtrigger-active):hover svg,
+  .dashboard-user-menu-subtrigger:not(.dashboard-user-menu-subtrigger-active):focus svg,
+  .dashboard-user-menu-subtrigger:not(.dashboard-user-menu-subtrigger-active)[data-highlighted] svg,
+  .dashboard-user-menu-subtrigger:not(.dashboard-user-menu-subtrigger-active)[data-state="open"] svg {
+    stroke-width: 2.5;
   }
 
   .dashboard-sidebar-control {
@@ -265,6 +307,7 @@
 
   .dashboard-user-menu-item:not(.dashboard-user-menu-item-active) svg,
   .dashboard-user-menu-subtrigger:not(.dashboard-user-menu-subtrigger-active) svg {
+    @apply transition-all duration-200 ease-out;
     stroke-width: 1.75;
   }
 
@@ -330,6 +373,14 @@
   .brand-logo-gradient {
     @apply bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))];
     box-shadow: var(--shadow-logo);
+    transition:
+      filter 200ms ease-out,
+      box-shadow 200ms ease-out;
+  }
+
+  a:hover .brand-logo-gradient {
+    filter: brightness(1.06);
+    box-shadow: var(--shadow-logo-hover);
   }
 
   /** Catalogue card footers — pill REQUEST / View page (img ref: magenta + glow). */
@@ -543,12 +594,34 @@
     @apply px-4 py-1.5 text-[13px];
   }
 
+  .business-segment-item-stretch {
+    @apply min-w-0 shrink truncate px-3;
+  }
+
+  @media (min-width: 640px) {
+    .business-segment-item-stretch {
+      @apply shrink-0 overflow-visible whitespace-nowrap;
+    }
+  }
+
   .business-filter-scroll {
     @apply -mx-6 overflow-x-auto px-6 pb-0.5 sm:mx-0 sm:px-0;
     scrollbar-width: none;
   }
 
   .business-filter-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .business-segmented-control-scrollable {
+    @apply overflow-hidden;
+  }
+
+  .business-segmented-scroll {
+    scrollbar-width: none;
+  }
+
+  .business-segmented-scroll::-webkit-scrollbar {
     display: none;
   }
 

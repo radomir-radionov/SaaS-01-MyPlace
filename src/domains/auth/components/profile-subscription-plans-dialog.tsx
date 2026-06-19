@@ -75,7 +75,7 @@ export type ProfileSubscriptionPlansDialogProps = Readonly<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
   currentTier: SubscriptionTier;
-  onSelectTier: (tier: SubscriptionTier) => void;
+  onSelectTier: (tier: SubscriptionTier, billingPeriod: BillingPeriod) => void;
   isPending: boolean;
   pendingTier: SubscriptionTier | null;
 }>;
@@ -199,7 +199,7 @@ export function ProfileSubscriptionPlansDialog({
                         "pointer-events-none text-muted-foreground",
                     )}
                     disabled={disabled || isPending}
-                    onClick={() => onSelectTier(tier)}
+                    onClick={() => onSelectTier(tier, billingPeriod)}
                   >
                     {tierPending ? (
                       <>

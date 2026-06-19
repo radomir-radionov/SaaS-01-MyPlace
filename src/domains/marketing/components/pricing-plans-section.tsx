@@ -1,15 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Check, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { useUpdateProfile } from "@/domains/auth/mutations/use-update-profile";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { resolveSubscriptionTier } from "@/domains/auth/subscription-tier";
 import { canSubscribe } from "@/domains/auth/user-role";
 import type { SubscriptionTier } from "@/domains/auth/schemas/user-profile";
+import { useCreateCheckoutSession } from "@/domains/billing/mutations/use-create-checkout-session";
+import { useCreatePortalSession } from "@/domains/billing/mutations/use-create-portal-session";
 import { Button } from "@/shared/components/ui/button";
 import {
   BillingPeriodToggle,
@@ -190,8 +191,10 @@ const PRO_FEATURE_KEYS = ["f1", "f2", "f3", "f4", "f5", "f6", "f7"] as const;
 export function PricingPlansSection() {
   const t = useTranslations("pricing");
   const tProfile = useTranslations("dashboard.profile");
+  const locale = useLocale() as "en" | "ru";
   const { data: user } = useCurrentUser();
-  const updateProfile = useUpdateProfile();
+  const checkout = useCreateCheckoutSession();
+  const portal = useCreatePortalSession();
 
   const [pendingCard, setPendingCard] = React.useState<PricingCardTier | null>(null);
   const [billingPeriod, setBillingPeriod] = React.useState<BillingPeriod>("monthly");
@@ -207,18 +210,33 @@ export function PricingPlansSection() {
     t(`cards.pro.features.${key}`),
   );
 
+  function redirectToPaymentProvider(url: string) {
+    window.location.assign(url);
+  }
+
   function handleCardAction(cardTier: PricingCardTier) {
     if (!allowSubscribe) return;
     if (cardTier === subscriptionTier) return;
 
     setPendingCard(cardTier);
-    updateProfile.mutate(
-      { subscriptionTier: cardTier },
-      {
-        onSuccess: () => {
-          toast.success(tProfile("plans.saveSuccess"));
-          setPendingCard(null);
+    if (cardTier === "pro") {
+      checkout.mutate(
+        { period: billingPeriod, locale },
+        {
+          onSuccess: redirectToPaymentProvider,
+          onError: (err) => {
+            toast.error(err instanceof Error ? err.message : tProfile("saveError"));
+            setPendingCard(null);
+          },
         },
+      );
+      return;
+    }
+
+    portal.mutate(
+      { locale },
+      {
+        onSuccess: redirectToPaymentProvider,
         onError: (err) => {
           toast.error(err instanceof Error ? err.message : tProfile("saveError"));
           setPendingCard(null);
@@ -255,7 +273,11 @@ export function PricingPlansSection() {
         price={t("cards.free.price")}
         description={t("cards.free.description")}
         features={freeFeatures}
-        cta={t("cards.free.cta")}
+        cta={
+          isSignedIn && !isPricingCardCurrent("free", subscriptionTier)
+            ? t("currentPlan.cancelPro")
+            : t("cards.free.cta")
+        }
         ctaVariant="outline"
         isCurrent={isSignedIn && isPricingCardCurrent("free", subscriptionTier)}
         currentBadgeLabel={t("currentPlan.cardBadge")}
@@ -263,7 +285,7 @@ export function PricingPlansSection() {
         onSelectPlan={
           allowSubscribe ? () => handleCardAction("free") : undefined
         }
-        isPlanActionPending={updateProfile.isPending && pendingCard === "free"}
+        isPlanActionPending={portal.isPending && pendingCard === "free"}
         ctaHref={!isSignedIn ? "/sign-up" : undefined}
       />
       <PricingCard
@@ -283,7 +305,7 @@ export function PricingPlansSection() {
         onSelectPlan={
           allowSubscribe ? () => handleCardAction("pro") : undefined
         }
-        isPlanActionPending={updateProfile.isPending && pendingCard === "pro"}
+        isPlanActionPending={checkout.isPending && pendingCard === "pro"}
         ctaHref={!isSignedIn ? "/sign-up" : undefined}
       />
       </div>

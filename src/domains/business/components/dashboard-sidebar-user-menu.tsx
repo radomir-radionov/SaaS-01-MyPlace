@@ -22,12 +22,14 @@ type DashboardSidebarUserMenuProps = Readonly<{
   collapsed?: boolean;
   className?: string;
   onAfterSignOut?: () => void;
+  onNavigate?: () => void;
 }>;
 
 export function DashboardSidebarUserMenu({
   collapsed = false,
   className,
   onAfterSignOut,
+  onNavigate,
 }: DashboardSidebarUserMenuProps) {
   const t = useTranslations("dashboard.layout");
   const tSubscription = useTranslations("dashboard.layout.subscription");
@@ -105,6 +107,7 @@ export function DashboardSidebarUserMenu({
           side={collapsed ? "right" : "top"}
           align="end"
           onAfterSignOut={onAfterSignOut}
+          onNavigate={onNavigate}
           trigger={
             <Button
               type="button"

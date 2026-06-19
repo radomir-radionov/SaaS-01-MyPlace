@@ -125,12 +125,12 @@ export function BusinessCatalogueItemCard({
       </div>
 
       <div className={BUSINESS_CATALOGUE_CARD_BODY_CLASS}>
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="min-w-0 flex-1 truncate text-base font-semibold leading-snug text-foreground">
-            {item.name}
-          </h3>
-          <span className={catalogPriceClassName}>{formattedPrice}</span>
-        </div>
+        <span className={cn(catalogPriceClassName, "self-start leading-none")}>
+          {formattedPrice}
+        </span>
+        <h3 className="line-clamp-1 text-sm font-semibold leading-snug text-foreground xl:text-base">
+          {item.name}
+        </h3>
         <CatalogueItemRating
           averageRating={item.averageRating}
           reviewCount={item.reviewCount}

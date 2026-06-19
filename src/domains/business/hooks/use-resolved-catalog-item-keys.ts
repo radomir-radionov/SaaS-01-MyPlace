@@ -104,5 +104,14 @@ export function useResolvedCatalogItemKeys(keys: readonly string[]) {
     return { entries: resolved, missingCount: missing };
   }, [keys, businessIds, queries, parsedCount]);
 
-  return { entries, missingCount, isLoading, isError };
+  const businessesById = useMemo(() => {
+    const map = new Map<number, BusinessPublic>();
+    for (let i = 0; i < businessIds.length; i++) {
+      const data = queries[i]?.data;
+      if (data) map.set(businessIds[i]!, data.business);
+    }
+    return map;
+  }, [businessIds, queries]);
+
+  return { entries, missingCount, isLoading, isError, businessesById };
 }

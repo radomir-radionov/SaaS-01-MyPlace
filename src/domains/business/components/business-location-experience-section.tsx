@@ -42,6 +42,17 @@ export type BusinessLocationExperienceSectionProps = {
   editLabel?: string;
 };
 
+const LOCATION_CARD_CLASS = cn(
+  "business-card flex h-full min-w-0 flex-col p-5 md:max-[1219px]:w-full",
+  "min-[1220px]:col-span-1",
+);
+
+const LOCATION_TABLET_ROW =
+  "md:max-[1219px]:flex-row md:max-[1219px]:items-start md:max-[1219px]:gap-4";
+
+const LOCATION_DETAILS_COLUMN =
+  "md:max-[1219px]:min-w-0 md:max-[1219px]:flex-1 md:max-[1219px]:border-l md:max-[1219px]:border-brand-border md:max-[1219px]:pl-4";
+
 function ExperienceEmptyState({
   icon: Icon,
   message,
@@ -142,19 +153,19 @@ export function BusinessLocationExperienceSection({
   const portfolioEmptyMessage = tLoc("portfolioNotProvided");
 
   const portfolioCardClass = cn(
-    "business-card flex h-full min-w-0 flex-col p-5 md:col-span-2",
+    "business-card flex h-full min-w-0 flex-col p-5 min-[1220px]:col-span-2",
     galleryImages.length > 0 ? "justify-between" : "min-h-64",
   );
 
   return (
-    <section className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-3 md:items-stretch">
+    <section className="mb-8 grid grid-cols-1 gap-6 min-[1220px]:grid-cols-3 min-[1220px]:items-stretch">
       <LocationSideCard
         editable={editable}
         onEditContact={onEditContact}
         editLabel={editLabel}
       >
-        <div className="flex flex-1 flex-col space-y-6">
-          <div>
+        <div className={cn("flex flex-1 flex-col gap-6", LOCATION_TABLET_ROW)}>
+          <div className="min-w-0 md:max-[1219px]:flex-[1.35]">
             <h2 className="business-section-label mb-3">{tLoc("locationTitle")}</h2>
             {hasAddress ? (
               <>
@@ -162,7 +173,7 @@ export function BusinessLocationExperienceSection({
                   <div className="rounded-lg bg-neutral-100 p-2">
                     <MapPin className="size-4 text-brand-muted" aria-hidden />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-bold leading-tight text-brand-text">
                       {address}
                     </p>
@@ -190,72 +201,82 @@ export function BusinessLocationExperienceSection({
             )}
           </div>
 
-          {showHours ? (
-            <div className="border-t border-brand-border pt-6">
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <h2 className="business-section-label">
-                    {tLoc("openingHoursTitle")}
-                  </h2>
-                  {openingHoursStatus ? (
-                    <span
-                      className={cn(
-                        "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
-                        openingHoursStatus === "open"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-neutral-100 text-brand-text",
-                      )}
-                    >
-                      {openingHoursStatus === "open"
-                        ? tLoc("openNow")
-                        : tLoc("closedNow")}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="space-y-2">
-                  {openingHours.map((row) => {
-                    const isToday = isOpeningHoursRowToday(row);
-                    const hoursText =
-                      row.hours.toLowerCase() === "closed"
-                        ? tLoc("closed")
-                        : row.hours;
-                    return (
-                      <div
-                        key={`${row.label}-${row.hours}`}
-                        className="flex items-center justify-between text-[11px]"
+          {showHours || showConnect ? (
+            <div className={cn("flex flex-col gap-6", LOCATION_DETAILS_COLUMN)}>
+              {showHours ? (
+                <div className="border-t border-brand-border pt-6 md:max-[1219px]:border-t-0 md:max-[1219px]:pt-0">
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <h2 className="business-section-label">
+                      {tLoc("openingHoursTitle")}
+                    </h2>
+                    {openingHoursStatus ? (
+                      <span
+                        className={cn(
+                          "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                          openingHoursStatus === "open"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-neutral-100 text-brand-text",
+                        )}
                       >
-                        <span
-                          className={
-                            isToday
-                              ? "flex items-center gap-1.5 font-bold text-brand-text"
-                              : "font-bold text-brand-text"
-                          }
+                        {openingHoursStatus === "open"
+                          ? tLoc("openNow")
+                          : tLoc("closedNow")}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="space-y-2.5">
+                    {openingHours.map((row) => {
+                      const isToday = isOpeningHoursRowToday(row);
+                      const hoursText =
+                        row.hours.toLowerCase() === "closed"
+                          ? tLoc("closed")
+                          : row.hours;
+                      return (
+                        <div
+                          key={`${row.label}-${row.hours}`}
+                          className="flex items-center gap-4 text-xs"
                         >
-                          {isToday ? (
-                            <Clock className="size-3 shrink-0" aria-hidden />
-                          ) : null}
-                          {row.label}
-                        </span>
-                        <span
-                          className={
-                            isToday
-                              ? "font-black text-brand-text"
-                              : "font-medium text-brand-muted"
-                          }
-                        >
-                          {hoursText}
-                        </span>
-                      </div>
-                    );
-                  })}
+                          <span
+                            className={cn(
+                              "flex min-w-[5.75rem] shrink-0 items-center gap-1.5",
+                              isToday
+                                ? "font-bold text-brand-text"
+                                : "text-brand-muted",
+                            )}
+                          >
+                            {isToday ? (
+                              <Clock className="size-3 shrink-0" aria-hidden />
+                            ) : null}
+                            {row.label}
+                          </span>
+                          <span
+                            className={cn(
+                              "shrink-0 tabular-nums",
+                              isToday
+                                ? "font-bold text-brand-text"
+                                : "text-brand-muted",
+                            )}
+                          >
+                            {hoursText}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-            </div>
-          ) : null}
+              ) : null}
 
-          {showConnect ? (
-            <div className="border-t border-brand-border pt-6">
-                <h2 className="business-section-label mb-3">{tLoc("connectTitle")}</h2>
-                <div className="flex flex-wrap gap-2">
-                  {connectLinks.map((link) => {
+              {showConnect ? (
+                <div
+                  className={cn(
+                    "border-t border-brand-border pt-6 md:max-[1219px]:pt-4",
+                  )}
+                >
+                  <h2 className="business-section-label mb-3">
+                    {tLoc("connectTitle")}
+                  </h2>
+                  <div className="flex flex-wrap gap-2">
+                    {connectLinks.map((link) => {
                     const isPhone = link.href.startsWith("tel:");
                     const isEmail = link.href.startsWith("mailto:");
                     const opensExternally =
@@ -291,6 +312,8 @@ export function BusinessLocationExperienceSection({
                     );
                   })}
                 </div>
+                </div>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -378,7 +401,7 @@ function LocationSideCard({
       editable={editable}
       onEdit={onEditContact}
       editLabel={editLabel}
-      className="business-card flex h-full min-w-0 flex-col p-5 md:col-span-1"
+      className={LOCATION_CARD_CLASS}
     >
       {children}
     </EditableSectionCard>

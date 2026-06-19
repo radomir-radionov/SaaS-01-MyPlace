@@ -90,7 +90,9 @@
       "reviewsEmpty": "No reviews yet.",
       "reviewsEmptyHint": "Start the conversation.",
       "viewBusiness": "View {name} business page",
-      "viewBusinessPage": "View {name} page"
+      "viewBusinessPage": "View {name} page",
+      "openImage": "Open image {index}",
+      "moreImages": "{count} more images"
     }
   },
   "selection": {

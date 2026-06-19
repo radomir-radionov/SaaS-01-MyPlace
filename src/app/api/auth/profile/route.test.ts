@@ -131,7 +131,7 @@ describe("PATCH /api/auth/profile", () => {
     expect(response.status).toBe(403);
   });
 
-  test("updates subscription tier for owners", async () => {
+  test("forbids direct subscription tier changes for owners", async () => {
     mocks.readRoleFromUserMetadata.mockReturnValue("owner");
     mocks.getOrCreateUserProfile.mockResolvedValue({
       userId: "user-1",
@@ -146,8 +146,9 @@ describe("PATCH /api/auth/profile", () => {
     const response = await PATCH(
       nextJsonRequest("/api/auth/profile", "PATCH", { subscriptionTier: "pro" }),
     );
-    expect(response.status).toBe(200);
-    expect(mocks.syncActivePagesForSubscriptionTier).toHaveBeenCalled();
+    expect(response.status).toBe(403);
+    expect(mocks.upsertUserProfile).not.toHaveBeenCalled();
+    expect(mocks.syncActivePagesForSubscriptionTier).not.toHaveBeenCalled();
   });
 
   test("returns 400 when metadata update fails", async () => {
@@ -179,21 +180,4 @@ describe("PATCH /api/auth/profile", () => {
     expect(response.status).toBe(500);
   });
 
-  test("returns 500 when subscription tier update fails", async () => {
-    mocks.readRoleFromUserMetadata.mockReturnValue("owner");
-    mocks.getOrCreateUserProfile.mockResolvedValue({
-      userId: "user-1",
-      role: "owner",
-      subscriptionTier: "free",
-      createdAt: "",
-      updatedAt: "",
-    });
-    mocks.syncActivePagesForSubscriptionTier.mockRejectedValue(
-      new Error("db down"),
-    );
-    const response = await PATCH(
-      nextJsonRequest("/api/auth/profile", "PATCH", { subscriptionTier: "pro" }),
-    );
-    expect(response.status).toBe(500);
-  });
 });

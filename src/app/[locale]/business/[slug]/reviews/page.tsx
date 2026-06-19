@@ -54,7 +54,7 @@ export default function BusinessReviewsPage() {
     <div className="flex min-h-screen flex-col bg-brand-bg pb-20 font-sans">
       <BusinessPublicChrome
         showBack
-        backHref={profileHref}
+        backFallbackHref={profileHref}
         backLabel={tr("backToProfile")}
         account={<BusinessPublicHeaderAccount />}
       />

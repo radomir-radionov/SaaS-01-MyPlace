@@ -35,20 +35,22 @@ export function BusinessPublicPageSkeleton({
 function BusinessProfileCardSkeleton() {
   return (
     <div
-      className="business-card relative mb-8 overflow-hidden p-6 sm:px-10 sm:py-8"
+      className="business-card relative mb-8 overflow-hidden p-5 md:p-6 xl:px-10 xl:py-8"
       aria-hidden
     >
-      <div className="flex flex-col items-start gap-8 md:flex-row">
-        <Skeleton className="h-32 w-32 shrink-0 rounded-3xl" />
+      <div className="flex flex-col min-[649px]:flex-row min-[649px]:items-start min-[649px]:gap-8 xl:gap-8">
+        <Skeleton className="mb-4 h-24 w-24 shrink-0 rounded-2xl min-[649px]:mb-0 xl:h-32 xl:w-32 xl:rounded-3xl" />
         <div className="min-w-0 flex-grow space-y-4">
-          <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+          <div className="flex flex-col gap-4 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between">
             <div className="min-w-0 flex-1 space-y-3">
               <Skeleton className="h-9 w-48 max-w-full" />
-              <Skeleton className="h-4 w-72 max-w-full" />
+              <Skeleton className="h-4 w-72 max-w-full xl:hidden" />
+              <Skeleton className="h-4 w-40 max-w-full xl:hidden" />
+              <Skeleton className="hidden h-4 w-72 max-w-full xl:block" />
             </div>
             <div className="flex shrink-0 gap-2">
-              <Skeleton className="h-10 w-24 rounded-lg" />
-              <Skeleton className="h-10 w-24 rounded-lg" />
+              <Skeleton className="h-10 w-10 rounded-lg xl:h-10 xl:w-24" />
+              <Skeleton className="h-10 w-10 rounded-lg xl:h-10 xl:w-24" />
             </div>
           </div>
           <Skeleton className="h-4 w-full max-w-2xl" />
@@ -63,19 +65,35 @@ function BusinessProfileCardSkeleton() {
 function BusinessLocationExperienceSkeleton() {
   return (
     <section
-      className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-3 md:items-stretch"
+      className="mb-8 grid grid-cols-1 gap-6 min-[1220px]:grid-cols-3 min-[1220px]:items-stretch"
       aria-hidden
     >
-      <div className="business-card flex min-h-64 flex-col gap-6 p-5 md:col-span-1">
-        <Skeleton className="h-3 w-28" />
-        <div className="space-y-3">
-          <Skeleton className="h-4 w-full" />
-          <Skeleton className="h-3 w-2/3" />
+      <div className="business-card flex min-h-64 flex-col gap-6 p-5 min-[1220px]:col-span-1">
+        <div className="flex flex-col gap-4 md:max-[1219px]:flex-row md:max-[1219px]:items-start">
+          <div className="min-w-0 flex-[1.35] space-y-3">
+            <Skeleton className="h-3 w-28" />
+            <Skeleton className="h-4 w-full" />
+            <Skeleton className="h-3 w-2/3" />
+            <Skeleton className="aspect-[16/10] w-full rounded-xl" />
+          </div>
+          <div className="flex flex-col gap-4 border-t border-brand-border pt-4 md:max-[1219px]:flex-1 md:max-[1219px]:border-l md:max-[1219px]:border-t-0 md:max-[1219px]:pl-4 md:max-[1219px]:pt-0">
+            <div className="space-y-2">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-3 w-full" />
+              <Skeleton className="h-3 w-full" />
+            </div>
+            <div className="space-y-2 border-t border-brand-border pt-4">
+              <Skeleton className="h-3 w-16" />
+              <div className="flex gap-2">
+                <Skeleton className="size-8 rounded-lg" />
+                <Skeleton className="size-8 rounded-lg" />
+              </div>
+            </div>
+          </div>
         </div>
-        <Skeleton className="aspect-[16/10] w-full rounded-xl" />
       </div>
 
-      <div className="business-card flex min-h-64 flex-col p-5 md:col-span-2">
+      <div className="business-card flex min-h-64 flex-col p-5 min-[1220px]:col-span-2">
         <Skeleton className="mb-4 h-3 w-24" />
         <div className="grid flex-1 grid-cols-3 gap-3">
           {Array.from({ length: 6 }, (_, index) => (

@@ -1,6 +1,6 @@
 "use client";
 
-import {useEffect, useState, type ComponentProps} from "react";
+import {useEffect, useState, useSyncExternalStore, type ComponentProps} from "react";
 import {ShieldCheck} from "lucide-react";
 import {useTranslations} from "next-intl";
 import {toast} from "sonner";
@@ -36,6 +36,9 @@ import {Label} from "@/shared/components/ui/label";
 type OptionalPreferences = Record<OptionalCookieConsentCategory, boolean>;
 
 const optionalCategories = getOptionalCookieConsentCategories();
+const subscribeToHydration = () => () => {};
+const getClientHydrationSnapshot = () => true;
+const getServerHydrationSnapshot = () => false;
 
 function getOptionalPreferences(
   consent: ReturnType<typeof useCookieConsent>["consent"],
@@ -124,6 +127,11 @@ export function CookiePreferencesButton({
 export function CookieConsentBanner() {
   const t = useTranslations("cookieConsent");
   const {consent, hasStoredConsent, saveConsent} = useCookieConsent();
+  const hasHydrated = useSyncExternalStore(
+    subscribeToHydration,
+    getClientHydrationSnapshot,
+    getServerHydrationSnapshot,
+  );
   const [preferencesOpen, setPreferencesOpen] = useState(false);
   const [preferences, setPreferences] = useState<OptionalPreferences>(() =>
     getOptionalPreferences(consent),
@@ -160,7 +168,7 @@ export function CookieConsentBanner() {
     toast.success(t("dialog.savedToast"));
   }
 
-  const showBanner = !hasStoredConsent;
+  const showBanner = hasHydrated && !hasStoredConsent;
 
   return (
     <>

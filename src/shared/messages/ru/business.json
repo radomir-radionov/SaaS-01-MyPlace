@@ -90,7 +90,9 @@
       "reviewsEmpty": "Пока нет отзывов.",
       "reviewsEmptyHint": "Начните обсуждение.",
       "viewBusiness": "Открыть страницу бизнеса {name}",
-      "viewBusinessPage": "Страница «{name}»"
+      "viewBusinessPage": "Страница «{name}»",
+      "openImage": "Открыть изображение {index}",
+      "moreImages": "Ещё {count} изображений"
     }
   },
   "selection": {

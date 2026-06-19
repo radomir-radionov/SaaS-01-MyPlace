@@ -198,14 +198,23 @@ function PageCardActions({
       <Link
         href={editHref}
         className={cn(
-          "inline-flex min-w-0 items-center gap-0.5 text-sm font-medium text-foreground",
-          "transition-colors hover:text-neutral-900",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 rounded-sm",
+          "group/edit inline-flex min-w-0 items-center gap-0.5 text-sm font-medium text-foreground",
+          "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2",
         )}
       >
-        <span className="truncate">{editLabel}</span>
+        <span
+          className={cn(
+            "truncate transition-[background-image,color,-webkit-text-fill-color] duration-200",
+            "group-hover/edit:brand-wordmark",
+          )}
+        >
+          {editLabel}
+        </span>
         <ChevronRight
-          className="size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5"
+          className={cn(
+            "size-4 shrink-0 transition-[transform,color] duration-200",
+            "group-hover/edit:translate-x-0.5 group-hover/edit:text-[hsl(var(--logo-to))]",
+          )}
           aria-hidden
         />
       </Link>

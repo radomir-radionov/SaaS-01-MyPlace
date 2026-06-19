@@ -10,30 +10,30 @@ export type CatalogClearButtonProps = Readonly<{
   ariaLabel: string;
   label: string;
   alwaysShowLabel?: boolean;
+  disabled?: boolean;
   className?: string;
 }>;
 
 export function CatalogClearButton({
   onClick,
   ariaLabel,
-  label,
-  alwaysShowLabel = false,
+  disabled = false,
   className,
 }: CatalogClearButtonProps) {
   return (
     <Button
       type="button"
       variant="outline"
-      size="sm"
+      size="icon"
       className={cn(
-        "h-9 shrink-0 gap-1.5 rounded-full border-border bg-background px-2.5 shadow-xs sm:px-3",
+        "size-9 shrink-0 rounded-full border-border bg-background shadow-xs",
         className,
       )}
       onClick={onClick}
       aria-label={ariaLabel}
+      disabled={disabled}
     >
       <X className="size-4 shrink-0" aria-hidden />
-      <span className={cn(!alwaysShowLabel && "hidden sm:inline")}>{label}</span>
     </Button>
   );
 }

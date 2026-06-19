@@ -390,7 +390,8 @@ export function BusinessCatalogueSection({
                 { value: "shop" as const, label: t("catalogue.tabs.products") },
               ]}
               ariaLabel={t("catalogue.title")}
-              controlClassName="shrink-0 self-start"
+              className="w-fit shrink-0 self-start"
+              scrollable
             />
           </div>
 
@@ -407,21 +408,21 @@ export function BusinessCatalogueSection({
 
         {categoryOptions.length > 0 && effectiveCategory != null ? (
           <div className="mt-5 flex flex-wrap items-center gap-2">
-            <div className="business-filter-scroll min-w-0 flex-1">
-              <SegmentedControl
-                value={effectiveCategory}
-                onChange={selectCategory}
-                options={categoryOptions.map((category) => ({
-                  value: category,
-                  label: formatCategory(category),
-                  ariaLabel: t("catalogue.selectCategory", {
-                    category: formatCategory(category),
-                  }),
-                }))}
-                ariaLabel={t("catalogue.categoryFilter")}
-                compact
-              />
-            </div>
+            <SegmentedControl
+              value={effectiveCategory}
+              onChange={selectCategory}
+              options={categoryOptions.map((category) => ({
+                value: category,
+                label: formatCategory(category),
+                ariaLabel: t("catalogue.selectCategory", {
+                  category: formatCategory(category),
+                }),
+              }))}
+              ariaLabel={t("catalogue.categoryFilter")}
+              className="min-w-0 flex-1"
+              compact
+              scrollable
+            />
           </div>
         ) : null}
       </section>

@@ -28,6 +28,8 @@ export type SegmentedControlProps<T extends string> = Readonly<{
   compact?: boolean;
   /** Equal-width segments on narrow viewports (flex-1). */
   stretch?: boolean;
+  /** Horizontal scroll with edge fades when options overflow. */
+  scrollable?: boolean;
 }>;
 
 type IndicatorState = Readonly<{
@@ -48,10 +50,12 @@ export function SegmentedControl<T extends string>({
   controlClassName,
   compact = false,
   stretch = false,
+  scrollable = false,
 }: SegmentedControlProps<T>) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef(new Map<T, HTMLButtonElement>());
-  const [indicator, setIndicator] = useState<IndicatorState>(INDICATOR_INITIAL);
+  const [indicatorState, setIndicator] = useState<IndicatorState>(INDICATOR_INITIAL);
 
   const updateIndicator = useCallback(() => {
     const container = containerRef.current;
@@ -78,6 +82,21 @@ export function SegmentedControl<T extends string>({
     });
   }, [value]);
 
+  const scrollActiveTabIntoView = useCallback(() => {
+    const scrollEl = scrollRef.current;
+    const activeEl = tabRefs.current.get(value);
+    if (!scrollEl || !activeEl) return;
+
+    const scrollRect = scrollEl.getBoundingClientRect();
+    const activeRect = activeEl.getBoundingClientRect();
+
+    if (activeRect.left < scrollRect.left) {
+      scrollEl.scrollLeft -= scrollRect.left - activeRect.left;
+    } else if (activeRect.right > scrollRect.right) {
+      scrollEl.scrollLeft += activeRect.right - scrollRect.right;
+    }
+  }, [value]);
+
   useLayoutEffect(() => {
     updateIndicator();
   }, [updateIndicator, options]);
@@ -88,6 +107,9 @@ export function SegmentedControl<T extends string>({
 
     const observer = new ResizeObserver(updateIndicator);
     observer.observe(container);
+    const scrollEl = scrollRef.current;
+    if (scrollEl) observer.observe(scrollEl);
+
     window.addEventListener("resize", updateIndicator);
 
     return () => {
@@ -95,6 +117,23 @@ export function SegmentedControl<T extends string>({
       window.removeEventListener("resize", updateIndicator);
     };
   }, [updateIndicator]);
+
+  useEffect(() => {
+    if (!scrollable) return;
+
+    const scrollEl = scrollRef.current;
+    if (!scrollEl) return;
+
+    const onScroll = () => updateIndicator();
+    scrollEl.addEventListener("scroll", onScroll, { passive: true });
+
+    return () => scrollEl.removeEventListener("scroll", onScroll);
+  }, [scrollable, updateIndicator]);
+
+  useLayoutEffect(() => {
+    if (!scrollable) return;
+    scrollActiveTabIntoView();
+  }, [scrollable, scrollActiveTabIntoView, value]);
 
   const focusValue = (next: T) => {
     tabRefs.current.get(next)?.focus();
@@ -131,64 +170,93 @@ export function SegmentedControl<T extends string>({
     focusValue(nextValue);
   };
 
+  const tabButtons = options.map((option) => {
+    const isActive = value === option.value;
+
+    return (
+      <button
+        key={option.value}
+        ref={(node) => {
+          if (node) tabRefs.current.set(option.value, node);
+          else tabRefs.current.delete(option.value);
+        }}
+        type="button"
+        role="tab"
+        aria-selected={isActive}
+        aria-label={option.ariaLabel}
+        tabIndex={isActive ? 0 : -1}
+        onClick={() => onChange(option.value)}
+        className={cn(
+          "business-segment-item",
+          compact && "business-segment-item-compact",
+          stretch && "business-segment-item-stretch min-w-0 flex-1 sm:flex-none",
+          isActive ? "business-segment-item-active" : "business-segment-item-inactive",
+        )}
+      >
+        {option.label}
+      </button>
+    );
+  });
+
+  const indicator = (
+    <div
+      className={cn(
+        "business-segment-indicator",
+        indicatorState.ready ? "opacity-100" : "opacity-0",
+      )}
+      style={{
+        width: indicatorState.width,
+        transform: `translateX(${indicatorState.left}px)`,
+      }}
+      aria-hidden
+    >
+      <span key={value} className="business-segment-indicator-wave" />
+    </div>
+  );
+
+  const control = scrollable ? (
+    <div
+      className={cn(
+        "business-segmented-control business-segmented-control-scrollable w-full min-w-0 max-w-full",
+        controlClassName,
+      )}
+    >
+      <div ref={scrollRef} className="business-segmented-scroll overflow-x-auto">
+        <div
+          ref={containerRef}
+          className="relative inline-flex w-max items-center gap-0.5"
+        >
+          {indicator}
+          {tabButtons}
+        </div>
+      </div>
+    </div>
+  ) : (
+    <div
+      ref={containerRef}
+      className={cn(
+        "business-segmented-control w-full min-w-0 max-w-full sm:w-fit",
+        controlClassName,
+      )}
+    >
+      {indicator}
+      {tabButtons}
+    </div>
+  );
+
   return (
     <div
-      className={cn("min-w-0 shrink-0", className)}
+      className={cn(
+        "min-w-0",
+        stretch ? "shrink" : "shrink-0",
+        scrollable && "max-w-full",
+        className,
+      )}
       role="tablist"
       aria-label={ariaLabel}
       onKeyDown={handleKeyDown}
     >
-      <div
-        ref={containerRef}
-        className={cn(
-          "business-segmented-control w-full min-w-0 max-w-full sm:w-fit",
-          controlClassName,
-        )}
-      >
-        <div
-          className={cn(
-            "business-segment-indicator",
-            indicator.ready ? "opacity-100" : "opacity-0",
-          )}
-          style={{
-            width: indicator.width,
-            transform: `translateX(${indicator.left}px)`,
-          }}
-          aria-hidden
-        >
-          <span key={value} className="business-segment-indicator-wave" />
-        </div>
-
-        {options.map((option) => {
-          const isActive = value === option.value;
-
-          return (
-            <button
-              key={option.value}
-              ref={(node) => {
-                if (node) tabRefs.current.set(option.value, node);
-                else tabRefs.current.delete(option.value);
-              }}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              aria-label={option.ariaLabel}
-              tabIndex={isActive ? 0 : -1}
-              onClick={() => onChange(option.value)}
-              className={cn(
-                "business-segment-item",
-                compact && "business-segment-item-compact",
-                stretch && "min-w-0 flex-1 sm:flex-none",
-                isActive
-                  ? "business-segment-item-active"
-                  : "business-segment-item-inactive",
-              )}
-            >
-              {option.label}
-            </button>
-          );
-        })}
-      </div>
+      {control}
     </div>
   );
 }

@@ -82,7 +82,8 @@ function AppLogoContent({
       )}
       <p
         className={cn(
-          "truncate font-bold tracking-tight text-foreground transition-[margin,opacity,width] duration-200 ease-out",
+          "truncate font-bold tracking-tight transition-[margin,opacity,width] duration-200 ease-out",
+          logoVariant === "brand" ? "brand-wordmark" : "text-foreground",
           showLabel
             ? iconWrapperClassName
               ? "ml-3 min-w-0 flex-1 opacity-100"
