@@ -63,7 +63,7 @@ function MapPreviewShell({
             className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-10 bg-gradient-to-t from-black/20 to-transparent"
             aria-hidden
           />
-          <span className="absolute bottom-1.5 left-2 z-10 rounded bg-white/90 px-1.5 py-0.5 text-[9px] font-medium leading-none text-neutral-600 shadow-sm">
+          <span className="absolute bottom-1.5 left-2 z-10 rounded bg-background/90 px-1.5 py-0.5 text-xs font-medium leading-none text-muted-foreground shadow-sm">
             {t("mapAttribution")}
           </span>
         </>
@@ -74,7 +74,7 @@ function MapPreviewShell({
   );
 
   const baseShellClassName =
-    "relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-brand-border bg-[#e8eaed] shadow-inner transition-shadow group-hover:shadow-md";
+    "relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-brand-border bg-muted shadow-inner transition-shadow group-hover:shadow-md";
 
   const resolvedShellClassName = cn(baseShellClassName, shellClassName);
 
@@ -98,9 +98,9 @@ function MapPreviewShell({
 function MapUnavailable() {
   const t = useTranslations("business.locationExperience");
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-[#e8eaed] text-brand-muted">
+    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-muted text-brand-muted">
       <GoogleMapPin className="h-8 w-[22px] opacity-40" />
-      <span className="text-[10px] font-medium uppercase tracking-wider">
+      <span className="text-xs font-medium uppercase tracking-wider">
         {t("mapUnavailable")}
       </span>
     </div>
@@ -110,7 +110,7 @@ function MapUnavailable() {
 function MapLoadingPlaceholder() {
   return (
     <div
-      className="absolute inset-0 animate-pulse bg-[#e8eaed]"
+      className="absolute inset-0 animate-pulse bg-muted"
       aria-hidden
     />
   );

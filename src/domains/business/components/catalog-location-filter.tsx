@@ -569,12 +569,12 @@ export function CatalogLocationFilter({
           disabled: disabled || locating,
         }}
         triggerFitContent
-        className={cn("w-[278px] bg-background", className)}
+        className={cn("w-full min-w-0 bg-background sm:w-[17.375rem]", className)}
       />
 
       <Dialog open={mapOpen} onOpenChange={setMapOpen}>
         <DialogContent
-          className="w-[min(96vw,70rem)] max-w-[70rem]"
+          className="w-[min(calc(100vw-1.5rem),70rem)] max-w-[70rem] p-4 sm:p-6"
           data-catalog-filter-floating=""
         >
           <DialogHeader>
@@ -583,7 +583,7 @@ export function CatalogLocationFilter({
 
           <div className="grid gap-3">
             <p className="text-sm text-muted-foreground">{mapDialogHint}</p>
-            <div className="relative h-[min(60vh,34rem)] min-h-[18rem] overflow-hidden rounded-lg border border-border bg-muted">
+            <div className="relative h-[min(60vh,34rem)] min-h-[16rem] overflow-hidden rounded-lg border border-border bg-muted sm:min-h-[18rem]">
               <BusinessAddressMapLeaflet
                 center={mapCenter}
                 markers={mapOpen && mapBusinesses.length > 0 ? mapBusinessMarkers : []}
@@ -596,7 +596,7 @@ export function CatalogLocationFilter({
                   <Loader2 className="size-3.5 animate-spin" aria-hidden />
                 </div>
               ) : null}
-              <div className="pointer-events-none absolute bottom-3 left-3 z-[1000] inline-flex max-w-[min(92%,30rem)] items-start gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-[11px] leading-snug text-amber-900 shadow-sm">
+              <div className="pointer-events-none absolute inset-x-3 bottom-3 z-[1000] inline-flex items-start gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-2 text-xs leading-snug text-amber-900 shadow-sm sm:left-3 sm:right-auto sm:max-w-[30rem]">
                 <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                 <span>{mapDialogWarning}</span>
               </div>

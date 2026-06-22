@@ -330,8 +330,8 @@ export function DashboardCatalogItemSecondaryImageGrid({
         items={secondaryImages}
         strategy={horizontalListSortingStrategy}
       >
-        <div className="overflow-x-auto pb-1">
-          <div className="grid min-w-[17.5rem] grid-cols-5 gap-2">
+        <div className="pb-1">
+          <div className="grid grid-cols-[repeat(5,minmax(0,1fr))] gap-1.5 min-[375px]:gap-2">
             {SECONDARY_SLOT_INDICES.map((slotIndex) => {
               const imageUrl = normalizedImages[slotIndex] ?? "";
               const hasImage = imageUrl.length > 0;

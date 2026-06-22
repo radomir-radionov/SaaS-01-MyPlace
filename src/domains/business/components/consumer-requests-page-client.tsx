@@ -668,7 +668,7 @@ export function ConsumerRequestsPageClient() {
     <div className={pageShellClassName}>
       {filteredEntries.length === 0 ? (
         <div className={requestsWorkspacePanelClassName}>
-          <aside className="flex w-full flex-col border-border md:w-96 md:shrink-0 md:border-r">
+          <aside className="flex w-full flex-col border-border md:w-[min(24rem,42vw)] md:shrink-0 md:border-r lg:w-96">
             <RequestsListHeader
               kindFilter={kindFilter}
               onKindFilterChange={setKindFilter}
@@ -702,7 +702,7 @@ export function ConsumerRequestsPageClient() {
         <div className={requestsWorkspacePanelClassName}>
           <aside
             className={cn(
-              "flex w-full flex-col border-border md:w-96 md:shrink-0 md:border-r",
+              "flex w-full flex-col border-border md:w-[min(24rem,42vw)] md:shrink-0 md:border-r lg:w-96",
               showMobilePanel && "hidden md:flex",
             )}
           >
@@ -729,14 +729,14 @@ export function ConsumerRequestsPageClient() {
                     <li key={group.businessId}>
                       <div className="group/request-card relative">
                         {group.entries.length > 1 ? (
-                          <span className="pointer-events-none absolute right-3 top-2 z-20 inline-flex size-7 items-center justify-center rounded-full bg-muted text-[11px] font-semibold leading-none text-muted-foreground transition-opacity group-hover/request-card:opacity-0">
+                          <span className="pointer-events-none absolute right-3 top-2 z-20 inline-flex size-7 items-center justify-center rounded-full bg-muted text-xs font-semibold leading-none text-muted-foreground transition-opacity group-hover/request-card:opacity-0">
                             {group.entries.length}
                           </span>
                         ) : null}
                         {hasNewMessage ? (
                           <span
                             className={cn(
-                              "pointer-events-none absolute z-20 inline-flex items-center rounded-full border border-destructive/20 bg-destructive/10 px-2 py-0.5 text-[11px] font-semibold leading-none text-destructive",
+                              "pointer-events-none absolute z-20 inline-flex items-center rounded-full border border-destructive/20 bg-destructive/10 px-2 py-0.5 text-xs font-semibold leading-none text-destructive",
                               group.entries.length > 1
                                 ? "right-3 top-11"
                                 : "right-3 top-2",
@@ -950,7 +950,7 @@ function RequestsListHeader({
         ]}
         ariaLabel={t("tabsLabel")}
         compact
-        stretch
+        className="w-fit max-w-full"
       />
     </div>
   );

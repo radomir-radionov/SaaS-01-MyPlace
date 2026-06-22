@@ -220,7 +220,7 @@ function ActionIconButton({
       </button>
       <span
         role="tooltip"
-        className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-foreground px-2 py-1 text-[10px] font-medium text-background opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
+        className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-foreground px-2 py-1 text-xs font-medium text-background opacity-0 shadow-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100"
       >
         {label}
       </span>
@@ -522,8 +522,8 @@ export function MultiSearchableSelect({
                   className={cn(
                     "relative flex cursor-pointer select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none transition-colors duration-150",
                     isFirstPinned && index > 0 && "mt-1 border-t border-border pt-2",
-                    highlighted && "bg-neutral-100 text-foreground",
-                    !highlighted && "hover:bg-neutral-100 hover:text-foreground",
+                    highlighted && "bg-muted text-foreground",
+                    !highlighted && "hover:bg-muted hover:text-foreground",
                     entry.kind === "custom" && "text-muted-foreground",
                   )}
                   onMouseEnter={() => setHighlightIndex(index)}
@@ -577,7 +577,7 @@ export function MultiSearchableSelect({
         className={cn(
           "flex h-9 w-full cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background py-2 text-sm shadow-sm ring-offset-background",
           triggerFitContent ? "px-2.5" : "px-3",
-          "focus-within:ring-1 focus-within:ring-inset focus-within:ring-neutral-400",
+          "focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring",
           disabled && "cursor-not-allowed opacity-50",
         )}
       >

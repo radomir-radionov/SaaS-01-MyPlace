@@ -74,6 +74,9 @@
   --brand-muted: #737373;
 
   --app-max-width: 1920px;
+  --app-page-gutter: clamp(0.75rem, 2vw, 3rem);
+  --app-section-gap: clamp(1rem, 2.4vw, 2rem);
+  --app-card-gap: clamp(0.625rem, 1.4vw, 1rem);
 }
 
 @layer base {
@@ -228,16 +231,16 @@
   }
 
   .dashboard-nav-link {
-    @apply relative rounded-xl transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-card;
+    @apply relative rounded-xl transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card;
   }
 
   .dashboard-nav-active {
-    @apply bg-neutral-100 font-semibold !text-black hover:!bg-neutral-100 hover:!text-black;
+    @apply bg-accent font-semibold !text-foreground hover:!bg-accent hover:!text-foreground;
   }
 
   .dashboard-nav-active svg,
   .dashboard-nav-active > span:first-of-type {
-    @apply !text-black;
+    @apply !text-foreground;
   }
 
   .dashboard-nav-active svg {
@@ -245,11 +248,11 @@
   }
 
   .dashboard-nav-idle {
-    @apply font-normal text-black hover:!bg-[#F2F2F2] hover:!text-black;
+    @apply font-normal text-foreground hover:!bg-muted hover:!text-foreground;
   }
 
   .dashboard-nav-idle svg {
-    @apply !text-black transition-colors duration-200 ease-out;
+    @apply !text-foreground transition-colors duration-200 ease-out;
     stroke-width: 1.75;
   }
 
@@ -258,12 +261,12 @@
   }
 
   .dashboard-sidebar-control svg {
-    @apply !text-black transition-all duration-200 ease-out;
+    @apply !text-foreground transition-all duration-200 ease-out;
     stroke-width: 1.75;
   }
 
   .dashboard-sidebar-control:hover svg {
-    @apply !text-black;
+    @apply !text-foreground;
     stroke-width: 2.5;
   }
 
@@ -278,19 +281,19 @@
   }
 
   .dashboard-sidebar-control {
-    @apply rounded-xl text-black transition-all duration-200 ease-out hover:!bg-[#F2F2F2] hover:!text-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2 focus-visible:ring-offset-card;
+    @apply rounded-xl text-foreground transition-all duration-200 ease-out hover:!bg-muted hover:!text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card;
   }
 
   .dashboard-user-menu-item {
-    @apply !cursor-pointer rounded-lg text-black transition-colors duration-200 ease-out focus:!bg-[#F2F2F2] focus:!text-black data-[highlighted]:!bg-[#F2F2F2] data-[highlighted]:!text-black [&_svg]:text-black focus:[&_svg]:!text-black data-[highlighted]:[&_svg]:!text-black;
+    @apply !cursor-pointer rounded-lg text-foreground transition-colors duration-200 ease-out focus:!bg-muted focus:!text-foreground data-[highlighted]:!bg-muted data-[highlighted]:!text-foreground [&_svg]:text-foreground focus:[&_svg]:!text-foreground data-[highlighted]:[&_svg]:!text-foreground;
   }
 
   .dashboard-user-menu-subtrigger {
-    @apply !cursor-pointer rounded-lg text-black transition-colors duration-200 ease-out focus:!bg-[#F2F2F2] focus:!text-black data-[highlighted]:!bg-[#F2F2F2] data-[highlighted]:!text-black data-[state=open]:!bg-[#F2F2F2] data-[state=open]:!text-black [&_svg]:text-black focus:[&_svg]:!text-black data-[highlighted]:[&_svg]:!text-black data-[state=open]:[&_svg]:!text-black;
+    @apply !cursor-pointer rounded-lg text-foreground transition-colors duration-200 ease-out focus:!bg-muted focus:!text-foreground data-[highlighted]:!bg-muted data-[highlighted]:!text-foreground data-[state=open]:!bg-muted data-[state=open]:!text-foreground [&_svg]:text-foreground focus:[&_svg]:!text-foreground data-[highlighted]:[&_svg]:!text-foreground data-[state=open]:[&_svg]:!text-foreground;
   }
 
   .dashboard-user-menu-item-active {
-    @apply !bg-neutral-100 !font-semibold !text-black hover:!bg-neutral-100 focus:!bg-neutral-100 data-[highlighted]:!bg-neutral-100 [&_svg]:!text-black focus:[&_svg]:!text-black data-[highlighted]:[&_svg]:!text-black;
+    @apply !bg-accent !font-semibold !text-foreground hover:!bg-accent focus:!bg-accent data-[highlighted]:!bg-accent [&_svg]:!text-foreground focus:[&_svg]:!text-foreground data-[highlighted]:[&_svg]:!text-foreground;
   }
 
   .dashboard-user-menu-item-active svg {
@@ -298,7 +301,7 @@
   }
 
   .dashboard-user-menu-subtrigger-active {
-    @apply !bg-neutral-100 !font-semibold !text-black hover:!bg-neutral-100 focus:!bg-neutral-100 data-[highlighted]:!bg-neutral-100 data-[state=open]:!bg-neutral-100 data-[state=open]:!text-black data-[state=open]:[&_svg]:!text-black [&_svg]:!text-black focus:[&_svg]:!text-black data-[highlighted]:[&_svg]:!text-black;
+    @apply !bg-accent !font-semibold !text-foreground hover:!bg-accent focus:!bg-accent data-[highlighted]:!bg-accent data-[state=open]:!bg-accent data-[state=open]:!text-foreground data-[state=open]:[&_svg]:!text-foreground [&_svg]:!text-foreground focus:[&_svg]:!text-foreground data-[highlighted]:[&_svg]:!text-foreground;
   }
 
   .dashboard-user-menu-subtrigger-active svg {
@@ -513,11 +516,11 @@
   }
 
   .business-btn-secondary {
-    @apply rounded-lg border border-brand-border bg-white px-6 py-2.5 text-sm font-semibold text-brand-text transition-all hover:bg-neutral-50;
+    @apply rounded-lg border border-brand-border bg-brand-surface px-4 py-2 text-sm font-semibold text-brand-text transition-all hover:bg-muted sm:px-6 sm:py-2.5;
   }
 
   .business-section-label {
-    @apply text-xs font-black uppercase tracking-[0.2em] text-brand-muted;
+    @apply text-xs font-black uppercase tracking-[0.16em] text-brand-muted sm:tracking-[0.2em];
   }
 
   .catalog-category-pill {
@@ -525,11 +528,11 @@
   }
 
   .business-segmented-control {
-    @apply relative inline-flex max-w-full items-center gap-0.5 rounded-full bg-neutral-100 p-1;
+    @apply relative inline-flex h-8 max-w-full items-center gap-0 rounded-full bg-neutral-100 p-0;
   }
 
   .business-segment-indicator {
-    @apply pointer-events-none absolute inset-y-1 left-0 z-0 rounded-full border border-neutral-200 bg-white;
+    @apply pointer-events-none absolute inset-y-0 left-0 z-0 rounded-full border border-neutral-200 bg-white;
     transition:
       transform 0.42s cubic-bezier(0.34, 1.35, 0.64, 1),
       width 0.42s cubic-bezier(0.34, 1.35, 0.64, 1),
@@ -557,7 +560,7 @@
   }
 
   .business-segment-item {
-    @apply relative z-10 shrink-0 cursor-pointer whitespace-nowrap rounded-full px-5 py-2 text-sm font-semibold tracking-tight text-brand-muted transition-[color,transform] duration-300;
+    @apply relative z-10 flex h-8 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-3.5 py-0 text-sm font-semibold leading-none tracking-tight text-brand-muted transition-[color,transform] duration-300;
   }
 
   .business-segment-item-active {
@@ -591,7 +594,7 @@
   }
 
   .business-segment-item-compact {
-    @apply px-4 py-1.5 text-[13px];
+    @apply h-8 px-3 py-0 text-xs;
   }
 
   .business-segment-item-stretch {
@@ -630,11 +633,11 @@
   }
 
   .business-segment-chip {
-    @apply shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-200;
+    @apply flex h-8 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border px-3 py-0 text-xs font-medium transition-colors duration-200;
   }
 
   .business-segment-chip-compact {
-    @apply px-2.5 py-0.5 text-[11px];
+    @apply h-8 px-3 py-0 text-xs;
   }
 
   .business-segment-chip-active {

@@ -26,6 +26,7 @@ export type SegmentedControlProps<T extends string> = Readonly<{
   className?: string;
   controlClassName?: string;
   compact?: boolean;
+  size?: "default" | "sm";
   /** Equal-width segments on narrow viewports (flex-1). */
   stretch?: boolean;
   /** Horizontal scroll with edge fades when options overflow. */
@@ -51,6 +52,7 @@ export function SegmentedControl<T extends string>({
   className,
   controlClassName,
   compact = false,
+  size = "default",
   stretch = false,
   scrollable = false,
   variant = "track",
@@ -193,6 +195,7 @@ export function SegmentedControl<T extends string>({
           className={cn(
             "business-segment-chip",
             compact && "business-segment-chip-compact",
+            size === "sm" && "h-8 px-3 text-xs leading-none",
             isActive
               ? "business-segment-chip-active"
               : "business-segment-chip-inactive",
@@ -219,6 +222,7 @@ export function SegmentedControl<T extends string>({
         className={cn(
           "business-segment-item",
           compact && "business-segment-item-compact",
+            size === "sm" && "h-8 px-3 text-xs leading-none",
           stretch && "business-segment-item-stretch min-w-0 flex-1 sm:flex-none",
           isActive ? "business-segment-item-active" : "business-segment-item-inactive",
         )}
@@ -283,13 +287,14 @@ export function SegmentedControl<T extends string>({
       <div
         className={cn(
           "business-segmented-control business-segmented-control-scrollable w-full min-w-0 max-w-full",
+          size === "sm" && "h-8 p-0",
           controlClassName,
         )}
       >
         <div ref={scrollRef} className="business-segmented-scroll overflow-x-auto">
           <div
             ref={containerRef}
-            className="relative inline-flex w-max items-center gap-0.5"
+            className="relative inline-flex w-max items-center gap-0"
           >
             {trackButtons}
           </div>
@@ -300,6 +305,7 @@ export function SegmentedControl<T extends string>({
         ref={containerRef}
         className={cn(
           "business-segmented-control w-full min-w-0 max-w-full sm:w-fit",
+          size === "sm" && "h-8 p-0",
           controlClassName,
         )}
       >

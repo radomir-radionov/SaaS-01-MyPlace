@@ -36,7 +36,7 @@ export function CatalogueItemRating({
         className={cn("flex items-center gap-1.5 text-brand-muted", textSize, className)}
       >
         <Star className={cn(starSize, "text-brand-muted")} aria-hidden />
-        <span>{t("noRatingYet")}</span>
+        <span className="font-semibold tabular-nums">0</span>
         {trailingAction ? <span className="ml-1">{trailingAction}</span> : null}
       </div>
     );

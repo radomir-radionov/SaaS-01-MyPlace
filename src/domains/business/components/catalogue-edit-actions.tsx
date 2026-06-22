@@ -55,13 +55,13 @@ export function CatalogueEditActions({
           type="button"
           size="sm"
           data-cy={CATALOGUE_ADD_CATEGORY_BTN}
-          className="size-8 shrink-0 p-0 sm:h-9 sm:w-auto sm:px-4"
+          className="h-8 w-auto shrink-0 gap-1.5 px-3"
           onClick={() => onAddCategory!(activeTab)}
           aria-label={addCategoryLabel}
           title={addCategoryLabel}
         >
-          <Plus className="size-4 sm:mr-1" aria-hidden />
-          <span className="hidden sm:inline">{addCategoryLabel}</span>
+          <Plus className="size-4" aria-hidden />
+          <span>{addCategoryLabel}</span>
         </Button>
       ) : null}
       {showItem ? (
@@ -69,13 +69,13 @@ export function CatalogueEditActions({
           type="button"
           size="sm"
           data-cy={CATALOGUE_ADD_ITEM_BTN}
-          className="size-8 shrink-0 p-0 sm:h-9 sm:w-auto sm:px-4"
+          className="h-8 w-auto shrink-0 gap-1.5 px-3"
           onClick={onAddActive}
           aria-label={addLabel}
           title={addLabel}
         >
-          <Plus className="size-4 sm:mr-1" aria-hidden />
-          <span className="hidden sm:inline">{addLabel}</span>
+          <Plus className="size-4" aria-hidden />
+          <span>{addLabel}</span>
         </Button>
       ) : null}
     </div>

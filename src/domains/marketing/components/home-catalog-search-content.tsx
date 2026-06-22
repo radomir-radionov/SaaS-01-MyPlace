@@ -383,11 +383,7 @@ export function HomeCatalogSearchContent() {
   const [category, setCategory] = useState<string[]>(initialSearchState.category);
   const [location, setLocation] = useState<string[]>(initialSearchState.location);
   const [showScrollTop, setShowScrollTop] = useState(false);
-  const [scrollTopPortalReady, setScrollTopPortalReady] = useState(false);
-
-  useEffect(() => {
-    setScrollTopPortalReady(true);
-  }, []);
+  const scrollTopPortalReady = typeof document !== "undefined";
   const [catalogDetail, setCatalogDetail] =
     useState<CatalogItemDetailTarget | null>(null);
   const [catalogDetailOpen, setCatalogDetailOpen] = useState(false);
@@ -692,8 +688,8 @@ export function HomeCatalogSearchContent() {
         <div className="relative overflow-hidden border-b border-white/15">
           <CatalogHeroGnawEdges />
 
-          <div className="relative z-[2] px-10 py-10 text-center sm:px-14 sm:py-12 md:px-20 md:py-14">
-            <h1 className="font-heading text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">
+          <div className="relative z-[2] px-5 py-8 text-center min-[375px]:px-7 sm:px-14 sm:py-12 md:px-20 md:py-14">
+            <h1 className="text-balance font-heading text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">
               {t("titleBefore")}{" "}
               <span className="font-extrabold text-white">
                 {t("titleHighlight")}
@@ -703,7 +699,7 @@ export function HomeCatalogSearchContent() {
               ) : null}
             </h1>
 
-            <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-white/80 md:mt-4 md:text-lg">
+            <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-white/80 min-[375px]:text-base md:mt-4 md:text-lg">
               {t("subtitle")}
             </p>
           </div>
@@ -773,7 +769,7 @@ export function HomeCatalogSearchContent() {
         />
       </div>
 
-      <div className="space-y-7">
+      <div className="space-y-5 sm:space-y-6 lg:space-y-7">
         {showLoading ? <CatalogResultGridSkeleton kind={kind} /> : null}
 
         {canSearch && isError ? (

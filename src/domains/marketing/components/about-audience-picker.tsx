@@ -23,10 +23,9 @@ export function AboutAudiencePicker({ value, onChange }: AboutAudiencePickerProp
           { value: "owner" as const, label: t("owner") },
         ]}
         ariaLabel={t("switchLabel")}
-        controlClassName="w-full border bg-muted/60 sm:w-auto"
+        controlClassName="border bg-muted/60"
         compact
-        stretch
-        className="w-full max-w-[14rem] sm:w-auto"
+        className="w-fit max-w-full"
       />
     </div>
   );

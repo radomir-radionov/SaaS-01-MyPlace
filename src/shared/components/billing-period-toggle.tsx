@@ -28,6 +28,7 @@ export function BillingPeriodToggle({
         { value: "annual", label: annualLabel },
       ]}
       ariaLabel={ariaLabel ?? monthlyLabel}
+      stretch
       controlClassName="border border-neutral-200"
     />
   );

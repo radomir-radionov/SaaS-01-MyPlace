@@ -83,7 +83,7 @@ function MessageMeta({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 text-[11px] leading-none",
+        "inline-flex shrink-0 items-center gap-1 text-xs leading-none",
         className,
       )}
     >
@@ -129,11 +129,11 @@ function MessageBubble({
   return (
     <div
       className={cn(
-        "max-w-[85%] overflow-hidden rounded-2xl text-sm",
+        "max-w-[92%] overflow-hidden rounded-2xl text-sm sm:max-w-[85%]",
         isOwn
           ? "bg-price/10 text-foreground ring-1 ring-price/20"
           : "bg-muted text-foreground",
-        hasImage ? "p-1" : "px-3 py-2",
+        hasImage ? "p-1" : "px-3 py-2 sm:px-3.5",
       )}
     >
       {hasImage ? (
@@ -241,7 +241,7 @@ function RequestedItemBanner({
       aria-label={viewLabel}
       className="mt-3 flex w-full gap-3 rounded-lg border border-border/60 bg-muted/40 p-3 text-left transition-colors hover:bg-muted/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 md:hidden"
     >
-      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md bg-neutral-100">
+      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md bg-muted">
         {item.image ? (
           <CatalogImage
             src={item.image}
@@ -264,13 +264,13 @@ function RequestedItemBanner({
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-muted">
+        <p className="font-mono text-xs font-bold uppercase tracking-wider text-brand-muted sm:tracking-widest">
           {label}
         </p>
         <p className="truncate text-sm font-semibold text-foreground">
           {item.name}
         </p>
-        <p className="font-mono text-[10px] font-bold uppercase tracking-widest text-brand-muted">
+        <p className="font-mono text-xs font-bold uppercase tracking-wider text-brand-muted sm:tracking-widest">
           {kindLabel}
         </p>
         <p className={catalogPriceRowClassName}>
@@ -488,7 +488,7 @@ export function ConversationMessagePanel({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="px-4 py-3">
+      <header className="px-3 py-3 sm:px-4">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="truncate font-heading text-lg font-semibold">
@@ -512,7 +512,7 @@ export function ConversationMessagePanel({
         ) : null}
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:px-4 sm:py-4">
         {isLoading ? (
           <div className="flex flex-col gap-3 py-2" aria-hidden>
             <div className="flex justify-start">
@@ -569,7 +569,7 @@ export function ConversationMessagePanel({
         )}
       </div>
 
-      <footer className="border-border p-4">
+      <footer className="border-border p-3 sm:p-4">
         <form
           className="mx-auto flex w-full max-w-3xl flex-col gap-3"
           onSubmit={(e) => {

@@ -48,7 +48,7 @@ export type BusinessLocationExperienceSectionProps = {
 };
 
 const LOCATION_CARD_CLASS = cn(
-  "business-card flex h-full min-w-0 flex-col p-5 md:max-[1219px]:w-full",
+  "business-card flex h-full min-w-0 flex-col p-4 min-[375px]:p-5 md:max-[1219px]:w-full",
   "min-[1220px]:col-span-1",
 );
 
@@ -67,7 +67,7 @@ function ExperienceEmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center gap-3 text-center">
-      <div className="rounded-lg bg-neutral-100 p-2">
+      <div className="rounded-lg bg-muted p-2">
         <Icon className="size-4 text-brand-muted" strokeWidth={2} aria-hidden />
       </div>
       <p className="text-sm text-brand-muted">{message}</p>
@@ -161,14 +161,14 @@ export function BusinessLocationExperienceSection({
   const portfolioEmptyMessage = tLoc("portfolioNotProvided");
 
   const portfolioCardClass = cn(
-    "business-card flex min-w-0 flex-col p-5 min-[1220px]:col-span-2",
+    "business-card flex min-w-0 flex-col p-4 min-[375px]:p-5 min-[1220px]:col-span-2",
     galleryImages.length > 0
       ? "min-[1220px]:h-full min-[1220px]:justify-between"
       : "min-h-64",
   );
 
   return (
-    <section className="mb-8 grid grid-cols-1 gap-6 min-[1220px]:grid-cols-3 min-[1220px]:items-stretch">
+    <section className="mb-6 grid grid-cols-1 gap-4 md:mb-8 md:gap-5 min-[1220px]:grid-cols-3 min-[1220px]:items-stretch min-[1220px]:gap-6">
       <LocationSideCard
         editable={editable}
         onEditContact={onEditContact}
@@ -180,7 +180,7 @@ export function BusinessLocationExperienceSection({
             {hasAddress ? (
               <>
                 <div className="mb-4 flex items-start gap-3">
-                  <div className="rounded-lg bg-neutral-100 p-2">
+                  <div className="rounded-lg bg-muted p-2">
                     <MapPin className="size-4 text-brand-muted" aria-hidden />
                   </div>
                   <div className="min-w-0">
@@ -188,7 +188,7 @@ export function BusinessLocationExperienceSection({
                       {address}
                     </p>
                     {areaLabel ? (
-                      <p className="text-[10px] uppercase tracking-wider text-brand-muted">
+                      <p className="text-xs uppercase tracking-wider text-brand-muted">
                         {areaLabel}
                       </p>
                     ) : null}
@@ -221,10 +221,10 @@ export function BusinessLocationExperienceSection({
                   {openingHoursStatus ? (
                     <span
                       className={cn(
-                        "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                        "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wider",
                         openingHoursStatus === "open"
                           ? "bg-emerald-50 text-emerald-700"
-                          : "bg-neutral-100 text-brand-text",
+                          : "bg-muted text-brand-text",
                       )}
                     >
                       {openingHoursStatus === "open"
@@ -394,7 +394,7 @@ export function BusinessLocationExperienceSection({
                 e.stopPropagation();
                 setGalleryOpen(true);
               }}
-              className="mt-4 min-[1220px]:mt-6 flex h-9 w-full items-center justify-center rounded-lg border border-brand-border text-[10px] font-black uppercase tracking-widest text-brand-muted transition-colors hover:bg-neutral-50"
+              className="mt-4 min-[1220px]:mt-6 flex h-9 w-full items-center justify-center rounded-lg border border-brand-border text-xs font-black uppercase tracking-widest text-brand-muted transition-colors hover:bg-muted"
             >
               {tLoc("viewFullGallery")}
             </button>

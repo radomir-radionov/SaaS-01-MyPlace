@@ -30,11 +30,7 @@ export function ScrollToTopButton({
   className,
 }: ScrollToTopButtonProps) {
   const [show, setShow] = useState(false);
-  const [portalReady, setPortalReady] = useState(false);
-
-  useEffect(() => {
-    setPortalReady(true);
-  }, []);
+  const portalReady = typeof document !== "undefined";
 
   useEffect(() => {
     const scrollEl = scrollContainerRef?.current ?? null;

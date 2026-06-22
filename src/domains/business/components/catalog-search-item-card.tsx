@@ -73,8 +73,7 @@ export function CatalogSearchItemCard({
     reviewCount: displayReviewCount,
   });
   const ratingLabel =
-    displayAverageRating(displayRatingValue, displayReviewCount) ??
-    tBusiness("catalogue.noRatingYet");
+    displayAverageRating(displayRatingValue, displayReviewCount) ?? "0";
   const imageFallback = (
     <CatalogMediaPlaceholder variant={isService ? "service" : "product"} />
   );

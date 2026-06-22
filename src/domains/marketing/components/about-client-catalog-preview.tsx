@@ -38,13 +38,13 @@ function PreviewListingCard({
         ) : null}
       </div>
       <div className="space-y-0.5 px-2 py-1.5 sm:px-2.5 sm:py-2">
-        <p className="truncate text-[10px] font-semibold text-slate-900 sm:text-[11px]">
+        <p className="truncate text-xs font-semibold text-slate-900">
           {listing.name}
         </p>
-        <p className="truncate text-[9px] text-slate-500 sm:text-[10px]">
+        <p className="truncate text-xs text-slate-500">
           {listing.category}
         </p>
-        <div className="flex items-center gap-0.5 text-[9px] text-slate-500 sm:text-[10px]">
+        <div className="flex items-center gap-0.5 text-xs text-slate-500">
           <Star className="size-2.5 fill-amber-400 text-amber-400" aria-hidden />
           <span>{listing.rating}</span>
         </div>
@@ -86,13 +86,13 @@ export function AboutClientCatalogPreview({
           </div>
 
           <div className="flex gap-1 rounded-full bg-slate-100/90 p-0.5">
-            <span className="flex-1 rounded-full bg-white px-2 py-1 text-center text-[9px] font-semibold text-slate-900 shadow-sm sm:text-[10px]">
+            <span className="flex-1 rounded-full bg-white px-2 py-1 text-center text-xs font-semibold text-slate-900 shadow-sm">
               {tabPages}
             </span>
-            <span className="flex-1 px-2 py-1 text-center text-[9px] font-medium text-slate-500 sm:text-[10px]">
+            <span className="flex-1 px-2 py-1 text-center text-xs font-medium text-slate-500">
               {tabServices}
             </span>
-            <span className="flex-1 px-2 py-1 text-center text-[9px] font-medium text-slate-500 sm:text-[10px]">
+            <span className="flex-1 px-2 py-1 text-center text-xs font-medium text-slate-500">
               {tabProducts}
             </span>
           </div>

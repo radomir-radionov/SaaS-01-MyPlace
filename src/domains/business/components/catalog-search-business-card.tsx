@@ -44,8 +44,7 @@ export function CatalogSearchBusinessCard({
     reviewCount: business.reviewCount,
   });
   const ratingLabel =
-    displayAverageRating(business.averageRating, business.reviewCount) ??
-    tBusiness("catalogue.noRatingYet");
+    displayAverageRating(business.averageRating, business.reviewCount) ?? "0";
   const addressLabel = business.address?.trim() || null;
   const businessHref = `/business/${business.slug}`;
 

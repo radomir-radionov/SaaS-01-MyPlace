@@ -25,7 +25,7 @@ export const dashboardDialogFormStackClass = "grid gap-3 py-4";
 
 /** Price input in seller modals — neutral black (not catalogue gradient). */
 export const dashboardDialogPriceInputClassName =
-  "text-sm font-semibold tabular-nums text-neutral-900";
+  "text-sm font-semibold tabular-nums text-foreground";
 
 /** Drop target while reordering sortable thumbnails/cards — brand ring on hovered slot. */
 export const dashboardDialogSortableDropTargetClass =
@@ -33,20 +33,20 @@ export const dashboardDialogSortableDropTargetClass =
 
 /** Small overlay control on portfolio thumbnails — red delete affordance. */
 export const dashboardDialogPortfolioRemoveButtonClass =
-  "absolute top-2 right-2 z-20 flex size-9 items-center justify-center rounded-full bg-white/95 text-destructive opacity-0 shadow-md transition-[opacity,box-shadow] hover:bg-white hover:shadow-lg focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-1 group-hover:opacity-100 group-focus-within:opacity-100 max-sm:opacity-100 disabled:pointer-events-none disabled:opacity-50";
+  "absolute top-2 right-2 z-20 flex size-9 items-center justify-center rounded-full bg-background/95 text-destructive opacity-0 shadow-md transition-[opacity,box-shadow] hover:bg-background hover:shadow-lg focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 group-hover:opacity-100 group-focus-within:opacity-100 max-sm:opacity-100 disabled:pointer-events-none disabled:opacity-50";
 
 /** Empty image slot — icon stays visible on muted dialog backgrounds. */
 export const dashboardDialogImageEmptyIconWrapClass =
-  "flex items-center justify-center rounded-full border border-neutral-300 bg-white shadow-sm";
+  "flex items-center justify-center rounded-full border border-border bg-background shadow-sm";
 
 /** Hover overlay on filled image slots — opaque scrim, icon only (no label text). */
 export const dashboardDialogImageHoverOverlayClass =
-  "absolute inset-0 z-10 flex items-center justify-center bg-neutral-900/75 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100";
+  "absolute inset-0 z-10 flex items-center justify-center bg-foreground/75 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100";
 
 /** Drag handle on catalog item secondary thumbnails — visible on hover. */
 export const dashboardDialogCatalogImageDragHandleClass =
-  "absolute left-1 top-1 z-20 flex size-7 cursor-grab items-center justify-center rounded-full bg-white/95 text-neutral-900 opacity-0 shadow-sm transition-opacity hover:bg-white active:cursor-grabbing focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-1 group-hover:opacity-100 group-focus-within:opacity-100 max-sm:opacity-100 disabled:pointer-events-none disabled:opacity-50";
+  "absolute left-1 top-1 z-20 flex size-7 cursor-grab items-center justify-center rounded-full bg-background/95 text-foreground opacity-0 shadow-sm transition-opacity hover:bg-background active:cursor-grabbing focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 group-hover:opacity-100 group-focus-within:opacity-100 max-sm:opacity-100 disabled:pointer-events-none disabled:opacity-50";
 
 /** Remove control on catalog item secondary thumbnails — visible on hover. */
 export const dashboardDialogCatalogImageRemoveButtonClass =
-  "absolute right-1 top-1 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-border bg-background text-neutral-900 opacity-0 shadow-sm transition-opacity hover:bg-muted/60 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-1 group-hover:opacity-100 group-focus-within:opacity-100 max-sm:opacity-100 disabled:pointer-events-none disabled:opacity-50";
+  "absolute right-1 top-1 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-border bg-background text-foreground opacity-0 shadow-sm transition-opacity hover:bg-muted/60 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 group-hover:opacity-100 group-focus-within:opacity-100 max-sm:opacity-100 disabled:pointer-events-none disabled:opacity-50";

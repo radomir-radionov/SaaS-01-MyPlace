@@ -395,6 +395,8 @@ export function BusinessCatalogueSection({
               ]}
               ariaLabel={t("catalogue.title")}
               className="w-fit shrink-0 self-start"
+              compact
+              size="sm"
               scrollable
             />
           </div>
@@ -423,8 +425,9 @@ export function BusinessCatalogueSection({
                 }),
               }))}
               ariaLabel={t("catalogue.categoryFilter")}
-              className="min-w-0 flex-1"
+              className="w-fit max-w-full"
               compact
+              size="sm"
               scrollable
             />
           </div>

@@ -3,6 +3,7 @@
 import * as React from "react";
 import {
   BookOpen,
+  ChevronRight,
   CircleHelp,
   CreditCard,
   Info,
@@ -100,6 +101,10 @@ export function UserAccountMenuDropdown({
   const portal = useCreatePortalSession();
 
   const [menuOpen, setMenuOpen] = React.useState(false);
+  const [helpSubOpen, setHelpSubOpen] = React.useState(false);
+  const helpSubCloseTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
   const [plansOpen, setPlansOpen] = React.useState(false);
   const [pendingTier, setPendingTier] = React.useState<SubscriptionTier | null>(
     null,
@@ -128,6 +133,67 @@ export function UserAccountMenuDropdown({
   }
 
   const isInsideMobileSheet = onNavigate != null;
+  // Radix SubContent always opens horizontally; sidebar menus need a panel above Help.
+  const useTopHelpSubmenu = side !== undefined && side !== "bottom";
+  const isHelpSectionActive = isUserMenuLinkActive(pathname, "/help");
+
+  React.useEffect(() => {
+    if (!menuOpen) {
+      setHelpSubOpen(false);
+    }
+  }, [menuOpen]);
+
+  React.useEffect(
+    () => () => {
+      if (helpSubCloseTimerRef.current) {
+        clearTimeout(helpSubCloseTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  function openHelpSubmenu() {
+    if (helpSubCloseTimerRef.current) {
+      clearTimeout(helpSubCloseTimerRef.current);
+      helpSubCloseTimerRef.current = null;
+    }
+    setHelpSubOpen(true);
+  }
+
+  function scheduleCloseHelpSubmenu() {
+    if (helpSubCloseTimerRef.current) {
+      clearTimeout(helpSubCloseTimerRef.current);
+    }
+    helpSubCloseTimerRef.current = setTimeout(() => {
+      setHelpSubOpen(false);
+      helpSubCloseTimerRef.current = null;
+    }, 120);
+  }
+
+  const helpLinkItems = (
+    <>
+      <DropdownMenuItem
+        asChild
+        className={userMenuItemClass(isUserMenuLinkActive(pathname, "/help/faq"))}
+        onSelect={closeMenu}
+      >
+        <Link href="/help/faq" prefetch={false}>
+          <BookOpen className="size-4" />
+          {tHelp("faq")}
+        </Link>
+      </DropdownMenuItem>
+      <DropdownMenuItem
+        asChild
+        className={userMenuItemClass(isUserMenuLinkActive(pathname, "/help/contact"))}
+        onSelect={closeMenu}
+      >
+        <Link href="/help/contact" prefetch={false}>
+          <MessageCircle className="size-4" />
+          {tHelp("contact")}
+        </Link>
+      </DropdownMenuItem>
+    </>
+  );
 
   function handlePlansOpenChange(open: boolean) {
     setPlansOpen(open);
@@ -205,7 +271,8 @@ export function UserAccountMenuDropdown({
         <DropdownMenuContent
           side={side}
           align={align}
-          className="w-64 rounded-xl border-neutral-200 p-0 shadow-lg"
+          collisionPadding={16}
+          className="w-64 overflow-visible rounded-xl border-neutral-200 p-0 shadow-lg"
           onCloseAutoFocus={
             isInsideMobileSheet ? (event) => event.preventDefault() : undefined
           }
@@ -234,7 +301,7 @@ export function UserAccountMenuDropdown({
             ) : null}
           </div>
           <DropdownMenuSeparator className="m-0 bg-neutral-200" />
-          <div className="p-1">
+          <div className="overflow-visible p-1">
             <DropdownMenuItem
               asChild
               className={userMenuItemClass(isUserMenuLinkActive(pathname, "/profile"))}
@@ -277,36 +344,55 @@ export function UserAccountMenuDropdown({
                 </Link>
               </DropdownMenuItem>
             ) : null}
-            <DropdownMenuSub>
-              <DropdownMenuSubTrigger
-                className={userMenuSubTriggerClass(isUserMenuLinkActive(pathname, "/help"))}
+            {useTopHelpSubmenu ? (
+              <div
+                className="relative"
+                onPointerEnter={openHelpSubmenu}
+                onPointerLeave={scheduleCloseHelpSubmenu}
               >
-                <CircleHelp className="size-4" />
-                {tHelp("help")}
-              </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="rounded-xl border-neutral-200">
+                {helpSubOpen ? (
+                  <div
+                    className="absolute inset-x-0 bottom-full z-50 pb-1"
+                    role="group"
+                    aria-label={tHelp("help")}
+                  >
+                    <div className="rounded-xl border border-neutral-200 bg-popover p-1 shadow-lg">
+                      {helpLinkItems}
+                    </div>
+                  </div>
+                ) : null}
                 <DropdownMenuItem
-                  asChild
-                  className={userMenuItemClass(isUserMenuLinkActive(pathname, "/help/faq"))}
-                  onSelect={closeMenu}
+                  className={userMenuSubTriggerClass(isHelpSectionActive)}
+                  data-state={helpSubOpen ? "open" : "closed"}
+                  onSelect={(event) => {
+                    event.preventDefault();
+                    setHelpSubOpen((open) => !open);
+                  }}
                 >
-                  <Link href="/help/faq" prefetch={false}>
-                    <BookOpen className="size-4" />
-                    {tHelp("faq")}
-                  </Link>
+                  <CircleHelp className="size-4" />
+                  {tHelp("help")}
+                  <ChevronRight
+                    className={cn(
+                      "ml-auto size-4 transition-transform",
+                      helpSubOpen && "-rotate-90",
+                    )}
+                    aria-hidden
+                  />
                 </DropdownMenuItem>
-                <DropdownMenuItem
-                  asChild
-                  className={userMenuItemClass(isUserMenuLinkActive(pathname, "/help/contact"))}
-                  onSelect={closeMenu}
+              </div>
+            ) : (
+              <DropdownMenuSub>
+                <DropdownMenuSubTrigger
+                  className={userMenuSubTriggerClass(isHelpSectionActive)}
                 >
-                  <Link href="/help/contact" prefetch={false}>
-                    <MessageCircle className="size-4" />
-                    {tHelp("contact")}
-                  </Link>
-                </DropdownMenuItem>
-              </DropdownMenuSubContent>
-            </DropdownMenuSub>
+                  <CircleHelp className="size-4" />
+                  {tHelp("help")}
+                </DropdownMenuSubTrigger>
+                <DropdownMenuSubContent className="rounded-xl border-neutral-200">
+                  {helpLinkItems}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
+            )}
           </div>
           {showLogOut ? (
             <>

@@ -236,7 +236,7 @@ export function CatalogFiltersMenu({
           <SlidersHorizontal className="size-4 shrink-0" aria-hidden />
           <span className="max-[439px]:hidden">{toggleLabel}</span>
           {activeFilterCount > 0 ? (
-            <span className="rounded-full bg-primary px-1.5 py-0.5 text-[10px] font-semibold leading-none text-primary-foreground max-[439px]:absolute max-[439px]:-right-1 max-[439px]:-top-1 max-[439px]:size-4 max-[439px]:p-0 max-[439px]:text-[9px]">
+            <span className="rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold leading-none text-primary-foreground max-[439px]:absolute max-[439px]:-right-1 max-[439px]:-top-1 max-[439px]:size-5 max-[439px]:p-0">
               {activeFilterCount}
             </span>
           ) : null}

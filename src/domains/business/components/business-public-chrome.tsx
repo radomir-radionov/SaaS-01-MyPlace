@@ -58,7 +58,7 @@ export function BusinessPublicChrome({
               <Heart className="size-4" aria-hidden />
               {favoritesCount > 0 ? (
                 <span
-                  className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-accent px-1 text-[10px] font-bold text-white"
+                  className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-accent px-1 text-xs font-bold text-white"
                   aria-hidden
                 >
                   {favoritesCount > 99 ? "99+" : favoritesCount}

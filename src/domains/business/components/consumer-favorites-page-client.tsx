@@ -417,8 +417,7 @@ export function ConsumerFavoritesPageClient() {
             }))}
             ariaLabel={tHome("filters.typeLabel")}
             compact
-            stretch
-            className="min-w-0"
+            className="w-fit max-w-full"
           />
           <CatalogPriceRangeInput
             id="favorites-price-range"

@@ -1,23 +1,23 @@
 "use client";
 
-import { ExternalLink, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
-import { Link } from "@/shared/i18n/navigation";
+import { Link, useRouter } from "@/shared/i18n/navigation";
 import { BusinessLogoAvatar } from "@/domains/business/components/business-brand-image";
 import { cn } from "@/shared/lib/utils";
 
 export const DASHBOARD_PAGES_GRID_CLASS =
-  "grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-4";
+  "grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3 sm:gap-4";
 
 const pageCardShellClass = cn(
-  "group relative flex h-full min-h-[11rem] min-w-[240px] flex-col overflow-hidden",
+  "group relative flex h-full min-h-[11rem] min-w-0 flex-col overflow-hidden",
   "rounded-2xl border border-border/50 bg-card shadow-none",
   "shadow-[0_1px_2px_hsl(0_0%_0%/0.04)]",
   "transition-[transform,box-shadow,border-color] duration-300 ease-out",
-  "hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
+  "hover:-translate-y-0.5 hover:border-ring/40 hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
 );
 
 const pageCardViewLiveClass = cn(
@@ -61,11 +61,26 @@ export function DashboardPageGridCard({
   onDelete,
   deleteLabel,
 }: DashboardPageGridCardProps) {
+  const router = useRouter();
+
+  const openEditor = () => {
+    router.push(editHref);
+  };
+
   return (
     <Card
+      role="link"
+      tabIndex={0}
+      onClick={openEditor}
+      onKeyDown={(event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        openEditor();
+      }}
       className={cn(
         pageCardShellClass,
-        isExample && "ring-1 ring-neutral-200 hover:ring-neutral-300",
+        "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        isExample && "ring-1 ring-border hover:ring-ring/40",
       )}
     >
       <div className="flex flex-1 flex-col gap-3 p-4">
@@ -79,7 +94,7 @@ export function DashboardPageGridCard({
               {badge ? (
                 <Badge
                   variant={badgeVariant}
-                  className="shrink-0 rounded-full px-2 text-[10px] font-medium"
+                  className="shrink-0 rounded-full px-2 text-xs font-medium"
                 >
                   {badge}
                 </Badge>
@@ -122,7 +137,7 @@ export function DashboardPageCreateCard({
     <button
       type="button"
       className={cn(
-        "group h-full min-h-[11rem] w-full min-w-[240px] text-left",
+        "group h-full min-h-[11rem] w-full min-w-0 text-left",
         disabled && "cursor-not-allowed opacity-60",
       )}
       aria-label={ariaLabel}
@@ -136,18 +151,21 @@ export function DashboardPageCreateCard({
           "border border-dashed border-border/60 bg-muted/30 shadow-none",
           "transition-[transform,box-shadow,border-color,background-color] duration-300 ease-out",
           !disabled &&
-            "hover:-translate-y-0.5 hover:border-neutral-400 hover:bg-neutral-50 hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.06)]",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2",
+            "hover:-translate-y-0.5 hover:border-ring/60 hover:bg-muted hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.06)]",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         )}
       >
         <span
           className={cn(
             "flex size-12 items-center justify-center rounded-full",
             "bg-muted text-muted-foreground",
-            "transition-colors group-hover:bg-neutral-200 group-hover:text-neutral-900",
+            "transition-colors group-hover:bg-accent group-hover:text-accent-foreground",
           )}
         >
           <Plus className="size-6" aria-hidden />
+        </span>
+        <span className="text-center text-sm font-medium text-muted-foreground transition-colors group-hover:text-foreground">
+          {ariaLabel}
         </span>
       </Card>
     </button>
@@ -180,7 +198,7 @@ function PageAvatar({
       aria-hidden
       className={cn(
         "flex size-11 shrink-0 items-center justify-center rounded-full",
-        "bg-neutral-100 text-sm font-semibold text-neutral-700 ring-2 ring-background",
+        "bg-muted text-sm font-semibold text-muted-foreground ring-2 ring-background",
       )}
     >
       {initial}
@@ -204,43 +222,56 @@ function PageCardActions({
   deleteLabel?: string;
 }>) {
   return (
-    <div className="mt-auto flex items-center justify-between gap-3 pt-1">
+    <div
+      className={cn(
+        "pointer-events-none mt-auto flex items-center justify-center gap-1.5 pt-1 opacity-0",
+        "transition-opacity duration-200",
+        "group-hover:pointer-events-auto group-hover:opacity-100",
+        "group-focus-within:pointer-events-auto group-focus-within:opacity-100",
+      )}
+      onClick={(event) => event.stopPropagation()}
+      onKeyDown={(event) => event.stopPropagation()}
+    >
       <Link
         href={editHref}
         aria-label={editLabel}
         title={editLabel}
         className={cn(
-          "group/edit inline-flex size-8 shrink-0 items-center justify-center rounded-full text-foreground",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2",
+          "group/edit inline-flex size-8 shrink-0 items-center justify-center rounded-full",
+          "bg-amber-50 text-amber-700 transition-colors hover:bg-amber-100 hover:text-amber-800 hover:ring-1 hover:ring-amber-200",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2",
         )}
       >
         <Pencil className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
       </Link>
-      <div className="flex shrink-0 items-center gap-1.5">
-        {onDelete && deleteLabel ? (
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-8 rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-            onClick={onDelete}
-            aria-label={deleteLabel}
-            title={deleteLabel}
-          >
-            <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden />
-          </Button>
-        ) : null}
-        <Link
-          href={viewHref}
-          target="_blank"
-          rel="noopener noreferrer"
-          title={viewLabel}
-          aria-label={viewLabel}
-          className={pageCardViewLiveClass}
+
+      <Link
+        href={viewHref}
+        target="_blank"
+        rel="noopener noreferrer"
+        title={viewLabel}
+        aria-label={viewLabel}
+        className={pageCardViewLiveClass}
+      >
+        <ExternalLink className="size-3.5" aria-hidden />
+      </Link>
+
+      {onDelete && deleteLabel ? (
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="size-8 rounded-full bg-red-50 text-red-700 transition-colors hover:bg-red-100 hover:text-red-800 hover:ring-1 hover:ring-red-200 focus-visible:ring-red-400"
+          onClick={(event) => {
+            event.stopPropagation();
+            onDelete();
+          }}
+          aria-label={deleteLabel}
+          title={deleteLabel}
         >
-          <ExternalLink className="size-3.5" aria-hidden />
-        </Link>
-      </div>
+          <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden />
+        </Button>
+      ) : null}
     </div>
   );
 }

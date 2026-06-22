@@ -50,7 +50,7 @@ type PricingCardProps = Readonly<{
 
 function PlanTopBadge({ label }: Readonly<{ label: string }>) {
   return (
-    <div className="absolute -top-4 left-1/2 z-10 -translate-x-1/2 rounded-full px-4 py-1 text-sm font-bold brand-cta-gradient shadow-lg">
+    <div className="absolute -top-3.5 left-1/2 z-10 -translate-x-1/2 rounded-full px-3 py-0.5 text-xs font-bold brand-cta-gradient shadow-lg md:-top-4 md:px-4 md:py-1 md:text-sm">
       {label}
     </div>
   );
@@ -87,18 +87,18 @@ function PricingCard({
     <>
       {topBadgeLabel ? <PlanTopBadge label={topBadgeLabel} /> : null}
 
-      <div className="mb-8">
-        <h3 className="mb-2 text-2xl font-bold">{title}</h3>
-        <div className="mb-4 flex items-baseline gap-1">
-          <span className="catalog-price text-4xl font-bold tabular-nums">{price}</span>
+      <div className="mb-6 md:mb-8">
+        <h3 className="mb-1.5 text-xl font-bold md:mb-2 md:text-2xl">{title}</h3>
+        <div className="mb-3 flex items-baseline gap-1 md:mb-4">
+          <span className="catalog-price text-3xl font-bold tabular-nums md:text-4xl">{price}</span>
           {period ? (
-            <span className="text-muted-foreground">{period}</span>
+            <span className="text-sm text-muted-foreground md:text-base">{period}</span>
           ) : null}
         </div>
-        <p className="text-muted-foreground">{description}</p>
+        <p className="text-sm text-muted-foreground md:text-base">{description}</p>
       </div>
 
-      <ul className="mb-8 min-h-0 flex-1 space-y-4">
+      <ul className="mb-6 min-h-0 flex-1 space-y-3 md:mb-8 md:space-y-4">
         {features.map((feature) => (
           <li key={feature} className="flex items-start gap-3 text-sm">
             <Check
@@ -116,7 +116,7 @@ function PricingCard({
           type="button"
           variant={ctaVariant === "default" ? "ghost" : ctaVariant}
           className={cn(
-            "mt-auto h-12 w-full shrink-0 rounded-full text-lg",
+            "mt-auto h-11 w-full shrink-0 rounded-full text-base md:h-12 md:text-lg",
             ctaVariant === "default" && "brand-cta-gradient-current",
           )}
           disabled
@@ -127,7 +127,7 @@ function PricingCard({
         <Button
           type="button"
           variant={ctaVariant === "default" ? "gradient" : ctaVariant}
-          className="mt-auto h-12 w-full shrink-0 text-lg"
+          className="mt-auto h-11 w-full shrink-0 text-base md:h-12 md:text-lg"
           disabled={isPlanActionPending}
           onClick={onSelectPlan}
         >
@@ -144,7 +144,7 @@ function PricingCard({
         <Link href={ctaHref} className="mt-auto block shrink-0">
           <Button
             variant={ctaVariant === "default" ? "gradient" : ctaVariant}
-            className="h-12 w-full text-lg"
+            className="h-11 w-full text-base md:h-12 md:text-lg"
           >
             {cta}
           </Button>
@@ -161,7 +161,7 @@ function PricingCard({
           useEmphasisScale && "md:scale-105",
         )}
       >
-        <div className="relative flex min-h-full flex-1 flex-col rounded-[calc(1rem-2px)] bg-card p-8">
+        <div className="relative flex min-h-full flex-1 flex-col rounded-[calc(1rem-2px)] bg-card p-5 sm:p-6 md:p-8">
           {cardContent}
         </div>
       </div>
@@ -169,7 +169,7 @@ function PricingCard({
   }
 
   return (
-    <div className="relative flex h-full flex-col rounded-2xl border border-border bg-card p-8 shadow-sm">
+    <div className="relative flex h-full flex-col rounded-2xl border border-border bg-card p-5 shadow-sm sm:p-6 md:p-8">
       {cardContent}
     </div>
   );
@@ -267,7 +267,7 @@ export function PricingPlansSection() {
         </span>
       </div>
 
-      <div className="grid w-full gap-8 md:grid-cols-2 md:items-stretch">
+      <div className="grid w-full gap-5 md:grid-cols-2 md:items-stretch md:gap-8">
       <PricingCard
         title={t("cards.free.title")}
         price={t("cards.free.price")}

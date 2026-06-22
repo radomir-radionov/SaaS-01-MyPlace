@@ -49,7 +49,7 @@ export type BusinessCatalogueItemDetailDialogProps = {
 };
 
 const DETAIL_THUMBNAIL_MAX = 6;
-const DETAIL_DIALOG_BTN = "!h-8 text-xs sm:!h-9";
+const DETAIL_DIALOG_BTN = "!h-8 text-xs sm:!h-9 sm:text-sm";
 
 function CatalogueTagPill({
   children,
@@ -61,10 +61,10 @@ function CatalogueTagPill({
   return (
     <span
       className={cn(
-        "inline-flex w-fit rounded-full border px-3 py-1 font-mono text-[10px] font-black uppercase tracking-widest",
+        "inline-flex w-fit rounded-full border px-2.5 py-1 font-mono text-xs font-black uppercase tracking-wider sm:px-3 sm:tracking-widest",
         variant === "primary"
-          ? "border-brand-border bg-neutral-50 text-brand-muted"
-          : "catalog-category-pill px-3 py-1 font-mono text-[10px] font-black uppercase tracking-widest",
+          ? "border-brand-border bg-muted text-brand-muted"
+          : "catalog-category-pill px-2.5 py-1 font-mono text-xs font-black uppercase tracking-wider sm:px-3 sm:tracking-widest",
       )}
     >
       {children}
@@ -227,7 +227,7 @@ export function BusinessCatalogueItemDetailDialog({
   const descriptionText =
     isDescriptionExpanded || !hasLongDescription
       ? description
-      : `${description.slice(0, DESCRIPTION_PREVIEW_LIMIT).trimEnd()}...`;
+      : `${description.slice(0, DESCRIPTION_PREVIEW_LIMIT).trimEnd()}…`;
 
   const handlePrimaryAction = () => {
     if (onAddToRequest) {
@@ -274,7 +274,7 @@ export function BusinessCatalogueItemDetailDialog({
     >
       <DialogContent
         className={cn(
-          "business-card !fixed !left-1/2 !top-1/2 !z-50 !w-[min(626px,calc(100vw-1.5rem))] !max-w-[min(626px,calc(100vw-1.5rem))] !-translate-x-1/2 !-translate-y-1/2 gap-0 overflow-visible border-brand-border p-0 sm:rounded-2xl",
+          "business-card !fixed !left-1/2 !top-1/2 !z-50 !w-[min(626px,calc(100vw-1rem))] !max-w-[min(626px,calc(100vw-1rem))] !-translate-x-1/2 !-translate-y-1/2 gap-0 overflow-visible border-brand-border p-0 sm:!w-[min(626px,calc(100vw-1.5rem))] sm:!max-w-[min(626px,calc(100vw-1.5rem))] sm:rounded-2xl",
           "[&>button:not([aria-label])]:hidden",
           showReviews
             ? "!h-[min(680px,calc(100vh-1.5rem))]"
@@ -285,7 +285,7 @@ export function BusinessCatalogueItemDetailDialog({
           {showReviews ? t("catalogue.detail.reviewsTitle") : item.name}
         </DialogTitle>
         <DialogClose
-          className="absolute -top-5 right-2 z-30 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-brand-border bg-background/95 text-brand-muted shadow-sm backdrop-blur transition-colors hover:bg-neutral-100 hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2"
+          className="absolute -top-5 right-2 z-30 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-brand-border bg-background/95 text-brand-muted shadow-sm backdrop-blur transition-colors hover:bg-muted hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           aria-label={t("catalogue.detail.close")}
         >
           <X className="h-4 w-4" />
@@ -321,7 +321,7 @@ export function BusinessCatalogueItemDetailDialog({
           ) : (
             <div className="max-h-[min(680px,calc(100vh-1.5rem))] overflow-y-auto">
               <div className="flex min-h-0 flex-col">
-                <div className="flex flex-col gap-4 p-4 sm:p-6">
+                <div className="flex flex-col gap-4 p-3 min-[375px]:p-4 sm:p-6">
                   <div className="flex items-stretch justify-center gap-2 sm:gap-3">
                     {allImages.length > 1 ? (
                       <div className="flex w-9 min-h-0 shrink-0 flex-col gap-1 sm:w-10">
@@ -378,7 +378,7 @@ export function BusinessCatalogueItemDetailDialog({
                               {failedImages.includes(displayImageUrl) ? (
                                 <CatalogMediaPlaceholder
                                   variant={isService ? "service" : "product"}
-                                  className="h-full w-full bg-neutral-100"
+                                  className="h-full w-full bg-muted"
                                   iconClassName="size-3 opacity-60 sm:size-4"
                                 />
                               ) : (
@@ -398,7 +398,7 @@ export function BusinessCatalogueItemDetailDialog({
                                 />
                               )}
                               {isOverflowSlot && !isViewingHiddenImage ? (
-                                <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/55 text-[10px] font-semibold text-white sm:text-xs">
+                                <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/55 text-xs font-semibold text-white">
                                   +{hiddenImageCount}
                                 </span>
                               ) : null}
@@ -407,8 +407,8 @@ export function BusinessCatalogueItemDetailDialog({
                         })}
                       </div>
                     ) : null}
-                    <div className="shrink-0 w-[210px] sm:w-[250px]">
-                      <div className="overflow-hidden rounded-xl border border-brand-border bg-neutral-100">
+                    <div className="w-[min(66vw,210px)] shrink-0 sm:w-[250px]">
+                      <div className="overflow-hidden rounded-xl border border-brand-border bg-muted">
                         <div className="aspect-[3/4] w-full">
                           {showImage ? (
                             // eslint-disable-next-line @next/next/no-img-element
@@ -445,14 +445,14 @@ export function BusinessCatalogueItemDetailDialog({
                         <span
                           className={cn(
                             catalogPriceDetailClassName,
-                            "text-2xl font-black leading-none sm:text-3xl",
+                            "text-xl font-black leading-none min-[375px]:text-2xl sm:text-3xl",
                           )}
                         >
                           {formattedPrice}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-4">
-                        <h2 className="min-w-0 flex-1 text-xl font-bold tracking-tight text-brand-text sm:text-2xl">
+                        <h2 className="min-w-0 flex-1 text-balance text-lg font-bold tracking-tight text-brand-text min-[375px]:text-xl sm:text-2xl">
                           {item.name}
                         </h2>
                       </div>

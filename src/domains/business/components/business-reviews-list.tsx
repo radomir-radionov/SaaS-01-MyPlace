@@ -241,7 +241,7 @@ export function BusinessReviewsList({
                       className={cn(
                         "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted text-foreground",
                         compact
-                          ? "size-7 text-[11px] font-semibold"
+                          ? "size-7 text-xs font-semibold"
                           : "size-8 text-xs font-semibold",
                       )}
                       aria-hidden="true"

@@ -19,6 +19,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
+import { cn } from "@/shared/lib/utils";
 
 export type CatalogResultSort = "newest" | "highest" | "lowest";
 
@@ -117,9 +118,8 @@ function CatalogBrowseKindToggle({
       onChange={onChange}
       options={options}
       ariaLabel={ariaLabel}
-      className={className}
+      className={cn(className, "w-fit max-w-full")}
       compact
-      stretch
     />
   );
 }
@@ -205,7 +205,7 @@ export function CatalogSearchToolbar({
     (hasActiveCategoryLocationFilters && Boolean(activeFiltersCountLabel));
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-2.5 rounded-lg border border-border bg-card p-3 shadow-xs">
+    <div className="flex w-full min-w-0 flex-col gap-2.5 rounded-lg border border-border bg-card p-2.5 shadow-xs min-[375px]:p-3 md:p-4">
       <div className="flex min-w-0 items-center gap-2">
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">{searchLabel}</span>
@@ -286,9 +286,9 @@ export function CatalogSearchToolbar({
           ) : null}
 
           {showDesktopFilterRow ? (
-            <div className="hidden min-w-0 items-center gap-2 lg:flex">
+            <div className="hidden min-w-0 flex-wrap items-center gap-2 lg:flex">
               {showCategoryLocation && filterFields != null ? (
-                <div className="flex shrink-0 items-center gap-1.5">
+                <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                   <CatalogFilterFields {...filterFields} layout="inline" />
                 </div>
               ) : null}

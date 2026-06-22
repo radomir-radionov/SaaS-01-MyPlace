@@ -49,8 +49,8 @@ export function RequestStatusBadge({
   return (
     <span
       className={cn(
-        "inline-flex w-fit items-center rounded-full px-2.5 py-1 text-[11px] font-semibold leading-none",
-        tone === "neutral" && "bg-neutral-100 text-neutral-600",
+        "inline-flex w-fit items-center rounded-full px-2.5 py-1 text-xs font-semibold leading-none",
+        tone === "neutral" && "bg-muted text-muted-foreground",
         tone === "info" && "bg-sky-50 text-sky-700",
         tone === "attention" && "bg-price/10 text-price",
         className,

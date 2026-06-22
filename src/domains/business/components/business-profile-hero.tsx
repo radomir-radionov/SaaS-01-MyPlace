@@ -129,7 +129,7 @@ export function BusinessProfileCard({
   const descriptionText =
     isDescriptionExpanded || !hasLongDescription
       ? description
-      : `${description.slice(0, DESCRIPTION_PREVIEW_LIMIT).trimEnd()}...`;
+      : `${description.slice(0, DESCRIPTION_PREVIEW_LIMIT).trimEnd()}…`;
   const address =
     editable && basicsDraft ? basicsDraft.address : business.address;
   const addressLabel = address?.trim() || null;
@@ -186,7 +186,7 @@ export function BusinessProfileCard({
         className={cn(
           "business-btn-secondary flex h-10 items-center justify-center gap-2 rounded-lg",
           compact
-            ? "min-w-[8.75rem] self-start px-6 py-2 text-sm font-semibold max-[648px]:w-full max-[648px]:min-w-0 max-[648px]:self-stretch"
+            ? "min-w-[8.75rem] self-start px-4 py-2 text-sm font-semibold max-[648px]:w-full max-[648px]:min-w-0 max-[648px]:self-stretch sm:px-6"
             : "shrink-0 !px-4 !py-2",
         )}
       >
@@ -276,7 +276,7 @@ export function BusinessProfileCard({
   return (
     <div
       className={cn(
-        "business-card relative mb-8 overflow-hidden p-5 max-[648px]:p-4 md:p-6 xl:px-10 xl:py-8",
+        "business-card relative mb-6 overflow-hidden p-4 min-[375px]:p-5 md:mb-8 md:p-5 xl:px-6 xl:py-5",
         editableWorkspaceShellClasses(editable),
       )}
     >
@@ -296,7 +296,7 @@ export function BusinessProfileCard({
           {profileCornerActions}
         </div>
         <div className="min-w-0 space-y-2">
-          <h1 className="text-xl font-bold tracking-tight text-brand-text">
+          <h1 className="text-balance text-xl font-bold tracking-tight text-brand-text min-[375px]:text-2xl">
             {name}
           </h1>
           <div className="space-y-1">
@@ -319,7 +319,7 @@ export function BusinessProfileCard({
         />
         <div className="col-start-2 row-start-1 min-w-0 space-y-2">
           <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-            <h1 className="min-w-0 text-2xl font-bold tracking-tight text-brand-text">
+            <h1 className="min-w-0 text-balance text-2xl font-bold tracking-tight text-brand-text lg:text-3xl">
               {name}
             </h1>
             {profileTitleActions}
@@ -337,15 +337,15 @@ export function BusinessProfileCard({
       </div>
 
       {/* Desktop — actions beside title */}
-      <div className="hidden items-start gap-8 xl:flex">
+      <div className="hidden items-start gap-5 xl:flex">
         <ProfileAvatar {...avatarProps} />
-        <div className="min-w-0 flex-grow space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="min-w-0 flex-1 space-y-1">
-              <h1 className="text-3xl font-bold tracking-tight text-brand-text">
+        <div className="min-w-0 flex-grow space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <h1 className="text-balance text-2xl font-bold tracking-tight text-brand-text 2xl:text-3xl">
                 {name}
               </h1>
-              <div className="flex flex-wrap items-center gap-3 text-sm font-medium text-brand-muted">
+              <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium text-brand-muted 2xl:text-sm">
                 <span>@{business.slug}</span>
                 <span aria-hidden>&bull;</span>
                 <span
@@ -372,7 +372,7 @@ export function BusinessProfileCard({
           </div>
           {description ? profileDescription : null}
           {profileAddress ? (
-            <div className="flex flex-wrap items-center gap-6 pt-2">
+            <div className="flex flex-wrap items-center gap-4 pt-1">
               {profileAddress}
             </div>
           ) : null}
@@ -400,7 +400,7 @@ function ProfileAvatar({
   const avatar = (
     <div
       className={cn(
-        "relative z-10 h-24 w-24 shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-white shadow-sm md:h-28 md:w-28 md:rounded-3xl xl:h-32 xl:w-32",
+        "relative z-10 h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-white shadow-sm min-[375px]:h-24 min-[375px]:w-24 md:h-28 md:w-28 md:rounded-3xl xl:h-28 xl:w-28",
         editable && "group/avatar",
       )}
     >
@@ -413,7 +413,7 @@ function ProfileAvatar({
           className="object-cover"
         />
       ) : (
-        <div className="flex h-full w-full items-center justify-center bg-neutral-100 text-3xl font-bold text-brand-muted">
+        <div className="flex h-full w-full items-center justify-center bg-muted text-3xl font-bold text-brand-muted">
           {business.name.charAt(0)}
         </div>
       )}

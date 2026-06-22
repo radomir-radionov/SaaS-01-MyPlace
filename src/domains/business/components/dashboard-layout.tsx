@@ -289,10 +289,10 @@ function DashboardNavItem({
           {!collapsed && item.badgeCount != null ? (
             <span
               className={cn(
-                "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums transition-all duration-200 ease-out",
+                "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-xs font-bold tabular-nums transition-all duration-200 ease-out",
                 isActive
                   ? "scale-105 bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] text-white"
-                  : "bg-neutral-100 text-neutral-600 group-hover:scale-105 group-hover:bg-neutral-200 group-hover:text-neutral-900",
+                  : "bg-muted text-muted-foreground group-hover:scale-105 group-hover:bg-accent group-hover:text-accent-foreground",
               )}
               aria-hidden
             >
@@ -622,7 +622,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
                 </Button>
               </SheetTrigger>
               <SheetContent
-                className="w-[300px] sm:w-[400px]"
+                className="w-[min(calc(100vw-1.5rem),20rem)] sm:w-[24rem]"
                 aria-label={t("layout.menuSheetLabel")}
               >
                 <div className="mt-8 flex flex-col gap-2">
@@ -648,10 +648,10 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
           className={cn(
             "mx-auto w-full max-w-none",
             isPageEditorWorkspace(pathname)
-              ? "flex min-h-0 flex-1 flex-col px-3 pb-4 pt-0 md:px-5 md:pb-6 md:pt-0"
+              ? "flex min-h-0 flex-1 flex-col px-3 pb-4 pt-0 sm:px-4 md:px-5 md:pb-6 md:pt-0 lg:px-6"
               : isRequestsWorkspace(pathname)
                 ? "flex min-h-0 flex-1 flex-col p-0"
-                : "px-3 py-4 md:px-5 md:py-6",
+                : "px-3 py-4 sm:px-4 md:px-5 md:py-6 lg:px-6",
           )}
         >
           {children}

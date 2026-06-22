@@ -98,7 +98,7 @@ export function BusinessCatalogueItemCard({
         {dragHandleProps ? (
           <button
             type="button"
-            className="absolute left-2 top-2 z-10 flex h-9 w-9 cursor-grab items-center justify-center rounded-full bg-white/90 text-brand-muted shadow-sm active:cursor-grabbing hover:bg-white hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2"
+            className="absolute left-2 top-2 z-10 flex h-9 w-9 cursor-grab items-center justify-center rounded-full bg-background/90 text-brand-muted shadow-sm active:cursor-grabbing hover:bg-background hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             aria-label={dragHandleLabel}
             {...dragHandleProps}
             onClick={(e) => {

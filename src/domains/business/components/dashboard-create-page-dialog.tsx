@@ -153,7 +153,7 @@ export function DashboardCreatePageDialog({
             <Button
               type="button"
               variant="outline"
-              className="focus-visible:ring-neutral-400"
+              className="focus-visible:ring-ring"
               onClick={() => handleOpenChange(false)}
             >
               {t("workspace.cancel")}

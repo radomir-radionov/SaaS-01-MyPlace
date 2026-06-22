@@ -35,7 +35,7 @@ function LogoInitialFallback({
     return (
       <div
         className={cn(
-          "flex h-full w-full items-center justify-center bg-neutral-100 font-bold text-brand-muted",
+          "flex h-full w-full items-center justify-center bg-muted font-bold text-brand-muted",
           className,
         )}
         aria-hidden
