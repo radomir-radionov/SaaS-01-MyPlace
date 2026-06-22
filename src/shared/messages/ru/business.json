@@ -2,6 +2,7 @@
   "loading": "Загрузка...",
   "loadingSkeletonAria": "Загрузка страницы бизнеса",
   "notFound": "Бизнес не найден",
+  "serverError": "Что-то пошло не так. Попробуйте снова.",
   "backHome": "На главную",
   "back": "Назад",
   "share": "Поделиться",
@@ -38,7 +39,13 @@
     "openMapAria": "Открыть карту: {address}",
     "mapUnavailable": "Карта недоступна",
     "locationNotProvided": "Не указано",
-    "portfolioNotProvided": "Не указано"
+    "openingHoursNotProvided": "Не указано",
+    "portfolioNotProvided": "Не указано",
+    "contactNotProvided": "Контакты не указаны",
+    "hoursNotProvided": "Часы работы не указаны",
+    "copyContactLabel": "Скопировать контакт",
+    "contactCopied": "Скопировано в буфер обмена",
+    "copyContactFailed": "Не удалось скопировать контакт"
   },
   "catalogue": {
     "title": "Каталог",
@@ -61,6 +68,9 @@
     "removedFromRequest": "Удалено из запросов",
     "alreadyInRequest": "Уже в запросах",
     "noRatingYet": "Пока нет отзывов",
+    "priceOnRequest": "Цена по запросу",
+    "catalogueLoadError": "Не удалось загрузить каталог. Попробуйте снова.",
+    "reviewsLoadError": "Не удалось загрузить отзывы. Попробуйте снова.",
     "ratingCount": "{count, plural, one {# отзыв} few {# отзыва} many {# отзывов} other {# отзыва}}",
     "empty": "Нет позиций по выбранному фильтру.",
     "categoryCount": "{count, plural, one {# позиция} few {# позиции} many {# позиций} other {# позиции}}",

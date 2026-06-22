@@ -1,12 +1,12 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ArrowLeft, ChevronRight, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, Pencil, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
 import {
   catalogPriceDetailClassName,
-  formatCataloguePrice,
+  formatCataloguePriceDisplay,
   getCatalogueItemCategory,
   UNCATEGORIZED,
   type CatalogueItem,
@@ -49,8 +49,7 @@ export type BusinessCatalogueItemDetailDialogProps = {
 };
 
 const DETAIL_THUMBNAIL_MAX = 6;
-const DETAIL_MOBILE_BTN =
-  "h-9 text-xs sm:h-11 sm:text-sm";
+const DETAIL_DIALOG_BTN = "!h-8 text-xs sm:!h-9";
 
 function CatalogueTagPill({
   children,
@@ -176,7 +175,7 @@ export function BusinessCatalogueItemDetailDialog({
   const requestCtaVariant = onAddToRequest ? "gradient" : "default";
   const requestCtaClassName = cn(
     "catalog-card-cta !rounded-full",
-    DETAIL_MOBILE_BTN,
+    DETAIL_DIALOG_BTN,
     onAddToRequest && !isInRequest && "catalog-card-cta-request-inactive",
     onAddToRequest && isInRequest && "catalog-card-cta-saved",
   );
@@ -204,7 +203,12 @@ export function BusinessCatalogueItemDetailDialog({
     : false;
   const showImage = Boolean(activeImage) && !activeImageFailed;
   const description = item.description?.trim() ?? "";
-  const formattedPrice = formatCataloguePrice(item.price, undefined, item.currency);
+  const formattedPrice = formatCataloguePriceDisplay(
+    item.price,
+    t("catalogue.priceOnRequest"),
+    undefined,
+    item.currency,
+  );
   const hasItemRating = item.averageRating != null && item.reviewCount > 0;
   const statsAverageRating = reviewStats?.averageRating ?? null;
   const statsReviewCount = reviewStats?.totalCount ?? 0;
@@ -438,16 +442,14 @@ export function BusinessCatalogueItemDetailDialog({
                           <CatalogueTagPill variant="primary">{typeLabel}</CatalogueTagPill>
                           <CatalogueTagPill variant="secondary">{categoryLabel}</CatalogueTagPill>
                         </div>
-                        {formattedPrice ? (
-                          <span
-                            className={cn(
-                              catalogPriceDetailClassName,
-                              "text-2xl font-black leading-none sm:text-3xl",
-                            )}
-                          >
-                            {formattedPrice}
-                          </span>
-                        ) : null}
+                        <span
+                          className={cn(
+                            catalogPriceDetailClassName,
+                            "text-2xl font-black leading-none sm:text-3xl",
+                          )}
+                        >
+                          {formattedPrice}
+                        </span>
                       </div>
                       <div className="flex items-center justify-between gap-4">
                         <h2 className="min-w-0 flex-1 text-xl font-bold tracking-tight text-brand-text sm:text-2xl">
@@ -517,8 +519,8 @@ export function BusinessCatalogueItemDetailDialog({
 
                   <DialogFooter
                     className={cn(
-                      "mt-auto pt-3 sm:justify-stretch sm:pt-4",
-                      (onEdit || showDualActions) && "flex flex-col gap-1.5 sm:gap-2 sm:flex-col",
+                      "mt-auto pt-2 sm:justify-stretch sm:pt-3",
+                      (onEdit || showDualActions) && "flex flex-col gap-1.5 sm:flex-col",
                     )}
                   >
                     {showDualActions ? (
@@ -527,6 +529,7 @@ export function BusinessCatalogueItemDetailDialog({
                           <Button
                             type="button"
                             variant={requestCtaVariant}
+                            size="sm"
                             className={cn("flex-1", requestCtaClassName)}
                             onClick={handlePrimaryAction}
                           >
@@ -536,7 +539,7 @@ export function BusinessCatalogueItemDetailDialog({
                             isFavorite={isFavorite}
                             onToggle={handleAddToFavorites}
                             placement="inline"
-                            className="h-9 w-9 sm:h-11 sm:w-11 [&_svg]:h-3.5 [&_svg]:w-3.5 sm:[&_svg]:h-4 sm:[&_svg]:w-4"
+                            className="h-8 w-8 sm:h-9 sm:w-9 [&_svg]:h-3.5 [&_svg]:w-3.5"
                           />
                         </div>
                       </>
@@ -544,12 +547,13 @@ export function BusinessCatalogueItemDetailDialog({
                       <Button
                         type="button"
                         variant={onAddToRequest ? requestCtaVariant : "default"}
+                        size="sm"
                         className={
                           onAddToRequest
                             ? requestCtaClassName
                             : cn(
                                 "business-btn-primary w-full font-bold uppercase tracking-widest",
-                                DETAIL_MOBILE_BTN,
+                                DETAIL_DIALOG_BTN,
                               )
                         }
                         onClick={handlePrimaryAction}
@@ -561,13 +565,13 @@ export function BusinessCatalogueItemDetailDialog({
                         <Button
                           type="button"
                           variant="outline"
-                          className={cn(
-                            "w-full font-bold uppercase tracking-widest",
-                            DETAIL_MOBILE_BTN,
-                          )}
+                          size="icon"
+                          className={DETAIL_DIALOG_BTN}
                           onClick={handleEdit}
+                          aria-label={editLabel}
+                          title={editLabel}
                         >
-                          {editLabel}
+                          <Pencil className="size-3.5" aria-hidden />
                         </Button>
                     ) : null}
                   </DialogFooter>

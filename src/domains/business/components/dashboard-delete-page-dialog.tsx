@@ -3,6 +3,10 @@
 import { Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import {
+  dashboardDialogHeaderClass,
+  dashboardDialogInsetXClass,
+} from "@/domains/business/components/dashboard-dialog-styles";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -12,6 +16,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
+import { cn } from "@/shared/lib/utils";
 
 type DashboardDeletePageDialogProps = Readonly<{
   open: boolean;
@@ -38,7 +43,7 @@ export function DashboardDeletePageDialog({
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="max-w-md gap-0 overflow-hidden p-0 sm:rounded-xl">
-        <DialogHeader className="space-y-3 px-6 pt-6 text-left">
+        <DialogHeader className={cn("space-y-3 text-left", dashboardDialogHeaderClass)}>
           <DialogTitle>{t("deletePageDialogTitle")}</DialogTitle>
           <DialogDescription>
             {pageName
@@ -46,7 +51,7 @@ export function DashboardDeletePageDialog({
               : null}
           </DialogDescription>
         </DialogHeader>
-        <DialogFooter className="gap-2 border-t bg-muted/30 px-6 py-4 sm:gap-2">
+        <DialogFooter className={cn("gap-2 border-t bg-muted/30 py-4 sm:gap-2", dashboardDialogInsetXClass)}>
           <Button
             type="button"
             variant="outline"

@@ -210,6 +210,16 @@ export function formatCataloguePrice(
   return trimmed.startsWith(symbol) ? trimmed : `${symbol}${trimmed}`;
 }
 
+/** Display price or a caller-provided label when price is empty/unparseable. */
+export function formatCataloguePriceDisplay(
+  price: string,
+  emptyLabel: string,
+  locale = "en-US",
+  currency: CatalogCurrencyCode = DEFAULT_CATALOG_CURRENCY,
+): string {
+  return formatCataloguePrice(price, locale, currency) ?? emptyLabel;
+}
+
 export const CATALOGUE_PAGE_SIZE = 40;
 export const CATALOG_RESULT_PAGE_SIZE = 40;
 

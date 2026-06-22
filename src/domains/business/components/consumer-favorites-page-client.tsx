@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Banknote } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link, useRouter } from "@/shared/i18n/navigation";
@@ -15,6 +14,7 @@ import {
 } from "@/domains/business/components/business-catalogue-utils";
 import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
 import { CatalogSearchItemCard } from "@/domains/business/components/catalog-search-item-card";
+import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import {
   ConsumerSavedEmptyPage,
   ConsumerSavedEmptyState,
@@ -29,11 +29,15 @@ import {
   CatalogSearchItemCardSkeleton,
 } from "@/domains/business/components/catalog-search-card-skeleton";
 import { catalogItemStorageKey } from "@/domains/business/catalog-item-storage-key";
+import { CatalogPriceRangeInput } from "@/domains/business/components/catalog-price-range-input";
+import {
+  itemPriceMatchesRange,
+  parsePriceRangeInput,
+} from "@/domains/business/lib/catalog-price-filter";
 import { useBusinessById } from "@/domains/business/queries";
 import { SegmentedControl } from "@/shared/components/segmented-control";
 import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
-import { Label } from "@/shared/components/ui/label";
+import { DataLoadError } from "@/shared/components/data-load-error";
 import {
   CATALOG_SEARCH_GRID_CELL_CLASS,
   CATALOG_SEARCH_ITEM_GRID_CLASS,
@@ -92,6 +96,40 @@ function getInitialFavoritesSearchState(): {
   };
 }
 
+function FavoriteCatalogItemUnresolvedCard({
+  entry,
+  onRemove,
+}: Readonly<{
+  entry: CatalogueItem;
+  onRemove: () => void;
+}>) {
+  const t = useTranslations("dashboard.consumer.favorites");
+  const tConsumer = useTranslations("dashboard.consumer");
+
+  return (
+    <div className="flex h-full min-h-[280px] flex-col overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm">
+      <div className="relative aspect-[4/3] w-full bg-muted">
+        <CatalogMediaPlaceholder
+          variant={entry.kind === "service" ? "service" : "product"}
+        />
+      </div>
+      <div className="flex flex-1 flex-col gap-2 p-4">
+        <p className="truncate font-semibold text-foreground">{entry.item.name}</p>
+        <p className="text-sm text-muted-foreground">{t("favoriteItemUnavailable")}</p>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="mt-auto w-fit"
+          onClick={onRemove}
+        >
+          {tConsumer("removeItem")}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function FavoriteCatalogItemCell({
   entry,
   onRemove,
@@ -114,7 +152,12 @@ function FavoriteCatalogItemCell({
         />
       ) : isLoading ? (
         <CatalogSearchItemCardSkeleton />
-      ) : null}
+      ) : (
+        <FavoriteCatalogItemUnresolvedCard
+          entry={entry}
+          onRemove={() => onRemove(entry)}
+        />
+      )}
     </li>
   );
 }
@@ -196,7 +239,8 @@ export function ConsumerFavoritesPageClient() {
   const access = useConsumerAccess();
   const clientFavorites = useClientFavorites();
   const clientRequests = useClientRequests();
-  const { entries, isLoading, businessesById } = useResolvedCatalogItemKeys(
+  const tRetry = useTranslations("errorPage");
+  const { entries, isLoading, isError, refetch } = useResolvedCatalogItemKeys(
     access.canAddToFavorites ? clientFavorites.itemKeys : [],
   );
 
@@ -359,7 +403,7 @@ export function ConsumerFavoritesPageClient() {
       clearShortLabel={t("clearFilters")}
       hasActiveSearchOrFilters={hasActiveSearchOrFilters}
       secondaryRow={
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="grid min-w-0 gap-2.5 sm:grid-cols-[minmax(0,1fr)_9.5rem] sm:items-center sm:gap-2">
           <SegmentedControl
             value={kind}
             onChange={(value) => {
@@ -373,26 +417,16 @@ export function ConsumerFavoritesPageClient() {
             }))}
             ariaLabel={tHome("filters.typeLabel")}
             compact
+            stretch
+            className="min-w-0"
           />
-          <div className="shrink-0">
-            <Label htmlFor="favorites-price-range" className="sr-only">
-              {t("priceRangeLabel")}
-            </Label>
-            <div className="relative w-[12.5rem]">
-              <Banknote
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden
-              />
-              <Input
-                id="favorites-price-range"
-                inputMode="decimal"
-                value={priceRangeInput}
-                onChange={(event) => setPriceRangeInput(event.target.value)}
-                placeholder={t("priceRangePlaceholder")}
-                className="h-9 w-full pl-9"
-              />
-            </div>
-          </div>
+          <CatalogPriceRangeInput
+            id="favorites-price-range"
+            label={t("priceRangeLabel")}
+            placeholder={t("priceRangePlaceholder")}
+            value={priceRangeInput}
+            onChange={setPriceRangeInput}
+          />
         </div>
       }
     />
@@ -417,17 +451,15 @@ export function ConsumerFavoritesPageClient() {
     }
 
     if (minPrice !== null) {
-      filtered = filtered.filter((entry) => {
-        const price = parseItemPrice(entry.item.price);
-        return price !== null && price >= minPrice;
-      });
+      filtered = filtered.filter((entry) =>
+        itemPriceMatchesRange(entry.item.price, minPrice, null),
+      );
     }
 
     if (maxPrice !== null) {
-      filtered = filtered.filter((entry) => {
-        const price = parseItemPrice(entry.item.price);
-        return price !== null && price <= maxPrice;
-      });
+      filtered = filtered.filter((entry) =>
+        itemPriceMatchesRange(entry.item.price, null, maxPrice),
+      );
     }
 
     if (sort === "newest") {
@@ -504,6 +536,14 @@ export function ConsumerFavoritesPageClient() {
                 <Link href="/">{t("browseCta")}</Link>
               </Button>
             }
+          />
+        </ConsumerSavedEmptyPage>
+      ) : isError ? (
+        <ConsumerSavedEmptyPage>
+          <DataLoadError
+            title={t("resolveItemsError")}
+            retryLabel={tRetry("tryAgain")}
+            onRetry={refetch}
           />
         </ConsumerSavedEmptyPage>
       ) : isLoading ? (
@@ -626,39 +666,4 @@ function getEntryRatingValue(entry: CatalogueItem): number | null {
   }
 
   return averageRating;
-}
-
-function parsePriceInput(value: string): number | null {
-  const raw = value.trim();
-  if (raw.length === 0) return null;
-  const normalised = raw.replace(",", ".");
-  const parsed = Number(normalised);
-  if (!Number.isFinite(parsed)) return null;
-  return parsed;
-}
-
-function parsePriceRangeInput(value: string): {
-  minPrice: number | null;
-  maxPrice: number | null;
-} {
-  const raw = value.trim();
-  if (raw.length === 0) return { minPrice: null, maxPrice: null };
-
-  const matches = raw.match(/(\d+(?:[.,]\d+)?)/g);
-  if (!matches || matches.length === 0) return { minPrice: null, maxPrice: null };
-
-  const min = matches[0] ? parsePriceInput(matches[0]) : null;
-  const max = matches[1] ? parsePriceInput(matches[1]) : null;
-
-  if (min !== null && max !== null && min > max) {
-    return { minPrice: max, maxPrice: min };
-  }
-
-  return { minPrice: min, maxPrice: max };
-}
-
-function parseItemPrice(value: string): number | null {
-  const parsed = Number(value);
-  if (!Number.isFinite(parsed)) return null;
-  return parsed;
 }

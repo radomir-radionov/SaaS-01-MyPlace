@@ -8,7 +8,7 @@ import type {
 } from "@/domains/business/schemas";
 import {
   catalogPriceClassName,
-  formatCataloguePrice,
+  formatCataloguePriceDisplay,
 } from "@/domains/business/components/business-catalogue-utils";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
@@ -53,7 +53,12 @@ export function CatalogSearchItemCard({
   const isService = "service" in hit;
   const item = isService ? hit.service : hit.product;
   const { business } = hit;
-  const formattedPrice = formatCataloguePrice(item.price, undefined, item.currency) ?? item.price;
+  const formattedPrice = formatCataloguePriceDisplay(
+    item.price,
+    tBusiness("catalogue.priceOnRequest"),
+    undefined,
+    item.currency,
+  );
   const { data: reviewStats } = useBusinessReviews(business.id, {
     sort: "newest",
     limit: 1,
@@ -67,7 +72,9 @@ export function CatalogSearchItemCard({
     averageRating: displayRatingValue,
     reviewCount: displayReviewCount,
   });
-  const ratingLabel = displayAverageRating(displayRatingValue, displayReviewCount);
+  const ratingLabel =
+    displayAverageRating(displayRatingValue, displayReviewCount) ??
+    tBusiness("catalogue.noRatingYet");
   const imageFallback = (
     <CatalogMediaPlaceholder variant={isService ? "service" : "product"} />
   );

@@ -196,12 +196,16 @@ export function CatalogSearchToolbar({
 
   const hasActiveCategoryLocationFilters = activeFilterCount > 0;
   const showMobileFiltersMenu = showCategoryLocation && filterFields != null;
-  const sortInSearchRow = !showCategoryLocation;
   const showDesktopFilterRow =
     showMobileFiltersMenu || (showKindToggle && kind != null && onKindChange != null);
 
+  const hasRowsBelowSearch =
+    showDesktopFilterRow ||
+    secondaryRow != null ||
+    (hasActiveCategoryLocationFilters && Boolean(activeFiltersCountLabel));
+
   return (
-    <div className="flex w-full min-w-0 flex-col gap-2 rounded-lg border border-border bg-card p-2.5 shadow-xs">
+    <div className="flex w-full min-w-0 flex-col gap-2.5 rounded-lg border border-border bg-card p-3 shadow-xs">
       <div className="flex min-w-0 items-center gap-2">
         <label className="relative min-w-0 flex-1">
           <span className="sr-only">{searchLabel}</span>
@@ -247,32 +251,14 @@ export function CatalogSearchToolbar({
           </div>
         ) : null}
 
-        {sortInSearchRow ? (
-          <CatalogSortMenu
-            sort={sort}
-            onSortChange={onSortChange}
-            sortAriaLabel={sortAriaLabel}
-            sortLabels={sortLabels}
-          />
-        ) : (
-          <div className="flex shrink-0 items-center gap-2 lg:hidden">
-            <CatalogSortMenu
-              sort={sort}
-              onSortChange={onSortChange}
-              sortAriaLabel={sortAriaLabel}
-              sortLabels={sortLabels}
-            />
-            {hasActiveSearchOrFilters ? (
-              <CatalogClearButton
-                onClick={onClearAll}
-                ariaLabel={clearAllLabel}
-                label={clearShortLabel}
-              />
-            ) : null}
-          </div>
-        )}
+        <CatalogSortMenu
+          sort={sort}
+          onSortChange={onSortChange}
+          sortAriaLabel={sortAriaLabel}
+          sortLabels={sortLabels}
+        />
 
-        {hasActiveSearchOrFilters && sortInSearchRow ? (
+        {hasActiveSearchOrFilters ? (
           <CatalogClearButton
             onClick={onClearAll}
             ariaLabel={clearAllLabel}
@@ -281,63 +267,55 @@ export function CatalogSearchToolbar({
         ) : null}
       </div>
 
-      {showKindToggle && kind != null && onKindChange != null && browseKindLabels != null ? (
-        <div className="flex min-w-0 flex-col gap-2 lg:hidden">
-          <CatalogBrowseKindToggle
-            value={kind}
-            onChange={onKindChange}
-            labels={browseKindLabels}
-            ariaLabel={browseKindAriaLabel ?? ""}
-            kindOptions={kindOptions}
-            className="w-full"
-          />
-        </div>
-      ) : null}
-
-      {showDesktopFilterRow ? (
-        <div className="hidden min-w-0 items-center gap-2 lg:flex">
-          {showCategoryLocation && filterFields != null ? (
-            <div className="flex shrink-0 items-center gap-1.5">
-              <CatalogFilterFields {...filterFields} layout="inline" />
-            </div>
-          ) : null}
+      {hasRowsBelowSearch ? (
+        <div className="flex min-w-0 flex-col gap-2.5 border-t border-border/60 pt-2.5">
           {showKindToggle &&
           kind != null &&
           onKindChange != null &&
           browseKindLabels != null ? (
-            <CatalogBrowseKindToggle
-              value={kind}
-              onChange={onKindChange}
-              labels={browseKindLabels}
-              ariaLabel={browseKindAriaLabel ?? ""}
-              kindOptions={kindOptions}
-            />
+            <div className="flex min-w-0 flex-col gap-2 lg:hidden">
+              <CatalogBrowseKindToggle
+                value={kind}
+                onChange={onKindChange}
+                labels={browseKindLabels}
+                ariaLabel={browseKindAriaLabel ?? ""}
+                kindOptions={kindOptions}
+                className="w-full"
+              />
+            </div>
           ) : null}
-          {!sortInSearchRow ? (
-            <CatalogSortMenu
-              sort={sort}
-              onSortChange={onSortChange}
-              sortAriaLabel={sortAriaLabel}
-              sortLabels={sortLabels}
-            />
+
+          {showDesktopFilterRow ? (
+            <div className="hidden min-w-0 items-center gap-2 lg:flex">
+              {showCategoryLocation && filterFields != null ? (
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <CatalogFilterFields {...filterFields} layout="inline" />
+                </div>
+              ) : null}
+              {showKindToggle &&
+              kind != null &&
+              onKindChange != null &&
+              browseKindLabels != null ? (
+                <CatalogBrowseKindToggle
+                  value={kind}
+                  onChange={onKindChange}
+                  labels={browseKindLabels}
+                  ariaLabel={browseKindAriaLabel ?? ""}
+                  kindOptions={kindOptions}
+                />
+              ) : null}
+            </div>
           ) : null}
-          {hasActiveSearchOrFilters && !sortInSearchRow ? (
-            <CatalogClearButton
-              onClick={onClearAll}
-              ariaLabel={clearAllLabel}
-              label={clearShortLabel}
-            />
+
+          {hasActiveCategoryLocationFilters && activeFiltersCountLabel ? (
+            <p className="text-xs text-muted-foreground lg:hidden">
+              {activeFiltersCountLabel}
+            </p>
           ) : null}
+
+          {secondaryRow ? <div className="min-w-0">{secondaryRow}</div> : null}
         </div>
       ) : null}
-
-      {hasActiveCategoryLocationFilters && activeFiltersCountLabel ? (
-        <p className="text-xs text-muted-foreground lg:hidden">
-          {activeFiltersCountLabel}
-        </p>
-      ) : null}
-
-      {secondaryRow}
     </div>
   );
 }

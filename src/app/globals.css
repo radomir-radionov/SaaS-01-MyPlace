@@ -317,7 +317,7 @@
 
   /* Magenta → fuchsia — Pro / upgrade CTAs (logo colors; not default shell buttons) */
   .brand-cta-gradient {
-    @apply border border-white/20 bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] text-white transition-[filter,box-shadow] duration-300 hover:!bg-gradient-to-r hover:!from-[hsl(var(--logo-from))] hover:!to-[hsl(var(--logo-to))] hover:brightness-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--logo-from)/0.4)] focus-visible:ring-offset-2;
+    @apply border border-white/20 bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] !text-white transition-[filter,box-shadow] duration-300 hover:!bg-gradient-to-r hover:!from-[hsl(var(--logo-from))] hover:!to-[hsl(var(--logo-to))] hover:!text-white hover:brightness-[1.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--logo-from)/0.4)] focus-visible:ring-offset-2 focus-visible:!text-white [&_svg]:!text-white;
     box-shadow: var(--shadow-logo);
   }
 
@@ -529,7 +529,7 @@
   }
 
   .business-segment-indicator {
-    @apply pointer-events-none absolute inset-y-1 left-0 z-0 rounded-full bg-white shadow-sm ring-1 ring-neutral-200;
+    @apply pointer-events-none absolute inset-y-1 left-0 z-0 rounded-full border border-neutral-200 bg-white;
     transition:
       transform 0.42s cubic-bezier(0.34, 1.35, 0.64, 1),
       width 0.42s cubic-bezier(0.34, 1.35, 0.64, 1),
@@ -614,7 +614,7 @@
   }
 
   .business-segmented-control-scrollable {
-    @apply overflow-hidden;
+    @apply overflow-x-hidden overflow-y-visible;
   }
 
   .business-segmented-scroll {
@@ -623,6 +623,26 @@
 
   .business-segmented-scroll::-webkit-scrollbar {
     display: none;
+  }
+
+  .business-segment-chips {
+    @apply gap-1.5;
+  }
+
+  .business-segment-chip {
+    @apply shrink-0 cursor-pointer whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors duration-200;
+  }
+
+  .business-segment-chip-compact {
+    @apply px-2.5 py-0.5 text-[11px];
+  }
+
+  .business-segment-chip-active {
+    @apply border-brand-border bg-white text-brand-text shadow-sm;
+  }
+
+  .business-segment-chip-inactive {
+    @apply border-transparent bg-neutral-100 text-brand-muted hover:border-neutral-300 hover:bg-neutral-50 hover:text-brand-text;
   }
 
   .business-contact-link {

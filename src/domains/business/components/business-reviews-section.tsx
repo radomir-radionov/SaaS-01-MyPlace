@@ -22,7 +22,7 @@ export function BusinessReviewsSection({
   const [sort, setSort] = useState<ReviewSort>("newest");
   const [loadedLimit, setLoadedLimit] = useState(PAGE_SIZE);
 
-  const { data, isLoading, isFetching } = useBusinessReviews(businessId, {
+  const { data, isLoading, isFetching, isError, refetch } = useBusinessReviews(businessId, {
     sort,
     limit: loadedLimit,
     offset: 0,
@@ -43,6 +43,8 @@ export function BusinessReviewsSection({
         reviews={reviews}
         isLoading={isLoading}
         isFetching={isFetching}
+        isError={isError}
+        onRetry={() => void refetch()}
         sort={sort}
         onSortChange={(next) => {
           setSort(next);

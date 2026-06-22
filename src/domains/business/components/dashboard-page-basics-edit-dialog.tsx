@@ -6,7 +6,10 @@ import { useTranslations } from "next-intl";
 import { BusinessCategorySelect } from "@/domains/business/components/business-category-select";
 import {
   dashboardDialogFormStackClass,
-  dashboardDialogPrimaryButtonClass,
+  dashboardDialogHeaderClass,
+  dashboardDialogBodyScrollClass,
+  dashboardDialogInsetXClass,
+  dashboardDialogFooterClass,
 } from "@/domains/business/components/dashboard-dialog-styles";
 import type { BusinessBasicsDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
 import { Button } from "@/shared/components/ui/button";
@@ -57,10 +60,10 @@ function DashboardPageBasicsEditForm({
       onSubmit={(e) => void handleSubmit(e)}
       className="flex max-h-[90vh] min-h-0 flex-col overflow-hidden"
     >
-      <DialogHeader className="shrink-0 px-6 pb-4 pt-6">
+      <DialogHeader className={dashboardDialogHeaderClass}>
         <DialogTitle>{t("sectionBasics")}</DialogTitle>
       </DialogHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto px-6">
+      <div className={cn(dashboardDialogBodyScrollClass, dashboardDialogInsetXClass)}>
         <div className={dashboardDialogFormStackClass}>
           <div className="grid gap-2">
             <Label>{t("nameLabel")}</Label>
@@ -113,7 +116,7 @@ function DashboardPageBasicsEditForm({
           </div>
         </div>
       </div>
-      <DialogFooter className="shrink-0 gap-2 border-t bg-background px-6 pb-6 pt-4 sm:gap-0">
+      <DialogFooter className={dashboardDialogFooterClass}>
         <Button
           type="button"
           variant="outline"
@@ -123,8 +126,7 @@ function DashboardPageBasicsEditForm({
         </Button>
         <Button
           type="submit"
-          variant="outline"
-          className={dashboardDialogPrimaryButtonClass}
+          variant="gradient"
           disabled={isSaving}
         >
           {isSaving ? t("saving") : t("saveSection")}

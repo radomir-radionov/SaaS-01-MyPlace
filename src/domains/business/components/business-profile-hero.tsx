@@ -1,9 +1,12 @@
 "use client";
 
 import { MapPin, MessageSquare, Share2, UserCheck, UserPlus } from "lucide-react";
-import Image from "next/image";
 import { useState } from "react";
 import { cn } from "@/shared/lib/utils";
+import {
+  BusinessBannerImage,
+  BusinessLogoAvatar,
+} from "@/domains/business/components/business-brand-image";
 import {
   PageWorkspaceEditBadge,
   PageWorkspaceEditButton,
@@ -32,16 +35,7 @@ export function BusinessProfileBanner({
   const content = (
     <>
       {banner ? (
-        <Image
-          src={banner}
-          alt=""
-          aria-hidden
-          referrerPolicy="no-referrer"
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover"
-        />
+        <BusinessBannerImage src={banner} />
       ) : (
         <div className="app-soft-gradient h-full w-full" />
       )}
@@ -190,10 +184,10 @@ export function BusinessProfileCard({
         type="button"
         onClick={onMessage}
         className={cn(
-          "business-btn-secondary flex items-center justify-center rounded-lg",
+          "business-btn-secondary flex h-10 items-center justify-center gap-2 rounded-lg",
           compact
-            ? "h-10 min-w-[8.75rem] gap-2 self-start px-6 py-2 text-sm font-semibold max-[648px]:w-full max-[648px]:min-w-0 max-[648px]:self-stretch"
-            : "h-10 shrink-0 gap-2 !px-4 !py-2",
+            ? "min-w-[8.75rem] self-start px-6 py-2 text-sm font-semibold max-[648px]:w-full max-[648px]:min-w-0 max-[648px]:self-stretch"
+            : "shrink-0 !px-4 !py-2",
         )}
       >
         <MessageSquare className="h-4 w-4 shrink-0" aria-hidden />
@@ -309,7 +303,7 @@ export function BusinessProfileCard({
             {profileSlugCategoryRow}
             {profileStatsRow}
           </div>
-          {profileDescription}
+          {description ? profileDescription : null}
           {profileAddress ? <div className="pt-1">{profileAddress}</div> : null}
           {showMessage ? (
             <div className="pt-2">{profileMessageButton(true)}</div>
@@ -334,7 +328,7 @@ export function BusinessProfileCard({
             {profileSlugCategoryRow}
             {profileStatsRow}
           </div>
-          {profileDescription}
+          {description ? profileDescription : null}
           {profileAddress ? <div className="pt-2">{profileAddress}</div> : null}
           {showMessage ? (
             <div className="pt-1">{profileMessageButton(true)}</div>
@@ -376,7 +370,7 @@ export function BusinessProfileCard({
             </div>
             {profileActions}
           </div>
-          {profileDescription}
+          {description ? profileDescription : null}
           {profileAddress ? (
             <div className="flex flex-wrap items-center gap-6 pt-2">
               {profileAddress}
@@ -411,12 +405,12 @@ function ProfileAvatar({
       )}
     >
       {logo ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <BusinessLogoAvatar
           src={logo}
+          name={business.name}
           alt={business.name}
-          referrerPolicy="no-referrer"
-          className="h-full w-full object-cover"
+          initialClassName="text-3xl"
+          className="object-cover"
         />
       ) : (
         <div className="flex h-full w-full items-center justify-center bg-neutral-100 text-3xl font-bold text-brand-muted">

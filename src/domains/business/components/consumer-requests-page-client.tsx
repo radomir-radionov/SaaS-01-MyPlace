@@ -19,6 +19,7 @@ import {
   type CatalogueItem,
 } from "@/domains/business/components/business-catalogue-utils";
 import { ConsumerSavedEmptyState } from "@/domains/business/components/consumer-saved-empty-state";
+import { DataLoadError } from "@/shared/components/data-load-error";
 import { ConsumerCatalogItemRow } from "@/domains/business/components/consumer-catalog-item-row";
 import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
 import {
@@ -205,6 +206,7 @@ function RequestsChatPanelInner({
 export function ConsumerRequestsPageClient() {
   const t = useTranslations("dashboard.consumer.requests");
   const tBusiness = useTranslations("business");
+  const tRetry = useTranslations("errorPage");
   const router = useRouter();
   const searchParams = useSearchParams();
   const itemFromUrl = searchParams.get("item");
@@ -234,7 +236,7 @@ export function ConsumerRequestsPageClient() {
   );
   const [detailEntry, setDetailEntry] = useState<CatalogueItem | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
-  const { entries, isLoading } = useResolvedCatalogItemKeys(
+  const { entries, isLoading, isError, refetch } = useResolvedCatalogItemKeys(
     access.canAddToRequest ? itemKeys : [],
   );
   const { data: detailBusiness } = useBusinessById(detailEntry?.item.businessId);
@@ -615,6 +617,18 @@ export function ConsumerRequestsPageClient() {
               <Link href="/">{t("browseCta")}</Link>
             </Button>
           }
+        />
+      </div>
+    );
+  }
+
+  if (isError && itemKeys.length > 0) {
+    return (
+      <div className={cn(pageShellClassName, "justify-center")}>
+        <DataLoadError
+          title={t("resolveItemsError")}
+          retryLabel={tRetry("tryAgain")}
+          onRetry={refetch}
         />
       </div>
     );

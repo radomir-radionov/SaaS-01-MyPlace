@@ -7,6 +7,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
+import { BusinessGalleryImage } from "@/domains/business/components/business-gallery-image";
 import { cn } from "@/shared/lib/utils";
 
 export type BusinessGalleryDialogProps = {
@@ -41,12 +42,9 @@ export function BusinessGalleryDialog({
                 key={`${url}-${index}`}
                 className="aspect-square overflow-hidden rounded-lg border border-brand-border"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <BusinessGalleryImage
                   src={url}
                   alt={tLoc("galleryImageAlt", { index: index + 1 })}
-                  loading="lazy"
-                  className="h-full w-full object-cover"
                 />
               </div>
             ))}

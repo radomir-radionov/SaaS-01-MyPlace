@@ -23,6 +23,11 @@ import {
   resolveOpeningHoursStatus,
 } from "@/domains/business/components/business-location-experience-utils";
 import { BusinessGalleryDialog } from "@/domains/business/components/business-gallery-dialog";
+import { BusinessGalleryImage } from "@/domains/business/components/business-gallery-image";
+import {
+  BusinessContactCopyLink,
+  isCopyableContactHref,
+} from "@/domains/business/components/business-contact-copy-link";
 import { BusinessMapPreview } from "@/domains/business/components/business-map-preview";
 import { cn } from "@/shared/lib/utils";
 import {
@@ -149,12 +154,17 @@ export function BusinessLocationExperienceSection({
     [openingHours, showHours],
   );
   const showConnect = connectLinks.length > 0;
+  const showDetailsColumn = editable || showHours || showConnect;
+  const contactEmptyMessage = tLoc("contactNotProvided");
   const locationEmptyMessage = tLoc("locationNotProvided");
+  const openingHoursEmptyMessage = tLoc("openingHoursNotProvided");
   const portfolioEmptyMessage = tLoc("portfolioNotProvided");
 
   const portfolioCardClass = cn(
-    "business-card flex h-full min-w-0 flex-col p-5 min-[1220px]:col-span-2",
-    galleryImages.length > 0 ? "justify-between" : "min-h-64",
+    "business-card flex min-w-0 flex-col p-5 min-[1220px]:col-span-2",
+    galleryImages.length > 0
+      ? "min-[1220px]:h-full min-[1220px]:justify-between"
+      : "min-h-64",
   );
 
   return (
@@ -201,29 +211,29 @@ export function BusinessLocationExperienceSection({
             )}
           </div>
 
-          {showHours || showConnect ? (
+          {showDetailsColumn ? (
             <div className={cn("flex flex-col gap-6", LOCATION_DETAILS_COLUMN)}>
-              {showHours ? (
-                <div className="border-t border-brand-border pt-6 md:max-[1219px]:border-t-0 md:max-[1219px]:pt-0">
-                  <div className="mb-3 flex items-center justify-between gap-2">
-                    <h2 className="business-section-label">
-                      {tLoc("openingHoursTitle")}
-                    </h2>
-                    {openingHoursStatus ? (
-                      <span
-                        className={cn(
-                          "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
-                          openingHoursStatus === "open"
-                            ? "bg-emerald-50 text-emerald-700"
-                            : "bg-neutral-100 text-brand-text",
-                        )}
-                      >
-                        {openingHoursStatus === "open"
-                          ? tLoc("openNow")
-                          : tLoc("closedNow")}
-                      </span>
-                    ) : null}
-                  </div>
+              <div className="border-t border-brand-border pt-6 md:max-[1219px]:border-t-0 md:max-[1219px]:pt-0">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h2 className="business-section-label">
+                    {tLoc("openingHoursTitle")}
+                  </h2>
+                  {openingHoursStatus ? (
+                    <span
+                      className={cn(
+                        "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                        openingHoursStatus === "open"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-neutral-100 text-brand-text",
+                      )}
+                    >
+                      {openingHoursStatus === "open"
+                        ? tLoc("openNow")
+                        : tLoc("closedNow")}
+                    </span>
+                  ) : null}
+                </div>
+                {showHours ? (
                   <div className="space-y-2.5">
                     {openingHours.map((row) => {
                       const isToday = isOpeningHoursRowToday(row);
@@ -263,8 +273,15 @@ export function BusinessLocationExperienceSection({
                       );
                     })}
                   </div>
-                </div>
-              ) : null}
+                ) : (
+                  <div className="flex min-h-20 items-center justify-center">
+                    <ExperienceEmptyState
+                      icon={Clock}
+                      message={openingHoursEmptyMessage}
+                    />
+                  </div>
+                )}
+              </div>
 
               {showConnect ? (
                 <div
@@ -277,13 +294,15 @@ export function BusinessLocationExperienceSection({
                   </h2>
                   <div className="flex flex-wrap gap-2">
                     {connectLinks.map((link) => {
-                    const isPhone = link.href.startsWith("tel:");
-                    const isEmail = link.href.startsWith("mailto:");
+                    const isCopyable = isCopyableContactHref(link.href);
                     const opensExternally =
-                      link.href.startsWith("http") && !isPhone && !isEmail;
+                      link.href.startsWith("http") && !isCopyable;
                     const className = cn(
                       "business-contact-link-compact",
                       socialBrandHoverClass(link.brand),
+                    );
+                    const icon = (
+                      <ConnectLinkIcon brand={link.brand} href={link.href} />
                     );
                     if (editable) {
                       return (
@@ -292,8 +311,20 @@ export function BusinessLocationExperienceSection({
                           className={className}
                           aria-hidden
                         >
-                          <ConnectLinkIcon brand={link.brand} href={link.href} />
+                          {icon}
                         </span>
+                      );
+                    }
+                    if (isCopyable) {
+                      return (
+                        <BusinessContactCopyLink
+                          key={`${link.href}-${link.label}`}
+                          href={link.href}
+                          label={link.label}
+                          className={className}
+                        >
+                          {icon}
+                        </BusinessContactCopyLink>
                       );
                     }
                     return (
@@ -307,13 +338,19 @@ export function BusinessLocationExperienceSection({
                         className={className}
                         aria-label={link.label}
                       >
-                        <ConnectLinkIcon brand={link.brand} href={link.href} />
+                        {icon}
                       </a>
                     );
                   })}
                 </div>
                 </div>
               ) : null}
+            </div>
+          ) : !editable ? (
+            <div className={cn("flex flex-col gap-6", LOCATION_DETAILS_COLUMN)}>
+              <div className="flex min-h-32 items-center justify-center">
+                <ExperienceEmptyState icon={Mail} message={contactEmptyMessage} />
+              </div>
             </div>
           ) : null}
         </div>
@@ -328,8 +365,10 @@ export function BusinessLocationExperienceSection({
         {galleryImages.length > 0 ? (
           <>
             <div>
-              <h2 className="business-section-label mb-4">{tLoc("galleryTitle")}</h2>
-              <div className="grid grid-cols-3 gap-3">
+              <h2 className="business-section-label mb-3 min-[1220px]:mb-4">
+                {tLoc("galleryTitle")}
+              </h2>
+              <div className="grid grid-cols-3 gap-2 min-[1220px]:gap-3">
                 {galleryImages.map((url, index) => (
                   <button
                     key={`${url}-${index}`}
@@ -338,14 +377,12 @@ export function BusinessLocationExperienceSection({
                       e.stopPropagation();
                       setGalleryOpen(true);
                     }}
-                    className="group aspect-square cursor-pointer overflow-hidden rounded-lg border border-brand-border"
+                    className="group aspect-[4/3] min-[1220px]:aspect-square cursor-pointer overflow-hidden rounded-lg border border-brand-border"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <BusinessGalleryImage
                       src={url}
                       alt={tLoc("galleryImageAlt", { index: index + 1 })}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-all group-hover:scale-105 group-hover:brightness-110"
+                      className="transition-all group-hover:scale-105 group-hover:brightness-110"
                     />
                   </button>
                 ))}
@@ -357,7 +394,7 @@ export function BusinessLocationExperienceSection({
                 e.stopPropagation();
                 setGalleryOpen(true);
               }}
-              className="mt-6 flex h-9 w-full items-center justify-center rounded-lg border border-brand-border text-[10px] font-black uppercase tracking-widest text-brand-muted transition-colors hover:bg-neutral-50"
+              className="mt-4 min-[1220px]:mt-6 flex h-9 w-full items-center justify-center rounded-lg border border-brand-border text-[10px] font-black uppercase tracking-widest text-brand-muted transition-colors hover:bg-neutral-50"
             >
               {tLoc("viewFullGallery")}
             </button>

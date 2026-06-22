@@ -207,7 +207,7 @@ function ActionIconButton({
         aria-label={label}
         disabled={disabled}
         className={cn(
-          "inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-transparent p-0.5 text-muted-foreground hover:text-foreground disabled:pointer-events-none disabled:opacity-50",
+          "inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border border-transparent p-0.5 text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:pointer-events-none disabled:opacity-50",
           className,
         )}
         onPointerDown={(event) => {
@@ -575,7 +575,7 @@ export function MultiSearchableSelect({
     >
       <div
         className={cn(
-          "flex h-9 w-full items-center gap-1.5 rounded-md border border-input bg-background py-2 text-sm shadow-sm ring-offset-background",
+          "flex h-9 w-full cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background py-2 text-sm shadow-sm ring-offset-background",
           triggerFitContent ? "px-2.5" : "px-3",
           "focus-within:ring-1 focus-within:ring-inset focus-within:ring-neutral-400",
           disabled && "cursor-not-allowed opacity-50",
@@ -654,7 +654,7 @@ export function MultiSearchableSelect({
           tabIndex={-1}
           disabled={disabled}
           aria-hidden
-          className="shrink-0 rounded-sm text-muted-foreground hover:text-foreground disabled:pointer-events-none"
+          className="shrink-0 cursor-pointer rounded-sm text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:pointer-events-none"
           onClick={() => (open ? close() : openList())}
         >
           <ChevronDown

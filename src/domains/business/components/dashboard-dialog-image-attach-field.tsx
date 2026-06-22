@@ -4,6 +4,7 @@ import { ImagePlus, Loader2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { CatalogImage } from "@/domains/business/components/catalog-image";
+import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import {
   dashboardDialogImageEmptyIconWrapClass,
   dashboardDialogImageHoverOverlayClass,
@@ -99,6 +100,12 @@ export function DashboardDialogImageAttachField({
               width={width}
               height={height}
               className="relative z-0 size-full object-cover"
+              fallback={
+                <CatalogMediaPlaceholder
+                  variant={variant === "logo" ? "business" : "gallery"}
+                  iconClassName={variant === "logo" ? "size-5" : "size-6"}
+                />
+              }
             />
             {!isUploading && !isDisabled ? (
               <span className={dashboardDialogImageHoverOverlayClass}>

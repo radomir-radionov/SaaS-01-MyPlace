@@ -4,14 +4,28 @@ import { useTranslations } from "next-intl";
 import { resolveUserRoleFromPublicUser } from "@/domains/auth/user-role";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
+import { DataLoadError } from "@/shared/components/data-load-error";
 
 export function DashboardOverviewRoleBanner() {
   const t = useTranslations("dashboard.workspace");
+  const tOverview = useTranslations("dashboard.overview");
+  const tRetry = useTranslations("errorPage");
   const { data: user } = useCurrentUser();
-  const { isLoading, error, ownedBusinesses } = useDashboardWorkspace();
+  const { isLoading, error, ownedBusinesses, refetch } = useDashboardWorkspace();
   const role = resolveUserRoleFromPublicUser(user);
 
-  if (isLoading || error) return null;
+  if (isLoading) return null;
+
+  if (error) {
+    return (
+      <DataLoadError
+        title={tOverview("workspaceLoadError")}
+        retryLabel={tRetry("tryAgain")}
+        onRetry={() => void refetch()}
+        className="max-w-3xl"
+      />
+    );
+  }
 
   if (role === "owner" && ownedBusinesses.length === 0) {
     return (

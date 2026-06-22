@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import {
   ClipboardList,
   Package,
-  Plus,
   type LucideIcon,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -34,10 +33,10 @@ import { BusinessCatalogueGridSkeleton } from "@/domains/business/components/cat
 import { BusinessCatalogueItemCard } from "@/domains/business/components/business-catalogue-item-card";
 import { useCatalogReorder } from "@/domains/business/hooks/use-catalog-reorder";
 import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
+import { CatalogueEditActions } from "@/domains/business/components/catalogue-edit-actions";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
-import { Button } from "@/shared/components/ui/button";
+import { DataLoadError } from "@/shared/components/data-load-error";
 import { SegmentedControl } from "@/shared/components/segmented-control";
-import { cn } from "@/shared/lib/utils";
 
 const BusinessCatalogueSortableGrid = dynamic(
   () =>
@@ -80,6 +79,8 @@ export type BusinessCatalogueSectionProps = {
   isLoadingProducts?: boolean;
   isLoadingMoreServices?: boolean;
   isLoadingMoreProducts?: boolean;
+  catalogueLoadError?: boolean;
+  onRetryCatalogue?: () => void;
 };
 
 export function BusinessCatalogueSection({
@@ -114,8 +115,11 @@ export function BusinessCatalogueSection({
   isLoadingProducts = false,
   isLoadingMoreServices = false,
   isLoadingMoreProducts = false,
+  catalogueLoadError = false,
+  onRetryCatalogue,
 }: BusinessCatalogueSectionProps) {
   const t = useTranslations("business");
+  const tRetry = useTranslations("errorPage");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -480,6 +484,13 @@ export function BusinessCatalogueSection({
             ) : null}
           </>
           )
+        ) : catalogueLoadError ? (
+          <DataLoadError
+            title={t("catalogue.catalogueLoadError")}
+            retryLabel={tRetry("tryAgain")}
+            onRetry={onRetryCatalogue}
+            className="business-card"
+          />
         ) : (
           isLoadingInitial ? (
             <BusinessCatalogueGridSkeleton count={8} />
@@ -520,58 +531,5 @@ export function BusinessCatalogueSection({
         }
       />
     </>
-  );
-}
-
-function CatalogueEditActions({
-  addCategoryLabel,
-  addLabel,
-  onAddCategory,
-  onAddActive,
-  activeTab,
-}: {
-  addCategoryLabel?: string;
-  addLabel?: string;
-  onAddCategory?: (tab: CatalogueTab) => void;
-  onAddActive: () => void;
-  activeTab: CatalogueTab;
-}) {
-  const showCategory = Boolean(onAddCategory && addCategoryLabel);
-  const showItem = Boolean(addLabel);
-  if (!showCategory && !showItem) return null;
-
-  return (
-    <div
-      className={cn(
-        "grid gap-2",
-        showCategory && showItem
-          ? "max-w-lg grid-cols-1 sm:grid-cols-2"
-          : "max-w-xs grid-cols-1",
-      )}
-    >
-      {showCategory ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="business-btn-secondary w-full cursor-pointer"
-          onClick={() => onAddCategory!(activeTab)}
-        >
-          <Plus className="mr-1 size-4" aria-hidden />
-          {addCategoryLabel}
-        </Button>
-      ) : null}
-      {showItem ? (
-        <Button
-          type="button"
-          size="sm"
-          className="w-full cursor-pointer"
-          onClick={onAddActive}
-        >
-          <Plus className="mr-1 size-4" aria-hidden />
-          {addLabel}
-        </Button>
-      ) : null}
-    </div>
   );
 }

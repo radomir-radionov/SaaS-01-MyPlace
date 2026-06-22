@@ -94,10 +94,13 @@ function BusinessLocationExperienceSkeleton() {
       </div>
 
       <div className="business-card flex min-h-64 flex-col p-5 min-[1220px]:col-span-2">
-        <Skeleton className="mb-4 h-3 w-24" />
-        <div className="grid flex-1 grid-cols-3 gap-3">
+        <Skeleton className="mb-3 h-3 w-24 min-[1220px]:mb-4" />
+        <div className="grid grid-cols-3 gap-2 min-[1220px]:gap-3">
           {Array.from({ length: 6 }, (_, index) => (
-            <Skeleton key={index} className="aspect-square rounded-lg" />
+            <Skeleton
+              key={index}
+              className="aspect-[4/3] min-[1220px]:aspect-square rounded-lg"
+            />
           ))}
         </div>
       </div>

@@ -1,6 +1,12 @@
 "use client";
 
-import { ClipboardList, Package, Store, type LucideIcon } from "lucide-react";
+import {
+  ClipboardList,
+  Images,
+  Package,
+  Store,
+  type LucideIcon,
+} from "lucide-react";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -8,6 +14,7 @@ export type CatalogMediaPlaceholderVariant =
   | "business"
   | "service"
   | "product"
+  | "gallery"
   /** @deprecated Use `"product"` */
   | "item";
 
@@ -18,6 +25,7 @@ const PLACEHOLDER_ICONS: Record<
   business: Store,
   service: ClipboardList,
   product: Package,
+  gallery: Images,
   item: Package,
 };
 

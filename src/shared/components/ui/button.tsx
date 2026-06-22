@@ -8,8 +8,8 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "brand-cta-gradient",
-        gradient: "brand-cta-gradient",
+        default: "brand-cta-gradient !text-white hover:!text-white [&_svg]:!text-white",
+        gradient: "brand-cta-gradient !text-white hover:!text-white [&_svg]:!text-white",
         destructive:
           "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
         outline:

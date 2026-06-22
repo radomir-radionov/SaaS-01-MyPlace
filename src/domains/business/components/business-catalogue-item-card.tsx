@@ -12,7 +12,7 @@ import { cn } from "@/shared/lib/utils";
 import { CatalogueItemRating } from "@/domains/business/components/catalogue-item-rating";
 import {
   catalogPriceClassName,
-  formatCataloguePrice,
+  formatCataloguePriceDisplay,
   type CatalogueItem,
 } from "@/domains/business/components/business-catalogue-utils";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
@@ -63,7 +63,12 @@ export function BusinessCatalogueItemCard({
   const t = useTranslations("business");
   const { item } = entry;
   const isService = entry.kind === "service";
-  const formattedPrice = formatCataloguePrice(item.price, undefined, item.currency) ?? item.price;
+  const formattedPrice = formatCataloguePriceDisplay(
+    item.price,
+    t("catalogue.priceOnRequest"),
+    undefined,
+    item.currency,
+  );
   const imageFallback = (
     <CatalogMediaPlaceholder variant={isService ? "service" : "product"} />
   );
@@ -151,6 +156,7 @@ export function BusinessCatalogueItemCard({
                 label={editLabel}
                 placement="inline"
                 stopPropagation
+                pulse={isEditing ? "never" : "always"}
                 onClick={() => onEdit(entry)}
                 aria-label={editLabel}
               />

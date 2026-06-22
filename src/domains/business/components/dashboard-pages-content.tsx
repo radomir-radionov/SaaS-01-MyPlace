@@ -9,6 +9,7 @@ import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { DashboardCreatePageDialog } from "@/domains/business/components/dashboard-create-page-dialog";
 import { DashboardDeletePageDialog } from "@/domains/business/components/dashboard-delete-page-dialog";
 import {
+  DASHBOARD_PAGES_GRID_CLASS,
   DashboardPageCreateCard,
   DashboardPageGridCard,
 } from "@/domains/business/components/dashboard-page-grid-card";
@@ -57,7 +58,7 @@ export function DashboardPagesContent() {
           <Skeleton className="h-8 w-52" />
           <Skeleton className="h-4 w-72 max-w-full" />
         </div>
-        <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        <div className={DASHBOARD_PAGES_GRID_CLASS}>
           {Array.from({ length: 4 }, (_, index) => (
             <div key={index} className="rounded-xl border p-4">
               <Skeleton className="mb-4 h-28 w-full rounded-lg" />
@@ -117,9 +118,12 @@ export function DashboardPagesContent() {
           {tPages("title")}
         </h1>
         <p className="text-muted-foreground">{tPages("intro")}</p>
+        {ownedBusinesses.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{tPages("noPagesYet")}</p>
+        ) : null}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className={DASHBOARD_PAGES_GRID_CLASS}>
         {showsExamplePage ? (
           <DashboardPageGridCard
             name={EXAMPLE_DEMO_PAGE.name}

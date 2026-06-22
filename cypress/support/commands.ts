@@ -255,6 +255,16 @@ Cypress.Commands.add("assertSignedInRequestsPage", () => {
   cy.contains("Your requests", { timeout: 20_000 }).should("be.visible");
 });
 
+/** Icon-only add-category control in editable catalogue sections. */
+Cypress.Commands.add("getCatalogueAddCategoryButton", () => {
+  return cy.get('[data-cy="catalog-add-category-btn"]');
+});
+
+/** Icon-only add-item control in editable catalogue sections. */
+Cypress.Commands.add("getCatalogueAddItemButton", () => {
+  return cy.get('[data-cy="catalog-add-item-btn"]');
+});
+
 declare global {
   namespace Cypress {
     interface Chainable {
@@ -264,6 +274,8 @@ declare global {
       clearConsumerStorage(): Chainable<void>;
       requireAuthInCi(role: AuthRole): Chainable<void>;
       getCreatePageButton(): Chainable<JQuery<HTMLElement>>;
+      getCatalogueAddCategoryButton(): Chainable<JQuery<HTMLElement>>;
+      getCatalogueAddItemButton(): Chainable<JQuery<HTMLElement>>;
       followBusinessOnPage(): Chainable<void>;
       openFirstCatalogueItem(): Chainable<void>;
       clickRequestInCatalogueDialog(): Chainable<void>;

@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { DashboardDialogImageAttachField } from "@/domains/business/components/dashboard-dialog-image-attach-field";
-import { dashboardDialogPrimaryButtonClass } from "@/domains/business/components/dashboard-dialog-styles";
 import type { BusinessBrandDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
 import { useUploadPortfolioImage } from "@/domains/business/mutations/use-upload-portfolio-image";
 import { portfolioImageFileError } from "@/domains/business/portfolio-image-constants";
@@ -133,8 +132,7 @@ function DashboardPageBrandEditForm({
         </Button>
         <Button
           type="submit"
-          variant="outline"
-          className={dashboardDialogPrimaryButtonClass}
+          variant="gradient"
           disabled={isBusy}
         >
           {isSaving ? t("saving") : t("saveSection")}

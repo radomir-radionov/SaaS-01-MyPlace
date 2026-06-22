@@ -150,6 +150,12 @@ function MessageBubble({
               width={280}
               height={280}
               className="max-h-72 w-auto max-w-full object-cover"
+              fallback={
+                <CatalogMediaPlaceholder
+                  variant="gallery"
+                  className="min-h-32"
+                />
+              }
             />
           </a>
           {!hasText ? (
@@ -243,6 +249,12 @@ function RequestedItemBanner({
             width={56}
             height={56}
             className="h-full w-full object-cover"
+            fallback={
+              <CatalogMediaPlaceholder
+                variant={entry.kind === "service" ? "service" : "product"}
+                className="[&_svg]:size-7"
+              />
+            }
           />
         ) : (
           <CatalogMediaPlaceholder

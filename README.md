@@ -194,6 +194,8 @@ Legacy fallbacks (still supported): `NEXT_PUBLIC_SUPABASE_URL` for URL, `SUPABAS
 
 Never expose `SUPABASE_SECRET_KEY` to the client or `NEXT_PUBLIC_*`.
 
+Before using a Supabase project for production, apply the RLS hardening migration and run the checks in [docs/supabase-production-rls.md](docs/supabase-production-rls.md).
+
 Google OAuth: add your site URLs under Supabase **Authentication → URL configuration → Redirect URLs**, including `http://localhost:3000/auth/callback` (default locale) and `http://localhost:3000/ru/auth/callback` (and production equivalents). The app builds the OAuth return path with `withLocalePrefix` so English has no URL prefix (`localePrefix: "as-needed"`).
 
 ## Configuration

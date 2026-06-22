@@ -2,6 +2,7 @@
   "loading": "Loading...",
   "loadingSkeletonAria": "Loading business page",
   "notFound": "Business not found",
+  "serverError": "Something went wrong. Try again.",
   "backHome": "Back to Home",
   "back": "Back",
   "share": "Share",
@@ -38,7 +39,13 @@
     "openMapAria": "Open map for {address}",
     "mapUnavailable": "Map unavailable",
     "locationNotProvided": "Not provided",
-    "portfolioNotProvided": "Not provided"
+    "openingHoursNotProvided": "Not provided",
+    "portfolioNotProvided": "Not provided",
+    "contactNotProvided": "Contact not provided",
+    "hoursNotProvided": "Hours not provided",
+    "copyContactLabel": "Copy contact",
+    "contactCopied": "Copied to clipboard",
+    "copyContactFailed": "Could not copy contact"
   },
   "catalogue": {
     "title": "Catalogue",
@@ -61,6 +68,9 @@
     "removedFromRequest": "Removed from your requests",
     "alreadyInRequest": "Already in your requests",
     "noRatingYet": "No reviews yet",
+    "priceOnRequest": "Price on request",
+    "catalogueLoadError": "Could not load catalogue. Try again.",
+    "reviewsLoadError": "Could not load reviews. Try again.",
     "ratingCount": "{count, plural, one {# review} other {# reviews}}",
     "empty": "No items match the current filter.",
     "categoryCount": "{count, plural, one {# item} other {# items}}",

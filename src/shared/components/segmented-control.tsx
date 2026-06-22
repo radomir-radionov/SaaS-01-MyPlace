@@ -30,6 +30,8 @@ export type SegmentedControlProps<T extends string> = Readonly<{
   stretch?: boolean;
   /** Horizontal scroll with edge fades when options overflow. */
   scrollable?: boolean;
+  /** track = pill in a bordered row; chips = standalone filter chips */
+  variant?: "track" | "chips";
 }>;
 
 type IndicatorState = Readonly<{
@@ -51,6 +53,7 @@ export function SegmentedControl<T extends string>({
   compact = false,
   stretch = false,
   scrollable = false,
+  variant = "track",
 }: SegmentedControlProps<T>) {
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -173,6 +176,33 @@ export function SegmentedControl<T extends string>({
   const tabButtons = options.map((option) => {
     const isActive = value === option.value;
 
+    if (variant === "chips") {
+      return (
+        <button
+          key={option.value}
+          ref={(node) => {
+            if (node) tabRefs.current.set(option.value, node);
+            else tabRefs.current.delete(option.value);
+          }}
+          type="button"
+          role="tab"
+          aria-selected={isActive}
+          aria-label={option.ariaLabel}
+          tabIndex={isActive ? 0 : -1}
+          onClick={() => onChange(option.value)}
+          className={cn(
+            "business-segment-chip",
+            compact && "business-segment-chip-compact",
+            isActive
+              ? "business-segment-chip-active"
+              : "business-segment-chip-inactive",
+          )}
+        >
+          {option.label}
+        </button>
+      );
+    }
+
     return (
       <button
         key={option.value}
@@ -198,51 +228,84 @@ export function SegmentedControl<T extends string>({
     );
   });
 
-  const indicator = (
-    <div
-      className={cn(
-        "business-segment-indicator",
-        indicatorState.ready ? "opacity-100" : "opacity-0",
-      )}
-      style={{
-        width: indicatorState.width,
-        transform: `translateX(${indicatorState.left}px)`,
-      }}
-      aria-hidden
-    >
-      <span key={value} className="business-segment-indicator-wave" />
-    </div>
-  );
-
-  const control = scrollable ? (
-    <div
-      className={cn(
-        "business-segmented-control business-segmented-control-scrollable w-full min-w-0 max-w-full",
-        controlClassName,
-      )}
-    >
-      <div ref={scrollRef} className="business-segmented-scroll overflow-x-auto">
-        <div
-          ref={containerRef}
-          className="relative inline-flex w-max items-center gap-0.5"
-        >
-          {indicator}
-          {tabButtons}
-        </div>
+  const indicator =
+    variant === "track" ? (
+      <div
+        className={cn(
+          "business-segment-indicator",
+          indicatorState.ready ? "opacity-100" : "opacity-0",
+        )}
+        style={{
+          width: indicatorState.width,
+          transform: `translateX(${indicatorState.left}px)`,
+        }}
+        aria-hidden
+      >
+        <span key={value} className="business-segment-indicator-wave" />
       </div>
-    </div>
-  ) : (
-    <div
-      ref={containerRef}
-      className={cn(
-        "business-segmented-control w-full min-w-0 max-w-full sm:w-fit",
-        controlClassName,
-      )}
-    >
+    ) : null;
+
+  const trackButtons = (
+    <>
       {indicator}
       {tabButtons}
-    </div>
+    </>
   );
+
+  const control =
+    variant === "chips" ? (
+      scrollable ? (
+        <div className="business-segmented-control-scrollable min-w-0 max-w-full">
+          <div ref={scrollRef} className="business-segmented-scroll overflow-x-auto">
+            <div
+              ref={containerRef}
+              className={cn(
+                "business-segment-chips inline-flex w-max max-w-full items-center",
+                controlClassName,
+              )}
+            >
+              {tabButtons}
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div
+          ref={containerRef}
+          className={cn(
+            "business-segment-chips inline-flex w-max max-w-full items-center",
+            controlClassName,
+          )}
+        >
+          {tabButtons}
+        </div>
+      )
+    ) : scrollable ? (
+      <div
+        className={cn(
+          "business-segmented-control business-segmented-control-scrollable w-full min-w-0 max-w-full",
+          controlClassName,
+        )}
+      >
+        <div ref={scrollRef} className="business-segmented-scroll overflow-x-auto">
+          <div
+            ref={containerRef}
+            className="relative inline-flex w-max items-center gap-0.5"
+          >
+            {trackButtons}
+          </div>
+        </div>
+      </div>
+    ) : (
+      <div
+        ref={containerRef}
+        className={cn(
+          "business-segmented-control w-full min-w-0 max-w-full sm:w-fit",
+          controlClassName,
+        )}
+      >
+        {trackButtons}
+      </div>
+    );
 
   return (
     <div

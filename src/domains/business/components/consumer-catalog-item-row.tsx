@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
 import {
   catalogPriceRowClassName,
-  formatCataloguePrice,
+  formatCataloguePriceDisplay,
   type CatalogueItem,
 } from "@/domains/business/components/business-catalogue-utils";
 import {
@@ -41,6 +41,7 @@ export function ConsumerCatalogItemRow({
   className,
 }: ConsumerCatalogItemRowProps) {
   const t = useTranslations("dashboard.consumer");
+  const tBusiness = useTranslations("business");
   const [imageFailed, setImageFailed] = useState(false);
   const { data: business } = useBusinessById(entry.item.businessId);
   const { data: reviewStats } = useBusinessReviews(entry.item.businessId, {
@@ -97,7 +98,12 @@ export function ConsumerCatalogItemRow({
             "text-xl font-bold leading-none tracking-tight",
           )}
         >
-          {formatCataloguePrice(item.price, undefined, item.currency)}
+          {formatCataloguePriceDisplay(
+            item.price,
+            tBusiness("catalogue.priceOnRequest"),
+            undefined,
+            item.currency,
+          )}
         </p>
         <p className="truncate text-sm leading-tight">
           {business ? (

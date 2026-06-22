@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
-import { dashboardDialogPrimaryButtonClass } from "@/domains/business/components/dashboard-dialog-styles";
 import type { BusinessContactDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -91,8 +90,7 @@ function DashboardPageContactEditForm({
             </Button>
             <Button
               type="submit"
-              variant="outline"
-              className={dashboardDialogPrimaryButtonClass}
+              variant="gradient"
               disabled={isSaving}
             >
               {isSaving ? t("saving") : t("saveSection")}

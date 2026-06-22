@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Copy, ExternalLink } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -17,6 +17,7 @@ import {
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 import { useBusinessBySlug } from "@/domains/business/queries";
 import { Button } from "@/shared/components/ui/button";
+import { ScrollToTopButton } from "@/shared/components/scroll-to-top-button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Link, useRouter } from "@/shared/i18n/navigation";
 
@@ -43,6 +44,7 @@ export function DashboardPageWorkspaceContent({
   const { data: business, isLoading, error } = useBusinessBySlug(slug);
   const claimDemo = useClaimDemoBusiness(slug);
   const activatePage = useActivateBusinessPage();
+  const previewScrollRef = useRef<HTMLDivElement>(null);
 
   const canAccess = hasOwnerNavAccess(user);
   const ownedPage = ownedBusinesses.find((b) => b.slug === slug);
@@ -73,14 +75,14 @@ export function DashboardPageWorkspaceContent({
   if (sessionLoading || workspaceLoading || isLoading) {
     return (
       <section aria-busy="true" className="flex min-h-0 flex-1 flex-col gap-2 pt-2">
-        <div className="sticky top-16 z-20 -mx-3 flex min-h-20 items-center justify-between gap-3 border-b px-3 md:top-0 md:-mx-5 md:px-5">
+        <div className="sticky top-16 z-20 -mx-3 flex min-h-14 items-center justify-between gap-2 border-b px-3 sm:min-h-16 md:top-0 md:-mx-5 md:px-5">
           <div className="space-y-2">
             <Skeleton className="h-7 w-44" />
             <Skeleton className="h-4 w-28" />
           </div>
-          <div className="flex gap-2">
-            <Skeleton className="h-9 w-24 rounded-md" />
-            <Skeleton className="h-9 w-32 rounded-md" />
+          <div className="flex gap-1.5 sm:gap-2">
+            <Skeleton className="size-8 rounded-full sm:h-8 sm:w-24" />
+            <Skeleton className="size-8 rounded-full sm:h-8 sm:w-32" />
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-hidden rounded-lg border bg-muted/20 p-4 sm:p-6">
@@ -222,47 +224,62 @@ export function DashboardPageWorkspaceContent({
           {tWs("previewModeBanner")}
         </p>
       ) : null}
-      <header className="sticky top-16 z-20 -mx-3 flex min-h-20 shrink-0 items-center justify-between gap-3 border-b px-3 md:top-0 md:-mx-5 md:px-5">
+      <header className="sticky top-16 z-20 -mx-3 flex min-h-14 shrink-0 items-center justify-between gap-2 border-b px-3 sm:min-h-16 md:top-0 md:-mx-5 md:px-5">
         <div className="min-w-0">
           <h1 className="truncate text-xl font-heading font-bold tracking-tight">
             {business.name}
           </h1>
           <p className="truncate text-sm text-muted-foreground">@{slug}</p>
         </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
+            className="size-8 shrink-0 p-0 sm:h-8 sm:w-auto sm:px-3"
             onClick={handleCopyLink}
+            aria-label={tWs("copyLink")}
+            title={tWs("copyLink")}
           >
-            <Copy className="mr-1 size-4" aria-hidden />
-            {tWs("copyLink")}
+            <Copy className="size-3.5 sm:mr-1" aria-hidden />
+            <span className="hidden sm:inline">{tWs("copyLink")}</span>
           </Button>
           <Button
             variant="default"
             size="sm"
             asChild
+            className="size-8 shrink-0 p-0 sm:h-8 sm:w-auto sm:px-3"
           >
             <Link
               href={publicHref}
               target="_blank"
               rel="noopener noreferrer"
               className="cursor-pointer"
+              aria-label={tWs("viewLivePage")}
+              title={tWs("viewLivePage")}
             >
-              {tWs("viewLivePage")}
-              <ExternalLink className="ml-1 size-4" aria-hidden />
+              <span className="hidden sm:inline">{tWs("viewLivePage")}</span>
+              <ExternalLink className="size-3.5 sm:ml-1" aria-hidden />
             </Link>
           </Button>
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border bg-muted/20">
+      <div
+        ref={previewScrollRef}
+        className="relative min-h-0 flex-1 overflow-y-auto rounded-lg border bg-muted/20"
+      >
         <BusinessPublicPageContent
           slug={slug}
           embedded
           editable={!pageIsInactive}
           previewOnly={isDemoPreview || pageIsInactive}
+        />
+        <ScrollToTopButton
+          ariaLabel={tWs("scrollToTop")}
+          scrollContainerRef={previewScrollRef}
+          mountKey={business.id}
+          position="contained"
         />
       </div>
     </div>

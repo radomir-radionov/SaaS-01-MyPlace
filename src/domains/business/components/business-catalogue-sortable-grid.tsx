@@ -4,11 +4,10 @@ import { useCallback, useState } from "react";
 import {
   DndContext,
   DragOverlay,
-  PointerSensor,
-  closestCenter,
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragOverEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
 import {
@@ -19,9 +18,21 @@ import {
 import { CSS } from "@dnd-kit/utilities";
 import { useTranslations } from "next-intl";
 
-import { BUSINESS_CATALOGUE_GRID_CLASS } from "@/domains/business/components/business-catalogue-grid";
+import {
+  BUSINESS_CATALOGUE_CARD_SIZE_CLASS,
+  BUSINESS_CATALOGUE_GRID_CLASS,
+} from "@/domains/business/components/business-catalogue-grid";
 import { BusinessCatalogueItemCard } from "@/domains/business/components/business-catalogue-item-card";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
+import { dashboardDialogSortableDropTargetClass } from "@/domains/business/components/dashboard-dialog-styles";
+import {
+  pointerFirstCollisionDetection,
+  readActiveDragWidth,
+  readDragOverId,
+  snapCenterToCursor,
+  sortablePointerSensor,
+  SORTABLE_POINTER_ACTIVATION,
+} from "@/domains/business/lib/sortable-dnd";
 import { cn } from "@/shared/lib/utils";
 
 export function catalogEntryId(entry: CatalogueItem): string {
@@ -51,12 +62,15 @@ export function BusinessCatalogueSortableGrid({
 }: BusinessCatalogueSortableGridProps) {
   const t = useTranslations("business");
   const [activeEntry, setActiveEntry] = useState<CatalogueItem | null>(null);
+  const [activeCardWidth, setActiveCardWidth] = useState<number | undefined>(undefined);
+  const [overEntryId, setOverEntryId] = useState<string | null>(null);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(sortablePointerSensor, { activationConstraint: SORTABLE_POINTER_ACTIVATION }),
   );
 
   const sortableIds = items.map(catalogEntryId);
+  const isDragActive = activeEntry != null;
 
   const findGlobalIndex = useCallback(
     (id: string | number) =>
@@ -67,10 +81,19 @@ export function BusinessCatalogueSortableGrid({
   const handleDragStart = (event: DragStartEvent) => {
     const entry = items.find((item) => catalogEntryId(item) === event.active.id);
     setActiveEntry(entry ?? null);
+    setOverEntryId(null);
+    setActiveCardWidth(readActiveDragWidth(event));
+  };
+
+  const handleDragOver = (event: DragOverEvent) => {
+    const nextId = readDragOverId(event.over?.id);
+    setOverEntryId((current) => (current === nextId ? current : nextId));
   };
 
   const handleDragEnd = async (event: DragEndEvent) => {
     setActiveEntry(null);
+    setActiveCardWidth(undefined);
+    setOverEntryId(null);
 
     const { active, over } = event;
     const fromGlobal = findGlobalIndex(active.id);
@@ -83,13 +106,16 @@ export function BusinessCatalogueSortableGrid({
 
   const handleDragCancel = () => {
     setActiveEntry(null);
+    setActiveCardWidth(undefined);
+    setOverEntryId(null);
   };
 
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={closestCenter}
+      collisionDetection={pointerFirstCollisionDetection}
       onDragStart={handleDragStart}
+      onDragOver={handleDragOver}
       onDragEnd={(event) => void handleDragEnd(event)}
       onDragCancel={handleDragCancel}
     >
@@ -100,6 +126,8 @@ export function BusinessCatalogueSortableGrid({
               key={catalogEntryId(entry)}
               id={catalogEntryId(entry)}
               entry={entry}
+              isDragActive={isDragActive}
+              isDropTarget={overEntryId === catalogEntryId(entry)}
               onSelect={onSelect}
               onEdit={onEdit}
               editLabel={editLabel}
@@ -110,9 +138,9 @@ export function BusinessCatalogueSortableGrid({
         </div>
       </SortableContext>
 
-      <DragOverlay>
+      <DragOverlay dropAnimation={null} modifiers={[snapCenterToCursor]}>
         {activeEntry ? (
-          <div className="rotate-1 scale-[1.02] shadow-lg">
+          <div className="cursor-grabbing shadow-lg" style={activeCardWidth ? { width: activeCardWidth } : undefined}>
             <BusinessCatalogueItemCard
               entry={activeEntry}
               onSelect={() => undefined}
@@ -130,6 +158,8 @@ export function BusinessCatalogueSortableGrid({
 function SortableCatalogueCard({
   id,
   entry,
+  isDragActive,
+  isDropTarget,
   onSelect,
   onEdit,
   editLabel,
@@ -138,6 +168,8 @@ function SortableCatalogueCard({
 }: {
   id: string;
   entry: CatalogueItem;
+  isDragActive: boolean;
+  isDropTarget: boolean;
   onSelect: (entry: CatalogueItem) => void;
   onEdit?: (entry: CatalogueItem) => void;
   editLabel?: string;
@@ -152,30 +184,43 @@ function SortableCatalogueCard({
     transform,
     transition,
     isDragging,
-  } = useSortable({ id });
+  } = useSortable({
+    id,
+    animateLayoutChanges: () => false,
+  });
 
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
+  const style = isDragActive
+    ? undefined
+    : {
+        transform: CSS.Transform.toString(transform),
+        transition,
+      };
 
   return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className={cn(isDragging && "z-10 opacity-40")}
-    >
-      <BusinessCatalogueItemCard
-        entry={entry}
-        formatCategory={formatCategory}
-        onSelect={onSelect}
-        onEdit={onEdit}
-        editable={Boolean(editLabel)}
-        editLabel={editLabel}
-        isEditing={isEditing}
-        dragHandleProps={{ ...attributes, ...listeners }}
-        dragHandleLabel={t("catalogue.dragHandle")}
-      />
+    <div ref={setNodeRef} style={style} className="relative">
+      {isDragging ? (
+        <div
+          className={cn(
+            BUSINESS_CATALOGUE_CARD_SIZE_CLASS,
+            "min-h-[16rem] rounded-2xl border border-dashed border-border/60 bg-muted/60",
+            isDropTarget && dashboardDialogSortableDropTargetClass,
+          )}
+          aria-hidden
+        />
+      ) : (
+        <BusinessCatalogueItemCard
+          entry={entry}
+          formatCategory={formatCategory}
+          onSelect={onSelect}
+          onEdit={onEdit}
+          editable={Boolean(editLabel)}
+          editLabel={editLabel}
+          isEditing={isEditing}
+          dragHandleProps={{ ...attributes, ...listeners }}
+          dragHandleLabel={t("catalogue.dragHandle")}
+          className={cn(isDropTarget && dashboardDialogSortableDropTargetClass)}
+        />
+      )}
     </div>
   );
 }

@@ -276,7 +276,13 @@ export function ConsumerFollowingPageClient() {
                   ) : (
                     <ConsumerFollowedBusinessUnresolvedRow
                       slug={item.slug}
-                      label={t("unresolvedBusiness")}
+                      label={
+                        item.isError
+                          ? t("unresolvedBusinessError")
+                          : item.isNotFound
+                            ? t("unresolvedBusinessNotFound")
+                            : t("unresolvedBusiness")
+                      }
                       onUnfollow={() => handleUnfollow(item.slug)}
                     />
                   )}

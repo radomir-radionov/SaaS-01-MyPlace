@@ -1,15 +1,19 @@
 "use client";
 
-import { ChevronRight, ExternalLink, Loader2, Plus, Trash2 } from "lucide-react";
+import { ExternalLink, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 import { Link } from "@/shared/i18n/navigation";
+import { BusinessLogoAvatar } from "@/domains/business/components/business-brand-image";
 import { cn } from "@/shared/lib/utils";
 
+export const DASHBOARD_PAGES_GRID_CLASS =
+  "grid grid-cols-[repeat(auto-fill,minmax(min(100%,240px),1fr))] gap-4";
+
 const pageCardShellClass = cn(
-  "group relative flex h-full min-h-[11rem] flex-col overflow-hidden",
+  "group relative flex h-full min-h-[11rem] min-w-[240px] flex-col overflow-hidden",
   "rounded-2xl border border-border/50 bg-card shadow-none",
   "shadow-[0_1px_2px_hsl(0_0%_0%/0.04)]",
   "transition-[transform,box-shadow,border-color] duration-300 ease-out",
@@ -118,7 +122,7 @@ export function DashboardPageCreateCard({
     <button
       type="button"
       className={cn(
-        "group h-full min-h-[11rem] w-full min-w-0 text-left",
+        "group h-full min-h-[11rem] w-full min-w-[240px] text-left",
         disabled && "cursor-not-allowed opacity-60",
       )}
       aria-label={ariaLabel}
@@ -156,12 +160,18 @@ function PageAvatar({
 }: Readonly<{ name: string; imageUrl?: string | null }>) {
   if (imageUrl) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- remote page avatar URL
-      <img
-        src={imageUrl}
-        alt=""
-        className="size-11 shrink-0 rounded-full object-cover ring-2 ring-background shadow-sm"
-      />
+      <div className="relative size-11 shrink-0 overflow-hidden rounded-full ring-2 ring-background shadow-sm">
+        <BusinessLogoAvatar
+          src={imageUrl}
+          name={name}
+          alt=""
+          fill={false}
+          width={44}
+          height={44}
+          className="size-11 rounded-full object-cover"
+          initialClassName="text-sm"
+        />
+      </div>
     );
   }
   const initial = name.trim().charAt(0).toUpperCase() || "?";
@@ -197,26 +207,14 @@ function PageCardActions({
     <div className="mt-auto flex items-center justify-between gap-3 pt-1">
       <Link
         href={editHref}
+        aria-label={editLabel}
+        title={editLabel}
         className={cn(
-          "group/edit inline-flex min-w-0 items-center gap-0.5 text-sm font-medium text-foreground",
-          "rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2",
+          "group/edit inline-flex size-8 shrink-0 items-center justify-center rounded-full text-foreground",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2",
         )}
       >
-        <span
-          className={cn(
-            "truncate transition-[background-image,color,-webkit-text-fill-color] duration-200",
-            "group-hover/edit:brand-wordmark",
-          )}
-        >
-          {editLabel}
-        </span>
-        <ChevronRight
-          className={cn(
-            "size-4 shrink-0 transition-[transform,color] duration-200",
-            "group-hover/edit:translate-x-0.5 group-hover/edit:text-[hsl(var(--logo-to))]",
-          )}
-          aria-hidden
-        />
+        <Pencil className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
       </Link>
       <div className="flex shrink-0 items-center gap-1.5">
         {onDelete && deleteLabel ? (
