@@ -84,6 +84,7 @@
       "pageOf": "Страница {current} из {total}"
     },
     "viewDetails": "Подробнее",
+    "viewBusinessPage": "Страница продавца",
     "dragHandle": "Перетащите для изменения порядка",
     "dropOnPreviousPage": "Переместить на предыдущую страницу",
     "dropOnNextPage": "Переместить на следующую страницу",
@@ -185,5 +186,12 @@
     "copyLinkLabel": "Скопировать ссылку на отзыв",
     "copyLinkSuccess": "Ссылка на отзыв скопирована.",
     "copyLinkError": "Не удалось скопировать ссылку на отзыв."
+  },
+  "seo": {
+    "businessTitle": "{name} — {category}",
+    "businessDescriptionFallback": "{name} — {category}. {address}",
+    "reviewsTitle": "Отзывы о {name}",
+    "serviceTitle": "{name} — {businessName}",
+    "productTitle": "{name} — {businessName}"
   }
 }

@@ -1,0 +1,57 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+
+import { ExploreLocationPageContent } from "@/domains/marketing/components/explore-location-page-content";
+import { loadExploreLocationPageData } from "@/domains/marketing/server/explore-pages";
+import { buildLocalizedMetadata } from "@/shared/lib/seo/metadata";
+import { truncateMetaDescription } from "@/shared/lib/seo/truncate";
+
+type PageProps = Readonly<{
+  params: Promise<{ locale: string; citySlug: string; categorySlug: string }>;
+}>;
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { locale, citySlug, categorySlug } = await params;
+  const data = await loadExploreLocationPageData(citySlug, categorySlug);
+  if (!data?.categoryLabel) {
+    const t = await getTranslations({ locale, namespace: "home.explore" });
+    return { title: t("notFound") };
+  }
+
+  const t = await getTranslations({ locale, namespace: "home.explore" });
+  const title = t("metaTitleWithCategory", {
+    location: data.locationLabel,
+    category: data.categoryLabel,
+  });
+  const description = truncateMetaDescription(
+    t("metaDescriptionWithCategory", {
+      location: data.locationLabel,
+      category: data.categoryLabel,
+    }),
+  );
+
+  return buildLocalizedMetadata({
+    locale,
+    href: `/explore/${data.citySlug}/${data.categorySlug}`,
+    title,
+    description,
+    robots: { index: true, follow: true },
+  });
+}
+
+export default async function ExploreCityCategoryPage({ params }: PageProps) {
+  const { locale, citySlug, categorySlug } = await params;
+  setRequestLocale(locale);
+  const data = await loadExploreLocationPageData(citySlug, categorySlug);
+  if (!data?.categoryLabel) notFound();
+
+  return (
+    <ExploreLocationPageContent
+      locationLabel={data.locationLabel}
+      categoryLabel={data.categoryLabel}
+      businesses={data.businesses}
+      popularCategories={[]}
+    />
+  );
+}

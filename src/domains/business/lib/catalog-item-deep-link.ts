@@ -30,8 +30,9 @@ export function buildCatalogItemDeepLinkHref(
   slug: string,
   entry: CatalogueItem,
 ): string {
-  const item = catalogItemStorageKey(entry);
-  return `/business/${slug}?${CATALOG_ITEM_QUERY_PARAM}=${encodeURIComponent(item)}`;
+  const itemSlug = entry.item.slug;
+  const segment = entry.kind === "service" ? "services" : "products";
+  return `/business/${slug}/${segment}/${itemSlug}`;
 }
 
 export function buildCatalogItemDeepLinkHrefFromHit(

@@ -200,6 +200,7 @@ function toCatalogSearchItemHit(
     return {
       service: {
         id: entry.item.id,
+        slug: entry.item.slug,
         name: entry.item.name,
         description: entry.item.description,
         price: entry.item.price,
@@ -217,6 +218,7 @@ function toCatalogSearchItemHit(
   return {
     product: {
       id: entry.item.id,
+      slug: entry.item.slug,
       name: entry.item.name,
       description: entry.item.description,
       price: entry.item.price,

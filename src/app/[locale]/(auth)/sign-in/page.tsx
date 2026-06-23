@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { SignInFormClient } from "@/domains/auth/components/sign-in-form-client";
 import {
   nextParamToAppHref,
@@ -10,6 +11,10 @@ type Props = Readonly<{
   params: Promise<{ locale: string }>;
   searchParams: Promise<SearchParams>;
 }>;
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: true },
+};
 
 function firstSearchParam(value: string | string[] | undefined): string | null {
   if (Array.isArray(value)) return value[0] ?? null;

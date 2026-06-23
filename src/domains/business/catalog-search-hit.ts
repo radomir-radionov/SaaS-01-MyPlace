@@ -16,6 +16,7 @@ function catalogSearchItemBase(
   return {
     id: raw.id,
     businessId: hit.business.id,
+    slug: raw.slug,
     name: raw.name,
     description: raw.description,
     price: raw.price,

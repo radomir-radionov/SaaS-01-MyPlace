@@ -40,6 +40,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, Loader2, SearchX } from "lucide-react";
 import { toast } from "sonner";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
+import { buildCatalogItemDeepLinkHrefFromHit } from "@/domains/business/lib/catalog-item-deep-link";
+import { buildExploreLocationHref } from "@/domains/business/lib/explore-slug";
 import { catalogSearchHitToCatalogueItem } from "@/domains/business/catalog-search-hit";
 import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
@@ -47,7 +49,7 @@ import { useBusinessFollows } from "@/domains/business/hooks/use-business-follow
 import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
 import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
 import { catalogItemStorageKey } from "@/domains/business/catalog-item-storage-key";
-import { useRouter } from "@/shared/i18n/navigation";
+import { Link, useRouter } from "@/shared/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { CatalogHeroGnawEdges } from "@/domains/marketing/components/catalog-hero-gnaw-edges";
 import { normalizeCatalogCurrency } from "@/domains/business/lib/catalog-currencies";
@@ -249,6 +251,7 @@ function browseEmptyKey(kind: CatalogSearchKind): string {
 
 export function HomeCatalogSearchContent() {
   const t = useTranslations("home");
+  const tExplore = useTranslations("home.explore");
   const tBusiness = useTranslations("business");
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -394,16 +397,8 @@ export function HomeCatalogSearchContent() {
   const formatCategory = useCallback((category: string) => category, []);
 
   const handleOpenItemDetail = useCallback((hit: CatalogSearchItemHit) => {
-    setCatalogDetail({
-      entry: catalogSearchHitToCatalogueItem(hit),
-      businessId: hit.business.id,
-      slug: hit.business.slug,
-      businessName: hit.business.name,
-    });
-    setOpenReviewsOnOpen(false);
-    setFocusReviewId(null);
-    setCatalogDetailOpen(true);
-  }, []);
+    router.push(buildCatalogItemDeepLinkHrefFromHit(hit));
+  }, [router]);
 
   const handleCatalogDetailOpenChange = useCallback((open: boolean) => {
     setCatalogDetailOpen(open);
@@ -702,6 +697,26 @@ export function HomeCatalogSearchContent() {
             <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-white/80 min-[375px]:text-base md:mt-4 md:text-lg">
               {t("subtitle")}
             </p>
+
+            {(facets?.popularLocations.length ?? 0) > 0 ? (
+              <div className="mx-auto mt-5 max-w-2xl">
+                <p className="text-xs font-medium uppercase tracking-wide text-white/60">
+                  {tExplore("popularLocationsLabel")}
+                </p>
+                <ul className="mt-2 flex flex-wrap justify-center gap-2">
+                  {facets!.popularLocations.map((place) => (
+                    <li key={place}>
+                      <Link
+                        href={buildExploreLocationHref(place)}
+                        className="inline-flex rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-sm text-white transition-colors hover:border-white/50 hover:bg-white/20"
+                      >
+                        {place}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

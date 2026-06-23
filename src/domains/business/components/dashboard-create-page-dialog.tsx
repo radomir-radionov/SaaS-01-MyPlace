@@ -31,20 +31,7 @@ import {
 } from "@/shared/components/ui/popup-layout";
 import { cn } from "@/shared/lib/utils";
 
-function slugify(name: string): string {
-  const base = name
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
-  return base || "my-page";
-}
-
-function uniqueSlug(base: string): string {
-  const suffix = Math.random().toString(36).slice(2, 7);
-  return `${base}-${suffix}`;
-}
+import { slugify, uniqueSlug } from "@/shared/lib/slugify";
 
 type DashboardCreatePageDialogProps = Readonly<{
   open: boolean;

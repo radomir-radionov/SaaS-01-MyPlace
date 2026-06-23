@@ -12,21 +12,22 @@ type PageProps = Readonly<{
 }>;
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { locale } = await params;
+  const { locale, slug } = await params;
   const t = await getTranslations({ locale, namespace: "dashboard" });
-  const path = await getPathname({ locale, href: "/pages" });
+  const path = await getPathname({ locale, href: `/pages/${slug}` });
 
   return {
     title: t("pages.workspace.metaTitle"),
     description: t("pages.workspace.metaDescription"),
+    robots: { index: false, follow: true },
     alternates: {
       canonical: path,
       languages: {
-        en: await getPathname({ locale: "en", href: "/pages" }),
-        ru: await getPathname({ locale: "ru", href: "/pages" }),
+        en: await getPathname({ locale: "en", href: `/pages/${slug}` }),
+        ru: await getPathname({ locale: "ru", href: `/pages/${slug}` }),
         "x-default": await getPathname({
           locale: routing.defaultLocale,
-          href: "/pages",
+          href: `/pages/${slug}`,
         }),
       },
     },

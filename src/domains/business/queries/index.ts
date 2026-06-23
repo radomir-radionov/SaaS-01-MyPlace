@@ -21,11 +21,15 @@ import { fetchAPI } from "./api-client";
 
 const BUSINESS_CATALOG_PAGE_SIZE = 40;
 
-export function useBusinessBySlug(slug: string | undefined) {
+export function useBusinessBySlug(
+  slug: string | undefined,
+  options: { initialData?: BusinessPublic } = {},
+) {
   return useQuery({
     queryKey: ["business", slug],
     queryFn: () => fetchAPI<BusinessPublic>(`/businesses/slug/${slug}`),
     enabled: !!slug,
+    initialData: options.initialData,
   });
 }
 
@@ -37,31 +41,47 @@ export function useBusinessById(id: number | undefined) {
   });
 }
 
-export function useServicesByBusinessId(businessId: number | undefined) {
+export function useServicesByBusinessId(
+  businessId: number | undefined,
+  options: { initialData?: Service[] } = {},
+) {
   return useQuery({
     queryKey: ["services", businessId],
     queryFn: () => fetchAPI<Service[]>(`/services?businessId=${businessId}`),
     enabled: !!businessId,
+    initialData: options.initialData,
   });
 }
 
-export function useProductsByBusinessId(businessId: number | undefined) {
+export function useProductsByBusinessId(
+  businessId: number | undefined,
+  options: { initialData?: Product[] } = {},
+) {
   return useQuery({
     queryKey: ["products", businessId],
     queryFn: () => fetchAPI<Product[]>(`/products?businessId=${businessId}`),
     enabled: !!businessId,
+    initialData: options.initialData,
   });
 }
 
 export function useInfiniteServicesByBusinessId(
   businessId: number | undefined,
-  options: { enabled?: boolean; limit?: number } = {},
+  options: {
+    enabled?: boolean;
+    limit?: number;
+    initialData?: Service[];
+  } = {},
 ) {
-  const { enabled = true, limit = BUSINESS_CATALOG_PAGE_SIZE } = options;
+  const { enabled = true, limit = BUSINESS_CATALOG_PAGE_SIZE, initialData } =
+    options;
   return useInfiniteQuery({
     queryKey: ["services", businessId, "infinite", limit],
     enabled: !!businessId && enabled,
     initialPageParam: 0,
+    initialData: initialData
+      ? { pages: [initialData], pageParams: [0] }
+      : undefined,
     queryFn: ({ pageParam }) =>
       fetchAPI<Service[]>(
         `/services?businessId=${businessId}&limit=${limit}&offset=${pageParam * limit}`,
@@ -73,13 +93,21 @@ export function useInfiniteServicesByBusinessId(
 
 export function useInfiniteProductsByBusinessId(
   businessId: number | undefined,
-  options: { enabled?: boolean; limit?: number } = {},
+  options: {
+    enabled?: boolean;
+    limit?: number;
+    initialData?: Product[];
+  } = {},
 ) {
-  const { enabled = true, limit = BUSINESS_CATALOG_PAGE_SIZE } = options;
+  const { enabled = true, limit = BUSINESS_CATALOG_PAGE_SIZE, initialData } =
+    options;
   return useInfiniteQuery({
     queryKey: ["products", businessId, "infinite", limit],
     enabled: !!businessId && enabled,
     initialPageParam: 0,
+    initialData: initialData
+      ? { pages: [initialData], pageParams: [0] }
+      : undefined,
     queryFn: ({ pageParam }) =>
       fetchAPI<Product[]>(
         `/products?businessId=${businessId}&limit=${limit}&offset=${pageParam * limit}`,

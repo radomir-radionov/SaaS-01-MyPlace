@@ -19,6 +19,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: t("layout.pages"),
     description: t("metaDescription"),
+    robots: { index: false, follow: true },
     alternates: {
       canonical: path,
       languages: {

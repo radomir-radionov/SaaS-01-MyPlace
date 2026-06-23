@@ -52,6 +52,9 @@ export type BusinessPublicPageContentProps = Readonly<{
   editable?: boolean;
   /** Editor UI without persisting changes (shared demo preview). */
   previewOnly?: boolean;
+  initialBusiness?: BusinessPublic;
+  initialServices?: Service[];
+  initialProducts?: Product[];
 }>;
 
 export function BusinessPublicPageContent({
@@ -59,6 +62,9 @@ export function BusinessPublicPageContent({
   embedded = false,
   editable = false,
   previewOnly = false,
+  initialBusiness,
+  initialServices,
+  initialProducts,
 }: BusinessPublicPageContentProps) {
   const t = useTranslations("business");
   const tRetry = useTranslations("errorPage");
@@ -66,7 +72,9 @@ export function BusinessPublicPageContent({
   const access = useConsumerAccess();
   const clientFavorites = useClientFavorites();
   const clientRequests = useClientRequests();
-  const { data: business, isLoading, error } = useBusinessBySlug(slug);
+  const { data: business, isLoading, error } = useBusinessBySlug(slug, {
+    initialData: initialBusiness,
+  });
   const {
     isFollowing: businessIsFollowing,
     followersCount,
@@ -80,13 +88,19 @@ export function BusinessPublicPageContent({
     enabled: Boolean(business && access.canFollowBusiness && !access.isGuest),
   });
 
-  const servicesAll = useServicesByBusinessId(business?.id);
-  const productsAll = useProductsByBusinessId(business?.id);
+  const servicesAll = useServicesByBusinessId(business?.id, {
+    initialData: initialServices,
+  });
+  const productsAll = useProductsByBusinessId(business?.id, {
+    initialData: initialProducts,
+  });
   const servicesInfinite = useInfiniteServicesByBusinessId(business?.id, {
     enabled: !editable,
+    initialData: initialServices,
   });
   const productsInfinite = useInfiniteProductsByBusinessId(business?.id, {
     enabled: !editable,
+    initialData: initialProducts,
   });
 
   const services = editable

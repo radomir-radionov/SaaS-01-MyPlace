@@ -13,6 +13,7 @@ import { useTranslations } from "next-intl";
 import { catalogItemStorageKey } from "@/domains/business/catalog-item-storage-key";
 import {
   CATALOG_ITEM_QUERY_PARAM,
+  buildCatalogItemDeepLinkHref,
   findCatalogueItemView,
   parseCatalogItemQueryParam,
 } from "@/domains/business/lib/catalog-item-deep-link";
@@ -292,13 +293,8 @@ export function BusinessCatalogueSection({
     }
 
     consumedDeepLinkRef.current = raw;
-    scrollToCatalogueItems.current = true;
-    startTransition(() => {
-      setActiveTab(view.tab);
-      setActiveCategory(view.category);
-      setSelectedEntry(view.entry);
-      setDetailOpen(true);
-    });
+    const targetPath = buildCatalogItemDeepLinkHref(slug, view.entry);
+    router.replace(targetPath);
   }, [
     businessId,
     deepLinkEnabled,
@@ -313,6 +309,8 @@ export function BusinessCatalogueSection({
     searchParams,
     services,
     stripItemFromUrl,
+    slug,
+    router,
   ]);
 
   useEffect(() => {
@@ -351,6 +349,10 @@ export function BusinessCatalogueSection({
   };
 
   const handleItemSelect = (entry: CatalogueItem) => {
+    if (deepLinkEnabled && !editable) {
+      router.push(buildCatalogItemDeepLinkHref(slug, entry));
+      return;
+    }
     setSelectedEntry(entry);
     setDetailOpen(true);
     if (deepLinkEnabled) {
@@ -456,7 +458,7 @@ export function BusinessCatalogueSection({
 
   return (
     <>
-      <section className="mb-6 border-b border-brand-border pb-6">
+      <section id="catalogue" className="mb-6 border-b border-brand-border pb-6">
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 space-y-1">

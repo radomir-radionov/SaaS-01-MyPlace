@@ -68,5 +68,21 @@
     "previous": "Previous",
     "next": "Next",
     "pageOf": "Page {current} of {total}"
+  },
+  "explore": {
+    "notFound": "Location not found",
+    "breadcrumbHome": "Home",
+    "title": "Businesses in {location}",
+    "titleWithCategory": "{category} in {location}",
+    "subtitle": "Browse seller pages, services, and products in {location}.",
+    "subtitleWithCategory": "Browse {category} sellers and listings in {location}.",
+    "metaTitle": "Businesses in {location} — MyPlace",
+    "metaTitleWithCategory": "{category} in {location} — MyPlace",
+    "metaDescription": "Discover local seller pages, services, and products in {location} on MyPlace.",
+    "metaDescriptionWithCategory": "Find {category} businesses and listings in {location} on MyPlace.",
+    "categoriesLabel": "Browse by category",
+    "resultsLabel": "Seller pages",
+    "empty": "No seller pages in this area yet.",
+    "popularLocationsLabel": "Popular locations"
   }
 }
