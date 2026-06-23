@@ -119,7 +119,7 @@ function CatalogBrowseKindToggle({
       options={options}
       ariaLabel={ariaLabel}
       className={cn(className, "w-fit max-w-full")}
-      compact
+      size="md"
     />
   );
 }

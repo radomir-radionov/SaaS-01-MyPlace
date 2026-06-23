@@ -42,7 +42,6 @@ import {
   dashboardDialogPortfolioRemoveButtonClass,
   dashboardDialogHeaderClass,
   dashboardDialogBodyScrollClass,
-  dashboardDialogInsetXClass,
   dashboardDialogFooterClass,
 } from "@/domains/business/components/dashboard-dialog-styles";
 import { Button } from "@/shared/components/ui/button";
@@ -53,7 +52,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from "@/shared/components/ui/dialog";
+import { popupDialogContentClass } from "@/shared/components/ui/popup-layout";
 import { cn } from "@/shared/lib/utils";
 
 const MAX_IMAGES = 6;
@@ -476,10 +477,12 @@ function DashboardPagePortfolioEditForm({
       className="flex max-h-[90vh] min-h-0 flex-col overflow-hidden"
     >
       <DialogHeader className={dashboardDialogHeaderClass}>
-        <DialogTitle>{t("sectionPortfolio")}</DialogTitle>
+        <DialogTitleRow>
+          <DialogTitle>{t("sectionPortfolio")}</DialogTitle>
+        </DialogTitleRow>
         <DialogDescription>{t("portfolioDialogHint")}</DialogDescription>
       </DialogHeader>
-      <div className={cn(dashboardDialogBodyScrollClass, dashboardDialogInsetXClass)}>
+      <div className={dashboardDialogBodyScrollClass}>
         <input
           ref={fileInputRef}
           type="file"
@@ -501,7 +504,7 @@ function DashboardPagePortfolioEditForm({
             items={entries.map((entry) => entry.id)}
             strategy={rectSortingStrategy}
           >
-            <div className="grid grid-cols-3 gap-2 py-4 sm:gap-3">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
             {entries.map((entry, index) => (
               <SortablePortfolioSlot
                 key={entry.id}
@@ -599,7 +602,7 @@ export function DashboardPagePortfolioEditDialog({
 }: DashboardPagePortfolioEditDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("gap-0 overflow-hidden p-0 sm:max-w-lg lg:max-w-xl")}>
+      <DialogContent className={cn("sm:max-w-lg lg:max-w-xl sm:rounded-xl", popupDialogContentClass)}>
         <DashboardPagePortfolioEditForm
           key={initialImages.join("\0")}
           onOpenChange={onOpenChange}

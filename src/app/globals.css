@@ -531,6 +531,10 @@
     @apply relative inline-flex h-8 max-w-full items-center gap-0 rounded-full bg-neutral-100 p-0;
   }
 
+  .business-segmented-control.business-segmented-control-md {
+    @apply h-9;
+  }
+
   .business-segment-indicator {
     @apply pointer-events-none absolute inset-y-0 left-0 z-0 rounded-full border border-neutral-200 bg-white;
     transition:
@@ -561,6 +565,10 @@
 
   .business-segment-item {
     @apply relative z-10 flex h-8 min-w-[52px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-3.5 py-0 text-sm font-semibold leading-tight tracking-tight text-brand-muted transition-[color] duration-150;
+  }
+
+  .business-segment-item.business-segment-item-md {
+    @apply h-9 min-h-9;
   }
 
   .business-segment-item-active {

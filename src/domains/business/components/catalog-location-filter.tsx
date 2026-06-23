@@ -11,7 +11,13 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from "@/shared/components/ui/dialog";
+import {
+  popupDialogBodyClass,
+  popupDialogContentClass,
+  popupDialogHeaderClass,
+} from "@/shared/components/ui/popup-layout";
 import { cn } from "@/shared/lib/utils";
 
 const BusinessAddressMapLeaflet = dynamic(
@@ -574,14 +580,20 @@ export function CatalogLocationFilter({
 
       <Dialog open={mapOpen} onOpenChange={setMapOpen}>
         <DialogContent
-          className="w-[min(calc(100vw-1.5rem),70rem)] max-w-[70rem] p-4 sm:p-6"
+          className={cn(
+            "w-[min(calc(100vw-1.5rem),70rem)] max-w-[70rem] sm:rounded-xl",
+            popupDialogContentClass,
+          )}
           data-catalog-filter-floating=""
         >
-          <DialogHeader>
-            <DialogTitle>{mapDialogTitle}</DialogTitle>
+          <DialogHeader className={popupDialogHeaderClass}>
+            <DialogTitleRow>
+              <DialogTitle>{mapDialogTitle}</DialogTitle>
+            </DialogTitleRow>
           </DialogHeader>
 
-          <div className="grid gap-3">
+          <div className={popupDialogBodyClass}>
+            <div className="grid gap-3 pb-4">
             <p className="text-sm text-muted-foreground">{mapDialogHint}</p>
             <div className="relative h-[min(60vh,34rem)] min-h-[16rem] overflow-hidden rounded-lg border border-border bg-muted sm:min-h-[18rem]">
               <BusinessAddressMapLeaflet
@@ -600,6 +612,7 @@ export function CatalogLocationFilter({
                 <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                 <span>{mapDialogWarning}</span>
               </div>
+            </div>
             </div>
           </div>
         </DialogContent>

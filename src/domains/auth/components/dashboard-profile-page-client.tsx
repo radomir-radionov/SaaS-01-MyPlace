@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Loader2, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { useDeleteAccount } from "@/domains/auth/mutations/use-delete-account";
 import { useUpdateProfile } from "@/domains/auth/mutations/use-update-profile";
@@ -31,17 +31,23 @@ import {
 } from "@/shared/components/ui/card";
 import {
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { useRouter } from "@/shared/i18n/navigation";
+import {
+  popupDialogBodyClass,
+  popupDialogContentClass,
+  popupDialogFooterClass,
+  popupDialogHeaderClass,
+} from "@/shared/components/ui/popup-layout";
 import { cn } from "@/shared/lib/utils";
 
 const AVATAR_INPUT_ID = "profile-avatar-input";
@@ -327,20 +333,17 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
               >
                 {t("deleteAccount")}
               </Button>
-              <DialogContent className="max-w-md [&>button:not([aria-label])]:hidden">
-                <DialogClose
-                  className="absolute -top-5 right-2 z-30 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-border bg-background/95 text-foreground shadow-sm backdrop-blur transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2"
-                  aria-label={t("deleteClose")}
-                >
-                  <X className="h-4 w-4" aria-hidden />
-                </DialogClose>
-                <DialogHeader>
-                  <DialogTitle>{t("deleteDialogTitle")}</DialogTitle>
+              <DialogContent className={cn("max-w-md sm:rounded-xl", popupDialogContentClass)}>
+                <DialogHeader className={popupDialogHeaderClass}>
+                  <DialogTitleRow>
+                    <DialogTitle>{t("deleteDialogTitle")}</DialogTitle>
+                  </DialogTitleRow>
                   <DialogDescription>
                     {t("deleteDialogDescription")}
                   </DialogDescription>
                 </DialogHeader>
-                <div className="space-y-4">
+                <div className={popupDialogBodyClass}>
+                  <div className="space-y-4 pb-4">
                   <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
                     <li>{t("deleteConsequenceProfile")}</li>
                     <li>{t("deleteConsequenceOwnerPages")}</li>
@@ -360,8 +363,9 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
                       disabled={isDeletingAccount}
                     />
                   </div>
+                  </div>
                 </div>
-                <DialogFooter className="gap-2 sm:gap-2">
+                <DialogFooter className={cn(popupDialogFooterClass, "sm:gap-2")}>
                   <Button
                     type="button"
                     variant="outline"

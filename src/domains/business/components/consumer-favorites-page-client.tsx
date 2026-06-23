@@ -403,7 +403,7 @@ export function ConsumerFavoritesPageClient() {
       clearShortLabel={t("clearFilters")}
       hasActiveSearchOrFilters={hasActiveSearchOrFilters}
       secondaryRow={
-        <div className="grid min-w-0 gap-2.5 sm:grid-cols-[minmax(0,1fr)_9.5rem] sm:items-center sm:gap-2">
+        <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-2">
           <SegmentedControl
             value={kind}
             onChange={(value) => {
@@ -416,7 +416,7 @@ export function ConsumerFavoritesPageClient() {
               label: browseKindLabels[option],
             }))}
             ariaLabel={tHome("filters.typeLabel")}
-            compact
+            size="md"
             className="w-fit max-w-full"
           />
           <CatalogPriceRangeInput
@@ -425,6 +425,7 @@ export function ConsumerFavoritesPageClient() {
             placeholder={t("priceRangePlaceholder")}
             value={priceRangeInput}
             onChange={setPriceRangeInput}
+            className="w-full sm:w-[9.5rem] sm:shrink-0"
           />
         </div>
       }

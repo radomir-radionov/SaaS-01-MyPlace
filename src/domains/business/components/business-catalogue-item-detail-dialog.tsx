@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ArrowLeft, ChevronRight, X } from "lucide-react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
 import {
@@ -18,12 +18,16 @@ import { useBusinessReviews } from "@/domains/business/queries";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
-  DialogClose,
+  DialogCloseButton,
   DialogContent,
   DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
+import {
+  popupDialogBodyClass,
+  popupDialogContentClass,
+  popupDialogFooterClass,
+} from "@/shared/components/ui/popup-layout";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { cn } from "@/shared/lib/utils";
 
@@ -265,8 +269,8 @@ export function BusinessCatalogueItemDetailDialog({
     >
       <DialogContent
         className={cn(
-          "business-card !fixed !left-1/2 !top-1/2 !z-50 !w-[min(626px,calc(100vw-1rem))] !max-w-[min(626px,calc(100vw-1rem))] !-translate-x-1/2 !-translate-y-1/2 gap-0 overflow-visible border-brand-border p-0 sm:!w-[min(626px,calc(100vw-1.5rem))] sm:!max-w-[min(626px,calc(100vw-1.5rem))] sm:rounded-2xl",
-          "[&>button:not([aria-label])]:hidden",
+          "business-card !fixed !left-1/2 !top-1/2 !z-50 !w-[min(626px,calc(100vw-1rem))] !max-w-[min(626px,calc(100vw-1rem))] !-translate-x-1/2 !-translate-y-1/2 border-brand-border sm:!w-[min(626px,calc(100vw-1.5rem))] sm:!max-w-[min(626px,calc(100vw-1.5rem))] sm:rounded-2xl",
+          popupDialogContentClass,
           showReviews
             ? "!h-[min(680px,calc(100vh-1.5rem))]"
             : "!h-auto !max-h-[min(680px,calc(100vh-1.5rem))]",
@@ -275,18 +279,13 @@ export function BusinessCatalogueItemDetailDialog({
         <DialogTitle className="sr-only">
           {showReviews ? t("catalogue.detail.reviewsTitle") : item.name}
         </DialogTitle>
-        <div className="absolute -top-5 right-2 z-30 flex items-center gap-1.5">
-          <DialogClose
-            className="static flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-brand-border bg-background/95 text-brand-muted shadow-sm backdrop-blur transition-colors hover:bg-muted hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-            aria-label={t("catalogue.detail.close")}
-          >
-            <X className="h-4 w-4" />
-          </DialogClose>
+        <div className="flex shrink-0 justify-end px-4 pt-4">
+          <DialogCloseButton aria-label={t("catalogue.detail.close")} />
         </div>
         <div
           className={cn(
-            "overflow-hidden sm:rounded-2xl",
-            showReviews ? "h-full" : "max-h-[min(680px,calc(100vh-1.5rem))]",
+            "overflow-hidden sm:rounded-b-2xl",
+            showReviews ? "flex min-h-0 flex-1 flex-col" : "max-h-[min(680px,calc(100vh-1.5rem))]",
           )}
         >
           {showReviews ? (
@@ -312,12 +311,11 @@ export function BusinessCatalogueItemDetailDialog({
               }
             />
           ) : (
-            <div className="max-h-[min(680px,calc(100vh-1.5rem))] overflow-y-auto">
-              <div className="flex min-h-0 flex-col">
-                <div className="flex flex-col gap-4 p-3 min-[375px]:p-4 sm:p-6">
-                  <div className="flex items-stretch justify-center gap-2 sm:gap-3">
+            <div className={cn(popupDialogBodyClass, "max-h-[min(680px,calc(100vh-1.5rem))]")}>
+              <div className="flex min-h-0 flex-col gap-4 pb-4">
+                  <div className="flex items-start justify-center gap-2 sm:gap-3">
                     {allImages.length > 1 ? (
-                      <div className="flex w-9 min-h-0 shrink-0 flex-col gap-1 sm:w-10">
+                      <div className="flex w-9 shrink-0 flex-col gap-1 sm:w-10">
                         {thumbnailImages.map((imageUrl, index) => {
                           const isOverflowSlot =
                             hiddenImageCount > 0 &&
@@ -338,7 +336,7 @@ export function BusinessCatalogueItemDetailDialog({
                               key={`${imageUrl}-${index}`}
                               type="button"
                               className={cn(
-                                "relative min-h-0 flex-1 overflow-hidden rounded-md border transition-[border-color,box-shadow] duration-200",
+                                "relative aspect-square w-full shrink-0 overflow-hidden rounded-md border transition-[border-color,box-shadow] duration-200",
                                 isActive
                                   ? "border-brand-text shadow-sm"
                                   : "border-brand-border hover:border-brand-muted",
@@ -429,7 +427,7 @@ export function BusinessCatalogueItemDetailDialog({
                     </div>
                   </div>
 
-                  <DialogHeader className="flex min-w-0 flex-col space-y-2 text-left sm:space-y-3">
+                  <div className="flex min-w-0 flex-col space-y-2 sm:space-y-3">
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
                           <CatalogueTagPill variant="primary">{typeLabel}</CatalogueTagPill>
@@ -508,11 +506,12 @@ export function BusinessCatalogueItemDetailDialog({
                           ) : null}
                         </p>
                       ) : null}
-                  </DialogHeader>
+                  </div>
 
                   <DialogFooter
                     className={cn(
-                      "mt-auto pt-2 sm:justify-stretch sm:pt-3",
+                      popupDialogFooterClass,
+                      "mt-auto border-t-0 px-0 pb-0 pt-2 sm:justify-stretch sm:pt-3",
                       showDualActions && "flex flex-col gap-1.5 sm:flex-col",
                     )}
                   >
@@ -555,7 +554,6 @@ export function BusinessCatalogueItemDetailDialog({
                       </Button>
                     )}
                   </DialogFooter>
-                </div>
               </div>
             </div>
           )}

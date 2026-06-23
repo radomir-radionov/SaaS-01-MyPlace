@@ -17,10 +17,19 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { useRouter } from "@/shared/i18n/navigation";
+import {
+  popupDialogBodyClass,
+  popupDialogContentClass,
+  popupDialogFooterClass,
+  popupDialogFormStackClass,
+  popupDialogHeaderClass,
+} from "@/shared/components/ui/popup-layout";
+import { cn } from "@/shared/lib/utils";
 
 function slugify(name: string): string {
   const base = name
@@ -120,13 +129,16 @@ export function DashboardCreatePageDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent>
+      <DialogContent className={cn("sm:rounded-xl", popupDialogContentClass)}>
         <form onSubmit={handleSubmit}>
-          <DialogHeader>
-            <DialogTitle>{t("createDialogTitle")}</DialogTitle>
+          <DialogHeader className={popupDialogHeaderClass}>
+            <DialogTitleRow>
+              <DialogTitle>{t("createDialogTitle")}</DialogTitle>
+            </DialogTitleRow>
             <DialogDescription>{t("createDialogDescription")}</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
+          <div className={popupDialogBodyClass}>
+            <div className={popupDialogFormStackClass}>
             <div className="grid gap-2">
               <Label htmlFor="create-page-name">{t("createNameLabel")}</Label>
               <Input
@@ -148,8 +160,9 @@ export function DashboardCreatePageDialog({
                 placeholder={t("categoryPlaceholder")}
               />
             </div>
+            </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className={popupDialogFooterClass}>
             <Button
               type="button"
               variant="outline"

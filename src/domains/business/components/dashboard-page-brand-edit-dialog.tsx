@@ -5,6 +5,11 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { DashboardDialogImageAttachField } from "@/domains/business/components/dashboard-dialog-image-attach-field";
+import {
+  dashboardDialogBodyScrollClass,
+  dashboardDialogFooterClass,
+  dashboardDialogHeaderClass,
+} from "@/domains/business/components/dashboard-dialog-styles";
 import type { BusinessBrandDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
 import { useUploadPortfolioImage } from "@/domains/business/mutations/use-upload-portfolio-image";
 import { portfolioImageFileError } from "@/domains/business/portfolio-image-constants";
@@ -15,7 +20,10 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from "@/shared/components/ui/dialog";
+import { popupDialogContentClass } from "@/shared/components/ui/popup-layout";
+import { cn } from "@/shared/lib/utils";
 
 type BrandImageField = keyof BusinessBrandDraft;
 
@@ -99,9 +107,14 @@ function DashboardPageBrandEditForm({
   const labelId = `brand-${field}-label`;
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)}>
-      <DialogHeader>
-        <DialogTitle id={labelId}>{title}</DialogTitle>
+    <form
+      onSubmit={(e) => void handleSubmit(e)}
+      className="flex max-h-[90vh] min-h-0 flex-col overflow-hidden"
+    >
+      <DialogHeader className={dashboardDialogHeaderClass}>
+        <DialogTitleRow>
+          <DialogTitle id={labelId}>{title}</DialogTitle>
+        </DialogTitleRow>
       </DialogHeader>
       <input
         ref={fileInputRef}
@@ -111,7 +124,7 @@ function DashboardPageBrandEditForm({
         disabled={isBusy}
         onChange={(e) => void handleFileChange(e)}
       />
-      <div className="grid gap-4 py-4">
+      <div className={dashboardDialogBodyScrollClass}>
         <DashboardDialogImageAttachField
           variant={field === "logo" ? "logo" : "banner"}
           label={title}
@@ -123,7 +136,7 @@ function DashboardPageBrandEditForm({
           onAttach={openFilePicker}
         />
       </div>
-      <DialogFooter>
+      <DialogFooter className={dashboardDialogFooterClass}>
         <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isBusy}>
           {t("cancel")}
         </Button>
@@ -150,7 +163,7 @@ export function DashboardPageBrandEditDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-x-hidden overflow-y-auto sm:max-w-md">
+      <DialogContent className={cn("max-w-md sm:rounded-xl", popupDialogContentClass)}>
         <DashboardPageBrandEditForm
           key={`${field}\0${imageUrl}`}
           field={field}

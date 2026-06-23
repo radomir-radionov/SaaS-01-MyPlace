@@ -30,8 +30,16 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from "@/shared/components/ui/dialog";
 import {Label} from "@/shared/components/ui/label";
+import {
+  popupDialogBodyClass,
+  popupDialogContentClass,
+  popupDialogFooterClass,
+  popupDialogHeaderClass,
+} from "@/shared/components/ui/popup-layout";
+import {cn} from "@/shared/lib/utils";
 
 type OptionalPreferences = Record<OptionalCookieConsentCategory, boolean>;
 
@@ -217,17 +225,20 @@ export function CookieConsentBanner() {
       ) : null}
 
       <Dialog open={preferencesOpen} onOpenChange={setPreferencesOpen}>
-        <DialogContent className="max-h-[calc(100vh-2rem)] max-w-2xl overflow-y-auto p-0 sm:rounded-xl">
-          <DialogHeader className="space-y-3 border-b px-6 pb-5 pt-6 text-left">
-            <DialogTitle className="font-heading text-2xl">
-              {t("dialog.title")}
-            </DialogTitle>
+        <DialogContent className={cn("max-h-[calc(100vh-2rem)] max-w-2xl sm:rounded-xl", popupDialogContentClass)}>
+          <DialogHeader className={cn(popupDialogHeaderClass, "border-b pb-4")}>
+            <DialogTitleRow>
+              <DialogTitle className="font-heading text-2xl">
+                {t("dialog.title")}
+              </DialogTitle>
+            </DialogTitleRow>
             <DialogDescription className="leading-6">
               {t("dialog.description")}
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 px-6 py-5">
+          <div className={cn(popupDialogBodyClass, "pb-4")}>
+            <div className="space-y-4">
             <NecessaryCookiesNotice />
 
             <Accordion
@@ -260,9 +271,10 @@ export function CookieConsentBanner() {
                 );
               })}
             </Accordion>
+            </div>
           </div>
 
-          <DialogFooter className="gap-2 border-t bg-muted/30 px-6 py-4 sm:gap-2">
+          <DialogFooter className={cn(popupDialogFooterClass, "bg-muted/30 sm:gap-2")}>
             <Button
               type="button"
               variant="outline"

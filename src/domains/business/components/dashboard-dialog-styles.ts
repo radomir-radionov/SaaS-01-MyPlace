@@ -1,27 +1,14 @@
-/** Tall seller modals — scroll on content; avoid nested overflow wrappers that clip focus rings. */
-export const dashboardDialogContentScrollClass =
-  "max-h-[90vh] overflow-y-auto overscroll-contain";
+export {
+  popupDialogBodyClass as dashboardDialogBodyScrollClass,
+  popupDialogContentScrollClass as dashboardDialogContentScrollClass,
+  popupDialogFooterClass as dashboardDialogFooterClass,
+  popupDialogFormStackBottomClass as dashboardDialogFormStackBottomClass,
+  popupDialogFormStackClass as dashboardDialogFormStackClass,
+  popupDialogHeaderClass as dashboardDialogHeaderClass,
+} from "@/shared/components/ui/popup-layout";
 
-/** Shared horizontal inset (16px) for seller modal header, body, and footer. */
+/** @deprecated Use popupDialogBodyClass — horizontal inset is included. */
 export const dashboardDialogInsetXClass = "px-4";
-
-/** Seller modal header — pairs with zero-padding DialogContent shells. */
-export const dashboardDialogHeaderClass =
-  "shrink-0 px-4 pb-4 pt-4";
-
-/** Scrollable body inside seller modals. */
-export const dashboardDialogBodyScrollClass =
-  "min-h-0 flex-1 overflow-y-auto overscroll-contain";
-
-/** Bottom breathing room after the last field in a scrollable modal body. */
-export const dashboardDialogFormStackBottomClass = "pb-4";
-
-/** Seller modal action bar — full-width border with 16px inset. */
-export const dashboardDialogFooterClass =
-  "shrink-0 gap-2 border-t bg-background px-4 pb-4 pt-4 sm:gap-0";
-
-/** Form field stack inside seller workspace modals. */
-export const dashboardDialogFormStackClass = "grid gap-3 py-4";
 
 /** Price input in seller modals — neutral black (not catalogue gradient). */
 export const dashboardDialogPriceInputClassName =

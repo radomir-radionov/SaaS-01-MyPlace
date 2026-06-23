@@ -12,7 +12,6 @@ import {
   dashboardDialogFooterClass,
   dashboardDialogFormStackBottomClass,
   dashboardDialogHeaderClass,
-  dashboardDialogInsetXClass,
 } from "@/domains/business/components/dashboard-dialog-styles";
 import type { CatalogCategoryDraftRow } from "@/domains/business/hooks/use-dashboard-catalog-categories";
 import { Button } from "@/shared/components/ui/button";
@@ -22,7 +21,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from "@/shared/components/ui/dialog";
+import { popupDialogContentClass } from "@/shared/components/ui/popup-layout";
 import { Input } from "@/shared/components/ui/input";
 import { cn } from "@/shared/lib/utils";
 
@@ -163,12 +164,13 @@ function DashboardPageCatalogCategoriesForm({
       onSubmit={(event) => void handleSubmit(event)}
     >
       <DialogHeader className={dashboardDialogHeaderClass}>
-        <DialogTitle>{title}</DialogTitle>
+        <DialogTitleRow>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogTitleRow>
       </DialogHeader>
       <div
         className={cn(
           dashboardDialogBodyScrollClass,
-          dashboardDialogInsetXClass,
           dashboardDialogFormStackBottomClass,
         )}
       >
@@ -273,7 +275,8 @@ export function DashboardPageCatalogCategoryDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          "flex max-h-[90vh] max-w-md flex-col gap-0 overflow-hidden p-0 sm:rounded-xl",
+          "flex max-h-[90vh] max-w-md flex-col sm:rounded-xl",
+          popupDialogContentClass,
           dashboardDialogContentScrollClass,
         )}
       >

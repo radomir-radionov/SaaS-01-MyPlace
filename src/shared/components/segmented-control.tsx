@@ -28,7 +28,7 @@ export type SegmentedControlProps<T extends string> = Readonly<{
   className?: string;
   controlClassName?: string;
   compact?: boolean;
-  size?: "default" | "sm";
+  size?: "default" | "sm" | "md";
   /** Equal-width segments on narrow viewports (flex-1). */
   stretch?: boolean;
   /** Horizontal scroll with edge fades when options overflow. */
@@ -75,6 +75,14 @@ export function SegmentedControl<T extends string>({
   onRemove,
   getRemoveAriaLabel,
 }: SegmentedControlProps<T>) {
+  const trackSizeClass = size === "md" ? "business-segmented-control-md" : undefined;
+  const itemSizeClass =
+    size === "md"
+      ? "business-segment-item-md"
+      : size === "sm"
+        ? "h-8 px-3 text-xs leading-tight"
+        : undefined;
+
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef(new Map<T, HTMLButtonElement>());
@@ -246,7 +254,7 @@ export function SegmentedControl<T extends string>({
             "relative inline-flex max-w-full items-center",
             "business-segment-chip",
             compact && "business-segment-chip-compact",
-            size === "sm" && "h-8 px-3 text-xs leading-tight",
+            itemSizeClass,
             isRemovable && "group",
             isActive
               ? "business-segment-chip-active"
@@ -283,7 +291,7 @@ export function SegmentedControl<T extends string>({
           "relative z-10 inline-flex max-w-full items-center",
           "business-segment-item",
           compact && "business-segment-item-compact",
-          size === "sm" && "h-8 px-3 text-xs leading-tight",
+          itemSizeClass,
           stretch && "business-segment-item-stretch flex-1",
           isRemovable && "group",
           isActive ? "business-segment-item-active" : "business-segment-item-inactive",
@@ -357,7 +365,8 @@ export function SegmentedControl<T extends string>({
     ) : scrollable ? (
       <div
         className={cn(
-          "business-segmented-control business-segmented-control-scrollable h-8 w-full min-w-0 max-w-full",
+          "business-segmented-control business-segmented-control-scrollable w-full min-w-0 max-w-full",
+          trackSizeClass,
           size === "sm" && "p-0",
           controlClassName,
         )}
@@ -375,7 +384,8 @@ export function SegmentedControl<T extends string>({
       <div
         ref={containerRef}
         className={cn(
-          "business-segmented-control h-8 w-full min-w-0 max-w-full sm:w-fit",
+          "business-segmented-control w-full min-w-0 max-w-full sm:w-fit",
+          trackSizeClass,
           size === "sm" && "p-0",
           controlClassName,
         )}

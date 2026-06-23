@@ -10,7 +10,6 @@ import {
   dashboardDialogFormStackClass,
   dashboardDialogHeaderClass,
   dashboardDialogBodyScrollClass,
-  dashboardDialogInsetXClass,
   dashboardDialogFooterClass,
 } from "@/domains/business/components/dashboard-dialog-styles";
 import type {
@@ -26,7 +25,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from "@/shared/components/ui/dialog";
+import { popupDialogContentClass } from "@/shared/components/ui/popup-layout";
 import { BusinessAddressLocationPicker } from "@/domains/business/components/business-address-location-picker";
 import { BUSINESS_DESCRIPTION_MAX_LENGTH } from "@/domains/business/schemas";
 import { Input } from "@/shared/components/ui/input";
@@ -114,9 +115,11 @@ function DashboardPageBasicsEditForm({
       className="flex max-h-[90vh] min-h-0 flex-col overflow-hidden"
     >
       <DialogHeader className={dashboardDialogHeaderClass}>
-        <DialogTitle>{t("sectionBasics")}</DialogTitle>
+        <DialogTitleRow>
+          <DialogTitle>{t("sectionBasics")}</DialogTitle>
+        </DialogTitleRow>
       </DialogHeader>
-      <div className={cn(dashboardDialogBodyScrollClass, dashboardDialogInsetXClass)}>
+      <div className={dashboardDialogBodyScrollClass}>
         <div className={dashboardDialogFormStackClass}>
           <div className="grid gap-2">
             <input
@@ -218,7 +221,7 @@ export function DashboardPageBasicsEditDialog({
 }: DashboardPageBasicsEditDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("max-w-lg gap-0 overflow-hidden p-0")}>
+      <DialogContent className={cn("max-w-lg sm:rounded-xl", popupDialogContentClass)}>
         <DashboardPageBasicsEditForm
           key={`${draft.name}\0${brandDraft.logo}`}
           onOpenChange={onOpenChange}

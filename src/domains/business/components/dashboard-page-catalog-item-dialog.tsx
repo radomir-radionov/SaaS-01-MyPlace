@@ -12,7 +12,6 @@ import {
   dashboardDialogPriceInputClassName,
   dashboardDialogHeaderClass,
   dashboardDialogBodyScrollClass,
-  dashboardDialogInsetXClass,
   dashboardDialogFormStackBottomClass,
   dashboardDialogFooterClass,
 } from "@/domains/business/components/dashboard-dialog-styles";
@@ -35,7 +34,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from "@/shared/components/ui/dialog";
+import { popupDialogContentClass } from "@/shared/components/ui/popup-layout";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import {
@@ -208,13 +209,15 @@ export function DashboardPageCatalogItemDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-0 overflow-hidden p-0">
+      <DialogContent className={cn("sm:rounded-xl", popupDialogContentClass)}>
         <form
           className="flex max-h-[90vh] min-h-0 flex-col overflow-hidden"
           onSubmit={handleFormSubmit}
         >
           <DialogHeader className={dashboardDialogHeaderClass}>
-            <DialogTitle>{dialogTitle}</DialogTitle>
+            <DialogTitleRow>
+              <DialogTitle>{dialogTitle}</DialogTitle>
+            </DialogTitleRow>
           </DialogHeader>
           <input
             ref={fileInputRef}
@@ -224,7 +227,7 @@ export function DashboardPageCatalogItemDialog({
             disabled={formBusy}
             onChange={(e) => void handleImageFileChange(e)}
           />
-          <div className={cn(dashboardDialogBodyScrollClass, dashboardDialogInsetXClass)}>
+          <div className={dashboardDialogBodyScrollClass}>
             <div className={cn(dashboardDialogFormStackClass, dashboardDialogFormStackBottomClass)}>
             <DashboardDialogImageAttachField
               variant="item"
