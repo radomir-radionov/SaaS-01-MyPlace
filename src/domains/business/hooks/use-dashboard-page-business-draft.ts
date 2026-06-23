@@ -137,6 +137,23 @@ export function useDashboardPageBusinessDraft(
     await persistWithToast(() => saveBasics(draft));
   }
 
+  async function submitBasicsAndLogo(
+    basicsDraft: BusinessBasicsDraft,
+    logo: string,
+  ) {
+    setBasics(basicsDraft);
+    setBrand((prev) => ({ ...prev, logo }));
+    await persistWithToast(async () => {
+      await updateBusiness.mutateAsync({
+        name: basicsDraft.name.trim(),
+        category: basicsDraft.category.trim(),
+        description: basicsDraft.description.trim(),
+        address: basicsDraft.address.trim(),
+        logo: logo.trim() || null,
+      });
+    });
+  }
+
   async function submitBrand(next?: BusinessBrandDraft) {
     const draft = next ?? brand;
     if (next) setBrand(next);
@@ -158,6 +175,7 @@ export function useDashboardPageBusinessDraft(
     updateBasicsField,
     setBasics,
     submitBasics,
+    submitBasicsAndLogo,
     submitBrand,
     submitContact,
     isSaving: updateBusiness.isPending,

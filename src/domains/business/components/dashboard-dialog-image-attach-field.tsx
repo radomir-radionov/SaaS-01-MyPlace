@@ -22,6 +22,7 @@ type DashboardDialogImageAttachFieldProps = Readonly<{
   disabled: boolean;
   isUploading: boolean;
   onAttach: () => void;
+  showLabel?: boolean;
 }>;
 
 function previewClassName(variant: DashboardDialogImageFieldVariant, hasImage: boolean) {
@@ -64,6 +65,7 @@ export function DashboardDialogImageAttachField({
   disabled,
   isUploading,
   onAttach,
+  showLabel = true,
 }: DashboardDialogImageAttachFieldProps) {
   const t = useTranslations("dashboard.pages.workspace");
   const hasImage = imageUrl.trim().length > 0;
@@ -72,7 +74,7 @@ export function DashboardDialogImageAttachField({
 
   return (
     <div className="grid min-w-0 gap-2">
-      <Label id={labelId}>{label}</Label>
+      {showLabel ? <Label id={labelId}>{label}</Label> : null}
       <button
         type="button"
         className={cn(
@@ -83,13 +85,15 @@ export function DashboardDialogImageAttachField({
         )}
         disabled={isDisabled}
         onClick={onAttach}
-        aria-labelledby={labelId}
+        aria-labelledby={showLabel ? labelId : undefined}
         aria-label={
-          hasImage
-            ? t("itemImageChange")
-            : variant === "logo"
-              ? t("portfolioAttachImage")
-              : t("imageAttachEmptyHint")
+          showLabel
+            ? undefined
+            : hasImage
+              ? t("itemImageChange")
+              : variant === "logo"
+                ? t("portfolioAttachImage")
+                : t("imageAttachEmptyHint")
         }
       >
         {hasImage ? (

@@ -446,8 +446,6 @@ function ReadOnlyBusinessPageBody({
           <BusinessLocationExperienceSection
             business={business}
             slug={slug}
-            services={services}
-            products={productsList}
           />
           <BusinessCatalogueSection
             businessId={business.id}

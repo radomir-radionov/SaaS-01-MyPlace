@@ -7,7 +7,7 @@ export const BUSINESS_CATALOGUE_CARD_IMAGE_HEIGHT_PX = 280;
 export const BUSINESS_CATALOGUE_CARD_SIZE_CLASS =
   "flex h-full w-full min-h-0 flex-col overflow-hidden";
 export const BUSINESS_CATALOGUE_CARD_IMAGE_CLASS =
-  "relative aspect-[3/4] w-full shrink-0 overflow-hidden rounded-b-xl bg-muted/30";
+  "relative aspect-[3/4] w-full shrink-0 overflow-hidden rounded-t-2xl rounded-b-xl bg-muted/30";
 export const BUSINESS_CATALOGUE_CARD_BODY_CLASS =
   "flex min-h-0 flex-1 flex-col justify-start gap-1.5 p-2.5 min-[375px]:p-3 xl:gap-2";
 
@@ -34,7 +34,7 @@ export const CATALOG_SEARCH_ITEM_CARD_WIDTH_PX = 256;
 export const CATALOG_SEARCH_ITEM_CARD_SHELL_CLASS =
   "flex h-full w-full min-h-0 flex-col overflow-hidden";
 export const CATALOG_SEARCH_ITEM_CARD_IMAGE_ASPECT_CLASS =
-  "relative aspect-[3/4] w-full shrink-0 overflow-hidden rounded-b-xl bg-muted/30";
+  "relative aspect-[3/4] w-full shrink-0 overflow-hidden rounded-t-2xl rounded-b-xl bg-muted/30";
 export const CATALOG_SEARCH_ITEM_CARD_BODY_CLASS =
   "flex min-h-0 flex-1 flex-col justify-start gap-1.5 p-2.5 min-[375px]:p-3 xl:gap-2";
 

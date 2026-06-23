@@ -5,6 +5,7 @@ import dynamic from "next/dynamic";
 import {
   ClipboardList,
   Package,
+  Trash2,
   type LucideIcon,
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -22,6 +23,7 @@ import {
   buildCatalogueItems,
   filterCatalogueByCategory,
   filterCatalogueByTab,
+  isCatalogOtherCategory,
   listCatalogueCategories,
   listDefinedCatalogCategories,
   sortCatalogueItems,
@@ -33,9 +35,11 @@ import { BusinessCatalogueGridSkeleton } from "@/domains/business/components/cat
 import { BusinessCatalogueItemCard } from "@/domains/business/components/business-catalogue-item-card";
 import { useCatalogReorder } from "@/domains/business/hooks/use-catalog-reorder";
 import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
+import { DashboardDeleteCatalogItemDialog } from "@/domains/business/components/dashboard-delete-catalog-item-dialog";
 import { CatalogueEditActions } from "@/domains/business/components/catalogue-edit-actions";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { DataLoadError } from "@/shared/components/data-load-error";
+import { Button } from "@/shared/components/ui/button";
 import { SegmentedControl } from "@/shared/components/segmented-control";
 
 const BusinessCatalogueSortableGrid = dynamic(
@@ -56,12 +60,21 @@ export type BusinessCatalogueSectionProps = {
   onAddService?: (category?: string) => void;
   onAddProduct?: (category?: string) => void;
   onEditItem?: (entry: CatalogueItem) => void;
+  onDeleteItem?: (entry: CatalogueItem) => Promise<boolean>;
+  onDeleteAllItemsInCategory?: (
+    items: CatalogueItem[],
+    category: string,
+    categoryLabel: string,
+    tab: CatalogueTab,
+  ) => Promise<boolean>;
   addServiceLabel?: string;
   addProductLabel?: string;
   editLabel?: string;
+  deleteItemLabel?: string;
+  deleteAllItemsInCategoryLabel?: string;
   catalogCategories?: CatalogCategories | null;
-  onAddCategory?: (tab: CatalogueTab) => void;
-  addCategoryLabel?: string;
+  onManageCategories?: (tab: CatalogueTab) => void;
+  manageCategoriesLabel?: string;
   preferredCategory?: string | null;
   onPreferredCategoryApplied?: () => void;
   /** Item currently open in the catalog edit dialog (page editor only). */
@@ -93,12 +106,16 @@ export function BusinessCatalogueSection({
   onAddService,
   onAddProduct,
   onEditItem,
+  onDeleteItem,
+  onDeleteAllItemsInCategory,
   addServiceLabel,
   addProductLabel,
   editLabel,
+  deleteItemLabel,
+  deleteAllItemsInCategoryLabel,
   catalogCategories = null,
-  onAddCategory,
-  addCategoryLabel,
+  onManageCategories,
+  manageCategoriesLabel,
   preferredCategory = null,
   onPreferredCategoryApplied,
   activeCatalogEdit = null,
@@ -132,6 +149,10 @@ export function BusinessCatalogueSection({
   const [activeCategory, setActiveCategory] = useState<string | null>(null);
   const [selectedEntry, setSelectedEntry] = useState<CatalogueItem | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
+  const [deletePendingEntry, setDeletePendingEntry] = useState<CatalogueItem | null>(
+    null,
+  );
+  const [isDeletingItem, setIsDeletingItem] = useState(false);
 
   const stripItemFromUrl = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
@@ -349,6 +370,64 @@ export function BusinessCatalogueSection({
     onEditItem?.(entry);
   };
 
+  const handleDeleteItem = async (entry: CatalogueItem) => {
+    if (!onDeleteItem) return;
+    const deleted = await onDeleteItem(entry);
+    if (deleted) {
+      setDetailOpen(false);
+      setSelectedEntry(null);
+    }
+    return deleted;
+  };
+
+  const requestDeleteItem = (entry: CatalogueItem) => {
+    if (!onDeleteItem) return;
+    setDeletePendingEntry(entry);
+  };
+
+  const confirmDeleteItem = async () => {
+    if (!deletePendingEntry || isDeletingItem) return;
+    setIsDeletingItem(true);
+    try {
+      const deleted = await handleDeleteItem(deletePendingEntry);
+      if (deleted) {
+        setDeletePendingEntry(null);
+      }
+    } finally {
+      setIsDeletingItem(false);
+    }
+  };
+
+  const handleDeleteAllItemsInCategory = () => {
+    if (
+      effectiveCategory == null ||
+      visibleItems.length === 0 ||
+      !onDeleteAllItemsInCategory
+    ) {
+      return;
+    }
+
+    void onDeleteAllItemsInCategory(
+      visibleItems,
+      effectiveCategory,
+      formatCategory(effectiveCategory),
+      activeTab,
+    ).then((deleted) => {
+      if (deleted) {
+        setDetailOpen(false);
+        setSelectedEntry(null);
+      }
+    });
+  };
+
+  const showDeleteAllInCategory =
+    editable &&
+    Boolean(onDeleteAllItemsInCategory) &&
+    Boolean(deleteAllItemsInCategoryLabel) &&
+    effectiveCategory != null &&
+    !isCatalogOtherCategory(effectiveCategory) &&
+    visibleItems.length > 0;
+
   const isEntryEditing = (entry: CatalogueItem) =>
     activeCatalogEdit != null &&
     entry.item.id === activeCatalogEdit.id &&
@@ -356,7 +435,7 @@ export function BusinessCatalogueSection({
 
   const handleAddActive = () => {
     if (editable && definedCategories.length === 0) {
-      onAddCategory?.(activeTab);
+      onManageCategories?.(activeTab);
       return;
     }
     const categoryForCreate =
@@ -403,9 +482,9 @@ export function BusinessCatalogueSection({
 
           {editable ? (
             <CatalogueEditActions
-              addCategoryLabel={addCategoryLabel}
+              manageCategoriesLabel={manageCategoriesLabel}
               addLabel={addLabel}
-              onAddCategory={onAddCategory}
+              onManageCategories={onManageCategories}
               onAddActive={handleAddActive}
               activeTab={activeTab}
             />
@@ -430,6 +509,19 @@ export function BusinessCatalogueSection({
               size="sm"
               scrollable
             />
+            {showDeleteAllInCategory ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 shrink-0 gap-1.5 border-destructive/30 px-3 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                onClick={handleDeleteAllItemsInCategory}
+                aria-label={deleteAllItemsInCategoryLabel}
+              >
+                <Trash2 className="size-3.5" aria-hidden />
+                <span>{deleteAllItemsInCategoryLabel}</span>
+              </Button>
+            ) : null}
           </div>
         ) : null}
       </section>
@@ -443,7 +535,9 @@ export function BusinessCatalogueSection({
               onReorder={reorder}
               onSelect={handleItemSelect}
               onEdit={handleEditItem}
+              onDelete={requestDeleteItem}
               editLabel={editLabel}
+              deleteLabel={deleteItemLabel}
               isEntryEditing={isEntryEditing}
               formatCategory={formatCategory}
             />
@@ -520,18 +614,23 @@ export function BusinessCatalogueSection({
         open={detailOpen}
         onOpenChange={handleDetailOpenChange}
         formatCategory={formatCategory}
-        onEdit={
-          editable && onEditItem && selectedEntry
-            ? () => onEditItem(selectedEntry)
-            : undefined
-        }
-        editLabel={editable ? editLabel : undefined}
         onAddToFavorites={editable ? undefined : onAddToFavorites}
         onAddToRequest={editable ? undefined : onAddToRequest}
         isFavorite={selectedEntry && isFavorite ? isFavorite(selectedEntry) : false}
         isInRequest={
           selectedEntry && isInRequest ? isInRequest(selectedEntry) : false
         }
+      />
+      <DashboardDeleteCatalogItemDialog
+        open={deletePendingEntry != null}
+        itemName={deletePendingEntry?.item.name ?? null}
+        isDeleting={isDeletingItem}
+        onOpenChange={(open) => {
+          if (!open && !isDeletingItem) {
+            setDeletePendingEntry(null);
+          }
+        }}
+        onConfirm={() => void confirmDeleteItem()}
       />
     </>
   );

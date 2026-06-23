@@ -5,9 +5,9 @@ import { getCatalogueEditActionsVisibility } from "@/domains/business/components
 describe("getCatalogueEditActionsVisibility", () => {
   test("shows both add buttons in editable workspace", () => {
     const visibility = getCatalogueEditActionsVisibility({
-      addCategoryLabel: "Add category",
+      manageCategoriesLabel: "Edit categories",
       addLabel: "Add service",
-      onAddCategory: () => {},
+      onManageCategories: () => {},
     });
 
     expect(visibility.showCategory).toBe(true);
@@ -25,7 +25,7 @@ describe("getCatalogueEditActionsVisibility", () => {
 
   test("hides add buttons when labels are missing", () => {
     const visibility = getCatalogueEditActionsVisibility({
-      onAddCategory: () => {},
+      onManageCategories: () => {},
     });
 
     expect(visibility.showCategory).toBe(false);

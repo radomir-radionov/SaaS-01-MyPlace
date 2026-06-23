@@ -485,6 +485,15 @@ export function ConversationMessagePanel({
     latestMessage,
   );
   const requestStatusLabel = tRequests(`status.${requestStatusKey}`);
+  const isOwnerViewer = currentUserId === thread.ownerUserId;
+  const headerTitle = isOwnerViewer
+    ? (thread.peer?.displayName ?? tRequests("unknownClient"))
+    : thread.business.name;
+  const headerSubtitle = isOwnerViewer
+    ? thread.peer?.handle
+      ? `@${thread.peer.handle}`
+      : `@${thread.business.slug}`
+    : `@${thread.business.slug}`;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -492,10 +501,10 @@ export function ConversationMessagePanel({
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0 flex-1">
             <h2 className="truncate font-heading text-lg font-semibold">
-              {thread.business.name}
+              {headerTitle}
             </h2>
             <p className="truncate text-xs text-muted-foreground">
-              @{thread.business.slug}
+              {headerSubtitle}
             </p>
           </div>
           {headerAction ? <div className="shrink-0">{headerAction}</div> : null}

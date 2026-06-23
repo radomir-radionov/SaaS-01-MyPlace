@@ -45,7 +45,9 @@ type BusinessCatalogueSortableGridProps = Readonly<{
   onReorder: (fromGlobalIndex: number, toGlobalIndex: number) => void | Promise<void>;
   onSelect: (entry: CatalogueItem) => void;
   onEdit?: (entry: CatalogueItem) => void;
+  onDelete?: (entry: CatalogueItem) => void;
   editLabel?: string;
+  deleteLabel?: string;
   isEntryEditing?: (entry: CatalogueItem) => boolean;
   formatCategory?: (category: string) => string;
 }>;
@@ -56,7 +58,9 @@ export function BusinessCatalogueSortableGrid({
   onReorder,
   onSelect,
   onEdit,
+  onDelete,
   editLabel,
+  deleteLabel,
   isEntryEditing,
   formatCategory,
 }: BusinessCatalogueSortableGridProps) {
@@ -130,7 +134,9 @@ export function BusinessCatalogueSortableGrid({
               isDropTarget={overEntryId === catalogEntryId(entry)}
               onSelect={onSelect}
               onEdit={onEdit}
+              onDelete={onDelete}
               editLabel={editLabel}
+              deleteLabel={deleteLabel}
               isEditing={isEntryEditing?.(entry) ?? false}
               formatCategory={formatCategory}
             />
@@ -162,7 +168,9 @@ function SortableCatalogueCard({
   isDropTarget,
   onSelect,
   onEdit,
+  onDelete,
   editLabel,
+  deleteLabel,
   isEditing = false,
   formatCategory,
 }: {
@@ -172,7 +180,9 @@ function SortableCatalogueCard({
   isDropTarget: boolean;
   onSelect: (entry: CatalogueItem) => void;
   onEdit?: (entry: CatalogueItem) => void;
+  onDelete?: (entry: CatalogueItem) => void;
   editLabel?: string;
+  deleteLabel?: string;
   isEditing?: boolean;
   formatCategory?: (category: string) => string;
 }) {
@@ -213,8 +223,10 @@ function SortableCatalogueCard({
           formatCategory={formatCategory}
           onSelect={onSelect}
           onEdit={onEdit}
+          onDelete={onDelete}
           editable={Boolean(editLabel)}
           editLabel={editLabel}
+          deleteLabel={deleteLabel}
           isEditing={isEditing}
           dragHandleProps={{ ...attributes, ...listeners }}
           dragHandleLabel={t("catalogue.dragHandle")}

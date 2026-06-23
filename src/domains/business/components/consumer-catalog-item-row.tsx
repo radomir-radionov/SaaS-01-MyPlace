@@ -123,13 +123,6 @@ export function ConsumerCatalogItemRow({
           countDisplay="dot"
           className="mt-0.5"
         />
-        {statusLabel ? (
-          <RequestStatusBadge
-            label={statusLabel}
-            tone={statusTone}
-            className="mt-1"
-          />
-        ) : null}
         {footerAction ? (
           <div
             className="mt-1"
@@ -140,6 +133,13 @@ export function ConsumerCatalogItemRow({
           </div>
         ) : null}
       </div>
+      {statusLabel ? (
+        <RequestStatusBadge
+          label={statusLabel}
+          tone={statusTone}
+          className="absolute bottom-3 right-3 z-20"
+        />
+      ) : null}
     </>
   );
 

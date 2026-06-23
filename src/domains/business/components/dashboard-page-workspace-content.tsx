@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { Copy, ExternalLink } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Copy, ExternalLink, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -25,6 +25,9 @@ type DashboardPageWorkspaceContentProps = Readonly<{
   slug: string;
 }>;
 
+const PREVIEW_BANNER_VISIBLE_MS = 10_000;
+const PREVIEW_NOTICE_TOAST_MS = 5_000;
+
 export function DashboardPageWorkspaceContent({
   slug,
 }: DashboardPageWorkspaceContentProps) {
@@ -45,6 +48,7 @@ export function DashboardPageWorkspaceContent({
   const claimDemo = useClaimDemoBusiness(slug);
   const activatePage = useActivateBusinessPage();
   const previewScrollRef = useRef<HTMLDivElement>(null);
+  const [previewBannerExpanded, setPreviewBannerExpanded] = useState(false);
 
   const canAccess = hasOwnerNavAccess(user);
   const ownedPage = ownedBusinesses.find((b) => b.slug === slug);
@@ -55,6 +59,19 @@ export function DashboardPageWorkspaceContent({
   const isDemoPreview =
     isDemoSlug && !ownsPage && demoPageClaimStatus === "taken";
   const canClaimDemo = subscription?.canCreateBusiness ?? true;
+
+  useEffect(() => {
+    if (!isDemoPreview) {
+      setPreviewBannerExpanded(false);
+      return;
+    }
+    setPreviewBannerExpanded(true);
+    const timer = window.setTimeout(
+      () => setPreviewBannerExpanded(false),
+      PREVIEW_BANNER_VISIBLE_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [isDemoPreview]);
 
   useEffect(() => {
     if (sessionLoading || workspaceLoading) return;
@@ -70,6 +87,20 @@ export function DashboardPageWorkspaceContent({
       () => toast.success(tWs("linkCopied")),
       () => toast.error(tWs("copyFailed")),
     );
+  }
+
+  function handlePreviewNoticeClick() {
+    toast.info(tWs("previewModeBanner"), {
+      duration: PREVIEW_NOTICE_TOAST_MS,
+      classNames: {
+        icon: "!size-7 !justify-center !mr-2.5",
+      },
+      icon: (
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-amber-300 bg-amber-50 text-amber-600 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-400">
+          <Info className="size-5" aria-hidden />
+        </span>
+      ),
+    });
   }
 
   if (sessionLoading || workspaceLoading || isLoading) {
@@ -216,7 +247,7 @@ export function DashboardPageWorkspaceContent({
           </Button>
         </div>
       ) : null}
-      {isDemoPreview ? (
+      {isDemoPreview && previewBannerExpanded ? (
         <p
           role="status"
           className="shrink-0 rounded-lg border border-amber-200/80 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-100"
@@ -232,6 +263,19 @@ export function DashboardPageWorkspaceContent({
           <p className="truncate text-sm text-muted-foreground">@{slug}</p>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {isDemoPreview && !previewBannerExpanded ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="size-8 shrink-0 border-amber-300 bg-amber-50 p-0 !text-amber-600 shadow-sm hover:border-amber-400 hover:bg-amber-100 hover:!text-amber-700 [&_svg]:!text-amber-600 hover:[&_svg]:!text-amber-700 dark:border-amber-700/60 dark:bg-amber-950/50 dark:!text-amber-400 dark:hover:border-amber-600/70 dark:hover:bg-amber-950/70 dark:hover:!text-amber-300 dark:[&_svg]:!text-amber-400 dark:hover:[&_svg]:!text-amber-300"
+              onClick={handlePreviewNoticeClick}
+              aria-label={tWs("previewModeBanner")}
+              title={tWs("previewModeBanner")}
+            >
+              <Info className="size-4" aria-hidden />
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="outline"
@@ -279,7 +323,6 @@ export function DashboardPageWorkspaceContent({
           ariaLabel={tWs("scrollToTop")}
           scrollContainerRef={previewScrollRef}
           mountKey={business.id}
-          position="contained"
         />
       </div>
     </div>

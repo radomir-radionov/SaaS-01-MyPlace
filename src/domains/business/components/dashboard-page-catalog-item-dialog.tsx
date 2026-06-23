@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { DashboardCatalogItemSecondaryImageGrid } from "@/domains/business/components/dashboard-catalog-item-secondary-image-grid";
@@ -233,6 +234,7 @@ export function DashboardPageCatalogItemDialog({
               disabled={formBusy}
               isUploading={isUploadingImage}
               onAttach={() => openImagePicker(0)}
+              showLabel={false}
             />
             <div className="grid gap-2">
               <Label>{t("itemImage")} (2-6)</Label>
@@ -349,10 +351,10 @@ export function DashboardPageCatalogItemDialog({
               <Button
                 type="button"
                 variant="outline"
-                className="border-border text-foreground hover:bg-muted/60"
                 onClick={onDelete}
                 disabled={formBusy}
               >
+                <Trash2 className="size-4" aria-hidden />
                 {t("deleteItem")}
               </Button>
             ) : (

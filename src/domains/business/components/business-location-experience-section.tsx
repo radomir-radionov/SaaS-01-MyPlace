@@ -11,11 +11,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
-  PageWorkspaceEditBadge,
+  PageWorkspaceEditButton,
   editableWorkspaceShellClasses,
 } from "@/domains/business/components/page-workspace-edit-control";
 import { useTranslations } from "next-intl";
-import type { BusinessPublic, Product, Service } from "@/domains/business/schemas";
+import type { BusinessPublic } from "@/domains/business/schemas";
 import type { BusinessContactLink } from "@/domains/business/components/business-contact-links";
 import {
   isOpeningHoursRowToday,
@@ -39,8 +39,6 @@ import {
 export type BusinessLocationExperienceSectionProps = {
   business: BusinessPublic;
   slug: string;
-  services?: Service[];
-  products?: Product[];
   editable?: boolean;
   onEditContact?: () => void;
   onEditPortfolio?: () => void;
@@ -103,8 +101,6 @@ function ConnectLinkIcon({
 export function BusinessLocationExperienceSection({
   business,
   slug,
-  services = [],
-  products = [],
   editable = false,
   onEditContact,
   onEditPortfolio,
@@ -117,8 +113,6 @@ export function BusinessLocationExperienceSection({
   const data = useMemo(
     () =>
       resolveLocationExperienceData(business, slug, {
-        services,
-        products,
         contactLabels: {
           instagram: t("instagram"),
           telegram: t("telegram"),
@@ -126,7 +120,7 @@ export function BusinessLocationExperienceSection({
         },
         hoursFallbackLabel: tLoc("hoursFallbackLabel"),
       }),
-    [business, slug, services, products, t, tLoc],
+    [business, slug, t, tLoc],
   );
 
   const {
@@ -475,8 +469,17 @@ function EditableSectionCard({
         className={cn(shellClass, "relative text-left outline-none")}
         aria-label={editLabel}
       >
-        <PageWorkspaceEditBadge label={editLabel} placement="corner" size="md" />
         {children}
+        <PageWorkspaceEditButton
+          label={editLabel}
+          size="md"
+          placement="corner-bottom"
+          stopPropagation
+          pulse="hover"
+          onClick={onEdit}
+          aria-label={editLabel}
+          className="z-20"
+        />
       </div>
     );
   }

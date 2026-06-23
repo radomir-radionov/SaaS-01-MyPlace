@@ -108,13 +108,11 @@ export function DashboardPageContactEditDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto">
-        {open ? (
-          <DashboardPageContactEditForm
-            key="editing"
-            onOpenChange={onOpenChange}
-            {...formProps}
-          />
-        ) : null}
+        <DashboardPageContactEditForm
+          key="editing"
+          onOpenChange={onOpenChange}
+          {...formProps}
+        />
       </DialogContent>
     </Dialog>
   );

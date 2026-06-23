@@ -1,26 +1,26 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Pencil, Plus } from "lucide-react";
 
 import type { CatalogueTab } from "@/domains/business/components/business-catalogue-utils";
 import { Button } from "@/shared/components/ui/button";
 
-export const CATALOGUE_ADD_CATEGORY_BTN = "catalog-add-category-btn";
+export const CATALOGUE_EDIT_CATEGORIES_BTN = "catalog-edit-categories-btn";
 export const CATALOGUE_ADD_ITEM_BTN = "catalog-add-item-btn";
 
 export type CatalogueEditActionsVisibilityInput = Readonly<{
-  addCategoryLabel?: string;
+  manageCategoriesLabel?: string;
   addLabel?: string;
-  onAddCategory?: (tab: CatalogueTab) => void;
+  onManageCategories?: (tab: CatalogueTab) => void;
 }>;
 
 export function getCatalogueEditActionsVisibility({
-  addCategoryLabel,
+  manageCategoriesLabel,
   addLabel,
-  onAddCategory,
+  onManageCategories,
 }: CatalogueEditActionsVisibilityInput) {
   return {
-    showCategory: Boolean(onAddCategory && addCategoryLabel),
+    showCategory: Boolean(onManageCategories && manageCategoriesLabel),
     showItem: Boolean(addLabel),
   };
 }
@@ -32,16 +32,16 @@ type CatalogueEditActionsProps = CatalogueEditActionsVisibilityInput &
   }>;
 
 export function CatalogueEditActions({
-  addCategoryLabel,
+  manageCategoriesLabel,
   addLabel,
-  onAddCategory,
+  onManageCategories,
   onAddActive,
   activeTab,
 }: CatalogueEditActionsProps) {
   const { showCategory, showItem } = getCatalogueEditActionsVisibility({
-    addCategoryLabel,
+    manageCategoriesLabel,
     addLabel,
-    onAddCategory,
+    onManageCategories,
   });
 
   if (!showCategory && !showItem) {
@@ -54,14 +54,14 @@ export function CatalogueEditActions({
         <Button
           type="button"
           size="sm"
-          data-cy={CATALOGUE_ADD_CATEGORY_BTN}
+          data-cy={CATALOGUE_EDIT_CATEGORIES_BTN}
           className="h-8 w-auto shrink-0 gap-1.5 px-3"
-          onClick={() => onAddCategory!(activeTab)}
-          aria-label={addCategoryLabel}
-          title={addCategoryLabel}
+          onClick={() => onManageCategories!(activeTab)}
+          aria-label={manageCategoriesLabel}
+          title={manageCategoriesLabel}
         >
-          <Plus className="size-4" aria-hidden />
-          <span>{addCategoryLabel}</span>
+          <Pencil className="size-4" aria-hidden />
+          <span>{manageCategoriesLabel}</span>
         </Button>
       ) : null}
       {showItem ? (

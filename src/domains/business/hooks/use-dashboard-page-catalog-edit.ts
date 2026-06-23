@@ -184,12 +184,11 @@ export function useDashboardPageCatalogEdit(
   );
 
   const handleDelete = useCallback(
-    async (id: number, catalogKind: CatalogKind) => {
+    async (id: number, catalogKind: CatalogKind): Promise<boolean> => {
       if (previewOnly) {
         toast.info(t("previewSaveNotice"));
-        return;
+        return false;
       }
-      if (!window.confirm(t("deleteConfirm"))) return;
       try {
         if (catalogKind === "service") {
           await deleteService.mutateAsync(id);
@@ -198,8 +197,10 @@ export function useDashboardPageCatalogEdit(
         }
         toast.success(t("saveSuccess"));
         setDialogOpen(false);
+        return true;
       } catch {
         toast.error(t("saveError"));
+        return false;
       }
     },
     [deleteProduct, deleteService, previewOnly, t],
@@ -208,8 +209,10 @@ export function useDashboardPageCatalogEdit(
   const isPending =
     createService.isPending ||
     updateService.isPending ||
+    deleteService.isPending ||
     createProduct.isPending ||
-    updateProduct.isPending;
+    updateProduct.isPending ||
+    deleteProduct.isPending;
 
   const dialogTitle =
     editingId == null

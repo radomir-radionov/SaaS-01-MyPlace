@@ -86,6 +86,7 @@ type DashboardNavItem = {
   label: string;
   icon: LucideIcon;
   badgeCount?: number;
+  badgeAttention?: boolean;
 };
 
 type DashboardNavSection = {
@@ -181,6 +182,7 @@ function browseShellNavSections(
       label: t("layout.requests"),
       icon: ClipboardList,
       badgeCount: navBadgeCount(requestsBadge, options.showNavCounts),
+      badgeAttention: options.unreadMessagesCount > 0,
     });
   }
 
@@ -272,7 +274,12 @@ function DashboardNavItem({
             />
             {collapsed && item.badgeCount != null ? (
               <span
-                className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-[hsl(var(--logo-from))] ring-2 ring-card"
+                className={cn(
+                  "absolute -right-0.5 -top-0.5 size-2 rounded-full ring-2 ring-card",
+                  item.badgeAttention
+                    ? "bg-destructive"
+                    : "bg-[hsl(var(--logo-from))]",
+                )}
                 aria-hidden
               />
             ) : null}
@@ -290,9 +297,11 @@ function DashboardNavItem({
             <span
               className={cn(
                 "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-xs font-bold tabular-nums transition-all duration-200 ease-out",
-                isActive
-                  ? "scale-105 bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] text-white"
-                  : "bg-muted text-muted-foreground group-hover:scale-105 group-hover:bg-accent group-hover:text-accent-foreground",
+                item.badgeAttention
+                  ? "bg-destructive/10 text-destructive ring-1 ring-destructive/20"
+                  : isActive
+                    ? "scale-105 bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] text-white"
+                    : "bg-muted text-muted-foreground group-hover:scale-105 group-hover:bg-accent group-hover:text-accent-foreground",
               )}
               aria-hidden
             >
@@ -370,6 +379,12 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     },
   );
   const unreadMessagesCount = countUnreadConversations(conversationThreads);
+  const activeRequestCount = useMemo(() => {
+    const ownerConversationCount =
+      conversationThreads?.filter((thread) => thread.ownerUserId === user?.id)
+        .length ?? 0;
+    return Math.max(requestItemKeys.length, ownerConversationCount);
+  }, [conversationThreads, requestItemKeys.length, user?.id]);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
@@ -431,7 +446,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
       showNavCounts: !sidebarCollapsed && user != null,
       followCount: followedSlugs.length,
       favoritesCount: favoriteItemKeys.length,
-      requestCount: requestItemKeys.length,
+      requestCount: activeRequestCount,
       unreadMessagesCount,
     };
 

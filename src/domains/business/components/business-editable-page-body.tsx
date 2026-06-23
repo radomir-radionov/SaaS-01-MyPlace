@@ -10,7 +10,12 @@ import {
   BusinessProfileCard,
 } from "@/domains/business/components/business-profile-hero";
 import { BusinessCatalogueSection } from "@/domains/business/components/business-catalogue-section";
-import { listDefinedCatalogCategories } from "@/domains/business/components/business-catalogue-utils";
+import {
+  buildCatalogueItems,
+  filterCatalogueByCategory,
+  filterCatalogueByTab,
+  listDefinedCatalogCategories,
+} from "@/domains/business/components/business-catalogue-utils";
 import { BusinessLocationExperienceSection } from "@/domains/business/components/business-location-experience-section";
 import { resolveGalleryImages } from "@/domains/business/components/business-location-experience-utils";
 import { useDashboardPageBusinessDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
@@ -21,6 +26,7 @@ import { DashboardPageCatalogCategoryDialog } from "@/domains/business/component
 import { DashboardPageBrandEditDialog } from "@/domains/business/components/dashboard-page-brand-edit-dialog";
 import { DashboardPageContactEditDialog } from "@/domains/business/components/dashboard-page-contact-edit-dialog";
 import { DashboardPageCatalogItemDialog } from "@/domains/business/components/dashboard-page-catalog-item-dialog";
+import { DashboardDeleteCatalogItemDialog } from "@/domains/business/components/dashboard-delete-catalog-item-dialog";
 import { DashboardPagePortfolioEditDialog } from "@/domains/business/components/dashboard-page-portfolio-edit-dialog";
 import { DashboardPageBasicsEditDialog } from "@/domains/business/components/dashboard-page-basics-edit-dialog";
 import { pageMainClassName } from "@/domains/business/components/business-public-page-layout";
@@ -70,16 +76,13 @@ export function BusinessEditablePageBody({
     productsList,
     previewOnly,
   );
-  const [brandDialogOpen, setBrandDialogOpen] = useState(false);
+  const [bannerDialogOpen, setBannerDialogOpen] = useState(false);
   const [basicsDialogOpen, setBasicsDialogOpen] = useState(false);
   const [contactDialogOpen, setContactDialogOpen] = useState(false);
   const [portfolioDialogOpen, setPortfolioDialogOpen] = useState(false);
-  const portfolioImages = resolveGalleryImages(
-    business,
-    slug,
-    services,
-    productsList,
-  );
+  const [deleteEditItemOpen, setDeleteEditItemOpen] = useState(false);
+  const [isDeletingEditItem, setIsDeletingEditItem] = useState(false);
+  const portfolioImages = resolveGalleryImages(business, slug);
 
   function showCatalogLimitToast(kind: "service" | "product") {
     toast.error(kind === "service" ? tLimits("services") : tLimits("products"), {
@@ -88,6 +91,17 @@ export function BusinessEditablePageBody({
         onClick: () => router.push("/pricing"),
       },
     });
+  }
+
+  async function confirmDeleteEditItem() {
+    if (catalog.editingId == null || isDeletingEditItem) return;
+    setIsDeletingEditItem(true);
+    try {
+      await catalog.handleDelete(catalog.editingId, catalog.kind);
+      setDeleteEditItemOpen(false);
+    } finally {
+      setIsDeletingEditItem(false);
+    }
   }
 
   function handleAddService(category?: string) {
@@ -118,7 +132,7 @@ export function BusinessEditablePageBody({
         <BusinessProfileBanner
           banner={draft.displayBanner}
           editable
-          onEditBrand={() => setBrandDialogOpen(true)}
+          onEditBanner={() => setBannerDialogOpen(true)}
           editLabel={editLabel}
         />
         <main className={pageMainClassName(true)}>
@@ -134,14 +148,11 @@ export function BusinessEditablePageBody({
             basicsDraft={draft.basics}
             onEditBasics={() => setBasicsDialogOpen(true)}
             logoUrl={draft.displayLogo}
-            onEditBrand={() => setBrandDialogOpen(true)}
             editLabel={editLabel}
           />
           <BusinessLocationExperienceSection
             business={business}
             slug={slug}
-            services={services}
-            products={productsList}
             editable
             onEditContact={() => setContactDialogOpen(true)}
             onEditPortfolio={() => setPortfolioDialogOpen(true)}
@@ -162,12 +173,31 @@ export function BusinessEditablePageBody({
                 entry.item,
               )
             }
+            onDeleteItem={(entry) =>
+              catalog.handleDelete(
+                entry.item.id,
+                entry.kind === "service" ? "service" : "product",
+              )
+            }
+            onDeleteAllItemsInCategory={(items, category, categoryLabel, tab) =>
+              catalogCategories.moveAllItemsToOtherCategory(
+                items.map((entry) => ({
+                  id: entry.item.id,
+                  kind: entry.kind === "service" ? "service" : "product",
+                })),
+                category,
+                categoryLabel,
+                tab,
+              )
+            }
             addServiceLabel={tEdit("addService")}
             addProductLabel={tEdit("addProduct")}
             editLabel={editLabel}
+            deleteItemLabel={tEdit("deleteItem")}
+            deleteAllItemsInCategoryLabel={tEdit("deleteAllItemsInCategory")}
             catalogCategories={business.catalogCategories}
-            onAddCategory={catalogCategories.openAddCategory}
-            addCategoryLabel={tEdit("addCategory")}
+            onManageCategories={catalogCategories.openManageCategories}
+            manageCategoriesLabel={tEdit("editCategories")}
             preferredCategory={catalogCategories.preferredCategory}
             onPreferredCategoryApplied={catalogCategories.clearPreferredCategory}
             previewOnly={previewOnly}
@@ -181,8 +211,9 @@ export function BusinessEditablePageBody({
       </div>
 
       <DashboardPageBrandEditDialog
-        open={brandDialogOpen}
-        onOpenChange={setBrandDialogOpen}
+        open={bannerDialogOpen}
+        onOpenChange={setBannerDialogOpen}
+        field="banner"
         businessId={business.id}
         previewOnly={previewOnly}
         draft={draft.brand}
@@ -194,9 +225,12 @@ export function BusinessEditablePageBody({
         open={basicsDialogOpen}
         onOpenChange={setBasicsDialogOpen}
         slug={slug}
+        businessId={business.id}
+        previewOnly={previewOnly}
         draft={draft.basics}
+        brandDraft={draft.brand}
         onDraftChange={draft.setBasics}
-        onSave={draft.submitBasics}
+        onSave={draft.submitBasicsAndLogo}
         isSaving={draft.isSaving}
       />
       <DashboardPageContactEditDialog
@@ -219,7 +253,26 @@ export function BusinessEditablePageBody({
         open={catalogCategories.dialogOpen}
         onOpenChange={catalogCategories.setDialogOpen}
         tab={catalogCategories.pendingTab}
-        onSave={catalogCategories.addCategory}
+        categories={catalogCategories.getManageCategories(catalogCategories.pendingTab)}
+        formatCategory={formatCategory}
+        onSave={catalogCategories.saveCategoryChanges}
+        onRemoveCategory={(category) => {
+          const tab = catalogCategories.pendingTab;
+          const tabItems = filterCatalogueByTab(
+            buildCatalogueItems(services, productsList),
+            tab,
+          );
+          const itemsInCategory = filterCatalogueByCategory(tabItems, category);
+          return catalogCategories.removeCategory(
+            category,
+            formatCategory(category),
+            itemsInCategory.map((entry) => ({
+              id: entry.item.id,
+              kind: entry.kind === "service" ? "service" : "product",
+            })),
+            tab,
+          );
+        }}
         isSaving={catalogCategories.isSaving}
       />
       <DashboardPageCatalogItemDialog
@@ -238,12 +291,20 @@ export function BusinessEditablePageBody({
         dialogTitle={catalog.dialogTitle}
         onSubmit={catalog.handleSave}
         onDelete={
-          catalog.editingId != null
-            ? () =>
-                void catalog.handleDelete(catalog.editingId!, catalog.kind)
-            : undefined
+          catalog.editingId != null ? () => setDeleteEditItemOpen(true) : undefined
         }
         isPending={catalog.isPending}
+      />
+      <DashboardDeleteCatalogItemDialog
+        open={deleteEditItemOpen}
+        itemName={catalog.form.name.trim() || null}
+        isDeleting={isDeletingEditItem || catalog.isPending}
+        onOpenChange={(open) => {
+          if (!open && !isDeletingEditItem) {
+            setDeleteEditItemOpen(false);
+          }
+        }}
+        onConfirm={() => void confirmDeleteEditItem()}
       />
     </>
   );

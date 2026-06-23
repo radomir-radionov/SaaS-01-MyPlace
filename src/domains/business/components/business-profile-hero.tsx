@@ -22,14 +22,14 @@ import { getBusinessCategoryIconClassName } from "@/domains/business/business-ca
 export type BusinessProfileBannerProps = {
   banner: string | null;
   editable?: boolean;
-  onEditBrand?: () => void;
+  onEditBanner?: () => void;
   editLabel?: string;
 };
 
 export function BusinessProfileBanner({
   banner,
   editable = false,
-  onEditBrand,
+  onEditBanner,
   editLabel,
 }: BusinessProfileBannerProps) {
   const content = (
@@ -51,11 +51,11 @@ export function BusinessProfileBanner({
     </>
   );
 
-  if (editable && onEditBrand) {
+  if (editable && onEditBanner) {
     return (
       <button
         type="button"
-        onClick={onEditBrand}
+        onClick={onEditBanner}
         className="group relative block h-48 w-full cursor-pointer text-left sm:h-64"
         aria-label={editLabel}
       >
@@ -85,7 +85,6 @@ export type BusinessProfileCardProps = {
   basicsDraft?: BusinessBasicsDraft;
   onEditBasics?: () => void;
   logoUrl?: string | null;
-  onEditBrand?: () => void;
   editLabel?: string;
 };
 
@@ -105,7 +104,6 @@ export function BusinessProfileCard({
   basicsDraft,
   onEditBasics,
   logoUrl,
-  onEditBrand,
   editLabel,
 }: BusinessProfileCardProps) {
   const DESCRIPTION_PREVIEW_LIMIT = 170;
@@ -135,6 +133,10 @@ export function BusinessProfileCard({
   const addressLabel = address?.trim() || null;
   const avatarLogo = logoUrl !== undefined ? logoUrl : business.logo;
 
+  const stopCardEdit = (e: React.MouseEvent | React.KeyboardEvent) => {
+    e.stopPropagation();
+  };
+
   const profileIconButtonClass = (fullWidth = false) =>
     cn(
       "flex h-10 items-center justify-center !p-0",
@@ -144,7 +146,10 @@ export function BusinessProfileCard({
   const profileFollowButton = showFollow ? (
     <button
       type="button"
-      onClick={onFollow}
+      onClick={(e) => {
+        stopCardEdit(e);
+        onFollow();
+      }}
       disabled={isFollowPending}
       className={cn(
         profileIconButtonClass(),
@@ -167,7 +172,10 @@ export function BusinessProfileCard({
   const profileShareButton = (
     <button
       type="button"
-      onClick={onShare}
+      onClick={(e) => {
+        stopCardEdit(e);
+        onShare();
+      }}
       className={cn(
         "business-btn-secondary rounded-lg",
         profileIconButtonClass(),
@@ -182,7 +190,10 @@ export function BusinessProfileCard({
     showMessage ? (
       <button
         type="button"
-        onClick={onMessage}
+        onClick={(e) => {
+          stopCardEdit(e);
+          onMessage();
+        }}
         className={cn(
           "business-btn-secondary flex h-10 items-center justify-center gap-2 rounded-lg",
           compact
@@ -250,7 +261,10 @@ export function BusinessProfileCard({
         <button
           type="button"
           className="inline h-auto px-0 text-sm font-medium text-primary transition-colors hover:text-primary/80"
-          onClick={() => setIsDescriptionExpanded((current) => !current)}
+          onClick={(e) => {
+            stopCardEdit(e);
+            setIsDescriptionExpanded((current) => !current);
+          }}
         >
           {isDescriptionExpanded ? t("profile.showLess") : t("profile.showMore")}
         </button>
@@ -268,10 +282,18 @@ export function BusinessProfileCard({
   const avatarProps = {
     business,
     logo: avatarLogo,
-    editable,
-    onEditBrand,
-    editLabel,
   };
+
+  function handleCardEdit() {
+    onEditBasics?.();
+  }
+
+  function handleCardEditKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      handleCardEdit();
+    }
+  }
 
   return (
     <div
@@ -279,11 +301,18 @@ export function BusinessProfileCard({
         "business-card relative mb-6 overflow-hidden p-4 min-[375px]:p-5 md:mb-8 md:p-5 xl:px-6 xl:py-5",
         editableWorkspaceShellClasses(editable),
       )}
+      onClick={editable && onEditBasics ? handleCardEdit : undefined}
+      onKeyDown={editable && onEditBasics ? handleCardEditKeyDown : undefined}
+      role={editable && onEditBasics ? "button" : undefined}
+      tabIndex={editable && onEditBasics ? 0 : undefined}
+      aria-label={editable && onEditBasics ? editLabel : undefined}
     >
       {editable && onEditBasics ? (
         <PageWorkspaceEditButton
           label={editLabel}
           size="md"
+          placement="corner-bottom"
+          stopPropagation
           onClick={onEditBasics}
           aria-label={editLabel}
         />
@@ -385,67 +414,29 @@ export function BusinessProfileCard({
 function ProfileAvatar({
   business,
   logo,
-  editable,
-  onEditBrand,
-  editLabel,
   className,
 }: {
   business: BusinessPublic;
   logo: string | null;
-  editable?: boolean;
-  onEditBrand?: () => void;
-  editLabel?: string;
   className?: string;
 }) {
-  const avatar = (
-    <div
-      className={cn(
-        "relative z-10 h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-white shadow-sm min-[375px]:h-24 min-[375px]:w-24 md:h-28 md:w-28 md:rounded-3xl xl:h-28 xl:w-28",
-        editable && "group/avatar",
-      )}
-    >
-      {logo ? (
-        <BusinessLogoAvatar
-          src={logo}
-          name={business.name}
-          alt={business.name}
-          initialClassName="text-3xl"
-          className="object-cover"
-        />
-      ) : (
-        <div className="flex h-full w-full items-center justify-center bg-muted text-3xl font-bold text-brand-muted">
-          {business.name.charAt(0)}
-        </div>
-      )}
-      {editable ? (
-        <PageWorkspaceEditBadge
-          label={editLabel}
-          placement="corner"
-          className="right-1.5 top-1.5"
-        />
-      ) : null}
-    </div>
-  );
-
-  if (editable && onEditBrand) {
-    return (
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onEditBrand();
-        }}
-        className={cn("relative z-10 shrink-0 cursor-pointer", className)}
-        aria-label={editLabel}
-      >
-        {avatar}
-      </button>
-    );
-  }
-
   return (
     <div className={cn("relative z-10 shrink-0", className)}>
-      {avatar}
+      <div className="relative z-10 h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-white shadow-sm min-[375px]:h-24 min-[375px]:w-24 md:h-28 md:w-28 md:rounded-3xl xl:h-28 xl:w-28">
+        {logo ? (
+          <BusinessLogoAvatar
+            src={logo}
+            name={business.name}
+            alt={business.name}
+            initialClassName="text-3xl"
+            className="object-cover"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-muted text-3xl font-bold text-brand-muted">
+            {business.name.charAt(0)}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

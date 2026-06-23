@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type {
   ConversationMessage,
   ConversationMessagesResponse,
+  ConversationRequestedItem,
   ConversationThread,
 } from "@/domains/chat/schemas";
 import { NO_BUSINESS_OWNER_ERROR } from "@/domains/chat/schemas";
@@ -28,17 +29,26 @@ export function useConversations(
 export function useOpenConversationForBusiness(
   businessId: number | null | undefined,
   enabled = true,
+  requestedItem?: ConversationRequestedItem | null,
 ) {
   const queryClient = useQueryClient();
 
   return useQuery({
-    queryKey: ["open-conversation", businessId],
+    queryKey: [
+      "open-conversation",
+      businessId,
+      requestedItem?.kind ?? null,
+      requestedItem?.itemId ?? null,
+    ],
     queryFn: async () => {
       const response = await fetch("/api/conversations", {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ businessId }),
+        body: JSON.stringify({
+          businessId,
+          ...(requestedItem ? { requestedItem } : {}),
+        }),
       });
       const data = (await response.json().catch(() => ({
         error: "Request failed",

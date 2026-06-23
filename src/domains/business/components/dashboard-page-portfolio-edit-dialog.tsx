@@ -600,14 +600,12 @@ export function DashboardPagePortfolioEditDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={cn("gap-0 overflow-hidden p-0 sm:max-w-lg lg:max-w-xl")}>
-        {open ? (
-          <DashboardPagePortfolioEditForm
-            key={initialImages.join("\0")}
-            onOpenChange={onOpenChange}
-            initialImages={initialImages}
-            {...formProps}
-          />
-        ) : null}
+        <DashboardPagePortfolioEditForm
+          key={initialImages.join("\0")}
+          onOpenChange={onOpenChange}
+          initialImages={initialImages}
+          {...formProps}
+        />
       </DialogContent>
     </Dialog>
   );

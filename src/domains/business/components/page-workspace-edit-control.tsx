@@ -68,7 +68,7 @@ function editControlClasses(
 
   return {
     className: cn(
-      "inline-flex items-center rounded-full border border-white/20 bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] font-semibold text-white shadow-[var(--shadow-logo)]",
+      "inline-flex items-center justify-center rounded-full border border-white/20 bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] font-semibold text-white shadow-[var(--shadow-logo)]",
       "outline-none",
       sizeClass,
       pulse === "always"
@@ -81,13 +81,23 @@ function editControlClasses(
   };
 }
 
-const cornerPlacementClass = "absolute right-3 top-3 z-10 sm:right-4 sm:top-4";
+const cornerTopPlacementClass = "absolute right-3 top-3 z-10 sm:right-4 sm:top-4";
+const cornerBottomPlacementClass =
+  "absolute right-3 bottom-3 z-10 sm:right-4 sm:bottom-4";
+
+type EditCornerPlacement = "corner" | "corner-bottom";
+
+function editCornerPlacementClass(placement: EditCornerPlacement) {
+  return placement === "corner-bottom"
+    ? cornerBottomPlacementClass
+    : cornerTopPlacementClass;
+}
 
 type PageWorkspaceEditBadgeProps = Readonly<{
   label?: string;
   size?: EditControlSize;
   className?: string;
-  placement?: "inline" | "corner";
+  placement?: "inline" | EditCornerPlacement;
 }>;
 
 /** Non-interactive edit label (parent handles click). */
@@ -106,7 +116,7 @@ export function PageWorkspaceEditBadge({
       className={cn(
         controlClass,
         "pointer-events-none select-none",
-        placement === "corner" && cornerPlacementClass,
+        placement !== "inline" && editCornerPlacementClass(placement),
         className,
       )}
       aria-hidden
@@ -120,7 +130,7 @@ type PageWorkspaceEditButtonProps = Readonly<
   {
     label?: string;
     size?: EditControlSize;
-    placement?: "inline" | "corner";
+    placement?: "inline" | EditCornerPlacement;
     stopPropagation?: boolean;
     pulse?: "always" | "hover" | "never";
   } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">
@@ -154,7 +164,7 @@ export function PageWorkspaceEditButton({
         controlClass,
         "cursor-pointer transition-[filter,box-shadow,transform] hover:brightness-[1.04] hover:shadow-[var(--shadow-logo-hover)] active:scale-[0.99]",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[hsl(var(--logo-from)/0.45)] focus-visible:ring-offset-2 focus-visible:ring-offset-white",
-        placement === "corner" && cornerPlacementClass,
+        placement !== "inline" && editCornerPlacementClass(placement),
         className,
       )}
       aria-label={ariaLabel ?? label}

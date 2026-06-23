@@ -534,14 +534,14 @@
   .business-segment-indicator {
     @apply pointer-events-none absolute inset-y-0 left-0 z-0 rounded-full border border-neutral-200 bg-white;
     transition:
-      transform 0.42s cubic-bezier(0.34, 1.35, 0.64, 1),
-      width 0.42s cubic-bezier(0.34, 1.35, 0.64, 1),
-      opacity 0.2s ease;
+      transform 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+      width 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 0.12s ease;
   }
 
   .business-segment-indicator-wave {
     @apply block h-full w-full rounded-full;
-    animation: segment-indicator-wave 0.55s cubic-bezier(0.34, 1.2, 0.64, 1);
+    animation: segment-indicator-wave 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   @keyframes segment-indicator-wave {
@@ -560,24 +560,11 @@
   }
 
   .business-segment-item {
-    @apply relative z-10 flex h-8 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-3.5 py-0 text-sm font-semibold leading-none tracking-tight text-brand-muted transition-[color,transform] duration-300;
+    @apply relative z-10 flex h-8 min-w-[52px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full px-3.5 py-0 text-sm font-semibold leading-tight tracking-tight text-brand-muted transition-[color] duration-150;
   }
 
   .business-segment-item-active {
     @apply text-brand-text;
-    animation: segment-label-pop 0.38s cubic-bezier(0.34, 1.2, 0.64, 1);
-  }
-
-  @keyframes segment-label-pop {
-    0% {
-      transform: scale(0.96);
-    }
-    55% {
-      transform: scale(1.04);
-    }
-    100% {
-      transform: scale(1);
-    }
   }
 
   .business-segment-item-inactive {
@@ -586,8 +573,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .business-segment-indicator,
-    .business-segment-indicator-wave,
-    .business-segment-item-active {
+    .business-segment-indicator-wave {
       animation: none;
       transition: none;
     }
@@ -598,12 +584,12 @@
   }
 
   .business-segment-item-stretch {
-    @apply min-w-0 shrink truncate px-3;
+    @apply min-w-[52px] shrink justify-center truncate px-3;
   }
 
   @media (min-width: 640px) {
     .business-segment-item-stretch {
-      @apply shrink-0 overflow-visible whitespace-nowrap;
+      @apply overflow-visible whitespace-nowrap;
     }
   }
 
@@ -617,11 +603,12 @@
   }
 
   .business-segmented-control-scrollable {
-    @apply overflow-x-hidden overflow-y-visible;
+    @apply overflow-x-auto overflow-y-hidden;
   }
 
   .business-segmented-scroll {
     scrollbar-width: none;
+    @apply overflow-y-hidden;
   }
 
   .business-segmented-scroll::-webkit-scrollbar {
@@ -633,7 +620,7 @@
   }
 
   .business-segment-chip {
-    @apply flex h-8 shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border px-3 py-0 text-xs font-medium transition-colors duration-200;
+    @apply flex h-8 min-w-[52px] shrink-0 cursor-pointer items-center whitespace-nowrap rounded-full border px-3 py-0 text-xs font-medium transition-colors duration-200;
   }
 
   .business-segment-chip-compact {

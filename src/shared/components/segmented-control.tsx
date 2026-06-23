@@ -7,8 +7,10 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
 } from "react";
+import { Trash2 } from "lucide-react";
 
 import { cn } from "@/shared/lib/utils";
 
@@ -33,6 +35,9 @@ export type SegmentedControlProps<T extends string> = Readonly<{
   scrollable?: boolean;
   /** track = pill in a bordered row; chips = standalone filter chips */
   variant?: "track" | "chips";
+  canRemove?: (value: T) => boolean;
+  onRemove?: (value: T) => void;
+  getRemoveAriaLabel?: (value: T) => string;
 }>;
 
 type IndicatorState = Readonly<{
@@ -43,6 +48,16 @@ type IndicatorState = Readonly<{
 
 const INDICATOR_INITIAL: IndicatorState = { left: 0, width: 0, ready: false };
 const INDICATOR_EPSILON = 0.5;
+
+/** Delete control on tab — visible on hover (matches catalogue card controls). */
+const segmentRemoveHoverClass =
+  "pointer-events-none opacity-0 transition-opacity duration-150 ease-out motion-reduce:transition-none group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100";
+
+const segmentRemoveButtonClass =
+  "absolute right-1 top-1/2 z-20 flex size-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-background/90 text-brand-muted shadow-sm transition-[color,background-color,box-shadow] duration-150 ease-out motion-reduce:transition-none hover:bg-background hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1";
+
+const segmentRemovableLabelClass =
+  "transition-[padding] duration-150 ease-out motion-reduce:transition-none group-hover:pr-5 group-focus-within:pr-5";
 
 export function SegmentedControl<T extends string>({
   value,
@@ -56,6 +71,9 @@ export function SegmentedControl<T extends string>({
   stretch = false,
   scrollable = false,
   variant = "track",
+  canRemove,
+  onRemove,
+  getRemoveAriaLabel,
 }: SegmentedControlProps<T>) {
   const containerRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -175,8 +193,40 @@ export function SegmentedControl<T extends string>({
     focusValue(nextValue);
   };
 
+  const handleRemoveClick = (
+    event: MouseEvent | KeyboardEvent,
+    optionValue: T,
+  ) => {
+    event.preventDefault();
+    event.stopPropagation();
+    onRemove?.(optionValue);
+  };
+
+  const renderRemoveControl = (optionValue: T) => {
+    if (!onRemove || !canRemove?.(optionValue)) return null;
+
+    const removeAriaLabel = getRemoveAriaLabel?.(optionValue) ?? "Remove";
+
+    return (
+      <span
+        role="button"
+        tabIndex={-1}
+        aria-label={removeAriaLabel}
+        className={cn(segmentRemoveHoverClass, segmentRemoveButtonClass)}
+        onClick={(event) => handleRemoveClick(event, optionValue)}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          handleRemoveClick(event, optionValue);
+        }}
+      >
+        <Trash2 className="size-2.5 shrink-0" strokeWidth={2} aria-hidden />
+      </span>
+    );
+  };
+
   const tabButtons = options.map((option) => {
     const isActive = value === option.value;
+    const isRemovable = Boolean(onRemove && canRemove?.(option.value));
 
     if (variant === "chips") {
       return (
@@ -193,15 +243,25 @@ export function SegmentedControl<T extends string>({
           tabIndex={isActive ? 0 : -1}
           onClick={() => onChange(option.value)}
           className={cn(
+            "relative inline-flex max-w-full items-center",
             "business-segment-chip",
             compact && "business-segment-chip-compact",
-            size === "sm" && "h-8 px-3 text-xs leading-none",
+            size === "sm" && "h-8 px-3 text-xs leading-tight",
+            isRemovable && "group",
             isActive
               ? "business-segment-chip-active"
               : "business-segment-chip-inactive",
           )}
         >
-          {option.label}
+          <span
+            className={cn(
+              "min-w-0 truncate",
+              isRemovable && segmentRemovableLabelClass,
+            )}
+          >
+            {option.label}
+          </span>
+          {isRemovable ? renderRemoveControl(option.value) : null}
         </button>
       );
     }
@@ -220,14 +280,25 @@ export function SegmentedControl<T extends string>({
         tabIndex={isActive ? 0 : -1}
         onClick={() => onChange(option.value)}
         className={cn(
+          "relative z-10 inline-flex max-w-full items-center",
           "business-segment-item",
           compact && "business-segment-item-compact",
-            size === "sm" && "h-8 px-3 text-xs leading-none",
-          stretch && "business-segment-item-stretch min-w-0 flex-1 sm:flex-none",
+          size === "sm" && "h-8 px-3 text-xs leading-tight",
+          stretch && "business-segment-item-stretch flex-1",
+          isRemovable && "group",
           isActive ? "business-segment-item-active" : "business-segment-item-inactive",
         )}
       >
-        {option.label}
+        <span
+          className={cn(
+            "min-w-0",
+            stretch ? "truncate sm:overflow-visible sm:whitespace-nowrap" : "truncate",
+            isRemovable && segmentRemovableLabelClass,
+          )}
+        >
+          {option.label}
+        </span>
+        {isRemovable ? renderRemoveControl(option.value) : null}
       </button>
     );
   });
@@ -260,7 +331,7 @@ export function SegmentedControl<T extends string>({
     variant === "chips" ? (
       scrollable ? (
         <div className="business-segmented-control-scrollable min-w-0 max-w-full">
-          <div ref={scrollRef} className="business-segmented-scroll overflow-x-auto">
+          <div ref={scrollRef} className="business-segmented-scroll overflow-x-auto overflow-y-hidden">
             <div
               ref={containerRef}
               className={cn(
@@ -286,12 +357,12 @@ export function SegmentedControl<T extends string>({
     ) : scrollable ? (
       <div
         className={cn(
-          "business-segmented-control business-segmented-control-scrollable w-full min-w-0 max-w-full",
-          size === "sm" && "h-8 p-0",
+          "business-segmented-control business-segmented-control-scrollable h-8 w-full min-w-0 max-w-full",
+          size === "sm" && "p-0",
           controlClassName,
         )}
       >
-        <div ref={scrollRef} className="business-segmented-scroll overflow-x-auto">
+        <div ref={scrollRef} className="business-segmented-scroll overflow-x-auto overflow-y-hidden">
           <div
             ref={containerRef}
             className="relative inline-flex w-max items-center gap-0"
@@ -304,8 +375,8 @@ export function SegmentedControl<T extends string>({
       <div
         ref={containerRef}
         className={cn(
-          "business-segmented-control w-full min-w-0 max-w-full sm:w-fit",
-          size === "sm" && "h-8 p-0",
+          "business-segmented-control h-8 w-full min-w-0 max-w-full sm:w-fit",
+          size === "sm" && "p-0",
           controlClassName,
         )}
       >

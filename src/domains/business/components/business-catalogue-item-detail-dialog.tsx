@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ArrowLeft, ChevronRight, Pencil, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
 import {
@@ -36,8 +36,6 @@ export type BusinessCatalogueItemDetailDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   formatCategory: (category: string) => string;
-  onEdit?: () => void;
-  editLabel?: string;
   /** Add service/product to favorites when `canAddToFavorites` (signed-in client or owner). */
   onAddToFavorites?: (entry: CatalogueItem) => void;
   /** Add service/product to active requests when `canAddToRequest`. */
@@ -107,8 +105,6 @@ export function BusinessCatalogueItemDetailDialog({
   open,
   onOpenChange,
   formatCategory,
-  onEdit,
-  editLabel,
   onAddToFavorites,
   onAddToRequest,
   isFavorite = false,
@@ -254,11 +250,6 @@ export function BusinessCatalogueItemDetailDialog({
     onAddToFavorites(entry);
   };
 
-  const handleEdit = () => {
-    onEdit?.();
-    onOpenChange(false);
-  };
-
   return (
     <Dialog
       open={open && Boolean(entry)}
@@ -284,12 +275,14 @@ export function BusinessCatalogueItemDetailDialog({
         <DialogTitle className="sr-only">
           {showReviews ? t("catalogue.detail.reviewsTitle") : item.name}
         </DialogTitle>
-        <DialogClose
-          className="absolute -top-5 right-2 z-30 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-brand-border bg-background/95 text-brand-muted shadow-sm backdrop-blur transition-colors hover:bg-muted hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
-          aria-label={t("catalogue.detail.close")}
-        >
-          <X className="h-4 w-4" />
-        </DialogClose>
+        <div className="absolute -top-5 right-2 z-30 flex items-center gap-1.5">
+          <DialogClose
+            className="static flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-brand-border bg-background/95 text-brand-muted shadow-sm backdrop-blur transition-colors hover:bg-muted hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            aria-label={t("catalogue.detail.close")}
+          >
+            <X className="h-4 w-4" />
+          </DialogClose>
+        </div>
         <div
           className={cn(
             "overflow-hidden sm:rounded-2xl",
@@ -520,7 +513,7 @@ export function BusinessCatalogueItemDetailDialog({
                   <DialogFooter
                     className={cn(
                       "mt-auto pt-2 sm:justify-stretch sm:pt-3",
-                      (onEdit || showDualActions) && "flex flex-col gap-1.5 sm:flex-col",
+                      showDualActions && "flex flex-col gap-1.5 sm:flex-col",
                     )}
                   >
                     {showDualActions ? (
@@ -561,19 +554,6 @@ export function BusinessCatalogueItemDetailDialog({
                         {ctaLabelNode}
                       </Button>
                     )}
-                    {onEdit && editLabel ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="icon"
-                          className={DETAIL_DIALOG_BTN}
-                          onClick={handleEdit}
-                          aria-label={editLabel}
-                          title={editLabel}
-                        >
-                          <Pencil className="size-3.5" aria-hidden />
-                        </Button>
-                    ) : null}
                   </DialogFooter>
                 </div>
               </div>

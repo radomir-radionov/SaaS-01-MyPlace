@@ -11,6 +11,13 @@ import {
 
 export const UNCATEGORIZED = "__uncategorized__";
 
+/** Seller-defined fallback category when clearing a catalog tab category. */
+export const CATALOG_CATEGORY_OTHER = "Other";
+
+export function isCatalogOtherCategory(category: string): boolean {
+  return category.trim().toLowerCase() === CATALOG_CATEGORY_OTHER.toLowerCase();
+}
+
 /** Catalogue price labels — logo gradient (`--logo-from` → `--logo-to`). */
 export const catalogPriceClassName =
   "catalog-price w-fit shrink-0 text-2xl font-bold tracking-tight tabular-nums";
