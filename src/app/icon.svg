@@ -1,12 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="8" fill="#0f172a"/>
+  <defs>
+    <linearGradient id="brand" x1="0" y1="16" x2="32" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#cb10ac"/>
+      <stop offset="100%" stop-color="#ec228e"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="9" fill="url(#brand)"/>
+  <path
+    d="M24 20h8v12H20v-8q0-4 4-4Z"
+    fill="#fff"
+  />
   <text
     x="16"
-    y="22"
+    y="21"
     text-anchor="middle"
-    fill="#f8fafc"
-    font-family="system-ui, sans-serif"
-    font-size="14"
-    font-weight="700"
+    fill="#fff"
+    font-family="system-ui, -apple-system, sans-serif"
+    font-size="13"
+    font-weight="900"
   >M</text>
 </svg>
