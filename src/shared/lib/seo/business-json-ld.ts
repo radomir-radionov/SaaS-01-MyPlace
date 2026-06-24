@@ -23,6 +23,10 @@ function businessPagePath(slug: string, locale: string): string {
   return withLocalePrefix(locale, `/business/${slug}`);
 }
 
+function localizedCatalogItemUrl(href: string, locale: string): string {
+  return absoluteUrl(withLocalePrefix(locale, href));
+}
+
 function buildAggregateRating(stats: ReviewStats) {
   if (
     stats.totalCount <= 0 ||
@@ -106,22 +110,24 @@ export function buildCatalogItemListJsonLd(
       "@type": "ListItem",
       position: 0,
       name: service.name,
-      url: absoluteUrl(
+      url: localizedCatalogItemUrl(
         buildCatalogItemDeepLinkHref(business.slug, {
           kind: "service",
           item: service,
         }),
+        locale,
       ),
     })),
     ...activeProducts.map((product) => ({
       "@type": "ListItem",
       position: 0,
       name: product.name,
-      url: absoluteUrl(
+      url: localizedCatalogItemUrl(
         buildCatalogItemDeepLinkHref(business.slug, {
           kind: "product",
           item: product,
         }),
+        locale,
       ),
     })),
   ].map((entry, index) => ({ ...entry, position: index + 1 }));
@@ -205,12 +211,11 @@ export function buildServiceJsonLd(
   locale: string,
 ): Record<string, unknown> {
   const businessUrl = absoluteUrl(businessPagePath(business.slug, locale));
-  const serviceUrl = absoluteUrl(
-    buildCatalogItemDeepLinkHref(business.slug, {
-      kind: "service",
-      item: service,
-    }),
-  );
+  const serviceHref = buildCatalogItemDeepLinkHref(business.slug, {
+    kind: "service",
+    item: service,
+  });
+  const serviceUrl = localizedCatalogItemUrl(serviceHref, locale);
   const image = service.image ?? service.images[0];
   const aggregateRating =
     service.reviewCount > 0 && service.averageRating != null
@@ -252,12 +257,11 @@ export function buildProductJsonLd(
   locale: string,
 ): Record<string, unknown> {
   const businessUrl = absoluteUrl(businessPagePath(business.slug, locale));
-  const productUrl = absoluteUrl(
-    buildCatalogItemDeepLinkHref(business.slug, {
-      kind: "product",
-      item: product,
-    }),
-  );
+  const productHref = buildCatalogItemDeepLinkHref(business.slug, {
+    kind: "product",
+    item: product,
+  });
+  const productUrl = localizedCatalogItemUrl(productHref, locale);
   const image = product.image ?? product.images[0];
   const aggregateRating =
     product.reviewCount > 0 && product.averageRating != null

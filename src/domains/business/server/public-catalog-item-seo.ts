@@ -3,6 +3,7 @@ import type {
   Product,
   Service,
 } from "@/domains/business/schemas";
+import { isBusinessPubliclyIndexable } from "@/domains/business/lib/business-seo-indexable";
 import {
   getProductByBusinessSlug,
   getReviewStats,
@@ -15,6 +16,7 @@ export type PublicCatalogItemPageData = Readonly<{
   item: Service | Product;
   kind: "service" | "product";
   reviewStats: { averageRating: number | null; totalCount: number };
+  indexable: boolean;
 }>;
 
 export async function loadPublicServicePageData(
@@ -32,6 +34,11 @@ export async function loadPublicServicePageData(
     item: result.service,
     kind: "service",
     reviewStats,
+    indexable: isBusinessPubliclyIndexable({
+      slug: result.business.slug,
+      address: result.business.address,
+      pageActive: true,
+    }),
   };
 }
 
@@ -50,5 +57,10 @@ export async function loadPublicProductPageData(
     item: result.product,
     kind: "product",
     reviewStats,
+    indexable: isBusinessPubliclyIndexable({
+      slug: result.business.slug,
+      address: result.business.address,
+      pageActive: true,
+    }),
   };
 }

@@ -8,7 +8,7 @@ import {canAccessPricing} from "@/domains/auth/user-role";
 import {toPublicUser} from "@/domains/auth/server/public-user";
 import {getPathname} from "@/shared/i18n/navigation";
 import {getTranslations, setRequestLocale} from "next-intl/server";
-import {routing} from "@/shared/i18n/routing";
+import {buildLocalizedMetadata} from "@/shared/lib/seo/metadata";
 
 export const dynamic = "force-dynamic";
 
@@ -19,23 +19,13 @@ type PageProps = Readonly<{
 export async function generateMetadata({params}: PageProps): Promise<Metadata> {
   const {locale} = await params;
   const t = await getTranslations({locale, namespace: "pricing"});
-  const path = await getPathname({locale, href: "/pricing"});
 
-  return {
+  return buildLocalizedMetadata({
+    locale,
+    href: "/pricing",
     title: t("title"),
     description: t("subtitle"),
-    alternates: {
-      canonical: path,
-      languages: {
-        en: await getPathname({locale: "en", href: "/pricing"}),
-        ru: await getPathname({locale: "ru", href: "/pricing"}),
-        "x-default": await getPathname({
-          locale: routing.defaultLocale,
-          href: "/pricing",
-        }),
-      },
-    },
-  };
+  });
 }
 
 export default async function PricingPage({params}: PageProps) {

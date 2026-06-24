@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { getPathname } from "@/shared/i18n/navigation";
 import { routing } from "@/shared/i18n/routing";
+import { DEFAULT_OG_IMAGE_PATH } from "@/shared/lib/seo/constants";
 import { getSiteUrl } from "@/shared/lib/site-url";
 
 type LocalizedHref =
@@ -55,7 +56,7 @@ export async function buildLocalizedMetadata({
   openGraphType = "website",
 }: BuildLocalizedMetadataInput): Promise<Metadata> {
   const path = await resolveLocalizedPath(locale, href);
-  const imageUrl = resolveAbsoluteImageUrl(ogImage);
+  const imageUrl = resolveAbsoluteImageUrl(ogImage ?? DEFAULT_OG_IMAGE_PATH);
 
   return {
     title,

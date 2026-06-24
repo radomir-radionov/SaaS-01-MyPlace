@@ -3,6 +3,7 @@ import { Inter, Outfit } from "next/font/google";
 import { QueryProvider } from "@/shared/lib/query/query-provider";
 import { Toaster } from "@/shared/components/ui/sonner";
 import { getLocale } from "next-intl/server";
+import { DEFAULT_OG_IMAGE_PATH } from "@/shared/lib/seo/constants";
 import { getSiteUrl } from "@/shared/lib/site-url";
 import "./globals.css";
 
@@ -10,16 +11,25 @@ const interLatin = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const interCyrillic = Inter({ subsets: ["cyrillic"], variable: "--font-inter" });
 const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
 
+const defaultTitle = "MyPlace - Simple Pages for Services and Products";
+const defaultDescription =
+  "Give every seller one clean page with their main info, services, and products—easy to share, easy to understand.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteUrl()),
-  title: "MyPlace - Simple Pages for Services and Products",
-  description:
-    "Give every seller one clean page with their main info, services, and products—easy to share, easy to understand.",
+  title: defaultTitle,
+  description: defaultDescription,
   openGraph: {
-    title: "MyPlace - Simple Pages for Services and Products",
-    description:
-      "Give every seller one clean page with their main info, services, and products—easy to share, easy to understand.",
+    title: defaultTitle,
+    description: defaultDescription,
     type: "website",
+    images: [{ url: DEFAULT_OG_IMAGE_PATH, alt: "MyPlace" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: defaultTitle,
+    description: defaultDescription,
+    images: [DEFAULT_OG_IMAGE_PATH],
   },
 };
 

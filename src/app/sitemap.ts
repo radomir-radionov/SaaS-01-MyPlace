@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 
+import { isCatalogSearchBusinessIndexable } from "@/domains/business/lib/business-seo-indexable";
 import { listPublicCatalogPages } from "@/domains/business/server";
 import { listExploreSitemapPaths } from "@/domains/marketing/server/explore-pages";
 import { withLocalePrefix } from "@/shared/i18n/auth-paths";
@@ -36,10 +37,8 @@ function staticEntries(): MetadataRoute.Sitemap {
   return entries;
 }
 
-async function businessEntries(): Promise<MetadataRoute.Sitemap> {
-  const entries: MetadataRoute.Sitemap = [];
-  const seen = new Set<string>();
-
+async function listIndexableBusinessSlugs(): Promise<ReadonlySet<string>> {
+  const slugs = new Set<string>();
   let offset = 0;
   for (;;) {
     const page = await listPublicCatalogPages({
@@ -50,27 +49,39 @@ async function businessEntries(): Promise<MetadataRoute.Sitemap> {
     if (page.businesses.length === 0) break;
 
     for (const business of page.businesses) {
-      const path = `/business/${business.slug}`;
-      for (const locale of routing.locales) {
-        const url = localizedUrl(locale, path);
-        if (seen.has(url)) continue;
-        seen.add(url);
-        entries.push({
-          url,
-          changeFrequency: "weekly",
-          priority: 0.8,
-        });
+      if (isCatalogSearchBusinessIndexable(business)) {
+        slugs.add(business.slug);
       }
     }
 
     if (page.businesses.length < SITEMAP_PAGE_SIZE) break;
     offset += SITEMAP_PAGE_SIZE;
   }
+  return slugs;
+}
 
+function businessPathEntries(
+  slugs: ReadonlySet<string>,
+  pathForSlug: (slug: string) => string,
+  priority: number,
+): MetadataRoute.Sitemap {
+  const entries: MetadataRoute.Sitemap = [];
+  for (const slug of slugs) {
+    const path = pathForSlug(slug);
+    for (const locale of routing.locales) {
+      entries.push({
+        url: localizedUrl(locale, path),
+        changeFrequency: "weekly",
+        priority,
+      });
+    }
+  }
   return entries;
 }
 
-async function catalogItemEntries(): Promise<MetadataRoute.Sitemap> {
+async function catalogItemEntries(
+  indexableSlugs: ReadonlySet<string>,
+): Promise<MetadataRoute.Sitemap> {
   const entries: MetadataRoute.Sitemap = [];
   const seen = new Set<string>();
 
@@ -89,6 +100,7 @@ async function catalogItemEntries(): Promise<MetadataRoute.Sitemap> {
       if (hits.length === 0) break;
 
       for (const hit of hits) {
+        if (!indexableSlugs.has(hit.business.slug)) continue;
         const itemSlug =
           kind === "services"
             ? (hit as import("@/domains/business/schemas").CatalogSearchServiceHit)
@@ -121,11 +133,22 @@ async function catalogItemEntries(): Promise<MetadataRoute.Sitemap> {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [businesses, items, explorePaths] = await Promise.all([
-    businessEntries(),
-    catalogItemEntries(),
+  const indexableSlugs = await listIndexableBusinessSlugs();
+  const [items, explorePaths] = await Promise.all([
+    catalogItemEntries(indexableSlugs),
     listExploreSitemapPaths(),
   ]);
+
+  const businesses = businessPathEntries(
+    indexableSlugs,
+    (slug) => `/business/${slug}`,
+    0.8,
+  );
+  const reviews = businessPathEntries(
+    indexableSlugs,
+    (slug) => `/business/${slug}/reviews`,
+    0.65,
+  );
 
   const exploreEntries: MetadataRoute.Sitemap = [];
   for (const path of explorePaths) {
@@ -138,5 +161,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  return [...staticEntries(), ...exploreEntries, ...businesses, ...items];
+  return [...staticEntries(), ...exploreEntries, ...businesses, ...reviews, ...items];
 }

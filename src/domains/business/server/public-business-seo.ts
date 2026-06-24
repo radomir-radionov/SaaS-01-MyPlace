@@ -1,4 +1,5 @@
 import { getSessionUser } from "@/domains/auth/server/get-session-user";
+import { isBusinessPubliclyIndexable } from "@/domains/business/lib/business-seo-indexable";
 import {
   getBusinessBySlug,
   getProductsByBusinessId,
@@ -29,7 +30,11 @@ export async function loadPublicBusinessPageData(
   if (!business) return null;
 
   const pageActive = await isBusinessPageActive(business.id);
-  let indexable = pageActive;
+  let indexable = isBusinessPubliclyIndexable({
+    slug: business.slug,
+    address: business.address,
+    pageActive,
+  });
 
   if (!pageActive) {
     const sessionUser = await getSessionUser();

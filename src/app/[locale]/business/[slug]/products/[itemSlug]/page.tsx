@@ -43,7 +43,9 @@ export async function generateMetadata({
     title,
     description,
     ogImage: data.item.image ?? data.business.banner ?? data.business.logo,
-    robots: { index: true, follow: true },
+    robots: data.indexable
+      ? { index: true, follow: true }
+      : { index: false, follow: true },
   });
 }
 

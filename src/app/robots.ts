@@ -21,6 +21,7 @@ export default function robots(): MetadataRoute.Robots {
           "/favorites",
           "/requests",
           "/messages",
+          "/cart",
           "/sign-in",
           "/sign-up",
           "/forgot-password",
