@@ -4,7 +4,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { ExploreLocationPageContent } from "@/domains/marketing/components/explore-location-page-content";
 import { loadExploreLocationPageData } from "@/domains/marketing/server/explore-pages";
-import { listPublicCatalogCategories } from "@/domains/business/server";
+import { buildExplorePageJsonLd } from "@/shared/lib/seo/explore-json-ld";
+import { JsonLd } from "@/shared/lib/seo/json-ld";
 import { buildLocalizedMetadata } from "@/shared/lib/seo/metadata";
 import { truncateMetaDescription } from "@/shared/lib/seo/truncate";
 
@@ -31,25 +32,40 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     href: `/explore/${data.citySlug}`,
     title,
     description,
-    robots: { index: true, follow: true },
+    robots: data.indexable
+      ? { index: true, follow: true }
+      : { index: false, follow: true },
   });
 }
 
 export default async function ExploreCityPage({ params }: PageProps) {
   const { locale, citySlug } = await params;
   setRequestLocale(locale);
-  const [data, facets] = await Promise.all([
-    loadExploreLocationPageData(citySlug),
-    listPublicCatalogCategories(),
-  ]);
+  const data = await loadExploreLocationPageData(citySlug);
   if (!data) notFound();
 
+  const jsonLd = data.indexable
+    ? buildExplorePageJsonLd(
+        locale,
+        data.locationLabel,
+        null,
+        data.businesses,
+        data.citySlug,
+        null,
+      )
+    : [];
+
   return (
-    <ExploreLocationPageContent
-      locationLabel={data.locationLabel}
-      categoryLabel={null}
-      businesses={data.businesses}
-      popularCategories={facets.categories.slice(0, 8)}
-    />
+    <>
+      {jsonLd.map((entry) => (
+        <JsonLd key={entry["@type"] as string} data={entry} />
+      ))}
+      <ExploreLocationPageContent
+        locationLabel={data.locationLabel}
+        categoryLabel={null}
+        businesses={data.businesses}
+        popularCategories={data.popularCategories}
+      />
+    </>
   );
 }

@@ -4,6 +4,8 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { ExploreLocationPageContent } from "@/domains/marketing/components/explore-location-page-content";
 import { loadExploreLocationPageData } from "@/domains/marketing/server/explore-pages";
+import { buildExplorePageJsonLd } from "@/shared/lib/seo/explore-json-ld";
+import { JsonLd } from "@/shared/lib/seo/json-ld";
 import { buildLocalizedMetadata } from "@/shared/lib/seo/metadata";
 import { truncateMetaDescription } from "@/shared/lib/seo/truncate";
 
@@ -36,7 +38,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     href: `/explore/${data.citySlug}/${data.categorySlug}`,
     title,
     description,
-    robots: { index: true, follow: true },
+    robots: data.indexable
+      ? { index: true, follow: true }
+      : { index: false, follow: true },
   });
 }
 
@@ -46,12 +50,28 @@ export default async function ExploreCityCategoryPage({ params }: PageProps) {
   const data = await loadExploreLocationPageData(citySlug, categorySlug);
   if (!data?.categoryLabel) notFound();
 
+  const jsonLd = data.indexable
+    ? buildExplorePageJsonLd(
+        locale,
+        data.locationLabel,
+        data.categoryLabel,
+        data.businesses,
+        data.citySlug,
+        data.categorySlug,
+      )
+    : [];
+
   return (
-    <ExploreLocationPageContent
-      locationLabel={data.locationLabel}
-      categoryLabel={data.categoryLabel}
-      businesses={data.businesses}
-      popularCategories={[]}
-    />
+    <>
+      {jsonLd.map((entry) => (
+        <JsonLd key={entry["@type"] as string} data={entry} />
+      ))}
+      <ExploreLocationPageContent
+        locationLabel={data.locationLabel}
+        categoryLabel={data.categoryLabel}
+        businesses={data.businesses}
+        popularCategories={[]}
+      />
+    </>
   );
 }

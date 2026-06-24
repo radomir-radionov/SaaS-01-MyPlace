@@ -698,13 +698,13 @@ export function HomeCatalogSearchContent() {
               {t("subtitle")}
             </p>
 
-            {(facets?.popularLocations.length ?? 0) > 0 ? (
+            {(facets?.exploreCities.length ?? 0) > 0 ? (
               <div className="mx-auto mt-5 max-w-2xl">
                 <p className="text-xs font-medium uppercase tracking-wide text-white/60">
                   {tExplore("popularLocationsLabel")}
                 </p>
                 <ul className="mt-2 flex flex-wrap justify-center gap-2">
-                  {facets!.popularLocations.map((place) => (
+                  {facets!.exploreCities.map((place) => (
                     <li key={place}>
                       <Link
                         href={buildExploreLocationHref(place)}

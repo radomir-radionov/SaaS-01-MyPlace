@@ -72,6 +72,7 @@
   "explore": {
     "notFound": "Локация не найдена",
     "breadcrumbHome": "Главная",
+    "breadcrumbLabel": "Навигационная цепочка",
     "title": "Бизнесы в {location}",
     "titleWithCategory": "{category} в {location}",
     "subtitle": "Смотрите страницы продавцов, услуги и товары в {location}.",

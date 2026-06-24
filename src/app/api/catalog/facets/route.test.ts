@@ -16,6 +16,7 @@ describe("GET /api/catalog/facets", () => {
       categories: [],
       locations: [],
       popularLocations: [],
+      exploreCities: [],
     });
   });
 

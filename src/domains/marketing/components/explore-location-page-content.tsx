@@ -13,6 +13,12 @@ type ExploreLocationPageContentProps = Readonly<{
   popularCategories: readonly string[];
 }>;
 
+const breadcrumbLinkClass =
+  "text-muted-foreground transition-colors hover:text-foreground";
+const breadcrumbSeparatorClass = "mx-1.5 text-muted-foreground/50";
+const breadcrumbActiveClass =
+  "inline-flex items-center rounded-md bg-muted px-2 py-0.5 font-medium text-foreground";
+
 export function ExploreLocationPageContent({
   locationLabel,
   categoryLabel,
@@ -22,33 +28,47 @@ export function ExploreLocationPageContent({
   const t = useTranslations("home.explore");
 
   return (
-    <div className="mx-auto w-full max-w-app px-3 py-8 md:px-5">
-      <nav className="text-sm text-brand-muted">
-        <Link href="/" className="hover:text-brand-text">
-          {t("breadcrumbHome")}
-        </Link>
-        <span aria-hidden className="mx-2">
-          /
-        </span>
-        {categoryLabel ? (
-          <>
-            <Link
-              href={buildExploreLocationHref(locationLabel)}
-              className="hover:text-brand-text"
-            >
-              {locationLabel}
+    <div className="w-full space-y-6">
+      <nav aria-label={t("breadcrumbLabel")} className="text-sm">
+        <ol className="flex flex-wrap items-center gap-y-1">
+          <li className="inline-flex items-center">
+            <Link href="/" className={breadcrumbLinkClass}>
+              {t("breadcrumbHome")}
             </Link>
-            <span aria-hidden className="mx-2">
-              /
-            </span>
-            <span className="text-brand-text">{categoryLabel}</span>
-          </>
-        ) : (
-          <span className="text-brand-text">{locationLabel}</span>
-        )}
+          </li>
+          <li className="inline-flex items-center" aria-hidden>
+            <span className={breadcrumbSeparatorClass}>/</span>
+          </li>
+          {categoryLabel ? (
+            <>
+              <li className="inline-flex items-center">
+                <Link
+                  href={buildExploreLocationHref(locationLabel)}
+                  className={breadcrumbLinkClass}
+                >
+                  {locationLabel}
+                </Link>
+              </li>
+              <li className="inline-flex items-center" aria-hidden>
+                <span className={breadcrumbSeparatorClass}>/</span>
+              </li>
+              <li className="inline-flex items-center">
+                <span className={breadcrumbActiveClass} aria-current="page">
+                  {categoryLabel}
+                </span>
+              </li>
+            </>
+          ) : (
+            <li className="inline-flex items-center">
+              <span className={breadcrumbActiveClass} aria-current="page">
+                {locationLabel}
+              </span>
+            </li>
+          )}
+        </ol>
       </nav>
 
-      <header className="mt-4 max-w-3xl">
+      <header className="max-w-3xl">
         <h1 className="font-heading text-3xl font-bold tracking-tight text-brand-text md:text-4xl">
           {categoryLabel
             ? t("titleWithCategory", {
@@ -68,7 +88,7 @@ export function ExploreLocationPageContent({
       </header>
 
       {!categoryLabel && popularCategories.length > 0 ? (
-        <section className="mt-6" aria-label={t("categoriesLabel")}>
+        <section aria-label={t("categoriesLabel")}>
           <ul className="flex flex-wrap gap-2">
             {popularCategories.map((category) => (
               <li key={category}>
@@ -84,7 +104,7 @@ export function ExploreLocationPageContent({
         </section>
       ) : null}
 
-      <section className="mt-8" aria-label={t("resultsLabel")}>
+      <section aria-label={t("resultsLabel")}>
         {businesses.length === 0 ? (
           <p className="text-brand-muted">{t("empty")}</p>
         ) : (

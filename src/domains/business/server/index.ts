@@ -33,7 +33,8 @@ import {
 import { categoryMatchesFilter } from "@/domains/business/lib/catalog-filters";
 import {
   collectCatalogLocations,
-  collectPopularCatalogLocations,
+  collectIndexableExploreCities,
+  collectPopularCatalogCities,
   locationMatchesFilter,
 } from "@/domains/business/lib/catalog-location";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
@@ -482,7 +483,7 @@ demoBusinesses.push({
   description:
     "Small-batch roasting with a focus on ethical sourcing and a calm neighborhood spot for espresso, lunch, and remote work.",
   category: "Cafe & Coffee",
-  address: "123 Main St, Zürich",
+  address: "123 Main St, Minsk, Belarus",
   phone: "+1 555-0100",
   businessHours: "Mon–Fri 7:00–18:00",
   logo: DEMO_CAFE_MEDIA.logo,
@@ -503,7 +504,7 @@ demoBusinesses.push({
   description:
     "Hair and beauty studio for cuts, color, and styling in a relaxed neighborhood setting.",
   category: "Beauty",
-  address: "456 Oak Ave, Geneva",
+  address: "456 Oak Ave, Minsk, Belarus",
   phone: "+1 555-0200",
   businessHours: "Tue–Sat 9:00–20:00",
   logo: null,
@@ -1455,8 +1456,52 @@ function listPublicCatalogCategoriesDemo(): CatalogFacetsResponse {
   );
   const addresses = demoBusinesses.map((b) => b.address);
   const locations = collectCatalogLocations(addresses);
-  const popularLocations = collectPopularCatalogLocations(addresses);
-  return { categories, locations, popularLocations };
+  const popularLocations = collectPopularCatalogCities(addresses);
+  const exploreCities = collectIndexableExploreCities(addresses);
+  return { categories, locations, popularLocations, exploreCities };
+}
+
+export type BusinessLocationCategoryRow = Readonly<{
+  address: string;
+  category: string;
+}>;
+
+function listPublicBusinessLocationCategoryRowsDemo(): BusinessLocationCategoryRow[] {
+  return demoBusinesses.map((business) => ({
+    address: business.address,
+    category: business.category,
+  }));
+}
+
+export function listPublicBusinessLocationCategoryRows(): Promise<
+  BusinessLocationCategoryRow[]
+> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    return Promise.resolve(listPublicBusinessLocationCategoryRowsDemo());
+  }
+
+  return (async () => {
+    try {
+      const { data, error } = await sb
+        .from("businesses")
+        .select("category, address");
+      if (error) throw new Error(error.message);
+      const rows =
+        (data as { category: string; address: string }[] | null) ?? [];
+      return rows.map((row) => ({
+        address: row.address,
+        category: row.category,
+      }));
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (isCatalogTablePermissionDenied(msg)) {
+        warnCatalogGrantMissingOnce();
+        return listPublicBusinessLocationCategoryRowsDemo();
+      }
+      throw e;
+    }
+  })();
 }
 
 export function listPublicCatalogCategories(): Promise<CatalogFacetsResponse> {
@@ -1478,8 +1523,9 @@ export function listPublicCatalogCategories(): Promise<CatalogFacetsResponse> {
       );
       const addresses = rows.map((row) => row.address);
       const locations = collectCatalogLocations(addresses);
-      const popularLocations = collectPopularCatalogLocations(addresses);
-      return { categories, locations, popularLocations };
+      const popularLocations = collectPopularCatalogCities(addresses);
+      const exploreCities = collectIndexableExploreCities(addresses);
+      return { categories, locations, popularLocations, exploreCities };
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       if (isCatalogTablePermissionDenied(msg)) {

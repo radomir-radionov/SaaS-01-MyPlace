@@ -72,6 +72,7 @@
   "explore": {
     "notFound": "Location not found",
     "breadcrumbHome": "Home",
+    "breadcrumbLabel": "Breadcrumb",
     "title": "Businesses in {location}",
     "titleWithCategory": "{category} in {location}",
     "subtitle": "Browse seller pages, services, and products in {location}.",

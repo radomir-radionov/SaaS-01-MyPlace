@@ -197,6 +197,7 @@ export function BusinessAddressLocationPicker({
       </div>
 
       <p className="text-xs text-muted-foreground">{t("addressMapHint")}</p>
+      <p className="text-xs text-muted-foreground">{t("addressExploreHint")}</p>
 
       <div className="flex flex-wrap gap-2">
         <Button

@@ -5,6 +5,7 @@ import type {
   Service,
 } from "@/domains/business/schemas";
 import { buildCatalogItemDeepLinkHref } from "@/domains/business/lib/catalog-item-deep-link";
+import { parseBusinessPostalAddress } from "@/domains/business/lib/catalog-location";
 import { getSiteUrl } from "@/shared/lib/site-url";
 import { withLocalePrefix } from "@/shared/i18n/auth-paths";
 
@@ -63,6 +64,7 @@ export function buildLocalBusinessJsonLd(
   const image = primaryImage(business);
   const aggregateRating = buildAggregateRating(stats);
   const sameAs = collectSameAs(business);
+  const postal = parseBusinessPostalAddress(business.address);
 
   return {
     "@context": "https://schema.org",
@@ -73,7 +75,16 @@ export function buildLocalBusinessJsonLd(
     ...(image ? { image } : {}),
     address: {
       "@type": "PostalAddress",
-      streetAddress: business.address,
+      ...(postal.streetAddress ? { streetAddress: postal.streetAddress } : {}),
+      ...(postal.addressLocality
+        ? { addressLocality: postal.addressLocality }
+        : {}),
+      ...(postal.addressCountry ? { addressCountry: postal.addressCountry } : {}),
+      ...(!postal.streetAddress &&
+      !postal.addressLocality &&
+      !postal.addressCountry
+        ? { streetAddress: business.address }
+        : {}),
     },
     telephone: business.phone,
     ...(business.category ? { category: business.category } : {}),

@@ -144,6 +144,8 @@ export const catalogFacetsResponseSchema = z.object({
   categories: z.array(z.string()),
   locations: z.array(z.string()),
   popularLocations: z.array(z.string()).max(3),
+  /** Cities with enough businesses for indexable explore landing pages. */
+  exploreCities: z.array(z.string()),
 });
 
 export const catalogPagesResponseSchema = catalogSearchResponseSchema;
