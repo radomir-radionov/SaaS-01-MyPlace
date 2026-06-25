@@ -51,6 +51,7 @@
     "following": "Following",
     "favorites": "Favorites",
     "requests": "Requests",
+    "requestsUnread": "Open menu, {count, plural, one {# unread request message} other {# unread request messages}}",
     "messages": "Messages"
   },
   "consumer": {
@@ -196,7 +197,7 @@
       "openingChat": "Opening conversation…",
       "ownerNoChat": "Messaging is for client accounts. View the business page or switch to a client profile to contact the owner.",
       "requestedItemLabel": "Requested item",
-      "viewRequestedItem": "View requested item details",
+      "viewRequestedItem": "more",
       "newMessage": "New message",
       "backToList": "Back to requests",
       "viewBusinessPage": "View business page",

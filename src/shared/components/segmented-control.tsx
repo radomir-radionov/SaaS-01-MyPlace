@@ -251,7 +251,7 @@ export function SegmentedControl<T extends string>({
           tabIndex={isActive ? 0 : -1}
           onClick={() => onChange(option.value)}
           className={cn(
-            "relative inline-flex max-w-full items-center",
+            "relative inline-flex max-w-full items-center justify-center",
             "business-segment-chip",
             compact && "business-segment-chip-compact",
             itemSizeClass,
@@ -288,7 +288,7 @@ export function SegmentedControl<T extends string>({
         tabIndex={isActive ? 0 : -1}
         onClick={() => onChange(option.value)}
         className={cn(
-          "relative z-10 inline-flex max-w-full items-center",
+          "relative z-10 inline-flex max-w-full items-center justify-center",
           "business-segment-item",
           compact && "business-segment-item-compact",
           itemSizeClass,
@@ -365,7 +365,7 @@ export function SegmentedControl<T extends string>({
     ) : scrollable ? (
       <div
         className={cn(
-          "business-segmented-control business-segmented-control-scrollable w-full min-w-0 max-w-full",
+          "business-segmented-control business-segmented-control-scrollable w-fit max-w-full",
           trackSizeClass,
           size === "sm" && "p-0",
           controlClassName,

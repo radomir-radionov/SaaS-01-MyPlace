@@ -1,3 +1,4 @@
+import { Check, CheckCheck } from "lucide-react";
 import type { ConversationMessage, ConversationThread } from "@/domains/chat/schemas";
 import { cn } from "@/shared/lib/utils";
 
@@ -8,11 +9,12 @@ export type RequestStatusKey =
   | "waitingClient"
   | "waitingYou";
 
-export type RequestStatusTone = "neutral" | "info" | "attention";
+export type RequestDeliveryState = "none" | "sent" | "read";
 
-type RequestStatusBadgeProps = Readonly<{
-  label: string;
-  tone: RequestStatusTone;
+type RequestDeliveryIndicatorProps = Readonly<{
+  state: RequestDeliveryState;
+  sentLabel: string;
+  readLabel: string;
   className?: string;
 }>;
 
@@ -35,28 +37,71 @@ export function resolveRequestStatusKey(
     : "waitingBusiness";
 }
 
-export function requestStatusTone(status: RequestStatusKey): RequestStatusTone {
-  if (status === "waitingYou") return "attention";
-  if (status === "waitingBusiness" || status === "waitingClient") return "info";
-  return "neutral";
+export function resolveLastMessageDeliveryState(
+  thread: ConversationThread | null | undefined,
+  currentUserId: string | undefined,
+  options?: {
+    isLastMessageReadByPeer?: boolean;
+  },
+): RequestDeliveryState {
+  const lastMessage = thread?.lastMessage ?? null;
+  if (!thread || !lastMessage || !currentUserId) return "none";
+  if (lastMessage.senderUserId !== currentUserId) return "none";
+
+  const isRead = options?.isLastMessageReadByPeer ?? thread.isLastMessageReadByPeer;
+  return isRead ? "read" : "sent";
 }
 
-export function RequestStatusBadge({
-  label,
-  tone,
+export function RequestDeliveryIndicator({
+  state,
+  sentLabel,
+  readLabel,
   className,
-}: RequestStatusBadgeProps) {
+}: RequestDeliveryIndicatorProps) {
+  if (state === "none") return null;
+
+  const isRead = state === "read";
+  const iconClassName = cn(
+    "size-3.5 shrink-0",
+    isRead ? "text-price" : "text-muted-foreground/55",
+  );
+
+  return (
+    <span
+      className={cn("inline-flex items-center", className)}
+      aria-hidden={false}
+    >
+      {isRead ? (
+        <CheckCheck
+          className={iconClassName}
+          strokeWidth={2.5}
+          aria-label={readLabel}
+        />
+      ) : (
+        <Check className={iconClassName} strokeWidth={2.5} aria-label={sentLabel} />
+      )}
+    </span>
+  );
+}
+
+type RequestUnreadBadgeProps = Readonly<{
+  className?: string;
+  ariaLabel?: string;
+}>;
+
+export function RequestUnreadBadge({
+  className,
+  ariaLabel = "1 new message",
+}: RequestUnreadBadgeProps) {
   return (
     <span
       className={cn(
-        "inline-flex w-fit items-center rounded-full px-2.5 py-1 text-xs font-semibold leading-none",
-        tone === "neutral" && "bg-muted text-muted-foreground",
-        tone === "info" && "bg-sky-50 text-sky-700",
-        tone === "attention" && "bg-price/10 text-price",
+        "inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] px-1.5 text-xs font-bold tabular-nums text-white",
         className,
       )}
+      aria-label={ariaLabel}
     >
-      {label}
+      +1
     </span>
   );
 }

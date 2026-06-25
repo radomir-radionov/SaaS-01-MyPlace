@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { BusinessCatalogueGridSkeleton } from "@/domains/business/components/catalog-search-card-skeleton";
+import { PROFILE_AVATAR_SIZE_PX } from "@/domains/business/components/business-profile-hero";
 import { pageMainClassName } from "@/domains/business/components/business-public-page-layout";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
@@ -38,19 +39,81 @@ function BusinessProfileCardSkeleton() {
       className="business-card relative mb-8 overflow-hidden p-5 md:p-6 xl:px-10 xl:py-8"
       aria-hidden
     >
-      <div className="flex flex-col min-[649px]:flex-row min-[649px]:items-start min-[649px]:gap-8 xl:gap-8">
-        <Skeleton className="mb-4 h-24 w-24 shrink-0 rounded-2xl min-[649px]:mb-0 xl:h-32 xl:w-32 xl:rounded-3xl" />
-        <div className="min-w-0 flex-grow space-y-4">
-          <div className="flex flex-col gap-4 xl:flex-row xl:flex-wrap xl:items-center xl:justify-between">
+      {/* ≤678px */}
+      <div className="hidden flex-col gap-4 max-[678px]:flex xl:hidden">
+        <Skeleton
+          className="mx-auto shrink-0 rounded-2xl md:rounded-3xl"
+          style={{
+            width: PROFILE_AVATAR_SIZE_PX,
+            height: PROFILE_AVATAR_SIZE_PX,
+            minWidth: PROFILE_AVATAR_SIZE_PX,
+            minHeight: PROFILE_AVATAR_SIZE_PX,
+          }}
+        />
+        <div className="min-w-0 space-y-3">
+          <Skeleton className="h-9 w-48 max-w-full" />
+          <Skeleton className="h-4 w-72 max-w-full" />
+          <Skeleton className="h-4 w-40 max-w-full" />
+          <Skeleton className="h-4 w-full max-w-2xl" />
+          <Skeleton className="h-4 w-4/5 max-w-xl" />
+          <Skeleton className="h-4 w-40" />
+        </div>
+        <div className="flex justify-center gap-2 pt-1">
+          <Skeleton className="h-10 w-10 rounded-lg" />
+          <Skeleton className="h-10 w-24 rounded-lg" />
+          <Skeleton className="h-10 w-10 rounded-lg" />
+        </div>
+      </div>
+
+      {/* 679px–1280px */}
+      <div className="hidden flex-col gap-4 min-[679px]:flex xl:hidden">
+        <div className="flex items-start gap-4">
+          <Skeleton
+            className="shrink-0 rounded-2xl md:rounded-3xl"
+            style={{
+              width: PROFILE_AVATAR_SIZE_PX,
+              height: PROFILE_AVATAR_SIZE_PX,
+              minWidth: PROFILE_AVATAR_SIZE_PX,
+              minHeight: PROFILE_AVATAR_SIZE_PX,
+            }}
+          />
+          <div className="min-w-0 flex-1 space-y-3">
+            <Skeleton className="h-9 w-48 max-w-full" />
+            <Skeleton className="h-4 w-72 max-w-full" />
+            <Skeleton className="h-4 w-40 max-w-full" />
+            <Skeleton className="h-4 w-full max-w-2xl" />
+            <Skeleton className="h-4 w-4/5 max-w-xl" />
+            <Skeleton className="h-4 w-40" />
+          </div>
+        </div>
+        <div className="flex justify-center gap-2 pt-1">
+          <Skeleton className="h-10 w-10 rounded-lg" />
+          <Skeleton className="h-10 w-24 rounded-lg" />
+          <Skeleton className="h-10 w-10 rounded-lg" />
+        </div>
+      </div>
+
+      {/* xl+ */}
+      <div className="hidden items-start gap-8 xl:flex">
+        <Skeleton
+          className="shrink-0 rounded-2xl md:rounded-3xl"
+          style={{
+            width: PROFILE_AVATAR_SIZE_PX,
+            height: PROFILE_AVATAR_SIZE_PX,
+            minWidth: PROFILE_AVATAR_SIZE_PX,
+            minHeight: PROFILE_AVATAR_SIZE_PX,
+          }}
+        />
+        <div className="min-w-0 w-full flex-grow space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="min-w-0 flex-1 space-y-3">
               <Skeleton className="h-9 w-48 max-w-full" />
-              <Skeleton className="h-4 w-72 max-w-full xl:hidden" />
-              <Skeleton className="h-4 w-40 max-w-full xl:hidden" />
-              <Skeleton className="hidden h-4 w-72 max-w-full xl:block" />
+              <Skeleton className="h-4 w-72 max-w-full" />
             </div>
             <div className="flex shrink-0 gap-2">
-              <Skeleton className="h-10 w-10 rounded-lg xl:h-10 xl:w-24" />
-              <Skeleton className="h-10 w-10 rounded-lg xl:h-10 xl:w-24" />
+              <Skeleton className="h-10 w-10 rounded-lg" />
+              <Skeleton className="h-10 w-24 rounded-lg" />
+              <Skeleton className="h-10 w-10 rounded-lg" />
             </div>
           </div>
           <Skeleton className="h-4 w-full max-w-2xl" />
@@ -74,7 +137,7 @@ function BusinessLocationExperienceSkeleton() {
             <Skeleton className="h-3 w-28" />
             <Skeleton className="h-4 w-full" />
             <Skeleton className="h-3 w-2/3" />
-            <Skeleton className="aspect-[16/10] w-full rounded-xl" />
+            <Skeleton className="aspect-[16/10] w-full rounded-xl max-[767px]:aspect-[16/8]" />
           </div>
           <div className="flex flex-col gap-4 border-t border-brand-border pt-4 md:max-[1219px]:flex-1 md:max-[1219px]:border-l md:max-[1219px]:border-t-0 md:max-[1219px]:pl-4 md:max-[1219px]:pt-0">
             <div className="space-y-2">

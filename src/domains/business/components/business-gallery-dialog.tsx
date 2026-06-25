@@ -33,7 +33,7 @@ export function BusinessGalleryDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          "business-card max-h-[90vh] max-w-4xl border-brand-border sm:rounded-2xl",
+          "business-card max-h-[90vh] max-w-4xl border-brand-border rounded-2xl",
           popupDialogContentClass,
         )}
       >

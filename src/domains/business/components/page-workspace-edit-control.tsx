@@ -17,16 +17,38 @@ const editPulseOnParentHoverClass =
 const editFocusStaticClass =
   "border-[hsl(var(--logo-from))] ring-2 ring-[hsl(var(--logo-from)/0.45)] shadow-[0_0_0_0_hsl(var(--logo-from)/0.32),0_0_0_1px_hsl(var(--logo-from)/0.32),0_2px_8px_hsl(var(--logo-to)/0.24)]";
 
+const editableWorkspaceRingClasses = cn(
+  "hover:ring-2 hover:ring-[hsl(var(--logo-from)/0.45)]",
+  "focus-visible:ring-2 focus-visible:ring-[hsl(var(--logo-from)/0.45)]",
+  editPulseOnCardHoverClass,
+);
+
 /** Hover ring + pulse for editable page sections (include `group` for child edit badges). */
 export function editableWorkspaceShellClasses(editable?: boolean) {
   if (!editable) return undefined;
 
   return cn(
     "group cursor-pointer outline-none ring-offset-2 transition-shadow",
-    "hover:ring-2 hover:ring-[hsl(var(--logo-from)/0.45)]",
-    "focus-visible:ring-2 focus-visible:ring-[hsl(var(--logo-from)/0.45)]",
-    editPulseOnCardHoverClass,
+    editableWorkspaceRingClasses,
   );
+}
+
+/**
+ * Banner hover — inset ring + pulse via overlay (see globals.css); image/gradient
+ * children would otherwise cover a box-shadow on the shell.
+ */
+export function editableWorkspaceBannerShellClasses(editable?: boolean) {
+  if (!editable) return undefined;
+
+  return cn("group editable-workspace-banner-shell cursor-pointer");
+}
+
+export function editableWorkspaceBannerOverlayClasses() {
+  return "editable-workspace-banner-shell__overlay";
+}
+
+export function editableWorkspaceBannerMediaClasses() {
+  return "editable-workspace-banner-shell__media";
 }
 
 /** Ring + pulse for catalogue item cards in the page editor. */

@@ -16,7 +16,7 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
+import { GripVertical, ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -39,10 +39,12 @@ import {
   dashboardDialogImageEmptyIconWrapClass,
   dashboardDialogImageHoverOverlayClass,
   dashboardDialogSortableDropTargetClass,
+  dashboardDialogCatalogImageDragHandleClass,
   dashboardDialogPortfolioRemoveButtonClass,
   dashboardDialogHeaderClass,
   dashboardDialogBodyScrollClass,
   dashboardDialogFooterClass,
+  dashboardDialogFormStackBottomClass,
 } from "@/domains/business/components/dashboard-dialog-styles";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -109,6 +111,7 @@ type SortablePortfolioSlotProps = Readonly<{
   isDropTarget: boolean;
   changeImageLabel: string;
   removeImageLabel: string;
+  dragHandleLabel: string;
   sortable: boolean;
   onOpenFilePicker: (index: number) => void;
   onRemoveImage: (index: number) => void;
@@ -122,6 +125,7 @@ function SortablePortfolioSlot({
   isDropTarget,
   changeImageLabel,
   removeImageLabel,
+  dragHandleLabel,
   sortable,
   onOpenFilePicker,
   onRemoveImage,
@@ -165,13 +169,11 @@ function SortablePortfolioSlot({
             portfolioSlotClassName(true),
             !isSaving && "cursor-pointer hover:bg-muted/80",
             isSaving && "cursor-not-allowed opacity-60",
-            sortable && !isSaving && "touch-none",
             isDropTarget && dashboardDialogSortableDropTargetClass,
           )}
           disabled={isSaving}
           onClick={() => onOpenFilePicker(index)}
           aria-label={changeImageLabel}
-          {...(sortable && !isSaving ? { ...attributes, ...listeners } : {})}
         >
           <CatalogImage
             src={displayUrl(entry)}
@@ -194,6 +196,18 @@ function SortablePortfolioSlot({
           </span>
         </button>
       )}
+      {sortable && !isSaving && !isDragging ? (
+        <button
+          type="button"
+          className={dashboardDialogCatalogImageDragHandleClass}
+          aria-label={dragHandleLabel}
+          {...attributes}
+          {...listeners}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <GripVertical className="size-3.5" aria-hidden />
+        </button>
+      ) : null}
       {!isDragging ? (
         <button
           type="button"
@@ -202,7 +216,7 @@ function SortablePortfolioSlot({
           disabled={isSaving}
           onClick={() => onRemoveImage(index)}
         >
-          <Trash2 className="size-4" aria-hidden />
+          <Trash2 className="size-3.5" aria-hidden />
         </button>
       ) : null}
     </div>
@@ -244,6 +258,7 @@ function DashboardPagePortfolioEditForm({
   previewOnly = false,
 }: Omit<DashboardPagePortfolioEditDialogProps, "open">) {
   const t = useTranslations("dashboard.pages.workspace");
+  const tBusiness = useTranslations("business");
   const updateBusiness = useUpdateBusiness(business.id, slug);
   const uploadPortfolioImage = useUploadPortfolioImage(business.id);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -482,7 +497,7 @@ function DashboardPagePortfolioEditForm({
         </DialogTitleRow>
         <DialogDescription>{t("portfolioDialogHint")}</DialogDescription>
       </DialogHeader>
-      <div className={dashboardDialogBodyScrollClass}>
+      <div className={cn(dashboardDialogBodyScrollClass, dashboardDialogFormStackBottomClass)}>
         <input
           ref={fileInputRef}
           type="file"
@@ -515,6 +530,7 @@ function DashboardPagePortfolioEditForm({
                 isDropTarget={overEntryId === entry.id}
                 changeImageLabel={t("itemImageChange")}
                 removeImageLabel={t("portfolioRemoveImage")}
+                dragHandleLabel={tBusiness("catalogue.dragHandle")}
                 sortable={sortable && !isSaving}
                 onOpenFilePicker={openFilePicker}
                 onRemoveImage={removeImage}
@@ -602,7 +618,7 @@ export function DashboardPagePortfolioEditDialog({
 }: DashboardPagePortfolioEditDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("sm:max-w-lg lg:max-w-xl sm:rounded-xl", popupDialogContentClass)}>
+      <DialogContent className={cn("sm:max-w-lg lg:max-w-xl rounded-xl", popupDialogContentClass)}>
         <DashboardPagePortfolioEditForm
           key={initialImages.join("\0")}
           onOpenChange={onOpenChange}

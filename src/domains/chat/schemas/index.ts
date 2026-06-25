@@ -54,6 +54,7 @@ export type ConversationThread = {
   peer: ConversationPeerSummary | null;
   requestedItem: ConversationRequestedItem | null;
   lastMessage: {
+    id: number;
     body: string;
     imageUrl: string | null;
     senderUserId: string;
@@ -61,6 +62,8 @@ export type ConversationThread = {
   } | null;
   /** True when the viewer has not read the latest peer message. */
   hasUnread: boolean;
+  /** When the viewer sent the last message, whether the peer has read it. */
+  isLastMessageReadByPeer: boolean;
 };
 
 export type ConversationMessage = {

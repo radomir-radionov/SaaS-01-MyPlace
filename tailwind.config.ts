@@ -9,6 +9,12 @@ const config: Config = {
     "./src/domains/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/shared/**/*.{js,ts,jsx,tsx,mdx}",
   ],
+  safelist: [
+    "col-start-1",
+    "row-start-1",
+    "justify-self-end",
+    "self-start",
+  ],
   theme: {
     extend: {
       screens: {

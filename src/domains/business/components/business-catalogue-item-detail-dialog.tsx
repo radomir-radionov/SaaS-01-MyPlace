@@ -23,6 +23,7 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
+import { DialogImageCloseFrame } from "@/shared/components/ui/dialog-image-close-frame";
 import {
   popupDialogBodyClass,
   popupDialogContentClass,
@@ -269,7 +270,7 @@ export function BusinessCatalogueItemDetailDialog({
     >
       <DialogContent
         className={cn(
-          "business-card !fixed !left-1/2 !top-1/2 !z-50 !w-[min(626px,calc(100vw-1rem))] !max-w-[min(626px,calc(100vw-1rem))] !-translate-x-1/2 !-translate-y-1/2 border-brand-border sm:!w-[min(626px,calc(100vw-1.5rem))] sm:!max-w-[min(626px,calc(100vw-1.5rem))] sm:rounded-2xl",
+          "business-card !fixed !left-1/2 !top-1/2 !z-50 !w-[min(626px,calc(100vw-1rem))] !max-w-[min(626px,calc(100vw-1rem))] !-translate-x-1/2 !-translate-y-1/2 !overflow-hidden !rounded-2xl border-brand-border sm:!w-[min(626px,calc(100vw-1.5rem))] sm:!max-w-[min(626px,calc(100vw-1.5rem))]",
           popupDialogContentClass,
           showReviews
             ? "!h-[min(680px,calc(100vh-1.5rem))]"
@@ -279,12 +280,9 @@ export function BusinessCatalogueItemDetailDialog({
         <DialogTitle className="sr-only">
           {showReviews ? t("catalogue.detail.reviewsTitle") : item.name}
         </DialogTitle>
-        <div className="flex shrink-0 justify-end px-4 pt-4">
-          <DialogCloseButton aria-label={t("catalogue.detail.close")} />
-        </div>
         <div
           className={cn(
-            "overflow-hidden sm:rounded-b-2xl",
+            "overflow-hidden rounded-b-2xl",
             showReviews ? "flex min-h-0 flex-1 flex-col" : "max-h-[min(680px,calc(100vh-1.5rem))]",
           )}
         >
@@ -309,11 +307,17 @@ export function BusinessCatalogueItemDetailDialog({
                   <ArrowLeft className="size-3.5" />
                 </Button>
               }
+              headerEnd={
+                <DialogCloseButton
+                  aria-label={t("catalogue.detail.close")}
+                  className="focus-visible:ring-offset-0"
+                />
+              }
             />
           ) : (
-            <div className={cn(popupDialogBodyClass, "max-h-[min(680px,calc(100vh-1.5rem))]")}>
+            <div className={cn(popupDialogBodyClass, "max-h-[min(680px,calc(100vh-1.5rem))] pt-4")}>
               <div className="flex min-h-0 flex-col gap-4 pb-4">
-                  <div className="flex items-start justify-center gap-2 sm:gap-3">
+                  <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:justify-center">
                     {allImages.length > 1 ? (
                       <div className="flex w-9 shrink-0 flex-col gap-1 sm:w-10">
                         {thumbnailImages.map((imageUrl, index) => {
@@ -398,8 +402,11 @@ export function BusinessCatalogueItemDetailDialog({
                         })}
                       </div>
                     ) : null}
-                    <div className="w-[min(66vw,210px)] shrink-0 sm:w-[250px]">
-                      <div className="overflow-hidden rounded-xl border border-brand-border bg-muted">
+                    <div className="w-[300px] min-w-[300px] shrink-0">
+                      <DialogImageCloseFrame
+                        closeLabel={t("catalogue.detail.close")}
+                        className="w-full overflow-hidden rounded-xl border border-brand-border bg-muted"
+                      >
                         <div className="aspect-[3/4] w-full">
                           {showImage ? (
                             // eslint-disable-next-line @next/next/no-img-element
@@ -423,7 +430,7 @@ export function BusinessCatalogueItemDetailDialog({
                             />
                           )}
                         </div>
-                      </div>
+                      </DialogImageCloseFrame>
                     </div>
                   </div>
 

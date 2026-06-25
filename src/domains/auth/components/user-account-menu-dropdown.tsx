@@ -133,8 +133,8 @@ export function UserAccountMenuDropdown({
   }
 
   const isInsideMobileSheet = onNavigate != null;
-  // Radix SubContent always opens horizontally; sidebar menus need a panel above Help.
-  const useTopHelpSubmenu = side !== undefined && side !== "bottom";
+  // Mobile sheet: stack Help links above the trigger. Desktop: Radix sub opens to the right.
+  const useTopHelpSubmenu = isInsideMobileSheet;
   const isHelpSectionActive = isUserMenuLinkActive(pathname, "/help");
 
   React.useEffect(() => {

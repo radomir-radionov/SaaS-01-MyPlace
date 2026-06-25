@@ -8,8 +8,10 @@ import {
   BusinessLogoAvatar,
 } from "@/domains/business/components/business-brand-image";
 import {
-  PageWorkspaceEditBadge,
   PageWorkspaceEditButton,
+  editableWorkspaceBannerMediaClasses,
+  editableWorkspaceBannerOverlayClasses,
+  editableWorkspaceBannerShellClasses,
   editableWorkspaceShellClasses,
 } from "@/domains/business/components/page-workspace-edit-control";
 import { useTranslations } from "next-intl";
@@ -18,6 +20,8 @@ import type { BusinessBasicsDraft } from "@/domains/business/hooks/use-dashboard
 import { BusinessProfileFollowersStat } from "@/domains/business/components/business-profile-followers-stat";
 import { BusinessProfileRatingStat } from "@/domains/business/components/business-profile-rating-stat";
 import { getBusinessCategoryIconClassName } from "@/domains/business/business-category-icons";
+
+export const PROFILE_AVATAR_SIZE_PX = 160;
 
 export type BusinessProfileBannerProps = {
   banner: string | null;
@@ -40,27 +44,42 @@ export function BusinessProfileBanner({
         <div className="app-soft-gradient h-full w-full" />
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-white/90 via-white/25 to-transparent" />
-      {editable ? (
-        <PageWorkspaceEditBadge
-          label={editLabel}
-          size="md"
-          placement="corner"
-          className="right-4 top-4"
-        />
-      ) : null}
     </>
   );
 
   if (editable && onEditBanner) {
     return (
-      <button
-        type="button"
+      <div
+        role="button"
+        tabIndex={0}
         onClick={onEditBanner}
-        className="group relative block h-48 w-full cursor-pointer text-left sm:h-64"
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onEditBanner();
+          }
+        }}
+        className={cn(
+          "relative -mx-px -mt-px h-48 w-[calc(100%+2px)] sm:h-64",
+          editableWorkspaceBannerShellClasses(true),
+        )}
         aria-label={editLabel}
       >
-        {content}
-      </button>
+        <div className={editableWorkspaceBannerMediaClasses()}>{content}</div>
+        <div
+          className={editableWorkspaceBannerOverlayClasses()}
+          aria-hidden
+        />
+        <PageWorkspaceEditButton
+          label={editLabel}
+          size="md"
+          placement="corner"
+          stopPropagation
+          className="right-4 top-4 z-30"
+          onClick={onEditBanner}
+          aria-label={editLabel}
+        />
+      </div>
     );
   }
 
@@ -206,20 +225,6 @@ export function BusinessProfileCard({
       </button>
     ) : null;
 
-  const profileCornerActions = (
-    <div className="flex shrink-0 items-center gap-2">
-      {profileShareButton}
-      {profileFollowButton}
-    </div>
-  );
-
-  const profileTitleActions = (
-    <div className="flex shrink-0 items-center gap-2 min-[649px]:ml-auto">
-      {profileShareButton}
-      {profileFollowButton}
-    </div>
-  );
-
   const profileActions = (
     <div className="flex items-center gap-2">
       {profileShareButton}
@@ -298,7 +303,7 @@ export function BusinessProfileCard({
   return (
     <div
       className={cn(
-        "business-card relative mb-6 overflow-hidden p-4 min-[375px]:p-5 md:mb-8 md:p-5 xl:px-6 xl:py-5",
+        "business-card relative mb-6 overflow-visible p-4 min-[375px]:p-5 md:mb-8 md:p-5 xl:overflow-hidden xl:px-6 xl:py-5",
         editableWorkspaceShellClasses(editable),
       )}
       onClick={editable && onEditBasics ? handleCardEdit : undefined}
@@ -311,63 +316,57 @@ export function BusinessProfileCard({
         <PageWorkspaceEditButton
           label={editLabel}
           size="md"
-          placement="corner-bottom"
+          placement="corner"
           stopPropagation
           onClick={onEditBasics}
           aria-label={editLabel}
+          className="min-[679px]:top-auto min-[679px]:bottom-3 sm:min-[679px]:bottom-4"
         />
       ) : null}
 
-      {/* Narrow mobile (≤648px) — photo on top, content below */}
-      <div className="hidden max-[648px]:flex flex-col">
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <ProfileAvatar {...avatarProps} />
-          {profileCornerActions}
-        </div>
+      {/* ≤678px — photo on top, info below, actions bottom-center */}
+      <div className="hidden flex-col gap-4 max-[678px]:flex xl:hidden">
+        <ProfileAvatar
+          {...avatarProps}
+          className="mx-auto"
+          size={PROFILE_AVATAR_SIZE_PX}
+        />
         <div className="min-w-0 space-y-2">
           <h1 className="text-balance text-xl font-bold tracking-tight text-brand-text min-[375px]:text-2xl">
             {name}
           </h1>
-          <div className="space-y-1">
-            {profileSlugCategoryRow}
-            {profileStatsRow}
-          </div>
+          {profileSlugCategoryRow}
+          {profileStatsRow}
           {description ? profileDescription : null}
-          {profileAddress ? <div className="pt-1">{profileAddress}</div> : null}
-          {showMessage ? (
-            <div className="pt-2">{profileMessageButton(true)}</div>
-          ) : null}
+          {profileAddress}
         </div>
+        <div className="flex justify-center pt-1">{profileActions}</div>
       </div>
 
-      {/* Tablet (649px–xl) — photo left, content right */}
-      <div className="hidden min-[649px]:grid min-[649px]:grid-cols-[auto_minmax(0,1fr)] min-[649px]:items-start min-[649px]:gap-x-6 xl:hidden">
-        <ProfileAvatar
-          {...avatarProps}
-          className="col-start-1 row-start-1 self-start"
-        />
-        <div className="col-start-2 row-start-1 min-w-0 space-y-2">
-          <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-            <h1 className="min-w-0 text-balance text-2xl font-bold tracking-tight text-brand-text lg:text-3xl">
+      {/* 679px–1280px — photo top-left, info top-right, actions bottom-center */}
+      <div className="hidden flex-col gap-4 min-[679px]:flex xl:hidden">
+        <div className="flex items-start gap-4">
+          <ProfileAvatar
+            {...avatarProps}
+            className="shrink-0"
+            size={PROFILE_AVATAR_SIZE_PX}
+          />
+          <div className="min-w-0 flex-1 space-y-2">
+            <h1 className="text-balance text-xl font-bold tracking-tight text-brand-text min-[375px]:text-2xl min-[649px]:text-2xl lg:text-3xl">
               {name}
             </h1>
-            {profileTitleActions}
-          </div>
-          <div className="space-y-1">
             {profileSlugCategoryRow}
             {profileStatsRow}
+            {description ? profileDescription : null}
+            {profileAddress}
           </div>
-          {description ? profileDescription : null}
-          {profileAddress ? <div className="pt-2">{profileAddress}</div> : null}
-          {showMessage ? (
-            <div className="pt-1">{profileMessageButton(true)}</div>
-          ) : null}
         </div>
+        <div className="flex justify-center pt-1">{profileActions}</div>
       </div>
 
-      {/* Desktop — actions beside title */}
-      <div className="hidden items-start gap-5 xl:flex">
-        <ProfileAvatar {...avatarProps} />
+      {/* Desktop xl+ — photo left, content right */}
+      <div className="hidden items-start gap-8 xl:flex">
+        <ProfileAvatar {...avatarProps} size={PROFILE_AVATAR_SIZE_PX} />
         <div className="min-w-0 flex-grow space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-0.5">
@@ -411,28 +410,48 @@ export function BusinessProfileCard({
   );
 }
 
+function profileAvatarShellClass() {
+  return cn(
+    "relative z-10 shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-white shadow-sm md:rounded-3xl",
+  );
+}
+
 function ProfileAvatar({
   business,
   logo,
   className,
+  size = PROFILE_AVATAR_SIZE_PX,
 }: {
   business: BusinessPublic;
   logo: string | null;
   className?: string;
+  size?: number;
 }) {
+  const avatarSizeStyle = {
+    width: size,
+    height: size,
+    minWidth: size,
+    minHeight: size,
+  };
+
   return (
     <div className={cn("relative z-10 shrink-0", className)}>
-      <div className="relative z-10 h-20 w-20 shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-white shadow-sm min-[375px]:h-24 min-[375px]:w-24 md:h-28 md:w-28 md:rounded-3xl xl:h-28 xl:w-28">
+      <div
+        className={profileAvatarShellClass()}
+        style={avatarSizeStyle}
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.stopPropagation()}
+      >
         {logo ? (
           <BusinessLogoAvatar
             src={logo}
             name={business.name}
             alt={business.name}
-            initialClassName="text-3xl"
-            className="object-cover"
+            initialClassName="text-4xl"
+            className="size-full object-cover"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-muted text-3xl font-bold text-brand-muted">
+          <div className="flex h-full w-full items-center justify-center bg-muted text-4xl font-bold text-brand-muted">
             {business.name.charAt(0)}
           </div>
         )}

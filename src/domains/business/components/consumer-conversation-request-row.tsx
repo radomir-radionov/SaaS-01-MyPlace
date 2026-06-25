@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
-  RequestStatusBadge,
-  type RequestStatusTone,
+  RequestDeliveryIndicator,
+  RequestUnreadBadge,
+  type RequestDeliveryState,
 } from "@/domains/business/components/request-status-badge";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import type { ConversationThread } from "@/domains/chat/schemas";
@@ -15,8 +16,11 @@ export type ConsumerConversationRequestRowProps = Readonly<{
   isOwnerViewer: boolean;
   isSelected?: boolean;
   onSelect?: () => void;
-  statusLabel?: string;
-  statusTone?: RequestStatusTone;
+  deliveryState?: RequestDeliveryState;
+  deliverySentLabel?: string;
+  deliveryReadLabel?: string;
+  showUnreadBadge?: boolean;
+  unreadBadgeLabel?: string;
   photoLabel: string;
   className?: string;
 }>;
@@ -26,8 +30,11 @@ export function ConsumerConversationRequestRow({
   isOwnerViewer,
   isSelected = false,
   onSelect,
-  statusLabel,
-  statusTone = "neutral",
+  deliveryState = "none",
+  deliverySentLabel = "Sent",
+  deliveryReadLabel = "Read",
+  showUnreadBadge = false,
+  unreadBadgeLabel = "1 new message",
   photoLabel,
   className,
 }: ConsumerConversationRequestRowProps) {
@@ -77,9 +84,19 @@ export function ConsumerConversationRequestRow({
             </>
           ) : null}
         </p>
-        <p className="line-clamp-2 text-xs leading-snug text-muted-foreground">
-          {preview}
-        </p>
+        <div className="flex items-end justify-between gap-2">
+          <p className="line-clamp-2 min-w-0 flex-1 text-xs leading-snug text-muted-foreground">
+            {preview}
+          </p>
+          {deliveryState !== "none" ? (
+            <RequestDeliveryIndicator
+              state={deliveryState}
+              sentLabel={deliverySentLabel}
+              readLabel={deliveryReadLabel}
+              className="shrink-0"
+            />
+          ) : null}
+        </div>
       </div>
     </>
   );
@@ -113,11 +130,10 @@ export function ConsumerConversationRequestRow({
       ) : (
         <div className="flex min-w-0 flex-1 gap-4">{rowContent}</div>
       )}
-      {statusLabel ? (
-        <RequestStatusBadge
-          label={statusLabel}
-          tone={statusTone}
-          className="absolute bottom-3 right-3 z-20"
+      {showUnreadBadge ? (
+        <RequestUnreadBadge
+          className="pointer-events-none absolute bottom-3 right-3 z-20"
+          ariaLabel={unreadBadgeLabel}
         />
       ) : null}
     </div>

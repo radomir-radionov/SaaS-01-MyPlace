@@ -209,7 +209,7 @@ export function DashboardPageCatalogItemDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("sm:rounded-xl", popupDialogContentClass)}>
+      <DialogContent className={cn("rounded-xl", popupDialogContentClass)}>
         <form
           className="flex max-h-[90vh] min-h-0 flex-col overflow-hidden"
           onSubmit={handleFormSubmit}

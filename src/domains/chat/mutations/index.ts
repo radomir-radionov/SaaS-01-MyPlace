@@ -1,11 +1,15 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type {
   ConversationMessage,
+  ConversationMessagesResponse,
   ConversationThread,
   CreateConversationBody,
   SendMessageInput,
 } from "@/domains/chat/schemas";
 import { NO_BUSINESS_OWNER_ERROR } from "@/domains/chat/schemas";
+import {
+  syncConversationFromMessage,
+} from "@/domains/chat/queries";
 import { ChatApiError, fetchChatAPI } from "../queries/api-client";
 
 async function postConversationMessage(
@@ -51,6 +55,11 @@ async function postConversationMessage(
     },
   );
 }
+
+type SendMessageContext = {
+  previousMessages: ConversationMessagesResponse | undefined;
+  previousConversations: ConversationThread[] | undefined;
+};
 
 export function useCreateOrOpenConversation() {
   const queryClient = useQueryClient();
@@ -103,7 +112,10 @@ export function useDeleteConversation() {
   });
 }
 
-export function useSendConversationMessage(conversationId: string | undefined) {
+export function useSendConversationMessage(
+  conversationId: string | undefined,
+  currentUserId: string | undefined,
+) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: SendMessageInput) => {
@@ -112,12 +124,101 @@ export function useSendConversationMessage(conversationId: string | undefined) {
       }
       return postConversationMessage(conversationId, input);
     },
-    onSuccess: () => {
-      if (!conversationId) return;
-      void queryClient.invalidateQueries({
+    onMutate: async (input) => {
+      if (!conversationId || !currentUserId) return undefined;
+
+      const body = input.body?.trim() ?? "";
+      const hasFile = input.file != null;
+      if (hasFile || body.length === 0) return undefined;
+
+      await queryClient.cancelQueries({
         queryKey: ["conversation-messages", conversationId],
       });
-      void queryClient.invalidateQueries({ queryKey: ["conversations"] });
+
+      const previousMessages = queryClient.getQueryData<ConversationMessagesResponse>([
+        "conversation-messages",
+        conversationId,
+      ]);
+      const previousConversations = queryClient.getQueryData<ConversationThread[]>([
+        "conversations",
+      ]);
+
+      const optimisticMessage: ConversationMessage = {
+        id: -Date.now(),
+        conversationId,
+        senderUserId: currentUserId,
+        body,
+        imageUrl: null,
+        createdAt: new Date().toISOString(),
+      };
+
+      queryClient.setQueryData<ConversationMessagesResponse>(
+        ["conversation-messages", conversationId],
+        (old) => ({
+          messages: [...(old?.messages ?? []), optimisticMessage],
+          hasMore: old?.hasMore ?? false,
+          peerLastReadMessageId: old?.peerLastReadMessageId ?? null,
+        }),
+      );
+
+      syncConversationFromMessage(
+        queryClient,
+        conversationId,
+        optimisticMessage,
+        currentUserId,
+        { markRead: true },
+      );
+
+      return { previousMessages, previousConversations } satisfies SendMessageContext;
+    },
+    onSuccess: (message, input, context) => {
+      if (!conversationId) return;
+
+      if (input.file != null) {
+        void queryClient.invalidateQueries({
+          queryKey: ["conversation-messages", conversationId],
+        });
+      } else {
+        queryClient.setQueryData<ConversationMessagesResponse>(
+          ["conversation-messages", conversationId],
+          (old) => {
+            const withoutOptimistic =
+              old?.messages.filter((row) => row.id > 0) ?? [];
+            if (withoutOptimistic.some((row) => row.id === message.id)) {
+              return old ?? {
+                messages: withoutOptimistic,
+                hasMore: false,
+                peerLastReadMessageId: null,
+              };
+            }
+            return {
+              messages: [...withoutOptimistic, message],
+              hasMore: old?.hasMore ?? false,
+              peerLastReadMessageId: old?.peerLastReadMessageId ?? null,
+            };
+          },
+        );
+      }
+
+      syncConversationFromMessage(
+        queryClient,
+        conversationId,
+        message,
+        currentUserId,
+        { markRead: true },
+      );
+
+      if (context == null) {
+        void queryClient.invalidateQueries({ queryKey: ["conversations"] });
+      }
+    },
+    onError: (_error, _input, context) => {
+      if (!conversationId || context == null) return;
+      queryClient.setQueryData(
+        ["conversation-messages", conversationId],
+        context.previousMessages,
+      );
+      queryClient.setQueryData(["conversations"], context.previousConversations);
     },
   });
 }

@@ -123,7 +123,7 @@ export function DashboardPageContactEditDialog({
 }: DashboardPageContactEditDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("max-w-lg sm:rounded-xl", popupDialogContentClass)}>
+      <DialogContent className={cn("max-w-lg rounded-xl", popupDialogContentClass)}>
         <DashboardPageContactEditForm
           key="editing"
           onOpenChange={onOpenChange}

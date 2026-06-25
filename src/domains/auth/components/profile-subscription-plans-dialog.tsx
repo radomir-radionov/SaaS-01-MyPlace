@@ -109,7 +109,7 @@ export function ProfileSubscriptionPlansDialog({
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogContent
         className={cn(
-          "max-h-[90dvh] max-w-2xl sm:max-w-2xl sm:rounded-xl",
+          "max-h-[90dvh] max-w-2xl sm:max-w-2xl rounded-xl",
           popupDialogContentClass,
         )}
       >

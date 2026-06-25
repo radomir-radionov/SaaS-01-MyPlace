@@ -18,9 +18,9 @@ export const dashboardDialogPriceInputClassName =
 export const dashboardDialogSortableDropTargetClass =
   "z-10 border-[hsl(var(--logo-from))] bg-[hsl(var(--logo-from)/0.1)] ring-2 ring-[hsl(var(--logo-from)/0.55)] ring-offset-2 ring-offset-background";
 
-/** Small overlay control on portfolio thumbnails — red delete affordance. */
+/** Small overlay control on portfolio thumbnails — red delete affordance (matches drag handle size). */
 export const dashboardDialogPortfolioRemoveButtonClass =
-  "absolute top-2 right-2 z-20 flex size-9 items-center justify-center rounded-full bg-background/95 text-destructive opacity-0 shadow-md transition-[opacity,box-shadow] hover:bg-background hover:shadow-lg focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 group-hover:opacity-100 group-focus-within:opacity-100 max-sm:opacity-100 disabled:pointer-events-none disabled:opacity-50";
+  "absolute right-1 top-1 z-20 flex size-7 items-center justify-center rounded-full bg-background/95 text-destructive opacity-0 shadow-sm transition-opacity hover:bg-background focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 group-hover:opacity-100 group-focus-within:opacity-100 max-sm:opacity-100 disabled:pointer-events-none disabled:opacity-50";
 
 /** Empty image slot — icon stays visible on muted dialog backgrounds. */
 export const dashboardDialogImageEmptyIconWrapClass =

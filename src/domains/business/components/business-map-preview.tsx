@@ -74,7 +74,7 @@ function MapPreviewShell({
   );
 
   const baseShellClassName =
-    "relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-brand-border bg-muted shadow-inner transition-shadow group-hover:shadow-md";
+    "relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-brand-border bg-muted shadow-inner transition-shadow group-hover:shadow-md max-[767px]:aspect-[16/8]";
 
   const resolvedShellClassName = cn(baseShellClassName, shellClassName);
 

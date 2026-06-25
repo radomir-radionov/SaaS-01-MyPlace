@@ -581,7 +581,7 @@ export function CatalogLocationFilter({
       <Dialog open={mapOpen} onOpenChange={setMapOpen}>
         <DialogContent
           className={cn(
-            "w-[min(calc(100vw-1.5rem),70rem)] max-w-[70rem] sm:rounded-xl",
+            "w-[min(calc(100vw-1.5rem),70rem)] max-w-[70rem] rounded-xl",
             popupDialogContentClass,
           )}
           data-catalog-filter-floating=""

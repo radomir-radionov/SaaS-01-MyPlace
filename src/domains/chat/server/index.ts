@@ -245,6 +245,24 @@ function mapRequestedItem(
   };
 }
 
+function isLastMessageReadByPeer(
+  row: Pick<
+    ConversationRow,
+    "client_user_id" | "owner_user_id" | "client_last_read_message_id" | "owner_last_read_message_id"
+  >,
+  viewerUserId: string,
+  lastMessage: ConversationMessage | null,
+): boolean {
+  if (!lastMessage || lastMessage.senderUserId !== viewerUserId) {
+    return false;
+  }
+
+  const peerLastReadMessageId = getPeerLastReadMessageId(row, viewerUserId);
+  return (
+    peerLastReadMessageId != null && lastMessage.id <= peerLastReadMessageId
+  );
+}
+
 function mapThread(
   row: ConversationRow,
   lastMessage: ConversationMessage | null,
@@ -263,6 +281,7 @@ function mapThread(
     requestedItem: mapRequestedItem(row),
     lastMessage: lastMessage
       ? {
+          id: lastMessage.id,
           body: lastMessage.body,
           imageUrl: lastMessage.imageUrl,
           senderUserId: lastMessage.senderUserId,
@@ -270,6 +289,11 @@ function mapThread(
         }
       : null,
     hasUnread: isConversationUnreadForViewer(row, viewerUserId, lastMessage),
+    isLastMessageReadByPeer: isLastMessageReadByPeer(
+      row,
+      viewerUserId,
+      lastMessage,
+    ),
   };
 }
 
@@ -471,6 +495,28 @@ export async function listConversationsForUser(
         : null;
     return mapThread(row, lastById.get(row.id) ?? null, userId, peer);
   });
+}
+
+export async function markConversationReadToLatest(
+  conversationId: string,
+  userId: string,
+): Promise<void> {
+  const conversation = await assertConversationParticipant(conversationId, userId);
+  const sb = requireMessagingDb();
+  const { data, error } = await sb
+    .from("conversation_messages")
+    .select("id")
+    .eq("conversation_id", conversationId)
+    .order("id", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+
+  const latestId = (data as { id: number } | null)?.id;
+  if (latestId != null) {
+    await markConversationRead(conversation, userId, latestId);
+  }
 }
 
 export async function listMessages(

@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -20,15 +28,22 @@ import {
 } from "@/domains/business/components/business-catalogue-utils";
 import { ConsumerSavedEmptyState } from "@/domains/business/components/consumer-saved-empty-state";
 import { DataLoadError } from "@/shared/components/data-load-error";
-import { ConsumerCatalogItemRow } from "@/domains/business/components/consumer-catalog-item-row";
+import {
+  ConsumerCatalogItemRow,
+  consumerCatalogItemMoreButtonClassName,
+} from "@/domains/business/components/consumer-catalog-item-row";
 import { ConsumerConversationRequestRow } from "@/domains/business/components/consumer-conversation-request-row";
 import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
 import {
-  resolveRequestStatusKey,
-  requestStatusTone,
+  resolveLastMessageDeliveryState,
 } from "@/domains/business/components/request-status-badge";
 import { useBusinessById, useMyBusinesses } from "@/domains/business/queries";
 import {
+  CONVERSATIONS_POLL_ACTIVE_MS,
+  pickLatestThreadForBusiness,
+  prefetchConversationMessages,
+  sortThreadsByRecency,
+  threadActivityTime,
   useConversations,
   useOpenConversationForBusiness,
   type ConversationThread,
@@ -61,20 +76,105 @@ const requestsWorkspacePanelClassName = cn(
   "gap-0 flex-col md:flex-row",
 );
 
-function pickLatestThreadForBusiness(
-  threads: readonly ConversationThread[],
-  businessId: number,
-): ConversationThread | null {
-  const matches = threads.filter((thread) => thread.businessId === businessId);
-  if (matches.length === 0) return null;
-  return [...matches].sort(
-    (a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime(),
-  )[0]!;
+const MD_VIEWPORT_QUERY = "(min-width: 768px)";
+
+function useMdViewport(): boolean {
+  const [isMd, setIsMd] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia(MD_VIEWPORT_QUERY);
+    const update = () => setIsMd(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  return isMd;
+}
+
+function isChatPanelVisible(showMobilePanel: boolean, isMdViewport: boolean): boolean {
+  return showMobilePanel || isMdViewport;
+}
+
+type ResponsiveChatPanelSectionProps = Readonly<{
+  showMobilePanel: boolean;
+  className?: string;
+  children: ReactNode;
+}>;
+
+/** Mount chat only when visible — avoids marking read while the panel is CSS-hidden on mobile. */
+function ResponsiveChatPanelSection({
+  showMobilePanel,
+  className,
+  children,
+}: ResponsiveChatPanelSectionProps) {
+  if (showMobilePanel) {
+    return (
+      <section className={cn("flex min-h-0 min-w-0 flex-1 flex-col", className)}>
+        {children}
+      </section>
+    );
+  }
+
+  return (
+    <section
+      className={cn("hidden min-h-0 min-w-0 flex-1 flex-col md:flex", className)}
+    >
+      {children}
+    </section>
+  );
 }
 
 function threadRequestedItemKey(thread: ConversationThread): string | null {
   if (!thread.requestedItem) return null;
   return `${thread.requestedItem.kind}:${thread.businessId}:${thread.requestedItem.itemId}`;
+}
+
+function pickDefaultThreadId(
+  threads: readonly ConversationThread[],
+): string | null {
+  const ordered = sortThreadsByRecency(threads);
+  const firstUnread = ordered.find((thread) => thread.hasUnread);
+  return firstUnread?.id ?? ordered[0]?.id ?? null;
+}
+
+function pickDefaultRequestGroup(
+  groups: readonly RequestGroup[],
+  threads: readonly ConversationThread[],
+): RequestGroup | null {
+  const orderedGroups = [...groups].sort((a, b) => {
+    const threadA = pickLatestThreadForBusiness(threads, a.businessId);
+    const threadB = pickLatestThreadForBusiness(threads, b.businessId);
+    const timeA = threadA ? threadActivityTime(threadA) : 0;
+    const timeB = threadB ? threadActivityTime(threadB) : 0;
+    if (timeB !== timeA) return timeB - timeA;
+    return a.primaryKey.localeCompare(b.primaryKey);
+  });
+  const firstUnreadGroup = orderedGroups.find((group) =>
+    threads.some(
+      (thread) => thread.businessId === group.businessId && thread.hasUnread,
+    ),
+  );
+  return firstUnreadGroup ?? orderedGroups[0] ?? null;
+}
+
+function pickEntryKeyForGroup(
+  group: RequestGroup,
+  threads: readonly ConversationThread[],
+): string {
+  const unreadThread = threads.find(
+    (thread) => thread.businessId === group.businessId && thread.hasUnread,
+  );
+  if (unreadThread) {
+    const threadKey = threadRequestedItemKey(unreadThread);
+    if (
+      threadKey &&
+      group.entries.some((entry) => catalogItemStorageKey(entry) === threadKey)
+    ) {
+      return threadKey;
+    }
+  }
+  return group.primaryKey;
 }
 
 function RequestsChatPanel({
@@ -237,6 +337,7 @@ function RequestsInboxView({
   onSelectConversation,
   onOpenItemDetail,
   showMobilePanel,
+  isMdViewport,
   mobileHeaderAction,
   kindFilter,
   onKindFilterChange,
@@ -249,20 +350,26 @@ function RequestsInboxView({
   onSelectConversation: (conversationId: string) => void;
   onOpenItemDetail: (entry: CatalogueItem) => void;
   showMobilePanel: boolean;
+  isMdViewport: boolean;
   mobileHeaderAction?: React.ReactNode;
   kindFilter: RequestKindFilter;
   onKindFilterChange: (value: RequestKindFilter) => void;
   t: ReturnType<typeof useTranslations<"dashboard.consumer.requests">>;
 }>) {
   const tMessages = useTranslations("dashboard.consumer.messages");
+  const didAutoSelectRef = useRef(false);
+  const chatPanelVisible = isChatPanelVisible(showMobilePanel, isMdViewport);
 
   const filteredThreads = useMemo(() => {
-    if (kindFilter === "all") return threads;
-    return threads.filter((thread) => {
-      const entry = entryByThreadId.get(thread.id);
-      if (!entry) return true;
-      return entry.kind === kindFilter;
-    });
+    const base =
+      kindFilter === "all"
+        ? threads
+        : threads.filter((thread) => {
+            const entry = entryByThreadId.get(thread.id);
+            if (!entry) return true;
+            return entry.kind === kindFilter;
+          });
+    return sortThreadsByRecency(base);
   }, [entryByThreadId, kindFilter, threads]);
 
   const selectedId = useMemo(() => {
@@ -272,8 +379,23 @@ function RequestsInboxView({
     ) {
       return conversationFromUrl;
     }
-    return filteredThreads[0]?.id ?? null;
+    return pickDefaultThreadId(filteredThreads);
   }, [conversationFromUrl, filteredThreads]);
+
+  useEffect(() => {
+    if (didAutoSelectRef.current) return;
+    if (conversationFromUrl) return;
+    if (!isMdViewport) return;
+    const targetId = pickDefaultThreadId(filteredThreads);
+    if (!targetId) return;
+    didAutoSelectRef.current = true;
+    onSelectConversation(targetId);
+  }, [
+    conversationFromUrl,
+    filteredThreads,
+    isMdViewport,
+    onSelectConversation,
+  ]);
 
   const selectedThread = useMemo(
     () => filteredThreads.find((thread) => thread.id === selectedId) ?? null,
@@ -303,34 +425,38 @@ function RequestsInboxView({
             <div className="flex flex-col gap-3">
               {filteredThreads.map((thread) => {
                 const entry = entryByThreadId.get(thread.id) ?? null;
-                const statusKey = resolveRequestStatusKey(thread, currentUserId);
+                const deliveryState = resolveLastMessageDeliveryState(
+                  thread,
+                  currentUserId,
+                );
                 const hasNewMessage = thread.hasUnread;
+                const isChatOpen =
+                  thread.id === selectedId && chatPanelVisible;
+                const deliveryLabels = {
+                  deliverySentLabel: tMessages("messageSent"),
+                  deliveryReadLabel: tMessages("messageRead"),
+                  showUnreadBadge: hasNewMessage && !isChatOpen,
+                  unreadBadgeLabel: t("newMessage"),
+                };
                 return (
                   <li key={thread.id}>
                     <div className="group/request-card relative">
-                      {hasNewMessage ? (
-                        <span className="pointer-events-none absolute right-3 top-2 z-20 inline-flex items-center rounded-full border border-destructive/20 bg-destructive/10 px-2 py-0.5 text-xs font-semibold leading-none text-destructive">
-                          {t("newMessage")}
-                        </span>
-                      ) : null}
                       {entry ? (
                         <ConsumerCatalogItemRow
                           entry={entry}
                           isSelected={thread.id === selectedId}
                           onSelect={() => onSelectConversation(thread.id)}
-                          statusLabel={t(`status.${statusKey}`)}
-                          statusTone={requestStatusTone(statusKey)}
+                          deliveryState={deliveryState}
+                          {...deliveryLabels}
                           footerAction={
                             <Button
                               type="button"
                               variant="ghost"
                               size="sm"
-                              className="group h-7 px-2 text-xs text-muted-foreground"
+                              className={consumerCatalogItemMoreButtonClassName}
                               onClick={() => onOpenItemDetail(entry)}
                             >
-                              <span className="catalog-gradient-text-hover">
-                                {t("viewRequestedItem")}
-                              </span>
+                              {t("viewRequestedItem")}
                             </Button>
                           }
                         />
@@ -340,8 +466,8 @@ function RequestsInboxView({
                           isOwnerViewer={currentUserId === thread.ownerUserId}
                           isSelected={thread.id === selectedId}
                           onSelect={() => onSelectConversation(thread.id)}
-                          statusLabel={t(`status.${statusKey}`)}
-                          statusTone={requestStatusTone(statusKey)}
+                          deliveryState={deliveryState}
+                          {...deliveryLabels}
                           photoLabel={tMessages("lastMessagePhoto")}
                         />
                       )}
@@ -353,19 +479,14 @@ function RequestsInboxView({
           </ul>
         </aside>
 
-        <section
-          className={cn(
-            "flex min-h-0 min-w-0 flex-1 flex-col",
-            !showMobilePanel && "hidden md:flex",
-          )}
-        >
-          {mobileHeaderAction}
+        <ResponsiveChatPanelSection showMobilePanel={showMobilePanel}>
           <ConversationMessagePanel
             thread={selectedThread}
             currentUserId={currentUserId}
             requestedItem={selectedEntry}
+            headerAction={mobileHeaderAction}
           />
-        </section>
+        </ResponsiveChatPanelSection>
       </div>
     </div>
   );
@@ -374,6 +495,7 @@ function RequestsInboxView({
 export function ConsumerRequestsPageClient() {
   const t = useTranslations("dashboard.consumer.requests");
   const tMessages = useTranslations("dashboard.consumer.messages");
+  const tLayout = useTranslations("dashboard.layout");
   const tBusiness = useTranslations("business");
   const tRetry = useTranslations("errorPage");
   const router = useRouter();
@@ -387,11 +509,18 @@ export function ConsumerRequestsPageClient() {
     return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
   }, [businessFromUrl]);
   const access = useConsumerAccess();
+  const queryClient = useQueryClient();
+  const isMdViewport = useMdViewport();
+  const didAutoSelectRef = useRef(false);
   const { data: user } = useCurrentUser();
   const { data: myBusinesses } = useMyBusinesses(access.canAccessMessages);
   const { data: conversationThreads = [], isLoading: conversationsLoading, isError: conversationsError, refetch: refetchConversations } = useConversations(
     access.canAccessMessages,
-    { refetchInterval: access.canAccessMessages ? 10_000 : false },
+    { refetchInterval: access.canAccessMessages ? CONVERSATIONS_POLL_ACTIVE_MS : false },
+  );
+  const sortedConversationThreads = useMemo(
+    () => sortThreadsByRecency(conversationThreads),
+    [conversationThreads],
   );
   const deleteConversation = useDeleteConversation();
   const clientRequests = useClientRequests();
@@ -466,8 +595,21 @@ export function ConsumerRequestsPageClient() {
           primaryKey: catalogItemStorageKey(primaryEntry),
         };
       })
-      .sort((a, b) => a.primaryKey.localeCompare(b.primaryKey));
-  }, [filteredEntries]);
+      .sort((a, b) => {
+        const threadA = pickLatestThreadForBusiness(
+          sortedConversationThreads,
+          a.businessId,
+        );
+        const threadB = pickLatestThreadForBusiness(
+          sortedConversationThreads,
+          b.businessId,
+        );
+        const timeA = threadA ? threadActivityTime(threadA) : 0;
+        const timeB = threadB ? threadActivityTime(threadB) : 0;
+        if (timeB !== timeA) return timeB - timeA;
+        return a.primaryKey.localeCompare(b.primaryKey);
+      });
+  }, [filteredEntries, sortedConversationThreads]);
 
   const entryByKey = useMemo(() => {
     const map = new Map<string, CatalogueItem>();
@@ -498,15 +640,43 @@ export function ConsumerRequestsPageClient() {
       itemKeys.includes(key) &&
       filteredEntries.some((entry) => catalogItemStorageKey(entry) === key);
 
+    const hasExplicitNav =
+      itemFromUrl != null ||
+      businessIdFromUrl != null ||
+      conversationFromUrl != null;
+
     if (isValidKey(itemFromUrl)) {
       return itemFromUrl;
     }
-    if (isValidKey(activeItemKey)) {
+    if (hasExplicitNav && isValidKey(activeItemKey)) {
       return activeItemKey;
     }
-    const first = filteredEntries[0];
-    return first ? catalogItemStorageKey(first) : null;
-  }, [activeItemKey, filteredEntries, itemFromUrl, itemKeys]);
+    if (
+      isValidKey(activeItemKey) &&
+      !conversationThreads.some((thread) => thread.hasUnread)
+    ) {
+      return activeItemKey;
+    }
+
+    const defaultGroup = pickDefaultRequestGroup(
+      groupedEntries,
+      conversationThreads,
+    );
+    if (!defaultGroup) {
+      const first = filteredEntries[0];
+      return first ? catalogItemStorageKey(first) : null;
+    }
+    return pickEntryKeyForGroup(defaultGroup, conversationThreads);
+  }, [
+    activeItemKey,
+    businessIdFromUrl,
+    conversationFromUrl,
+    conversationThreads,
+    filteredEntries,
+    groupedEntries,
+    itemFromUrl,
+    itemKeys,
+  ]);
 
   const selectedBusinessId = useMemo(() => {
     const availableBusinessIds = new Set(
@@ -524,8 +694,17 @@ export function ConsumerRequestsPageClient() {
       return businessIdFromUrl;
     }
 
-    return groupedEntries[0]?.businessId ?? null;
-  }, [businessIdFromUrl, groupedEntries, selectedKey]);
+    const defaultGroup = pickDefaultRequestGroup(
+      groupedEntries,
+      conversationThreads,
+    );
+    return defaultGroup?.businessId ?? null;
+  }, [
+    businessIdFromUrl,
+    groupedEntries,
+    conversationThreads,
+    selectedKey,
+  ]);
 
   const activeGroup = useMemo(
     () =>
@@ -562,6 +741,7 @@ export function ConsumerRequestsPageClient() {
 
   const showMobilePanel =
     itemFromUrl != null || businessIdFromUrl != null || conversationFromUrl != null;
+  const chatPanelVisible = isChatPanelVisible(showMobilePanel, isMdViewport);
 
   useEffect(() => {
     const nextParams = new URLSearchParams(searchParams.toString());
@@ -615,13 +795,44 @@ export function ConsumerRequestsPageClient() {
     [kindFilter, searchParams],
   );
 
+  useEffect(() => {
+    if (didAutoSelectRef.current) return;
+    if (itemFromUrl || businessIdFromUrl || conversationFromUrl) return;
+    if (groupedEntries.length === 0) return;
+
+    const defaultGroup = pickDefaultRequestGroup(
+      groupedEntries,
+      conversationThreads,
+    );
+    if (!defaultGroup) return;
+
+    didAutoSelectRef.current = true;
+    setActiveRequest(pickEntryKeyForGroup(defaultGroup, conversationThreads));
+    if (isMdViewport) {
+      router.replace(
+        buildRequestsHref({ business: defaultGroup.businessId, item: null }),
+      );
+    }
+  }, [
+    buildRequestsHref,
+    businessIdFromUrl,
+    conversationFromUrl,
+    conversationThreads,
+    groupedEntries,
+    isMdViewport,
+    itemFromUrl,
+    router,
+    setActiveRequest,
+  ]);
+
   const handleSelectConversation = useCallback(
     (conversationId: string) => {
+      prefetchConversationMessages(queryClient, conversationId);
       router.replace(
         `/requests?conversation=${encodeURIComponent(conversationId)}`,
       );
     },
-    [router],
+    [queryClient, router],
   );
 
   const formatCategory = useCallback(
@@ -635,7 +846,7 @@ export function ConsumerRequestsPageClient() {
       type="button"
       variant="ghost"
       size="sm"
-      className="h-9 gap-1.5 rounded-full bg-muted/80 px-4 text-foreground hover:bg-muted md:hidden"
+      className="h-8 shrink-0 gap-1 rounded-full bg-muted/80 px-3 py-1.5 text-foreground hover:bg-muted md:hidden"
       onClick={() => {
         if (conversationFromUrl) {
           router.replace("/requests");
@@ -645,16 +856,20 @@ export function ConsumerRequestsPageClient() {
       }}
     >
       <ChevronLeft className="size-4 shrink-0" aria-hidden />
-      {conversationFromUrl ? tMessages("backToInbox") : t("backToList")}
+      {tLayout("back")}
     </Button>
   ) : undefined;
 
   const handleSelectBusiness = useCallback(
     (group: RequestGroup) => {
+      const thread = threadByBusinessId.get(group.businessId);
+      if (thread) {
+        prefetchConversationMessages(queryClient, thread.id);
+      }
       setActiveRequest(group.primaryKey);
       router.replace(buildRequestsHref({ business: group.businessId, item: null }));
     },
-    [buildRequestsHref, router, setActiveRequest],
+    [buildRequestsHref, queryClient, router, setActiveRequest, threadByBusinessId],
   );
 
   const handleSelectItem = useCallback(
@@ -840,13 +1055,14 @@ export function ConsumerRequestsPageClient() {
       return (
         <>
           <RequestsInboxView
-            threads={conversationThreads}
+            threads={sortedConversationThreads}
             entryByThreadId={inboxEntryByThreadId}
             conversationFromUrl={conversationFromUrl}
             currentUserId={user?.id}
             onSelectConversation={handleSelectConversation}
             onOpenItemDetail={handleOpenItemDetail}
             showMobilePanel={showMobilePanel}
+            isMdViewport={isMdViewport}
             mobileHeaderAction={mobileChatHeaderAction}
             kindFilter={kindFilter}
             onKindFilterChange={setKindFilter}
@@ -946,7 +1162,7 @@ export function ConsumerRequestsPageClient() {
               />
             </div>
           </aside>
-          <section className="hidden min-w-0 flex-1 flex-col md:flex">
+          <ResponsiveChatPanelSection showMobilePanel={showMobilePanel}>
             {access.canAccessMessages ? (
               <RequestsChatPanel
                 businessId={activeBusinessId}
@@ -957,7 +1173,7 @@ export function ConsumerRequestsPageClient() {
                 headerAction={mobileChatHeaderAction}
               />
             ) : null}
-          </section>
+          </ResponsiveChatPanelSection>
         </div>
       ) : (
         <div className={requestsWorkspacePanelClassName}>
@@ -982,10 +1198,19 @@ export function ConsumerRequestsPageClient() {
                         ) ?? group.primaryEntry
                       : group.primaryEntry;
                   const thread = threadByBusinessId.get(group.businessId);
-                  const statusKey = resolveRequestStatusKey(thread, user?.id);
-                  const hasNewMessage =
-                    thread?.hasUnread ||
-                    statusKey === "waitingYou";
+                  const deliveryState = resolveLastMessageDeliveryState(
+                    thread,
+                    user?.id,
+                  );
+                  const hasNewMessage = thread?.hasUnread ?? false;
+                  const isChatOpen =
+                    selectedBusinessId === group.businessId && chatPanelVisible;
+                  const deliveryLabels = {
+                    deliverySentLabel: tMessages("messageSent"),
+                    deliveryReadLabel: tMessages("messageRead"),
+                    showUnreadBadge: hasNewMessage && !isChatOpen,
+                    unreadBadgeLabel: t("newMessage"),
+                  };
                   return (
                     <li key={group.businessId}>
                       <div className="group/request-card relative">
@@ -994,36 +1219,22 @@ export function ConsumerRequestsPageClient() {
                             {group.entries.length}
                           </span>
                         ) : null}
-                        {hasNewMessage ? (
-                          <span
-                            className={cn(
-                              "pointer-events-none absolute z-20 inline-flex items-center rounded-full border border-destructive/20 bg-destructive/10 px-2 py-0.5 text-xs font-semibold leading-none text-destructive",
-                              group.entries.length > 1
-                                ? "right-3 top-11"
-                                : "right-3 top-2",
-                            )}
-                          >
-                            {t("newMessage")}
-                          </span>
-                        ) : null}
                         <ConsumerCatalogItemRow
                           entry={previewEntry}
                           isSelected={selectedBusinessId === group.businessId}
                           onSelect={() => handleSelectBusiness(group)}
                           onRemove={() => handleRemoveItem(group, previewEntry)}
-                          statusLabel={t(`status.${statusKey}`)}
-                          statusTone={requestStatusTone(statusKey)}
+                          deliveryState={deliveryState}
+                          {...deliveryLabels}
                           footerAction={
                             <Button
                               type="button"
                               variant="ghost"
                               size="sm"
-                              className="group h-7 px-2 text-xs text-muted-foreground"
+                              className={consumerCatalogItemMoreButtonClassName}
                               onClick={() => handleOpenItemDetail(previewEntry)}
                             >
-                              <span className="catalog-gradient-text-hover">
-                                {t("viewRequestedItem")}
-                              </span>
+                              {t("viewRequestedItem")}
                             </Button>
                           }
                         />
@@ -1082,12 +1293,7 @@ export function ConsumerRequestsPageClient() {
             </ul>
           </aside>
 
-          <section
-            className={cn(
-              "flex min-h-0 min-w-0 flex-1 flex-col",
-              !showMobilePanel && "hidden md:flex",
-            )}
-          >
+          <ResponsiveChatPanelSection showMobilePanel={showMobilePanel}>
             {access.canAccessMessages ? (
               <RequestsChatPanel
                 businessId={activeBusinessId}
@@ -1098,7 +1304,7 @@ export function ConsumerRequestsPageClient() {
                 headerAction={mobileChatHeaderAction}
               />
             ) : null}
-          </section>
+          </ResponsiveChatPanelSection>
         </div>
       )}
 

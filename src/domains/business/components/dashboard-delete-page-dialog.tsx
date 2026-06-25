@@ -44,7 +44,7 @@ export function DashboardDeletePageDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className={cn("max-w-md sm:rounded-xl", popupDialogContentClass)}>
+      <DialogContent className={cn("max-w-md rounded-xl", popupDialogContentClass)}>
         <DialogHeader className={popupDialogHeaderClass}>
           <DialogTitleRow>
             <DialogTitle>{t("deletePageDialogTitle")}</DialogTitle>

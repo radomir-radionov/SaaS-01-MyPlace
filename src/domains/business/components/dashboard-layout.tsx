@@ -15,6 +15,8 @@ import {
 } from "@/domains/auth/user-role";
 import {
   countUnreadConversations,
+  CONVERSATIONS_POLL_ACTIVE_MS,
+  CONVERSATIONS_POLL_IDLE_MS,
   useConversations,
 } from "@/domains/chat/queries";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
@@ -81,13 +83,28 @@ const dashboardNavButtonClass = (isActive: boolean, extra?: string) =>
     isActive ? "dashboard-nav-active" : "dashboard-nav-idle",
   );
 
+const sidebarUnreadBadgeClassName =
+  "bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] text-white";
+
+const sidebarUnreadDotClassName = "bg-[hsl(var(--logo-from))]";
+
 type DashboardNavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
   badgeCount?: number;
+  /** Unread messages — shown as +N beside the main count. */
+  badgeIncrement?: number;
   badgeAttention?: boolean;
 };
+
+function formatNavBadgeCount(count: number): string {
+  return count > 9 ? "9+" : String(count);
+}
+
+function formatNavBadgeIncrement(count: number): string {
+  return `+${count > 9 ? "9+" : count}`;
+}
 
 type DashboardNavSection = {
   id: "activity" | "workspace" | "monetization" | "account";
@@ -173,16 +190,18 @@ function browseShellNavSections(
   }
 
   if (options.showRequestsNav) {
-    const requestsBadge =
-      options.unreadMessagesCount > 0
-        ? options.unreadMessagesCount
-        : options.requestCount;
+    const hasUnreadMessages = options.unreadMessagesCount > 0;
     items.push({
       href: "/requests",
       label: t("layout.requests"),
       icon: ClipboardList,
-      badgeCount: navBadgeCount(requestsBadge, options.showNavCounts),
-      badgeAttention: options.unreadMessagesCount > 0,
+      badgeCount: hasUnreadMessages
+        ? undefined
+        : navBadgeCount(options.requestCount, options.showNavCounts),
+      badgeIncrement: hasUnreadMessages
+        ? navBadgeCount(options.unreadMessagesCount, options.showNavCounts)
+        : undefined,
+      badgeAttention: hasUnreadMessages,
     });
   }
 
@@ -243,8 +262,21 @@ function DashboardNavItem({
   onNavigate?: () => void;
 }>) {
   const Icon = item.icon;
-  const collapsedLabel =
-    item.badgeCount != null ? `${item.label} (${item.badgeCount})` : item.label;
+  const collapsedLabel = (() => {
+    const parts: string[] = [];
+    if (item.badgeCount != null) {
+      parts.push(String(item.badgeCount));
+    }
+    if (item.badgeIncrement != null) {
+      parts.push(formatNavBadgeIncrement(item.badgeIncrement));
+    }
+    if (parts.length === 0) return item.label;
+    return `${item.label} (${parts.join(" ")})`;
+  })();
+  const showCollapsedDot =
+    collapsed && (item.badgeCount != null || item.badgeIncrement != null);
+  const showExpandedBadges =
+    !collapsed && (item.badgeCount != null || item.badgeIncrement != null);
 
   return (
     <div className={dashboardSidebarItemShellClassName()}>
@@ -272,12 +304,12 @@ function DashboardNavItem({
               strokeWidth={isActive ? 2.5 : 1.75}
               aria-hidden
             />
-            {collapsed && item.badgeCount != null ? (
+            {showCollapsedDot ? (
               <span
                 className={cn(
                   "absolute -right-0.5 -top-0.5 size-2 rounded-full ring-2 ring-card",
                   item.badgeAttention
-                    ? "bg-destructive"
+                    ? sidebarUnreadDotClassName
                     : "bg-[hsl(var(--logo-from))]",
                 )}
                 aria-hidden
@@ -293,19 +325,32 @@ function DashboardNavItem({
           >
             {item.label}
           </span>
-          {!collapsed && item.badgeCount != null ? (
-            <span
-              className={cn(
-                "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-xs font-bold tabular-nums transition-all duration-200 ease-out",
-                item.badgeAttention
-                  ? "bg-destructive/10 text-destructive ring-1 ring-destructive/20"
-                  : isActive
-                    ? "scale-105 bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] text-white"
-                    : "bg-muted text-muted-foreground group-hover:scale-105 group-hover:bg-accent group-hover:text-accent-foreground",
-              )}
-              aria-hidden
-            >
-              {item.badgeCount > 9 ? "9+" : item.badgeCount}
+          {showExpandedBadges ? (
+            <span className="inline-flex shrink-0 items-center gap-1">
+              {item.badgeCount != null ? (
+                <span
+                  className={cn(
+                    "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums",
+                    item.badgeIncrement == null && isActive
+                      ? sidebarUnreadBadgeClassName
+                      : "bg-muted text-muted-foreground",
+                  )}
+                  aria-hidden
+                >
+                  {formatNavBadgeCount(item.badgeCount)}
+                </span>
+              ) : null}
+              {item.badgeIncrement != null ? (
+                <span
+                  className={cn(
+                    "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums",
+                    sidebarUnreadBadgeClassName,
+                  )}
+                  aria-hidden
+                >
+                  {formatNavBadgeIncrement(item.badgeIncrement)}
+                </span>
+              ) : null}
             </span>
           ) : null}
         </Link>
@@ -372,13 +417,20 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const showFavoritesNav = canAddToFavorites(user);
   const showRequestsNav = canAddToRequest(user);
   const canPollUnreadMessages = canAccessMessages(user);
+  const onRequestsPage = isRequestsWorkspace(pathname);
   const { data: conversationThreads } = useConversations(
     canPollUnreadMessages,
     {
-      refetchInterval: canPollUnreadMessages ? 30_000 : false,
+      refetchInterval: canPollUnreadMessages
+        ? onRequestsPage
+          ? CONVERSATIONS_POLL_ACTIVE_MS
+          : CONVERSATIONS_POLL_IDLE_MS
+        : false,
+      refetchOnWindowFocus: canPollUnreadMessages,
     },
   );
   const unreadMessagesCount = countUnreadConversations(conversationThreads);
+  const showMobileUnreadHint = unreadMessagesCount > 0 && showRequestsNav;
   const activeRequestCount = useMemo(() => {
     const ownerConversationCount =
       conversationThreads?.filter((thread) => thread.ownerUserId === user?.id)
@@ -529,6 +581,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     followedSlugs.length,
     favoriteItemKeys.length,
     requestItemKeys.length,
+    activeRequestCount,
     unreadMessagesCount,
     user,
     t,
@@ -631,9 +684,25 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label={t("layout.openMenu")}
+                  className="relative"
+                  aria-label={
+                    showMobileUnreadHint
+                      ? t("layout.requestsUnread", {
+                          count: unreadMessagesCount,
+                        })
+                      : t("layout.openMenu")
+                  }
                 >
                   <Menu className="size-6" />
+                  {showMobileUnreadHint ? (
+                    <span
+                      className={cn(
+                        "absolute right-1.5 top-1.5 size-2 rounded-full ring-2 ring-card",
+                        sidebarUnreadDotClassName,
+                      )}
+                      aria-hidden
+                    />
+                  ) : null}
                 </Button>
               </SheetTrigger>
               <SheetContent

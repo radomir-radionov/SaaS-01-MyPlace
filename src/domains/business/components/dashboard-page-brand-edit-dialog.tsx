@@ -163,7 +163,7 @@ export function DashboardPageBrandEditDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("max-w-md sm:rounded-xl", popupDialogContentClass)}>
+      <DialogContent className={cn("max-w-lg rounded-xl", popupDialogContentClass)}>
         <DashboardPageBrandEditForm
           key={`${field}\0${imageUrl}`}
           field={field}

@@ -116,7 +116,7 @@ export function DashboardCreatePageDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className={cn("sm:rounded-xl", popupDialogContentClass)}>
+      <DialogContent className={cn("rounded-xl", popupDialogContentClass)}>
         <form onSubmit={handleSubmit}>
           <DialogHeader className={popupDialogHeaderClass}>
             <DialogTitleRow>

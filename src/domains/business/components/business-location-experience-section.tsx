@@ -363,40 +363,56 @@ export function BusinessLocationExperienceSection({
                 {tLoc("galleryTitle")}
               </h2>
               <div className="grid grid-cols-3 gap-2 min-[1220px]:gap-3">
-                {galleryImages.map((url, index) => (
-                  <button
-                    key={`${url}-${index}`}
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      setGalleryOpen(true);
-                    }}
-                    className="group aspect-[4/3] min-[1220px]:aspect-square cursor-pointer overflow-hidden rounded-lg border border-brand-border"
-                  >
-                    <BusinessGalleryImage
-                      src={url}
-                      alt={tLoc("galleryImageAlt", { index: index + 1 })}
-                      className="transition-all group-hover:scale-105 group-hover:brightness-110"
-                    />
-                  </button>
-                ))}
+                {galleryImages.map((url, index) =>
+                  editable ? (
+                    <div
+                      key={`${url}-${index}`}
+                      className="aspect-[4/3] min-[1220px]:aspect-square overflow-hidden rounded-lg border border-brand-border"
+                    >
+                      <BusinessGalleryImage
+                        src={url}
+                        alt={tLoc("galleryImageAlt", { index: index + 1 })}
+                      />
+                    </div>
+                  ) : (
+                    <button
+                      key={`${url}-${index}`}
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setGalleryOpen(true);
+                      }}
+                      className="group aspect-[4/3] min-[1220px]:aspect-square cursor-pointer overflow-hidden rounded-lg border border-brand-border"
+                    >
+                      <BusinessGalleryImage
+                        src={url}
+                        alt={tLoc("galleryImageAlt", { index: index + 1 })}
+                        className="transition-all group-hover:scale-105 group-hover:brightness-110"
+                      />
+                    </button>
+                  ),
+                )}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setGalleryOpen(true);
-              }}
-              className="mt-4 min-[1220px]:mt-6 flex h-9 w-full items-center justify-center rounded-lg border border-brand-border text-xs font-black uppercase tracking-widest text-brand-muted transition-colors hover:bg-muted"
-            >
-              {tLoc("viewFullGallery")}
-            </button>
-            <BusinessGalleryDialog
-              images={galleryImages}
-              open={galleryOpen}
-              onOpenChange={setGalleryOpen}
-            />
+            {!editable ? (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setGalleryOpen(true);
+                }}
+                className="mt-4 min-[1220px]:mt-6 flex h-9 w-full items-center justify-center rounded-lg border border-brand-border text-xs font-black uppercase tracking-widest text-brand-muted transition-colors hover:bg-muted"
+              >
+                {tLoc("viewFullGallery")}
+              </button>
+            ) : null}
+            {!editable ? (
+              <BusinessGalleryDialog
+                images={galleryImages}
+                open={galleryOpen}
+                onOpenChange={setGalleryOpen}
+              />
+            ) : null}
           </>
         ) : (
           <>

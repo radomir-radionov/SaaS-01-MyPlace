@@ -225,7 +225,7 @@ export function CookieConsentBanner() {
       ) : null}
 
       <Dialog open={preferencesOpen} onOpenChange={setPreferencesOpen}>
-        <DialogContent className={cn("max-h-[calc(100vh-2rem)] max-w-2xl sm:rounded-xl", popupDialogContentClass)}>
+        <DialogContent className={cn("max-h-[calc(100vh-2rem)] max-w-2xl rounded-xl", popupDialogContentClass)}>
           <DialogHeader className={cn(popupDialogHeaderClass, "border-b pb-4")}>
             <DialogTitleRow>
               <DialogTitle className="font-heading text-2xl">

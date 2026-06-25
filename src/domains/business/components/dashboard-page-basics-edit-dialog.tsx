@@ -1,23 +1,20 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 
 import { BusinessCategorySelect } from "@/domains/business/components/business-category-select";
-import { DashboardDialogImageAttachField } from "@/domains/business/components/dashboard-dialog-image-attach-field";
+import { BusinessLogoAvatar } from "@/domains/business/components/business-brand-image";
 import {
   dashboardDialogFormStackClass,
-  dashboardDialogHeaderClass,
   dashboardDialogBodyScrollClass,
   dashboardDialogFooterClass,
+  dashboardDialogHeaderClass,
 } from "@/domains/business/components/dashboard-dialog-styles";
 import type {
   BusinessBasicsDraft,
   BusinessBrandDraft,
 } from "@/domains/business/hooks/use-dashboard-page-business-draft";
-import { useUploadPortfolioImage } from "@/domains/business/mutations/use-upload-portfolio-image";
-import { portfolioImageFileError } from "@/domains/business/portfolio-image-constants";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -27,7 +24,9 @@ import {
   DialogTitle,
   DialogTitleRow,
 } from "@/shared/components/ui/dialog";
-import { popupDialogContentClass } from "@/shared/components/ui/popup-layout";
+import {
+  popupDialogContentClass,
+} from "@/shared/components/ui/popup-layout";
 import { BusinessAddressLocationPicker } from "@/domains/business/components/business-address-location-picker";
 import { BUSINESS_DESCRIPTION_MAX_LENGTH } from "@/domains/business/schemas";
 import { Input } from "@/shared/components/ui/input";
@@ -50,57 +49,18 @@ type DashboardPageBasicsEditDialogProps = Readonly<{
 
 function DashboardPageBasicsEditForm({
   slug,
-  businessId,
-  previewOnly = false,
   draft,
   brandDraft,
   onDraftChange,
   onSave,
   onOpenChange,
   isSaving,
-}: Omit<DashboardPageBasicsEditDialogProps, "open">) {
+}: Omit<DashboardPageBasicsEditDialogProps, "open" | "businessId" | "previewOnly">) {
   const t = useTranslations("dashboard.pages.workspace");
-  const uploadImage = useUploadPortfolioImage(businessId);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const [local, setLocal] = useState(draft);
-  const [logoUrl, setLogoUrl] = useState(brandDraft.logo);
-  const [isUploadingLogo, setIsUploadingLogo] = useState(false);
+  const [logoUrl] = useState(brandDraft.logo);
 
-  function openLogoPicker() {
-    if (previewOnly) {
-      toast.info(t("previewSaveNotice"));
-      return;
-    }
-    fileInputRef.current?.click();
-  }
-
-  async function handleLogoFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file) return;
-
-    const fileError = portfolioImageFileError(file);
-    if (fileError === "invalidType") {
-      toast.error(t("portfolioImageInvalidType"));
-      return;
-    }
-    if (fileError === "tooLarge") {
-      toast.error(t("portfolioImageTooLarge"));
-      return;
-    }
-
-    setIsUploadingLogo(true);
-    try {
-      const publicUrl = await uploadImage.mutateAsync(file);
-      setLogoUrl(publicUrl);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("portfolioImageUploadError"));
-    } finally {
-      setIsUploadingLogo(false);
-    }
-  }
-
-  const isBusy = isSaving || uploadImage.isPending || isUploadingLogo;
+  const isBusy = isSaving;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -122,23 +82,25 @@ function DashboardPageBasicsEditForm({
       <div className={dashboardDialogBodyScrollClass}>
         <div className={dashboardDialogFormStackClass}>
           <div className="grid gap-2">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              className="sr-only"
-              disabled={isBusy}
-              onChange={(e) => void handleLogoFileChange(e)}
-            />
-            <DashboardDialogImageAttachField
-              variant="logo"
-              label={t("logoLabel")}
-              labelId="basics-logo-label"
-              imageUrl={logoUrl}
-              disabled={isBusy}
-              isUploading={isUploadingLogo}
-              onAttach={openLogoPicker}
-            />
+            <Label id="basics-logo-label">{t("logoLabel")}</Label>
+            <div
+              className="relative size-[300px] min-h-[300px] min-w-[300px] shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-white shadow-sm md:rounded-3xl"
+              aria-labelledby="basics-logo-label"
+            >
+              {logoUrl.trim().length > 0 ? (
+                <BusinessLogoAvatar
+                  src={logoUrl}
+                  name={local.name}
+                  alt={local.name}
+                  initialClassName="text-6xl"
+                  className="size-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-muted text-6xl font-bold text-brand-muted">
+                  {local.name.charAt(0) || "?"}
+                </div>
+              )}
+            </div>
           </div>
           <div className="grid gap-2">
             <Label>{t("nameLabel")}</Label>
@@ -221,7 +183,7 @@ export function DashboardPageBasicsEditDialog({
 }: DashboardPageBasicsEditDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("max-w-lg sm:rounded-xl", popupDialogContentClass)}>
+      <DialogContent className={cn("max-w-lg rounded-xl", popupDialogContentClass)}>
         <DashboardPageBasicsEditForm
           key={`${draft.name}\0${brandDraft.logo}`}
           onOpenChange={onOpenChange}

@@ -333,7 +333,7 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
               >
                 {t("deleteAccount")}
               </Button>
-              <DialogContent className={cn("max-w-md sm:rounded-xl", popupDialogContentClass)}>
+              <DialogContent className={cn("max-w-md rounded-xl", popupDialogContentClass)}>
                 <DialogHeader className={popupDialogHeaderClass}>
                   <DialogTitleRow>
                     <DialogTitle>{t("deleteDialogTitle")}</DialogTitle>

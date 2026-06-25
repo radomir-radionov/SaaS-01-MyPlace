@@ -106,11 +106,6 @@ function DashboardPageCatalogCategoriesForm({
   );
   const [removingCategory, setRemovingCategory] = useState<string | null>(null);
 
-  const title =
-    tab === "services"
-      ? t("editCategoriesTitleServices")
-      : t("editCategoriesTitleProducts");
-
   const hasChanges = useMemo(
     () => rowsHaveChanges(rows, categories),
     [categories, rows],
@@ -163,11 +158,6 @@ function DashboardPageCatalogCategoriesForm({
       className="flex min-h-0 flex-1 flex-col"
       onSubmit={(event) => void handleSubmit(event)}
     >
-      <DialogHeader className={dashboardDialogHeaderClass}>
-        <DialogTitleRow>
-          <DialogTitle>{title}</DialogTitle>
-        </DialogTitleRow>
-      </DialogHeader>
       <div
         className={cn(
           dashboardDialogBodyScrollClass,
@@ -271,15 +261,26 @@ export function DashboardPageCatalogCategoryDialog({
   categories,
   ...formProps
 }: DashboardPageCatalogCategoryDialogProps) {
+  const t = useTranslations("dashboard.pages.workspace");
+  const title =
+    tab === "services"
+      ? t("editCategoriesTitleServices")
+      : t("editCategoriesTitleProducts");
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(
-          "flex max-h-[90vh] max-w-md flex-col sm:rounded-xl",
+          "flex max-h-[90vh] max-w-md flex-col rounded-xl",
           popupDialogContentClass,
           dashboardDialogContentScrollClass,
         )}
       >
+        <DialogHeader className={dashboardDialogHeaderClass}>
+          <DialogTitleRow>
+            <DialogTitle>{title}</DialogTitle>
+          </DialogTitleRow>
+        </DialogHeader>
         {open ? (
           <DashboardPageCatalogCategoriesForm
             key={`${tab}-${categories.join("|")}`}
