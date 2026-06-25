@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -103,12 +103,20 @@ export function BusinessPublicPageContent({
     initialData: initialProducts,
   });
 
-  const services = editable
-    ? (servicesAll.data ?? [])
-    : (servicesInfinite.data?.pages.flat() ?? []);
-  const productsList = editable
-    ? (productsAll.data ?? [])
-    : (productsInfinite.data?.pages.flat() ?? []);
+  const services = useMemo(
+    () =>
+      editable
+        ? (servicesAll.data ?? [])
+        : (servicesInfinite.data?.pages.flat() ?? []),
+    [editable, servicesAll.data, servicesInfinite.data?.pages],
+  );
+  const productsList = useMemo(
+    () =>
+      editable
+        ? (productsAll.data ?? [])
+        : (productsInfinite.data?.pages.flat() ?? []),
+    [editable, productsAll.data, productsInfinite.data?.pages],
+  );
 
   const catalogueLoadError =
     !editable &&
@@ -117,7 +125,7 @@ export function BusinessPublicPageContent({
   const handleRetryCatalogue = useCallback(() => {
     void servicesInfinite.refetch();
     void productsInfinite.refetch();
-  }, [servicesInfinite.refetch, productsInfinite.refetch]);
+  }, [servicesInfinite, productsInfinite]);
 
   const selectionCount = clientFavorites.itemKeys.length;
 

@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { DashboardOverviewPageClient } from "@/domains/business/components/dashboard-overview-page-client";
+import { DashboardPagesContent } from "@/domains/business/components/dashboard-pages-content";
 import { buildPrivateShellMetadata } from "@/shared/lib/seo/private-page-metadata";
-
-export const dynamic = "force-dynamic";
 
 type PageProps = Readonly<{
   params: Promise<{ locale: string }>;
@@ -16,15 +14,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   return buildPrivateShellMetadata({
     locale,
-    href: "/overview",
-    title: t("overviewPage.metaTitle"),
-    description: t("overviewPage.metaDescription"),
+    href: "/pages",
+    title: t("pages.metaTitle"),
+    description: t("pages.metaDescription"),
   });
 }
 
-export default async function OverviewPage({ params }: PageProps) {
+export default async function PagesPage({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
 
-  return <DashboardOverviewPageClient />;
+  return <DashboardPagesContent />;
 }

@@ -15,8 +15,9 @@ describe("Client profile flows", () => {
   it("submits a support contact message", () => {
     cy.intercept("POST", "/api/marketing/contact").as("contact");
 
+    cy.waitForAuthenticatedSession();
     cy.visit("/help/contact");
-    cy.get("#help-contact-message").type(
+    cy.get("#help-contact-message", { timeout: 15000 }).type(
       "E2E test message from automated client flow.",
     );
     cy.contains("button", "Send message").click();
@@ -26,7 +27,8 @@ describe("Client profile flows", () => {
   });
 
   it("redirects clients away from owner pricing", () => {
+    cy.waitForAuthenticatedSession();
     cy.visit("/pricing", { failOnStatusCode: false });
-    cy.location("pathname").should("eq", "/");
+    cy.location("pathname", { timeout: 20000 }).should("eq", "/");
   });
 });

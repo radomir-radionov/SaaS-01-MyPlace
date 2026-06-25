@@ -9,6 +9,11 @@ import { buildReviewsPageJsonLd } from "@/shared/lib/seo/business-json-ld";
 import { JsonLd } from "@/shared/lib/seo/json-ld";
 import { buildLocalizedMetadata } from "@/shared/lib/seo/metadata";
 import { truncateMetaDescription } from "@/shared/lib/seo/truncate";
+import {
+  PUBLIC_REVIEWS_REVALIDATE_SECONDS,
+} from "@/shared/lib/revalidation/public-catalog";
+
+export const revalidate = PUBLIC_REVIEWS_REVALIDATE_SECONDS;
 
 type PageProps = Readonly<{
   params: Promise<{ locale: string; slug: string }>;

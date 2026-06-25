@@ -3,7 +3,7 @@ import {getTranslations, setRequestLocale} from "next-intl/server";
 import {ShellSettingsPage} from "@/domains/marketing/components/shell-settings-page";
 import {buildPrivateShellMetadata} from "@/shared/lib/seo/private-page-metadata";
 
-export const dynamic = "force-dynamic";
+export const dynamic = "force-static";
 
 type Props = Readonly<{
   params: Promise<{locale: string}>;

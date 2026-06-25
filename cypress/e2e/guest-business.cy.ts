@@ -6,12 +6,9 @@ describe("Guest business page", () => {
   });
 
   it("reads reviews without compose access on the reviews page", () => {
-    cy.intercept("GET", "**/api/businesses/slug/*").as("businessBySlug");
     cy.intercept("GET", "**/api/businesses/*/reviews*").as("reviews");
 
     cy.visit(demoBusinessPath("/reviews"), { failOnStatusCode: false });
-    cy.wait("@guestAuthMe");
-    cy.wait("@businessBySlug").its("response.statusCode").should("eq", 200);
     cy.wait("@reviews").its("response.statusCode").should("eq", 200);
 
     cy.contains("Sign in to write a review", { timeout: 15000 }).should(
@@ -21,11 +18,8 @@ describe("Guest business page", () => {
   });
 
   it("hides follow button for guests", () => {
-    cy.intercept("GET", "**/api/businesses/slug/*").as("businessBySlug");
-
     cy.visit(demoBusinessPath(), { failOnStatusCode: false });
-    cy.wait("@guestAuthMe");
-    cy.wait("@businessBySlug").its("response.statusCode").should("eq", 200);
+    cy.contains("h2", "Catalogue", { timeout: 15000 }).should("be.visible");
 
     cy.contains("button", /^Follow$/, { timeout: 15000 }).should("not.exist");
   });

@@ -8,6 +8,7 @@ const accessMocks = vi.hoisted(() => ({
 
 const domainMocks = vi.hoisted(() => ({
   reorderCatalogItems: vi.fn(),
+  getBusinessById: vi.fn(),
 }));
 
 vi.mock("@/app/api/_lib/business-access-auth", () => ({
@@ -15,6 +16,7 @@ vi.mock("@/app/api/_lib/business-access-auth", () => ({
 }));
 vi.mock("@/domains/business/server", () => ({
   reorderCatalogItems: domainMocks.reorderCatalogItems,
+  getBusinessById: domainMocks.getBusinessById,
   CatalogReorderError: class CatalogReorderError extends Error {
     status = 400;
     constructor(message: string) {
@@ -37,6 +39,7 @@ describe("PUT /api/businesses/:id/catalog-reorder", () => {
       role: "owner",
     });
     domainMocks.reorderCatalogItems.mockResolvedValue(undefined);
+    domainMocks.getBusinessById.mockResolvedValue({ id: 1, slug: "demo-cafe" });
   });
 
   test("returns 401 when unauthorized", async () => {

@@ -1,10 +1,8 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { DashboardPagesContent } from "@/domains/business/components/dashboard-pages-content";
+import { ConsumerFollowingPageClient } from "@/domains/business/components/consumer-following-page-client";
 import { buildPrivateShellMetadata } from "@/shared/lib/seo/private-page-metadata";
-
-export const dynamic = "force-dynamic";
 
 type PageProps = Readonly<{
   params: Promise<{ locale: string }>;
@@ -16,15 +14,15 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   return buildPrivateShellMetadata({
     locale,
-    href: "/pages",
-    title: t("pages.metaTitle"),
-    description: t("pages.metaDescription"),
+    href: "/following",
+    title: t("consumer.following.metaTitle"),
+    description: t("consumer.following.metaDescription"),
   });
 }
 
-export default async function PagesPage({ params }: PageProps) {
+export default async function FollowingPage({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
 
-  return <DashboardPagesContent />;
+  return <ConsumerFollowingPageClient />;
 }

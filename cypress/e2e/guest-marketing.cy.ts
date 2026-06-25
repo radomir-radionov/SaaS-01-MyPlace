@@ -5,13 +5,11 @@ describe("Guest marketing shell", () => {
 
   it("loads about, pricing, help, and settings", () => {
     cy.visit("/about");
-    cy.wait("@guestAuthMe");
     cy.contains("h2", "What is MyPlace?", { timeout: 10000 }).should(
       "be.visible",
     );
 
     cy.visit("/pricing");
-    cy.wait("@guestAuthMe");
     cy.contains("h1", "Plans for business owners", { timeout: 10000 }).should(
       "be.visible",
     );
@@ -27,7 +25,6 @@ describe("Guest marketing shell", () => {
 
   it("shows sign-in gate on contact page for guests", () => {
     cy.visit("/help/contact");
-    cy.wait("@guestAuthMe");
     cy.contains("Sign in to contact us", { timeout: 10000 }).should(
       "be.visible",
     );

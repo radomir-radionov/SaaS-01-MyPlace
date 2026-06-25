@@ -8,6 +8,9 @@ import { buildProductJsonLd } from "@/shared/lib/seo/business-json-ld";
 import { JsonLd } from "@/shared/lib/seo/json-ld";
 import { buildLocalizedMetadata } from "@/shared/lib/seo/metadata";
 import { truncateMetaDescription } from "@/shared/lib/seo/truncate";
+import { PUBLIC_CATALOG_REVALIDATE_SECONDS } from "@/shared/lib/revalidation/public-catalog";
+
+export const revalidate = PUBLIC_CATALOG_REVALIDATE_SECONDS;
 
 type PageProps = Readonly<{
   params: Promise<{ locale: string; slug: string; itemSlug: string }>;

@@ -137,11 +137,12 @@ export function UserAccountMenuDropdown({
   const useTopHelpSubmenu = isInsideMobileSheet;
   const isHelpSectionActive = isUserMenuLinkActive(pathname, "/help");
 
-  React.useEffect(() => {
-    if (!menuOpen) {
+  function handleMenuOpenChange(open: boolean) {
+    setMenuOpen(open);
+    if (!open) {
       setHelpSubOpen(false);
     }
-  }, [menuOpen]);
+  }
 
   React.useEffect(
     () => () => {
@@ -264,7 +265,7 @@ export function UserAccountMenuDropdown({
     <>
       <DropdownMenu
         open={menuOpen}
-        onOpenChange={setMenuOpen}
+        onOpenChange={handleMenuOpenChange}
         modal={!isInsideMobileSheet}
       >
         <DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>

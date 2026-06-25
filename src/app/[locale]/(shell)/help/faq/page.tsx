@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { HelpFaqPageContent } from "@/domains/marketing/components/help-faq-page-content";
 import { buildLocalizedMetadata } from "@/shared/lib/seo/metadata";
 
-export const dynamic = "force-dynamic";
+export const dynamic = "force-static";
 
 type Props = Readonly<{
   params: Promise<{ locale: string }>;

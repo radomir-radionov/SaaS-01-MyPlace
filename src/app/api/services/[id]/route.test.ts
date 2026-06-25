@@ -10,6 +10,7 @@ const domainMocks = vi.hoisted(() => ({
   getServiceById: vi.fn(),
   updateService: vi.fn(),
   deleteService: vi.fn(),
+  getBusinessById: vi.fn(),
 }));
 
 vi.mock("@/app/api/_lib/business-access-auth", () => ({
@@ -19,6 +20,7 @@ vi.mock("@/domains/business/server", () => ({
   getServiceById: domainMocks.getServiceById,
   updateService: domainMocks.updateService,
   deleteService: domainMocks.deleteService,
+  getBusinessById: domainMocks.getBusinessById,
 }));
 
 import { DELETE, GET, PUT } from "./route";
@@ -26,6 +28,7 @@ import { DELETE, GET, PUT } from "./route";
 const service = {
   id: 1,
   businessId: 1,
+  slug: "haircut",
   name: "Haircut",
   description: "Standard cut",
   price: "25",
@@ -83,6 +86,7 @@ describe("PUT /api/services/:id", () => {
       userId: "user-1",
       role: "owner",
     });
+    domainMocks.getBusinessById.mockResolvedValue({ id: 1, slug: "demo-cafe" });
   });
 
   test("returns 403 when forbidden", async () => {
@@ -98,6 +102,15 @@ describe("PUT /api/services/:id", () => {
   });
 
   test("updates service", async () => {
+    const response = await PUT(
+      nextJsonRequest("/api/services/1", "PUT", { name: "Updated" }),
+      ctx,
+    );
+    expect(response.status).toBe(200);
+  });
+
+  test("updates service when business slug lookup fails", async () => {
+    domainMocks.getBusinessById.mockResolvedValue(null);
     const response = await PUT(
       nextJsonRequest("/api/services/1", "PUT", { name: "Updated" }),
       ctx,
@@ -142,12 +155,19 @@ describe("DELETE /api/services/:id", () => {
       userId: "user-1",
       role: "owner",
     });
+    domainMocks.getBusinessById.mockResolvedValue({ id: 1, slug: "demo-cafe" });
   });
 
   test("deletes service", async () => {
     const response = await DELETE(new Request("https://myplace.test/api/services/1"), ctx);
     expect(response.status).toBe(200);
     expect(domainMocks.deleteService).toHaveBeenCalledWith(1);
+  });
+
+  test("deletes service when business slug lookup fails", async () => {
+    domainMocks.getBusinessById.mockResolvedValue(null);
+    const response = await DELETE(new Request("https://myplace.test/api/services/1"), ctx);
+    expect(response.status).toBe(200);
   });
 
   test("returns 404 when service missing", async () => {

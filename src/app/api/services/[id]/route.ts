@@ -1,10 +1,31 @@
 import { NextRequest } from "next/server";
 import { insertServiceSchema } from "@/domains/business/schemas";
-import { getServiceById, updateService, deleteService } from "@/domains/business/server";
+import {
+  getBusinessById,
+  getServiceById,
+  updateService,
+  deleteService,
+} from "@/domains/business/server";
 import { requireBusinessAccess } from "@/app/api/_lib/business-access-auth";
+import {
+  revalidateBusinessCatalogItemPage,
+  revalidateBusinessPublicPagesById,
+} from "@/shared/lib/revalidation/public-catalog";
 import { z } from "zod";
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+async function revalidateServicePages(service: {
+  businessId: number;
+  slug: string;
+}) {
+  const business = await getBusinessById(service.businessId);
+  if (!business) {
+    await revalidateBusinessPublicPagesById(service.businessId);
+    return;
+  }
+  revalidateBusinessCatalogItemPage(business.slug, service.slug, "service");
+}
 
 export async function GET(_request: Request, context: RouteContext) {
   try {
@@ -43,12 +64,13 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     const body = await request.json();
     const updates = insertServiceSchema.partial().parse(body);
     const service = await updateService(numId, updates);
+    await revalidateServicePages(service);
     return Response.json(service);
   } catch (error) {
     if (error instanceof z.ZodError) {
       return Response.json(
         { error: "Invalid service data", details: error.errors },
-        { status: 400 }
+        { status: 400 },
       );
     }
     return Response.json({ error: "Failed to update service" }, { status: 500 });
@@ -73,6 +95,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     if (!authz.ok) return authz.response;
 
     await deleteService(numId);
+    await revalidateServicePages(existing);
     return Response.json({ success: true });
   } catch {
     return Response.json({ error: "Failed to delete service" }, { status: 500 });

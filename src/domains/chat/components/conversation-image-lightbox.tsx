@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   Dialog,
@@ -55,19 +55,14 @@ function computeDesktopLightboxDimensions(
   };
 }
 
-export function ConversationImageLightbox({
-  imageUrl,
-  onClose,
-}: ConversationImageLightboxProps) {
-  const t = useTranslations("dashboard.consumer.messages");
-  const tBusiness = useTranslations("business");
+type LightboxImageProps = Readonly<{
+  imageUrl: string;
+  closeLabel: string;
+}>;
+
+function LightboxImage({ imageUrl, closeLabel }: LightboxImageProps) {
   const [displaySize, setDisplaySize] = useState<ImageDimensions | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
-
-  useEffect(() => {
-    setDisplaySize(null);
-    setIsLoaded(false);
-  }, [imageUrl]);
 
   const handleImageLoad = useCallback(
     (event: React.SyntheticEvent<HTMLImageElement>) => {
@@ -80,6 +75,45 @@ export function ConversationImageLightbox({
     },
     [],
   );
+
+  return (
+    <DialogImageCloseFrame
+      closeLabel={closeLabel}
+      className="relative mx-auto w-full max-w-[17rem] overflow-hidden rounded-lg sm:w-fit sm:max-w-full"
+      insetClassName="pointer-events-auto absolute right-2 top-1.5 z-30 sm:right-3 sm:top-2"
+      closeButtonClassName={popupDialogCloseButtonProminentClass}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={imageUrl}
+        alt=""
+        onLoad={handleImageLoad}
+        width={displaySize?.width}
+        height={displaySize?.height}
+        className={cn(
+          "mx-auto block h-auto max-h-[65dvh] w-full max-w-[17rem] min-h-[240px] min-w-[240px] object-contain",
+          "sm:min-h-0 sm:min-w-0 sm:max-h-none sm:max-w-none sm:w-auto",
+          !isLoaded && "invisible",
+        )}
+        style={
+          displaySize
+            ? {
+                width: displaySize.width,
+                height: displaySize.height,
+              }
+            : undefined
+        }
+      />
+    </DialogImageCloseFrame>
+  );
+}
+
+export function ConversationImageLightbox({
+  imageUrl,
+  onClose,
+}: ConversationImageLightboxProps) {
+  const t = useTranslations("dashboard.consumer.messages");
+  const tBusiness = useTranslations("business");
 
   return (
     <Dialog
@@ -99,34 +133,11 @@ export function ConversationImageLightbox({
       >
         <DialogTitle className="sr-only">{t("imageOnlyPreview")}</DialogTitle>
         {imageUrl ? (
-          <DialogImageCloseFrame
+          <LightboxImage
+            key={imageUrl}
+            imageUrl={imageUrl}
             closeLabel={tBusiness("catalogue.detail.close")}
-            className="relative mx-auto w-full max-w-[17rem] overflow-hidden rounded-lg sm:w-fit sm:max-w-full"
-            insetClassName="pointer-events-auto absolute right-2 top-1.5 z-30 sm:right-3 sm:top-2"
-            closeButtonClassName={popupDialogCloseButtonProminentClass}
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={imageUrl}
-              alt=""
-              onLoad={handleImageLoad}
-              width={displaySize?.width}
-              height={displaySize?.height}
-              className={cn(
-                "mx-auto block h-auto max-h-[65dvh] w-full max-w-[17rem] min-h-[240px] min-w-[240px] object-contain",
-                "sm:min-h-0 sm:min-w-0 sm:max-h-none sm:max-w-none sm:w-auto",
-                !isLoaded && "invisible",
-              )}
-              style={
-                displaySize
-                  ? {
-                      width: displaySize.width,
-                      height: displaySize.height,
-                    }
-                  : undefined
-              }
-            />
-          </DialogImageCloseFrame>
+          />
         ) : null}
       </DialogContent>
     </Dialog>

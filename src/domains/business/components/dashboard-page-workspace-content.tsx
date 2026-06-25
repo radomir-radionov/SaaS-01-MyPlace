@@ -49,6 +49,9 @@ export function DashboardPageWorkspaceContent({
   const activatePage = useActivateBusinessPage();
   const previewScrollRef = useRef<HTMLDivElement>(null);
   const [previewBannerExpanded, setPreviewBannerExpanded] = useState(false);
+  const [previewBannerSession, setPreviewBannerSession] = useState<string | null>(
+    null,
+  );
 
   const canAccess = hasOwnerNavAccess(user);
   const ownedPage = ownedBusinesses.find((b) => b.slug === slug);
@@ -58,20 +61,21 @@ export function DashboardPageWorkspaceContent({
     ownedPage != null && !ownedPage.pageActive && !isDemoSlug;
   const isDemoPreview =
     isDemoSlug && !ownsPage && demoPageClaimStatus === "taken";
+  const demoPreviewSession = isDemoPreview ? slug : null;
+  if (demoPreviewSession !== previewBannerSession) {
+    setPreviewBannerSession(demoPreviewSession);
+    setPreviewBannerExpanded(demoPreviewSession != null);
+  }
   const canClaimDemo = subscription?.canCreateBusiness ?? true;
 
   useEffect(() => {
-    if (!isDemoPreview) {
-      setPreviewBannerExpanded(false);
-      return;
-    }
-    setPreviewBannerExpanded(true);
+    if (!isDemoPreview) return;
     const timer = window.setTimeout(
       () => setPreviewBannerExpanded(false),
       PREVIEW_BANNER_VISIBLE_MS,
     );
     return () => window.clearTimeout(timer);
-  }, [isDemoPreview]);
+  }, [isDemoPreview, slug]);
 
   useEffect(() => {
     if (sessionLoading || workspaceLoading) return;

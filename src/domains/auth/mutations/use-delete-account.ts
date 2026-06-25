@@ -21,7 +21,6 @@ export function useDeleteAccount() {
     onSettled: () => {
       queryClient.setQueryData(authKeys.currentUser(), null);
       void queryClient.cancelQueries({ queryKey: authKeys.currentUser() });
-      queryClient.removeQueries({ queryKey: authKeys.currentUser() });
       void queryClient.invalidateQueries({ queryKey: ["my-businesses"] });
     },
   });

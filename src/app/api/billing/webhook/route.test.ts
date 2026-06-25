@@ -97,4 +97,23 @@ describe("POST /api/billing/webhook", () => {
     const response = await POST(bepaidWebhookRequest());
     expect(response.status).toBe(503);
   });
+
+  test("returns 400 for invalid webhook JSON", async () => {
+    const response = await POST(bepaidWebhookRequest("{"));
+    expect(response.status).toBe(400);
+  });
+
+  test("returns 503 when billing persistence fails", async () => {
+    mocks.syncBepaidSubscription.mockRejectedValue(
+      new mocks.BillingPersistenceError("db unavailable"),
+    );
+    const response = await POST(bepaidWebhookRequest());
+    expect(response.status).toBe(503);
+  });
+
+  test("returns 500 on unexpected webhook failure", async () => {
+    mocks.syncBepaidSubscription.mockRejectedValue(new Error("boom"));
+    const response = await POST(bepaidWebhookRequest());
+    expect(response.status).toBe(500);
+  });
 });

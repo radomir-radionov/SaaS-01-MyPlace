@@ -29,7 +29,6 @@ export function useSignInWithPassword() {
     },
     onSuccess: (user) => {
       queryClient.setQueryData(authKeys.currentUser(), user);
-      void queryClient.invalidateQueries({ queryKey: authKeys.currentUser() });
     },
   });
 }

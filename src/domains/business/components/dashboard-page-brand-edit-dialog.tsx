@@ -113,7 +113,7 @@ function DashboardPageBrandEditForm({
     >
       <DialogHeader className={dashboardDialogHeaderClass}>
         <DialogTitleRow>
-          <DialogTitle id={labelId}>{title}</DialogTitle>
+          <DialogTitle>{title}</DialogTitle>
         </DialogTitleRow>
       </DialogHeader>
       <input

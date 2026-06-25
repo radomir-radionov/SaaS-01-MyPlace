@@ -7,7 +7,6 @@ describe("Public browse flow", () => {
 
     cy.ensureGuestSession();
     cy.visit("/");
-    cy.wait("@guestAuthMe");
 
     cy.wait("@catalogFacets").its("response.statusCode").should("eq", 200);
     cy.wait("@catalogPages").its("response.statusCode").should("eq", 200);

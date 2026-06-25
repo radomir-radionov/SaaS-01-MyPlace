@@ -492,10 +492,10 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
 
   const navSections = useMemo((): DashboardNavSection[] => {
     const browseNavOptions = {
-      showFollowingNav,
-      showFavoritesNav,
-      showRequestsNav,
-      showNavCounts: !sidebarCollapsed && user != null,
+      showFollowingNav: !sessionLoading && showFollowingNav,
+      showFavoritesNav: !sessionLoading && showFavoritesNav,
+      showRequestsNav: !sessionLoading && showRequestsNav,
+      showNavCounts: !sidebarCollapsed && user != null && !sessionLoading,
       followCount: followedSlugs.length,
       favoritesCount: favoriteItemKeys.length,
       requestCount: activeRequestCount,
@@ -504,9 +504,9 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
 
     if (isBrowseShell) {
       return browseShellNavSections(t, tCommon, {
-        showProfile: user != null,
-        showPages: showOwnerMyPage,
-        showOverview: showOwnerOverview,
+        showProfile: !sessionLoading && user != null,
+        showPages: !sessionLoading && showOwnerMyPage,
+        showOverview: !sessionLoading && showOwnerOverview,
         ...browseNavOptions,
       });
     }
@@ -580,10 +580,10 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     sidebarCollapsed,
     followedSlugs.length,
     favoriteItemKeys.length,
-    requestItemKeys.length,
     activeRequestCount,
     unreadMessagesCount,
     user,
+    sessionLoading,
     t,
     tCommon,
   ]);

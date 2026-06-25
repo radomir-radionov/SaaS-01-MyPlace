@@ -4,8 +4,6 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { DashboardPageWorkspaceContent } from "@/domains/business/components/dashboard-page-workspace-content";
 import { buildPrivateShellMetadata } from "@/shared/lib/seo/private-page-metadata";
 
-export const dynamic = "force-dynamic";
-
 type PageProps = Readonly<{
   params: Promise<{ locale: string; slug: string }>;
 }>;

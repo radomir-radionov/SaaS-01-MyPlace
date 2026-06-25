@@ -140,4 +140,60 @@ describe("POST /api/billing/portal", () => {
     );
     expect(response.status).toBe(503);
   });
+
+  test("returns 400 for invalid JSON body", async () => {
+    const response = await POST(
+      new Request("https://myplace.test/api/billing/portal", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{",
+      }),
+    );
+    expect(response.status).toBe(400);
+  });
+
+  test("returns 400 for invalid locale", async () => {
+    const response = await POST(
+      nextJsonRequest("/api/billing/portal", "POST", { locale: "de" }),
+    );
+    expect(response.status).toBe(400);
+  });
+
+  test("returns 400 when bePaid rejects cancel request", async () => {
+    mocks.cancelBepaidSubscription.mockRejectedValue(
+      new mocks.BepaidApiError("invalid", 422),
+    );
+    const response = await POST(
+      nextJsonRequest("/api/billing/portal", "POST", { locale: "en" }),
+    );
+    expect(response.status).toBe(400);
+  });
+
+  test("returns 502 when bePaid cancel request fails", async () => {
+    mocks.cancelBepaidSubscription.mockRejectedValue(
+      new mocks.BepaidApiError("upstream", 500),
+    );
+    const response = await POST(
+      nextJsonRequest("/api/billing/portal", "POST", { locale: "en" }),
+    );
+    expect(response.status).toBe(502);
+  });
+
+  test("returns 503 when billing persistence fails", async () => {
+    mocks.syncBepaidSubscription.mockRejectedValue(
+      new mocks.BillingPersistenceError("db unavailable"),
+    );
+    const response = await POST(
+      nextJsonRequest("/api/billing/portal", "POST", { locale: "en" }),
+    );
+    expect(response.status).toBe(503);
+  });
+
+  test("returns 500 on unexpected portal failure", async () => {
+    mocks.cancelBepaidSubscription.mockRejectedValue(new Error("boom"));
+    const response = await POST(
+      nextJsonRequest("/api/billing/portal", "POST", { locale: "en" }),
+    );
+    expect(response.status).toBe(500);
+  });
 });

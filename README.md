@@ -50,6 +50,23 @@ Page-Builder/
 └── package.json
 ```
 
+## Documentation
+
+Human-readable guides with flow diagrams live in [`docs/`](docs/):
+
+| Doc | Topic |
+| --- | --- |
+| [docs/README.md](docs/README.md) | Index + architecture overview |
+| [docs/routing.md](docs/routing.md) | Locales, route groups, proxy, session gates |
+| [docs/auth.md](docs/auth.md) | Cookie sessions, `/api/auth/*` |
+| [docs/seo.md](docs/seo.md) | Metadata, sitemap, robots, indexability |
+| [docs/api-resources.md](docs/api-resources.md) | Every `/api/*` resource with flows |
+| [docs/roles.md](docs/roles.md) | Guest/client/owner/admin matrix |
+| [docs/chat.md](docs/chat.md) | Messaging & `/requests` inbox |
+| [docs/seller-pages.md](docs/seller-pages.md) | Owner `/pages` workspace |
+| [docs/database.md](docs/database.md) | Postgres schema & access model |
+| [docs/testing.md](docs/testing.md) | Vitest + Cypress |
+
 ## Architecture
 
 - **Domains** under `src/domains/<name>/` own UI (`components/`), client data access (`queries/`, `mutations/`), and server persistence (`server/`). Route Handlers under `src/app/api/` stay the **only** HTTP API surface; they validate input (Zod) and delegate to `server/` modules. **Supabase** (service-role server client from `src/shared/lib/supabase/`) is used **only** inside domain `server/` and Route Handlers—never in Client Components.

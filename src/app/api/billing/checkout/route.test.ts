@@ -149,4 +149,92 @@ describe("POST /api/billing/checkout", () => {
     );
     expect(response.status).toBe(503);
   });
+
+  test("returns 400 for invalid JSON body", async () => {
+    const response = await POST(
+      new Request("https://myplace.test/api/billing/checkout", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{",
+      }),
+    );
+    expect(response.status).toBe(400);
+  });
+
+  test("returns 400 for invalid checkout payload", async () => {
+    const response = await POST(
+      nextJsonRequest("/api/billing/checkout", "POST", {
+        period: "weekly",
+        locale: "en",
+      }),
+    );
+    expect(response.status).toBe(400);
+  });
+
+  test("returns 500 when bePaid omits redirect url", async () => {
+    mocks.createBepaidSubscription.mockResolvedValue({
+      id: "sbs_123",
+      state: "redirecting",
+      redirect_url: null,
+      plan: { id: "pln_monthly" },
+      customer: { id: "cst_123" },
+    });
+    const response = await POST(
+      nextJsonRequest("/api/billing/checkout", "POST", {
+        period: "monthly",
+        locale: "en",
+      }),
+    );
+    expect(response.status).toBe(500);
+  });
+
+  test("returns 400 when bePaid rejects checkout input", async () => {
+    mocks.createBepaidSubscription.mockRejectedValue(
+      new mocks.BepaidApiError("invalid", 422),
+    );
+    const response = await POST(
+      nextJsonRequest("/api/billing/checkout", "POST", {
+        period: "monthly",
+        locale: "en",
+      }),
+    );
+    expect(response.status).toBe(400);
+  });
+
+  test("returns 502 when bePaid checkout request fails", async () => {
+    mocks.createBepaidSubscription.mockRejectedValue(
+      new mocks.BepaidApiError("upstream", 500),
+    );
+    const response = await POST(
+      nextJsonRequest("/api/billing/checkout", "POST", {
+        period: "monthly",
+        locale: "en",
+      }),
+    );
+    expect(response.status).toBe(502);
+  });
+
+  test("returns 503 when billing persistence fails", async () => {
+    mocks.syncBepaidSubscription.mockRejectedValue(
+      new mocks.BillingPersistenceError("db unavailable"),
+    );
+    const response = await POST(
+      nextJsonRequest("/api/billing/checkout", "POST", {
+        period: "monthly",
+        locale: "en",
+      }),
+    );
+    expect(response.status).toBe(503);
+  });
+
+  test("returns 500 on unexpected checkout failure", async () => {
+    mocks.createBepaidSubscription.mockRejectedValue(new Error("boom"));
+    const response = await POST(
+      nextJsonRequest("/api/billing/checkout", "POST", {
+        period: "monthly",
+        locale: "en",
+      }),
+    );
+    expect(response.status).toBe(500);
+  });
 });

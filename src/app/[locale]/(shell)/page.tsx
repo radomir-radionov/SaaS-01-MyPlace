@@ -4,8 +4,9 @@ import {ShellHomePage} from "@/domains/marketing/components/shell-home-page";
 import {JsonLd} from "@/shared/lib/seo/json-ld";
 import {buildHomeWebSiteJsonLd} from "@/shared/lib/seo/home-json-ld";
 import {buildLocalizedMetadata} from "@/shared/lib/seo/metadata";
+import {PUBLIC_HOME_REVALIDATE_SECONDS} from "@/shared/lib/revalidation/public-catalog";
 
-export const dynamic = "force-dynamic";
+export const revalidate = PUBLIC_HOME_REVALIDATE_SECONDS;
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

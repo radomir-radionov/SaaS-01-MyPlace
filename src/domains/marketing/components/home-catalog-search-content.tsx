@@ -53,6 +53,7 @@ import { Link, useRouter } from "@/shared/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { CatalogHeroGnawEdges } from "@/domains/marketing/components/catalog-hero-gnaw-edges";
 import { normalizeCatalogCurrency } from "@/domains/business/lib/catalog-currencies";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 
 const SEARCH_DEBOUNCE_MS = 350;
 const SCROLL_TO_TOP_THRESHOLD_PX = 520;
@@ -698,22 +699,36 @@ export function HomeCatalogSearchContent() {
               {t("subtitle")}
             </p>
 
-            {(facets?.exploreCities.length ?? 0) > 0 ? (
-              <div className="mx-auto mt-5 max-w-2xl">
+            {facetsLoading || (facets?.exploreCities.length ?? 0) > 0 ? (
+              <div
+                className="mx-auto mt-5 max-w-2xl"
+                aria-busy={facetsLoading}
+              >
                 <p className="text-xs font-medium uppercase tracking-wide text-white/60">
                   {tExplore("popularLocationsLabel")}
                 </p>
                 <ul className="mt-2 flex flex-wrap justify-center gap-2">
-                  {facets!.exploreCities.map((place) => (
-                    <li key={place}>
-                      <Link
-                        href={buildExploreLocationHref(place)}
-                        className="inline-flex rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-sm text-white transition-colors hover:border-white/50 hover:bg-white/20"
-                      >
-                        {place}
-                      </Link>
-                    </li>
-                  ))}
+                  {facetsLoading
+                    ? (
+                        <li>
+                          <span
+                            className="inline-flex rounded-full border border-white/25 bg-white/10 px-3 py-1.5"
+                            aria-hidden
+                          >
+                            <Skeleton className="h-5 w-16 rounded-full bg-white/20" />
+                          </span>
+                        </li>
+                      )
+                    : facets!.exploreCities.map((place) => (
+                        <li key={place}>
+                          <Link
+                            href={buildExploreLocationHref(place)}
+                            className="inline-flex rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-sm text-white transition-colors hover:border-white/50 hover:bg-white/20"
+                          >
+                            {place}
+                          </Link>
+                        </li>
+                      ))}
                 </ul>
               </div>
             ) : null}

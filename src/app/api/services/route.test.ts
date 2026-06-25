@@ -10,6 +10,7 @@ const accessMocks = vi.hoisted(() => ({
 const domainMocks = vi.hoisted(() => ({
   getServicesByBusinessId: vi.fn(),
   createService: vi.fn(),
+  getBusinessById: vi.fn(),
 }));
 
 const guardMocks = vi.hoisted(() => ({
@@ -25,6 +26,7 @@ vi.mock("@/app/api/_lib/owner-subscription-guards", () => ({
 vi.mock("@/domains/business/server", () => ({
   getServicesByBusinessId: domainMocks.getServicesByBusinessId,
   createService: domainMocks.createService,
+  getBusinessById: domainMocks.getBusinessById,
 }));
 
 import { GET, POST } from "./route";
@@ -32,6 +34,7 @@ import { GET, POST } from "./route";
 const service = {
   id: 1,
   businessId: 1,
+  slug: "haircut",
   name: "Haircut",
   description: "Standard cut",
   price: "25",
@@ -86,6 +89,7 @@ describe("POST /api/services", () => {
     });
     guardMocks.requireOwnerWithinServiceLimit.mockResolvedValue({ ok: true });
     domainMocks.createService.mockResolvedValue(service);
+    domainMocks.getBusinessById.mockResolvedValue({ id: 1, slug: "demo-cafe" });
   });
 
   test("returns 401 when unauthorized", async () => {
@@ -115,6 +119,19 @@ describe("POST /api/services", () => {
     );
     expect(response.status).toBe(200);
     expect(domainMocks.createService).toHaveBeenCalled();
+  });
+
+  test("creates service when business slug lookup fails", async () => {
+    domainMocks.getBusinessById.mockResolvedValue(null);
+    const response = await POST(
+      nextJsonRequest("/api/services", "POST", {
+        businessId: 1,
+        name: "Haircut",
+        description: "Standard cut",
+        price: "25",
+      }),
+    );
+    expect(response.status).toBe(200);
   });
 
   test("returns 403 when service limit is reached", async () => {
