@@ -17,9 +17,8 @@ describe("Guest catalog discovery", () => {
     cy.intercept("GET", "/api/catalog/pages*").as("catalogPages");
 
     cy.visit("/");
-    cy.wait("@catalogPages");
     cy.contains('[role="tab"]:visible', "Services").click();
-    cy.wait("@catalogPages")
+    cy.wait("@catalogPages", { timeout: 15000 })
       .its("request.url")
       .should("include", "kind=services");
     cy.get('[role="tab"]:visible[aria-selected="true"]').contains("Services");

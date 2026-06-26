@@ -1,12 +1,14 @@
 import type {Metadata} from "next";
+import {Suspense} from "react";
 import {getTranslations, setRequestLocale} from "next-intl/server";
-import {ShellHomePage} from "@/domains/marketing/components/shell-home-page";
+import {HomeCatalogPrefetchedShell} from "@/domains/marketing/components/home-catalog-prefetched-shell";
+import {HomeCatalogStreamFallback} from "@/domains/marketing/components/home-catalog-stream-fallback";
 import {JsonLd} from "@/shared/lib/seo/json-ld";
 import {buildHomeWebSiteJsonLd} from "@/shared/lib/seo/home-json-ld";
 import {buildLocalizedMetadata} from "@/shared/lib/seo/metadata";
-import {PUBLIC_HOME_REVALIDATE_SECONDS} from "@/shared/lib/revalidation/public-catalog";
 
-export const revalidate = PUBLIC_HOME_REVALIDATE_SECONDS;
+/** Keep in sync with `PUBLIC_HOME_REVALIDATE_SECONDS` in public-catalog.ts */
+export const revalidate = 300;
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -45,13 +47,16 @@ export async function generateMetadata({params, searchParams}: Props): Promise<M
   });
 }
 
-export default async function HomePage({params}: Props) {
+export default async function HomePage({params, searchParams}: Props) {
   const {locale} = await params;
   setRequestLocale(locale);
+
   return (
     <>
       <JsonLd data={buildHomeWebSiteJsonLd(locale)} />
-      <ShellHomePage />
+      <Suspense fallback={<HomeCatalogStreamFallback />}>
+        <HomeCatalogPrefetchedShell searchParams={searchParams} />
+      </Suspense>
     </>
   );
 }

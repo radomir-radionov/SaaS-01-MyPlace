@@ -3,7 +3,12 @@ import { queryOptions } from "@tanstack/react-query";
 import { fetchAuthMe } from "@/domains/auth/queries/auth-fetchers";
 import { authKeys } from "@/domains/auth/queries/keys";
 
-export function meQueryOptions(hydratedFromServer = false) {
+export function meQueryOptions(
+  hydratedFromServer = false,
+  seededUser?: unknown,
+) {
+  const skipRemountRefetch = hydratedFromServer && seededUser != null;
+
   return queryOptions({
     queryKey: authKeys.currentUser(),
     queryFn: fetchAuthMe,
@@ -13,7 +18,7 @@ export function meQueryOptions(hydratedFromServer = false) {
     retry: false,
     // Keep the last known user during background refetches (errors throw instead of nulling).
     placeholderData: (previousData) => previousData,
-    // RSC seeds the cache before children render; skip an immediate duplicate /me.
-    refetchOnMount: hydratedFromServer ? false : true,
+    // Signed-in snapshots skip /me; guest snapshots still verify once (cookies may exist).
+    refetchOnMount: skipRemountRefetch ? false : true,
   });
 }

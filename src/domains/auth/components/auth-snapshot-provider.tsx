@@ -24,7 +24,10 @@ export function AuthSnapshotProvider({
   const queryClient = useQueryClient();
   const key = authKeys.currentUser();
 
-  if (queryClient.getQueryData(key) === undefined) {
+  if (
+    snapshot.user != null &&
+    queryClient.getQueryData(key) === undefined
+  ) {
     queryClient.setQueryData(key, snapshot.user, {
       updatedAt: snapshot.resolvedAtMs,
     });

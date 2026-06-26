@@ -11,16 +11,19 @@ export function useCurrentUser() {
   const snapshot = useAuthSnapshot();
   const hydratedFromServer = snapshot != null;
   const options = useMemo(
-    () => meQueryOptions(hydratedFromServer),
-    [hydratedFromServer],
+    () => meQueryOptions(hydratedFromServer, snapshot?.user),
+    [hydratedFromServer, snapshot?.user],
   );
   const query = useQuery(options);
 
   const hasQueryData = query.data !== undefined;
-  const hasKnownSession = hasQueryData || hydratedFromServer;
+  const hasSignedInSnapshot = hydratedFromServer && snapshot?.user != null;
+  const hasKnownSession = hasQueryData || hasSignedInSnapshot;
   const data: PublicUser | null | undefined = hasQueryData
     ? query.data
-    : snapshot?.user;
+    : hasSignedInSnapshot
+      ? snapshot?.user
+      : undefined;
 
   return {
     ...query,

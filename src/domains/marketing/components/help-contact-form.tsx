@@ -27,7 +27,7 @@ function formatFileBytes(bytes: number): string {
 export function HelpContactForm() {
   const t = useTranslations("help");
   const locale = useLocale();
-  const { data: user, isPending } = useCurrentUser();
+  const { data: user, isSessionLoading } = useCurrentUser();
   const submitMutation = useSubmitSupportContact();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -122,7 +122,7 @@ export function HelpContactForm() {
     );
   }
 
-  if (isPending) {
+  if (isSessionLoading) {
     return (
       <div aria-busy="true" className="mx-auto max-w-lg space-y-4 py-2">
         <Skeleton className="h-4 w-64 max-w-full" />

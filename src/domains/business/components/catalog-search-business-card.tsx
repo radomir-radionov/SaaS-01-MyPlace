@@ -23,6 +23,9 @@ import { cn } from "@/shared/lib/utils";
 type CatalogSearchBusinessCardProps = Readonly<{
   business: CatalogSearchBusinessHit;
   className?: string;
+  priority?: boolean;
+  fetchPriority?: "high" | "low" | "auto";
+  loading?: "eager" | "lazy";
   follow?: {
     isFollowing: boolean;
     onToggle: () => void;
@@ -32,6 +35,9 @@ type CatalogSearchBusinessCardProps = Readonly<{
 export function CatalogSearchBusinessCard({
   business,
   className,
+  priority = false,
+  fetchPriority,
+  loading,
   follow,
 }: CatalogSearchBusinessCardProps) {
   const t = useTranslations("home.card");
@@ -94,6 +100,9 @@ export function CatalogSearchBusinessCard({
           <CatalogImage
             src={heroUrl}
             fill
+            priority={priority}
+            fetchPriority={fetchPriority}
+            loading={loading}
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
             className="transition-transform duration-300 group-hover:scale-[1.02]"
             fallback={imageFallback}
@@ -106,9 +115,9 @@ export function CatalogSearchBusinessCard({
 
       <div className={CATALOG_SEARCH_PAGE_BODY_CLASS}>
         <div className="flex items-start justify-between gap-2">
-          <h3 className="min-w-0 flex-1 line-clamp-1 text-base font-semibold leading-snug text-foreground">
+          <p className="min-w-0 flex-1 line-clamp-1 text-base font-semibold leading-snug text-foreground">
             {business.name}
-          </h3>
+          </p>
           <div className="flex shrink-0 items-center gap-0.5 text-sm leading-none">
             <Star
               className={cn(

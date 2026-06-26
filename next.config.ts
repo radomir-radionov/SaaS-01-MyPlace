@@ -18,6 +18,8 @@ const nextConfig: NextConfig = {
     ],
   },
   experimental: {
+    /** Inline global CSS in HTML — removes render-blocking layout.css on first paint. */
+    inlineCss: true,
     // Tree-shake heavy barrel packages → smaller dev graphs / faster compiles.
     optimizePackageImports: [
       "lucide-react",

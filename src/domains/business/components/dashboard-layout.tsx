@@ -410,16 +410,42 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const showOwnerOverview = canAccessOwnerOverview(user);
   const isBrowseShell = user == null || isBrowseShellUser(user);
   const showFollowingNav = canFollowBusiness(user);
+  const [deferNonCriticalShellWork, setDeferNonCriticalShellWork] =
+    useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const enable = () => setDeferNonCriticalShellWork(true);
+    const idleId = window.requestIdleCallback?.(enable, { timeout: 2_500 });
+    const timeoutId = idleId == null ? window.setTimeout(enable, 2_000) : null;
+    return () => {
+      if (idleId != null) window.cancelIdleCallback(idleId);
+      if (timeoutId != null) window.clearTimeout(timeoutId);
+    };
+  }, []);
   usePruneStaleFollows(
     followedSlugs,
-    showFollowingNav && user != null && !sessionLoading,
+    showFollowingNav &&
+      user != null &&
+      !sessionLoading &&
+      deferNonCriticalShellWork,
   );
   const showFavoritesNav = canAddToFavorites(user);
   const showRequestsNav = canAddToRequest(user);
   const canPollUnreadMessages = canAccessMessages(user);
+  const onHomePage = pathname === "/";
+  const [messagesPollReady, setMessagesPollReady] = useState(!onHomePage);
+  useEffect(() => {
+    if (!onHomePage) {
+      // Defer is only for home; other routes enable polling immediately after navigation.
+      queueMicrotask(() => setMessagesPollReady(true));
+      return;
+    }
+    const timeoutId = window.setTimeout(() => setMessagesPollReady(true), 3_000);
+    return () => window.clearTimeout(timeoutId);
+  }, [onHomePage]);
   const onRequestsPage = isRequestsWorkspace(pathname);
   const { data: conversationThreads } = useConversations(
-    canPollUnreadMessages,
+    canPollUnreadMessages && messagesPollReady,
     {
       refetchInterval: canPollUnreadMessages
         ? onRequestsPage

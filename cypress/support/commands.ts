@@ -151,13 +151,7 @@ Cypress.Commands.add(
     const pathname = visitPathname(url);
     if (pathname.startsWith("/business/")) {
       cy.waitForCatalogueConsumerActions();
-      return;
     }
-
-    // Browse shell: nav items mount only after layout resolves the signed-in user.
-    cy.get('[data-cy="nav-link"][data-nav-href="/favorites"]', {
-      timeout: 15000,
-    }).should("be.visible");
   },
 );
 

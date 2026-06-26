@@ -620,7 +620,7 @@
   }
 
   .business-segment-item {
-    @apply relative z-10 flex h-8 min-w-[52px] shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-3.5 py-0 text-sm font-semibold leading-tight tracking-tight text-brand-muted transition-[color] duration-150;
+    @apply relative z-10 flex h-8 min-w-[52px] shrink-0 cursor-pointer items-center justify-center whitespace-nowrap rounded-full px-3.5 py-0 text-sm font-semibold leading-tight tracking-tight text-neutral-600 transition-[color] duration-150;
   }
 
   .business-segment-item.business-segment-item-md {
@@ -696,7 +696,7 @@
   }
 
   .business-segment-chip-inactive {
-    @apply border-transparent bg-neutral-100 text-brand-muted hover:border-neutral-300 hover:bg-neutral-50 hover:text-brand-text;
+    @apply border-transparent bg-neutral-100 text-neutral-600 hover:border-neutral-300 hover:bg-neutral-50 hover:text-brand-text;
   }
 
   .business-contact-link {

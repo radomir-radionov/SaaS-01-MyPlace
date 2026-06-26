@@ -1,12 +1,14 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-const { revalidatePathMock, getBusinessByIdMock } = vi.hoisted(() => ({
+const { revalidatePathMock, revalidateTagMock, getBusinessByIdMock } = vi.hoisted(() => ({
   revalidatePathMock: vi.fn(),
+  revalidateTagMock: vi.fn(),
   getBusinessByIdMock: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
   revalidatePath: revalidatePathMock,
+  revalidateTag: revalidateTagMock,
 }));
 
 vi.mock("@/domains/business/server", () => ({
@@ -25,9 +27,11 @@ describe("public-catalog revalidation", () => {
     vi.clearAllMocks();
   });
 
-  test("revalidateHomePages busts both locales", () => {
+  test("revalidateHomePages busts both locales and catalog cache tags", () => {
     revalidateHomePages();
 
+    expect(revalidateTagMock).toHaveBeenCalledWith("catalog-facets", "max");
+    expect(revalidateTagMock).toHaveBeenCalledWith("catalog-pages", "max");
     expect(revalidatePathMock).toHaveBeenCalledTimes(2);
     expect(revalidatePathMock).toHaveBeenCalledWith("/");
     expect(revalidatePathMock).toHaveBeenCalledWith("/ru");

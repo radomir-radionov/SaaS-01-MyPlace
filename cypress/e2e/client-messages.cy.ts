@@ -23,7 +23,7 @@ describe("Client messaging flows", () => {
       },
     });
     cy.waitForCatalogueConsumerActions();
-    cy.contains("button", "Message", { timeout: 15000 })
+    cy.get('div.xl\\:flex [data-cy="profile-message-btn"]', { timeout: 15000 })
       .should("be.visible")
       .click();
 

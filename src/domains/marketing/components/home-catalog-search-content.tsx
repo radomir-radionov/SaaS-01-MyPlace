@@ -20,6 +20,8 @@ import {
   CATALOG_SEARCH_BUSINESS_GRID_CLASS,
   CATALOG_SEARCH_GRID_CELL_CLASS,
   CATALOG_SEARCH_ITEM_GRID_CLASS,
+  CATALOG_LCP_PRIORITY_CARD_COUNT,
+  CATALOG_LCP_FETCH_PRIORITY_INDEX,
 } from "@/domains/business/components/business-catalogue-grid";
 import {
   mergeCatalogSearchPages,
@@ -940,6 +942,9 @@ export function HomeCatalogSearchContent() {
 
 function CatalogGridCard({
   item,
+  priority = false,
+  fetchPriority,
+  loading,
   isFollowing,
   onToggleBusinessFollow,
   onOpenItemDetail,
@@ -949,6 +954,9 @@ function CatalogGridCard({
   isFavorite,
 }: {
   item: CatalogGridItem;
+  priority?: boolean;
+  fetchPriority?: "high" | "low" | "auto";
+  loading?: "eager" | "lazy";
   isFollowing: (slug: string) => boolean;
   onToggleBusinessFollow: (slug: string) => void;
   onOpenItemDetail: (hit: CatalogSearchItemHit) => void;
@@ -961,6 +969,9 @@ function CatalogGridCard({
     return (
       <CatalogSearchBusinessCard
         business={item.business}
+        priority={priority}
+        fetchPriority={fetchPriority}
+        loading={loading}
         follow={{
           isFollowing: isFollowing(item.business.slug),
           onToggle: () => onToggleBusinessFollow(item.business.slug),
@@ -972,6 +983,9 @@ function CatalogGridCard({
   return (
     <CatalogSearchItemCard
       hit={item.hit}
+      priority={priority}
+      fetchPriority={fetchPriority}
+      loading={loading}
       onSelect={() => onOpenItemDetail(item.hit)}
       requestAction={
         onToggleRequest && isInRequest
@@ -1016,10 +1030,20 @@ function CatalogResultGrid({
 }) {
   return (
     <ul className={cn(gridClass, "list-none p-0")}>
-      {items.map((item) => (
+      {items.map((item, index) => (
         <li key={item.key} className={CATALOG_SEARCH_GRID_CELL_CLASS}>
           <CatalogGridCard
             item={item}
+            priority={index === CATALOG_LCP_FETCH_PRIORITY_INDEX}
+            fetchPriority={
+              index === CATALOG_LCP_FETCH_PRIORITY_INDEX ? "high" : undefined
+            }
+            loading={
+              index > CATALOG_LCP_FETCH_PRIORITY_INDEX &&
+              index < CATALOG_LCP_PRIORITY_CARD_COUNT
+                ? "eager"
+                : undefined
+            }
             isFollowing={isFollowing}
             onToggleBusinessFollow={onToggleBusinessFollow}
             onOpenItemDetail={onOpenItemDetail}
@@ -1132,7 +1156,13 @@ function CatalogResultSections({
   if (kind !== "all") {
     const items = sortCatalogGridItems(buildCatalogGridItems(data), sort);
     return (
-      <section className="space-y-4" aria-label={t(browseHeadingKey(kind))}>
+      <section
+        className="space-y-4"
+        aria-labelledby={`catalog-browse-${kind}`}
+      >
+        <h2 id={`catalog-browse-${kind}`} className="sr-only">
+          {t(browseHeadingKey(kind))}
+        </h2>
         <CatalogResultGrid
           items={items}
           gridClass={catalogSearchGridClassForItems(items, kind)}

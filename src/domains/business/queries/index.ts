@@ -18,6 +18,12 @@ import {
   CATALOG_SEARCH_QUERY_MIN,
 } from "@/domains/business/schemas";
 import { fetchAPI } from "./api-client";
+import {
+  catalogFacetsQueryKey,
+  catalogPagesInfiniteQueryKey,
+  catalogSearchInfiniteQueryKey,
+  getCatalogPagesNextPageParam,
+} from "./catalog-query-keys";
 
 const BUSINESS_CATALOG_PAGE_SIZE = 40;
 
@@ -301,21 +307,9 @@ export function mergeCatalogSearchPages(
   return { businesses, services, products };
 }
 
-function catalogPageCountForKind(
-  page: CatalogSearchResponse,
-  kind: CatalogSearchKind,
-): number {
-  if (kind === "businesses") return page.businesses.length;
-  if (kind === "services") return page.services.length;
-  if (kind === "products") return page.products.length;
-  return (
-    page.businesses.length + page.services.length + page.products.length
-  );
-}
-
 export function useCatalogFacets() {
   return useQuery({
-    queryKey: ["catalog-facets"],
+    queryKey: catalogFacetsQueryKey(),
     queryFn: () => fetchAPI<CatalogFacetsResponse>("/catalog/facets"),
     staleTime: 5 * 60 * 1000,
   });
@@ -329,17 +323,14 @@ export function useInfiniteCatalogSearch({
   limit = CATALOG_HOME_PAGE_SIZE,
 }: CatalogSearchParams & { limit?: number }) {
   const trimmed = query.trim();
-  const categoryKey = (category ?? []).join("|");
-  const locationKey = (location ?? []).join("|");
   return useInfiniteQuery({
-    queryKey: [
-      "catalog-search",
+    queryKey: catalogSearchInfiniteQueryKey(
       trimmed,
       kind,
-      categoryKey,
-      locationKey,
+      category,
+      location,
       limit,
-    ],
+    ),
     queryFn: ({ pageParam }) =>
       fetchAPI<CatalogSearchResponse>(
         buildCatalogSearchUrl({
@@ -353,9 +344,7 @@ export function useInfiniteCatalogSearch({
       ),
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) =>
-      catalogPageCountForKind(lastPage, kind) < limit
-        ? undefined
-        : allPages.length,
+      getCatalogPagesNextPageParam(lastPage, allPages, kind, limit),
     enabled: trimmed.length >= CATALOG_SEARCH_QUERY_MIN,
   });
 }
@@ -367,10 +356,8 @@ export function useInfiniteCatalogPages({
   enabled = true,
   limit = CATALOG_HOME_PAGE_SIZE,
 }: CatalogBrowseParams & { enabled?: boolean } = {}) {
-  const categoryKey = (category ?? []).join("|");
-  const locationKey = (location ?? []).join("|");
   return useInfiniteQuery({
-    queryKey: ["catalog-pages", kind, categoryKey, locationKey, limit],
+    queryKey: catalogPagesInfiniteQueryKey(kind, category, location, limit),
     queryFn: ({ pageParam }) =>
       fetchAPI<CatalogPagesResponse>(
         buildCatalogPagesUrl({
@@ -383,9 +370,7 @@ export function useInfiniteCatalogPages({
       ),
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) =>
-      catalogPageCountForKind(lastPage, kind) < limit
-        ? undefined
-        : allPages.length,
+      getCatalogPagesNextPageParam(lastPage, allPages, kind, limit),
     staleTime: 60 * 1000,
     enabled,
   });

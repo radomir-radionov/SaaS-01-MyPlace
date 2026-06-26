@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
 import { CatalogSearchBusinessCard } from "@/domains/business/components/catalog-search-business-card";
+import { CATALOG_LCP_PRIORITY_CARD_COUNT } from "@/domains/business/components/business-catalogue-grid";
 import { buildExploreLocationHref } from "@/domains/business/lib/explore-slug";
 import type { CatalogSearchBusinessHit } from "@/domains/business/schemas";
 
@@ -109,9 +110,12 @@ export function ExploreLocationPageContent({
           <p className="text-brand-muted">{t("empty")}</p>
         ) : (
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {businesses.map((business) => (
+            {businesses.map((business, index) => (
               <li key={business.id}>
-                <CatalogSearchBusinessCard business={business} />
+                <CatalogSearchBusinessCard
+                  business={business}
+                  priority={index < CATALOG_LCP_PRIORITY_CARD_COUNT}
+                />
               </li>
             ))}
           </ul>

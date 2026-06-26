@@ -4,7 +4,7 @@ import { QueryProvider } from "@/shared/lib/query/query-provider";
 import { Toaster } from "@/shared/components/ui/sonner";
 import { getLocale } from "next-intl/server";
 import { DEFAULT_OG_IMAGE_PATH } from "@/shared/lib/seo/constants";
-import { getSiteUrl } from "@/shared/lib/site-url";
+import { getMetadataSiteUrl, joinSitePath } from "@/shared/lib/site-url";
 import "./globals.css";
 
 const interLatin = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -15,23 +15,27 @@ const defaultTitle = "MyPlace - Simple Pages for Services and Products";
 const defaultDescription =
   "Give every seller one clean page with their main info, services, and products—easy to share, easy to understand.";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(getSiteUrl()),
-  title: defaultTitle,
-  description: defaultDescription,
-  openGraph: {
+export async function generateMetadata(): Promise<Metadata> {
+  const siteUrl = await getMetadataSiteUrl();
+
+  return {
+    metadataBase: new URL(joinSitePath(siteUrl, "/")),
     title: defaultTitle,
     description: defaultDescription,
-    type: "website",
-    images: [{ url: DEFAULT_OG_IMAGE_PATH, alt: "MyPlace" }],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: defaultTitle,
-    description: defaultDescription,
-    images: [DEFAULT_OG_IMAGE_PATH],
-  },
-};
+    openGraph: {
+      title: defaultTitle,
+      description: defaultDescription,
+      type: "website",
+      images: [{ url: DEFAULT_OG_IMAGE_PATH, alt: "MyPlace" }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: defaultTitle,
+      description: defaultDescription,
+      images: [DEFAULT_OG_IMAGE_PATH],
+    },
+  };
+}
 
 export default async function RootLayout({
   children,
@@ -42,6 +46,9 @@ export default async function RootLayout({
   const inter = locale === "ru" ? interCyrillic : interLatin;
   return (
     <html lang={locale} className={`${inter.variable} ${outfit.variable}`}>
+      <head>
+        <link rel="preconnect" href="https://images.unsplash.com" />
+      </head>
       <body>
         <QueryProvider>
           <div className="mx-auto min-h-screen w-full max-w-app">

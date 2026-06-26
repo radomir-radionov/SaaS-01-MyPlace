@@ -1,20 +1,21 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 import { getBusinessById } from "@/domains/business/server";
 import { withLocalePrefix } from "@/shared/i18n/auth-paths";
 import { routing } from "@/shared/i18n/routing";
+import {
+  CATALOG_FACETS_CACHE_TAG,
+  CATALOG_PAGES_CACHE_TAG,
+} from "@/shared/lib/revalidation/public-catalog.constants";
 
-/** Public business profile + catalog item pages. */
-export const PUBLIC_CATALOG_REVALIDATE_SECONDS = 600;
-
-/** Business reviews page — fresher than the main profile cache. */
-export const PUBLIC_REVIEWS_REVALIDATE_SECONDS = 120;
-
-/** Explore location / category landing pages. */
-export const PUBLIC_EXPLORE_REVALIDATE_SECONDS = 600;
-
-/** Home shell when no catalog filters are present. */
-export const PUBLIC_HOME_REVALIDATE_SECONDS = 300;
+export {
+  CATALOG_FACETS_CACHE_TAG,
+  CATALOG_PAGES_CACHE_TAG,
+  PUBLIC_CATALOG_REVALIDATE_SECONDS,
+  PUBLIC_EXPLORE_REVALIDATE_SECONDS,
+  PUBLIC_HOME_REVALIDATE_SECONDS,
+  PUBLIC_REVIEWS_REVALIDATE_SECONDS,
+} from "@/shared/lib/revalidation/public-catalog.constants";
 
 export type RevalidateBusinessPublicPagesOptions = Readonly<{
   /** Bust home catalog ISR — use when listings enter/leave the public index. */
@@ -27,7 +28,13 @@ function revalidatePathForAllLocales(pathWithoutLocale: string) {
   }
 }
 
+function revalidateCatalogDataCache() {
+  revalidateTag(CATALOG_FACETS_CACHE_TAG, "max");
+  revalidateTag(CATALOG_PAGES_CACHE_TAG, "max");
+}
+
 export function revalidateHomePages() {
+  revalidateCatalogDataCache();
   revalidatePathForAllLocales("/");
 }
 
@@ -35,6 +42,7 @@ export function revalidateBusinessPublicPages(
   slug: string,
   options: RevalidateBusinessPublicPagesOptions = {},
 ) {
+  revalidateCatalogDataCache();
   revalidatePathForAllLocales(`/business/${slug}`);
   revalidatePathForAllLocales(`/business/${slug}/reviews`);
 

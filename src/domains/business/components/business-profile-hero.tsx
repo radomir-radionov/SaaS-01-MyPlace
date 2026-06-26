@@ -219,6 +219,7 @@ export function BusinessProfileCard({
             ? "min-w-[8.75rem] self-start px-4 py-2 text-sm font-semibold max-[648px]:w-full max-[648px]:min-w-0 max-[648px]:self-stretch sm:px-6"
             : "shrink-0 !px-4 !py-2",
         )}
+        data-cy="profile-message-btn"
       >
         <MessageSquare className="h-4 w-4 shrink-0" aria-hidden />
         <span>{t("profile.message")}</span>

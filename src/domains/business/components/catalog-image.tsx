@@ -28,6 +28,11 @@ export type CatalogImageProps = Readonly<{
   width?: number;
   height?: number;
   sizes?: string;
+  /** Eager-load above-the-fold LCP candidates (disables lazy loading). */
+  priority?: boolean;
+  /** Browser fetch hint — use `"high"` only for the single LCP image. */
+  fetchPriority?: "high" | "low" | "auto";
+  loading?: "eager" | "lazy";
   fallback?: ReactNode;
   onError?: () => void;
 }>;
@@ -41,10 +46,15 @@ export function CatalogImage({
   width,
   height,
   sizes = "(max-width: 768px) 100vw, 33vw",
+  priority = false,
+  fetchPriority,
+  loading,
   fallback,
   onError,
 }: CatalogImageProps) {
   const [failed, setFailed] = useState(false);
+  const resolvedFetchPriority =
+    fetchPriority ?? (priority ? ("high" as const) : undefined);
 
   if (failed) {
     return fallback ?? null;
@@ -63,6 +73,9 @@ export function CatalogImage({
           alt={alt}
           fill
           sizes={sizes}
+          priority={priority}
+          fetchPriority={resolvedFetchPriority}
+          loading={priority ? undefined : loading}
           referrerPolicy="no-referrer"
           className={cn("object-cover", className)}
           onError={handleError}
@@ -77,6 +90,9 @@ export function CatalogImage({
         width={width ?? 400}
         height={height ?? 300}
         sizes={sizes}
+        priority={priority}
+        fetchPriority={resolvedFetchPriority}
+        loading={priority ? undefined : loading}
         referrerPolicy="no-referrer"
         className={className}
         onError={handleError}
@@ -90,6 +106,8 @@ export function CatalogImage({
       src={src}
       alt={alt}
       referrerPolicy="no-referrer"
+      fetchPriority={resolvedFetchPriority}
+      loading={priority ? "eager" : loading}
       className={cn(
         fill && "absolute inset-0 h-full w-full object-cover",
         className,

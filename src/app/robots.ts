@@ -1,9 +1,9 @@
 import type { MetadataRoute } from "next";
 
-import { getSiteUrl } from "@/shared/lib/site-url";
+import { getMetadataSiteUrl, joinSitePath } from "@/shared/lib/site-url";
 
-export default function robots(): MetadataRoute.Robots {
-  const base = getSiteUrl().replace(/\/$/, "");
+export default async function robots(): Promise<MetadataRoute.Robots> {
+  const base = await getMetadataSiteUrl();
 
   return {
     rules: [
@@ -29,6 +29,6 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    sitemap: `${base}/sitemap.xml`,
+    sitemap: joinSitePath(base, "/sitemap.xml"),
   };
 }

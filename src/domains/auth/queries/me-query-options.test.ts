@@ -3,10 +3,15 @@ import { describe, expect, test } from "vitest";
 import { meQueryOptions } from "@/domains/auth/queries/me-query-options";
 
 describe("meQueryOptions", () => {
-  test("skips remount refetch when hydrated from RSC", () => {
-    const options = meQueryOptions(true);
+  test("skips remount refetch when hydrated from RSC with a signed-in user", () => {
+    const options = meQueryOptions(true, { id: "user-1" });
     expect(options.refetchOnMount).toBe(false);
     expect(options).not.toHaveProperty("initialData");
+  });
+
+  test("verifies guest RSC snapshots on mount", () => {
+    const options = meQueryOptions(true, null);
+    expect(options.refetchOnMount).toBe(true);
   });
 
   test("keeps previous data during background refetches", () => {

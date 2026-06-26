@@ -48,3 +48,9 @@ export const CATALOG_SEARCH_BUSINESS_GRID_CLASS =
 
 /** Grid cell — cards size themselves via aspect ratio; no row stretch. */
 export const CATALOG_SEARCH_GRID_CELL_CLASS = "min-w-0";
+
+/** Above-the-fold catalog cards that should eager-load (not lazy). */
+export const CATALOG_LCP_PRIORITY_CARD_COUNT = 6;
+
+/** Only the first card should use fetchPriority=high (single LCP candidate). */
+export const CATALOG_LCP_FETCH_PRIORITY_INDEX = 0;
