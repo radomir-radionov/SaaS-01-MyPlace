@@ -10,6 +10,7 @@ const accessMocks = vi.hoisted(() => ({
 const domainMocks = vi.hoisted(() => ({
   getProductsByBusinessId: vi.fn(),
   createProduct: vi.fn(),
+  getBusinessById: vi.fn(),
 }));
 
 const guardMocks = vi.hoisted(() => ({
@@ -25,6 +26,7 @@ vi.mock("@/app/api/_lib/owner-subscription-guards", () => ({
 vi.mock("@/domains/business/server", () => ({
   getProductsByBusinessId: domainMocks.getProductsByBusinessId,
   createProduct: domainMocks.createProduct,
+  getBusinessById: domainMocks.getBusinessById,
 }));
 
 import { GET, POST } from "./route";
@@ -32,6 +34,7 @@ import { GET, POST } from "./route";
 const product = {
   id: 1,
   businessId: 1,
+  slug: "shampoo",
   name: "Shampoo",
   description: "Organic shampoo",
   price: "12.5",
@@ -82,6 +85,7 @@ describe("POST /api/products", () => {
     });
     guardMocks.requireOwnerWithinProductLimit.mockResolvedValue({ ok: true });
     domainMocks.createProduct.mockResolvedValue(product);
+    domainMocks.getBusinessById.mockResolvedValue({ id: 1, slug: "demo-cafe" });
   });
 
   test("returns 401 when unauthorized", async () => {
@@ -101,6 +105,19 @@ describe("POST /api/products", () => {
   });
 
   test("creates product", async () => {
+    const response = await POST(
+      nextJsonRequest("/api/products", "POST", {
+        businessId: 1,
+        name: "Shampoo",
+        description: "Organic shampoo",
+        price: 12.5,
+      }),
+    );
+    expect(response.status).toBe(200);
+  });
+
+  test("creates product when business slug lookup fails", async () => {
+    domainMocks.getBusinessById.mockResolvedValue(null);
     const response = await POST(
       nextJsonRequest("/api/products", "POST", {
         businessId: 1,

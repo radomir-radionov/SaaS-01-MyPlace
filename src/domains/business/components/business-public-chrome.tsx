@@ -2,14 +2,17 @@
 
 import type { ReactNode } from "react";
 import { ArrowLeft, Heart } from "lucide-react";
+import { useCallback } from "react";
 import { useTranslations } from "next-intl";
-import { Link, useRouter } from "@/shared/i18n/navigation";
+import { useRouter } from "@/shared/i18n/navigation";
 import { AppLogo } from "@/shared/components/app-logo";
+import { navigateBack } from "@/shared/lib/history-back";
 import { cn } from "@/shared/lib/utils";
 
 export type BusinessPublicChromeProps = {
   showBack?: boolean;
-  backHref?: string;
+  /** Used only when browser history has no prior in-app page. */
+  backFallbackHref?: string;
   backLabel?: string;
   favoritesCount?: number;
   onFavoritesClick?: () => void;
@@ -24,7 +27,7 @@ const iconButtonClassName =
 
 export function BusinessPublicChrome({
   showBack = false,
-  backHref,
+  backFallbackHref = "/",
   backLabel,
   favoritesCount = 0,
   onFavoritesClick,
@@ -34,6 +37,10 @@ export function BusinessPublicChrome({
   const router = useRouter();
   const label = backLabel ?? t("back");
   const showFavorites = onFavoritesClick != null;
+
+  const handleBack = useCallback(() => {
+    navigateBack(router, backFallbackHref);
+  }, [router, backFallbackHref]);
 
   return (
     <header className="fixed inset-x-0 top-0 z-50 flex justify-center border-b border-brand-border bg-white/80 backdrop-blur-md">
@@ -51,7 +58,7 @@ export function BusinessPublicChrome({
               <Heart className="size-4" aria-hidden />
               {favoritesCount > 0 ? (
                 <span
-                  className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-accent px-1 text-[10px] font-bold text-white"
+                  className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-accent px-1 text-xs font-bold text-white"
                   aria-hidden
                 >
                   {favoritesCount > 99 ? "99+" : favoritesCount}
@@ -65,23 +72,14 @@ export function BusinessPublicChrome({
           ) : null}
 
           {showBack ? (
-            backHref ? (
-              <Link href={backHref} className={backButtonClassName}>
-                <ArrowLeft className="size-4" />
-                <span className="max-w-[9rem] truncate sm:max-w-none">
-                  {label}
-                </span>
-              </Link>
-            ) : (
-              <button
-                type="button"
-                onClick={() => router.back()}
-                className={cn(backButtonClassName)}
-              >
-                <ArrowLeft className="size-4" />
-                <span>{label}</span>
-              </button>
-            )
+            <button
+              type="button"
+              onClick={handleBack}
+              className={cn(backButtonClassName)}
+            >
+              <ArrowLeft className="size-4" />
+              <span className="max-w-[9rem] truncate sm:max-w-none">{label}</span>
+            </button>
           ) : null}
         </div>
       </nav>

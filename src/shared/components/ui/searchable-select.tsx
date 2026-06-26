@@ -20,7 +20,7 @@ import { cn } from "@/shared/lib/utils";
 
 /** Grayscale helper action in dropdown footers (e.g. “Can't find your category?”). */
 export const searchableSelectFooterActionClass =
-  "w-full cursor-pointer rounded-sm px-2 py-1.5 text-left text-sm font-medium text-muted-foreground hover:text-neutral-900 hover:underline";
+  "w-full cursor-pointer rounded-sm px-2 py-1.5 text-left text-sm font-medium text-muted-foreground hover:text-foreground hover:underline";
 
 type SearchableSelectProps = Readonly<{
   value: string;
@@ -500,8 +500,8 @@ export function SearchableSelect({
                 className={cn(
                   "relative flex cursor-pointer select-none items-center rounded-sm py-1.5 pl-2 pr-8 text-sm outline-none transition-colors duration-150",
                   isFirstPinned && index > 0 && "mt-1 border-t border-border pt-2",
-                  highlighted && "bg-neutral-100 text-foreground",
-                  !highlighted && "hover:bg-neutral-100 hover:text-foreground",
+                  highlighted && "bg-muted text-foreground",
+                  !highlighted && "hover:bg-muted hover:text-foreground",
                   entry.kind === "custom" && "text-muted-foreground",
                 )}
                 onMouseEnter={() => setHighlightIndex(index)}
@@ -554,9 +554,9 @@ export function SearchableSelect({
     >
       <div
         className={cn(
-          "flex h-9 w-full items-center gap-1.5 rounded-md border border-input bg-background py-2 text-sm shadow-sm ring-offset-background",
+          "flex h-9 w-full cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background py-2 text-sm shadow-sm ring-offset-background",
           triggerFitContent ? "px-2.5" : "px-3",
-          "focus-within:ring-1 focus-within:ring-inset focus-within:ring-neutral-400",
+          "focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring",
           disabled && "cursor-not-allowed opacity-50",
         )}
       >
@@ -621,7 +621,7 @@ export function SearchableSelect({
           tabIndex={-1}
           disabled={disabled}
           aria-hidden
-          className="shrink-0 rounded-sm text-muted-foreground hover:text-foreground disabled:pointer-events-none"
+          className="shrink-0 cursor-pointer rounded-sm text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:pointer-events-none"
           onClick={() => (open ? close() : openList())}
         >
           <ChevronDown

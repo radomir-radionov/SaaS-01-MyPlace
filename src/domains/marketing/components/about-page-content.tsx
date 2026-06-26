@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useSyncExternalStore } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 
 import { resolveUserRoleFromPublicUser } from "@/domains/auth/user-role";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
@@ -59,7 +58,7 @@ export function AboutPageContent() {
 
   return (
     <div className={cn(MARKETING_PAGE_CLASS, "flex flex-col font-sans")}>
-      <section className="border-b bg-background/80 pb-4 pt-2 md:pb-5 md:pt-3">
+      <section className="border-b bg-background/80 pb-3 pt-2 sm:pb-4 md:pb-5 md:pt-3">
         <div>
           <AboutAudiencePicker value={audience} onChange={handleAudienceChange} />
         </div>
@@ -67,25 +66,15 @@ export function AboutPageContent() {
 
       <AboutMissionStrip audience={audience} />
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={audience}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.25 }}
-        >
-          {audience === "owner" ? (
-            <AboutOwnerContent
-              isAuthenticated={isAuthenticated}
-              memberPrimaryHref={memberPrimaryHref}
-              compact
-            />
-          ) : (
-            <AboutClientContent isAuthenticated={isAuthenticated} compact />
-          )}
-        </motion.div>
-      </AnimatePresence>
+      {audience === "owner" ? (
+        <AboutOwnerContent
+          isAuthenticated={isAuthenticated}
+          memberPrimaryHref={memberPrimaryHref}
+          compact
+        />
+      ) : (
+        <AboutClientContent isAuthenticated={isAuthenticated} compact />
+      )}
     </div>
   );
 }

@@ -4,20 +4,20 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/shared/lib/utils";
 
 const buttonVariants = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-current",
+  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-medium transition-[color,background-color,border-color,box-shadow,filter] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0 [&_svg]:text-current",
   {
     variants: {
       variant: {
-        default: "brand-cta-gradient",
-        gradient: "brand-cta-gradient",
+        default: "brand-cta-gradient !text-white hover:!text-white [&_svg]:!text-white",
+        gradient: "brand-cta-gradient !text-white hover:!text-white [&_svg]:!text-white",
         destructive:
           "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
         outline:
-          "border border-neutral-200 bg-background text-foreground shadow-sm hover:bg-neutral-50 hover:text-foreground",
+          "border border-border bg-background text-foreground shadow-sm hover:bg-muted hover:text-foreground",
         secondary:
-          "border border-neutral-200 bg-neutral-100 text-neutral-900 shadow-sm hover:bg-neutral-200",
-        ghost: "text-foreground hover:bg-neutral-100 hover:text-foreground",
-        link: "h-auto min-h-0 p-0 text-neutral-900 shadow-none hover:text-neutral-600 hover:no-underline",
+          "border border-border bg-secondary text-secondary-foreground shadow-sm hover:bg-accent",
+        ghost: "text-foreground hover:bg-muted hover:text-foreground",
+        link: "h-auto min-h-0 p-0 text-foreground shadow-none hover:text-muted-foreground hover:no-underline",
       },
       size: {
         default: "h-10 px-5 py-2",
@@ -30,7 +30,7 @@ const buttonVariants = cva(
       {
         variant: "outline",
         class:
-          "disabled:!opacity-100 disabled:cursor-not-allowed disabled:bg-white disabled:text-neutral-400",
+          "disabled:!opacity-100 disabled:cursor-not-allowed disabled:bg-background disabled:text-muted-foreground/70",
       },
       {
         variant: "gradient",

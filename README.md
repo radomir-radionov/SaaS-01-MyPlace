@@ -50,6 +50,23 @@ Page-Builder/
 └── package.json
 ```
 
+## Documentation
+
+Human-readable guides with flow diagrams live in [`docs/`](docs/):
+
+| Doc | Topic |
+| --- | --- |
+| [docs/README.md](docs/README.md) | Index + architecture overview |
+| [docs/routing.md](docs/routing.md) | Locales, route groups, proxy, session gates |
+| [docs/auth.md](docs/auth.md) | Cookie sessions, `/api/auth/*` |
+| [docs/seo.md](docs/seo.md) | Metadata, sitemap, robots, indexability |
+| [docs/api-resources.md](docs/api-resources.md) | Every `/api/*` resource with flows |
+| [docs/roles.md](docs/roles.md) | Guest/client/owner/admin matrix |
+| [docs/chat.md](docs/chat.md) | Messaging & `/requests` inbox |
+| [docs/seller-pages.md](docs/seller-pages.md) | Owner `/pages` workspace |
+| [docs/database.md](docs/database.md) | Postgres schema & access model |
+| [docs/testing.md](docs/testing.md) | Vitest + Cypress |
+
 ## Architecture
 
 - **Domains** under `src/domains/<name>/` own UI (`components/`), client data access (`queries/`, `mutations/`), and server persistence (`server/`). Route Handlers under `src/app/api/` stay the **only** HTTP API surface; they validate input (Zod) and delegate to `server/` modules. **Supabase** (service-role server client from `src/shared/lib/supabase/`) is used **only** inside domain `server/` and Route Handlers—never in Client Components.
@@ -81,7 +98,7 @@ Request/response bodies are validated with Zod via shared insert schemas. In Nex
 
 ## Running the App
 
-**Prerequisites:** Node.js 20.9+.
+**Prerequisites:** Node.js 22.12+ or 24+ (CI uses Node 24).
 
 Without `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (or the legacy equivalents), the app serves **in-memory demo data** (e.g. slug `demo-cafe`). To use a real database, create a Supabase project, apply migrations, then set env vars below.
 
@@ -193,6 +210,8 @@ npm run e2e:open
 Legacy fallbacks (still supported): `NEXT_PUBLIC_SUPABASE_URL` for URL, `SUPABASE_SERVICE_ROLE_KEY` for the secret.
 
 Never expose `SUPABASE_SECRET_KEY` to the client or `NEXT_PUBLIC_*`.
+
+Before using a Supabase project for production, apply the RLS hardening migration and run the checks in [docs/supabase-production-rls.md](docs/supabase-production-rls.md).
 
 Google OAuth: add your site URLs under Supabase **Authentication → URL configuration → Redirect URLs**, including `http://localhost:3000/auth/callback` (default locale) and `http://localhost:3000/ru/auth/callback` (and production equivalents). The app builds the OAuth return path with `withLocalePrefix` so English has no URL prefix (`localePrefix: "as-needed"`).
 

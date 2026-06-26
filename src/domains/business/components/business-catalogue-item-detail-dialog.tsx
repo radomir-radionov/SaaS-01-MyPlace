@@ -1,12 +1,12 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ArrowLeft, ChevronRight, X } from "lucide-react";
+import { ArrowLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
 import {
   catalogPriceDetailClassName,
-  formatCataloguePrice,
+  formatCataloguePriceDisplay,
   getCatalogueItemCategory,
   UNCATEGORIZED,
   type CatalogueItem,
@@ -18,12 +18,17 @@ import { useBusinessReviews } from "@/domains/business/queries";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
-  DialogClose,
+  DialogCloseButton,
   DialogContent,
   DialogFooter,
-  DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
+import { DialogImageCloseFrame } from "@/shared/components/ui/dialog-image-close-frame";
+import {
+  popupDialogBodyClass,
+  popupDialogContentClass,
+  popupDialogFooterClass,
+} from "@/shared/components/ui/popup-layout";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { cn } from "@/shared/lib/utils";
 
@@ -36,8 +41,6 @@ export type BusinessCatalogueItemDetailDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   formatCategory: (category: string) => string;
-  onEdit?: () => void;
-  editLabel?: string;
   /** Add service/product to favorites when `canAddToFavorites` (signed-in client or owner). */
   onAddToFavorites?: (entry: CatalogueItem) => void;
   /** Add service/product to active requests when `canAddToRequest`. */
@@ -47,6 +50,9 @@ export type BusinessCatalogueItemDetailDialogProps = {
   openReviewsOnOpen?: boolean;
   focusReviewId?: number | null;
 };
+
+const DETAIL_THUMBNAIL_MAX = 6;
+const DETAIL_DIALOG_BTN = "!h-8 text-xs sm:!h-9 sm:text-sm";
 
 function CatalogueTagPill({
   children,
@@ -58,10 +64,10 @@ function CatalogueTagPill({
   return (
     <span
       className={cn(
-        "inline-flex w-fit rounded-full border px-3 py-1 font-mono text-[10px] font-black uppercase tracking-widest",
+        "inline-flex w-fit rounded-full border px-2.5 py-1 font-mono text-xs font-black uppercase tracking-wider sm:px-3 sm:tracking-widest",
         variant === "primary"
-          ? "border-brand-border bg-neutral-50 text-brand-muted"
-          : "catalog-category-pill px-3 py-1 font-mono text-[10px] font-black uppercase tracking-widest",
+          ? "border-brand-border bg-muted text-brand-muted"
+          : "catalog-category-pill px-2.5 py-1 font-mono text-xs font-black uppercase tracking-wider sm:px-3 sm:tracking-widest",
       )}
     >
       {children}
@@ -104,8 +110,6 @@ export function BusinessCatalogueItemDetailDialog({
   open,
   onOpenChange,
   formatCategory,
-  onEdit,
-  editLabel,
   onAddToFavorites,
   onAddToRequest,
   isFavorite = false,
@@ -136,6 +140,7 @@ export function BusinessCatalogueItemDetailDialog({
 
   if (entryKey !== prevEntryKey) {
     setPrevEntryKey(entryKey);
+    setActiveImageIndex(0);
     setShowReviews(shouldShowReviewsOnOpen);
     setIsDescriptionExpanded(false);
     setPrevShouldShowReviewsOnOpen(shouldShowReviewsOnOpen);
@@ -162,7 +167,7 @@ export function BusinessCatalogueItemDetailDialog({
         ? t("catalogue.inFavorites")
         : t("catalogue.addToFavorites")
       : isService
-        ? t("catalogue.book")
+        ? t("catalogue.addToRequest")
         : t("catalogue.purchase");
   const favoritesLabel = isFavorite
     ? t("catalogue.inFavorites")
@@ -170,7 +175,8 @@ export function BusinessCatalogueItemDetailDialog({
   const showDualActions = Boolean(onAddToRequest && onAddToFavorites);
   const requestCtaVariant = onAddToRequest ? "gradient" : "default";
   const requestCtaClassName = cn(
-    "catalog-card-cta h-11 !rounded-full text-sm",
+    "catalog-card-cta !rounded-full",
+    DETAIL_DIALOG_BTN,
     onAddToRequest && !isInRequest && "catalog-card-cta-request-inactive",
     onAddToRequest && isInRequest && "catalog-card-cta-saved",
   );
@@ -189,13 +195,21 @@ export function BusinessCatalogueItemDetailDialog({
   )
     .map((value) => value.trim())
     .filter(Boolean);
+  const thumbnailImages = allImages.slice(0, DETAIL_THUMBNAIL_MAX);
+  const hiddenImageCount = Math.max(0, allImages.length - DETAIL_THUMBNAIL_MAX);
+  const firstHiddenIndex = thumbnailImages.length;
   const activeImage = allImages[activeImageIndex] ?? allImages[0] ?? null;
   const activeImageFailed = activeImage
     ? failedImages.includes(activeImage)
     : false;
   const showImage = Boolean(activeImage) && !activeImageFailed;
   const description = item.description?.trim() ?? "";
-  const formattedPrice = formatCataloguePrice(item.price, undefined, item.currency);
+  const formattedPrice = formatCataloguePriceDisplay(
+    item.price,
+    t("catalogue.priceOnRequest"),
+    undefined,
+    item.currency,
+  );
   const hasItemRating = item.averageRating != null && item.reviewCount > 0;
   const statsAverageRating = reviewStats?.averageRating ?? null;
   const statsReviewCount = reviewStats?.totalCount ?? 0;
@@ -214,7 +228,7 @@ export function BusinessCatalogueItemDetailDialog({
   const descriptionText =
     isDescriptionExpanded || !hasLongDescription
       ? description
-      : `${description.slice(0, DESCRIPTION_PREVIEW_LIMIT).trimEnd()}...`;
+      : `${description.slice(0, DESCRIPTION_PREVIEW_LIMIT).trimEnd()}…`;
 
   const handlePrimaryAction = () => {
     if (onAddToRequest) {
@@ -241,11 +255,6 @@ export function BusinessCatalogueItemDetailDialog({
     onAddToFavorites(entry);
   };
 
-  const handleEdit = () => {
-    onEdit?.();
-    onOpenChange(false);
-  };
-
   return (
     <Dialog
       open={open && Boolean(entry)}
@@ -261,20 +270,22 @@ export function BusinessCatalogueItemDetailDialog({
     >
       <DialogContent
         className={cn(
-          "business-card !fixed !left-1/2 !top-1/2 !z-50 !h-[min(540px,calc(100vh-1.5rem))] !w-[min(626px,calc(100vw-1.5rem))] !max-w-[min(626px,calc(100vw-1.5rem))] !-translate-x-1/2 !-translate-y-1/2 gap-0 overflow-visible border-brand-border p-0 sm:rounded-2xl",
-          "[&>button:not([aria-label])]:hidden",
+          "business-card !fixed !left-1/2 !top-1/2 !z-50 !w-[min(626px,calc(100vw-1rem))] !max-w-[min(626px,calc(100vw-1rem))] !-translate-x-1/2 !-translate-y-1/2 !overflow-hidden !rounded-2xl border-brand-border sm:!w-[min(626px,calc(100vw-1.5rem))] sm:!max-w-[min(626px,calc(100vw-1.5rem))]",
+          popupDialogContentClass,
+          showReviews
+            ? "!h-[min(680px,calc(100vh-1.5rem))]"
+            : "!h-auto !max-h-[min(680px,calc(100vh-1.5rem))]",
         )}
       >
         <DialogTitle className="sr-only">
           {showReviews ? t("catalogue.detail.reviewsTitle") : item.name}
         </DialogTitle>
-        <DialogClose
-          className="absolute -top-5 right-2 z-30 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-brand-border bg-background/95 text-brand-muted shadow-sm backdrop-blur transition-colors hover:bg-neutral-100 hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2"
-          aria-label={t("catalogue.detail.close")}
+        <div
+          className={cn(
+            "overflow-hidden rounded-b-2xl",
+            showReviews ? "flex min-h-0 flex-1 flex-col" : "max-h-[min(680px,calc(100vh-1.5rem))]",
+          )}
         >
-          <X className="h-4 w-4" />
-        </DialogClose>
-        <div className="h-full overflow-hidden sm:rounded-2xl">
           {showReviews ? (
             <BusinessCatalogueReviewsPanel
               businessId={businessId}
@@ -296,57 +307,150 @@ export function BusinessCatalogueItemDetailDialog({
                   <ArrowLeft className="size-3.5" />
                 </Button>
               }
+              headerEnd={
+                <DialogCloseButton
+                  aria-label={t("catalogue.detail.close")}
+                  className="focus-visible:ring-offset-0"
+                />
+              }
             />
           ) : (
-            <div className="grid h-full grid-cols-1 overflow-y-auto md:overflow-hidden">
-              <div className="flex h-full min-h-0 flex-col md:overflow-y-auto">
-                <div className="flex h-full flex-col p-6">
-                  <div className="grid gap-4 sm:grid-cols-[minmax(0,250px)_minmax(0,1fr)]">
-                    <div className="overflow-hidden rounded-xl border border-brand-border bg-neutral-100">
-                      <div className="aspect-[3/4] w-full">
-                        {showImage ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={activeImage!}
-                            alt={item.name}
-                            referrerPolicy="no-referrer"
-                            className="h-full w-full object-cover"
-                            onError={() => {
-                              if (!activeImage) return;
-                              setFailedImages((current) =>
-                                current.includes(activeImage)
-                                  ? current
-                                  : [...current, activeImage],
-                              );
-                            }}
-                          />
-                        ) : (
-                          <CatalogMediaPlaceholder
-                            variant={isService ? "service" : "product"}
-                          />
-                        )}
-                      </div>
-                    </div>
+            <div className={cn(popupDialogBodyClass, "max-h-[min(680px,calc(100vh-1.5rem))] pt-4")}>
+              <div className="flex min-h-0 flex-col gap-4 pb-4">
+                  <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:justify-center">
+                    {allImages.length > 1 ? (
+                      <div className="flex w-9 shrink-0 flex-col gap-1 sm:w-10">
+                        {thumbnailImages.map((imageUrl, index) => {
+                          const isOverflowSlot =
+                            hiddenImageCount > 0 &&
+                            index === thumbnailImages.length - 1;
+                          const isViewingHiddenImage =
+                            activeImageIndex >= firstHiddenIndex;
+                          const displayImageUrl = isOverflowSlot
+                            ? isViewingHiddenImage
+                              ? (allImages[activeImageIndex] ?? imageUrl)
+                              : (allImages[firstHiddenIndex] ?? imageUrl)
+                            : imageUrl;
+                          const isActive = isOverflowSlot
+                            ? isViewingHiddenImage
+                            : activeImageIndex === index;
 
-                    <DialogHeader className="space-y-3 text-left">
+                          return (
+                            <button
+                              key={`${imageUrl}-${index}`}
+                              type="button"
+                              className={cn(
+                                "relative aspect-square w-full shrink-0 overflow-hidden rounded-md border transition-[border-color,box-shadow] duration-200",
+                                isActive
+                                  ? "border-brand-text shadow-sm"
+                                  : "border-brand-border hover:border-brand-muted",
+                              )}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                if (isOverflowSlot && hiddenImageCount > 0) {
+                                  setActiveImageIndex((current) => {
+                                    if (current < firstHiddenIndex) {
+                                      return firstHiddenIndex;
+                                    }
+                                    return current + 1 < allImages.length
+                                      ? current + 1
+                                      : firstHiddenIndex;
+                                  });
+                                  return;
+                                }
+                                setActiveImageIndex(index);
+                              }}
+                              aria-label={
+                                isOverflowSlot
+                                  ? t("catalogue.detail.moreImages", {
+                                      count: hiddenImageCount,
+                                    })
+                                  : t("catalogue.detail.openImage", {
+                                      index: index + 1,
+                                    })
+                              }
+                            >
+                              {failedImages.includes(displayImageUrl) ? (
+                                <CatalogMediaPlaceholder
+                                  variant={isService ? "service" : "product"}
+                                  className="h-full w-full bg-muted"
+                                  iconClassName="size-3 opacity-60 sm:size-4"
+                                />
+                              ) : (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img
+                                  src={displayImageUrl}
+                                  alt=""
+                                  className="h-full w-full object-cover"
+                                  referrerPolicy="no-referrer"
+                                  onError={() => {
+                                    setFailedImages((current) =>
+                                      current.includes(displayImageUrl)
+                                        ? current
+                                        : [...current, displayImageUrl],
+                                    );
+                                  }}
+                                />
+                              )}
+                              {isOverflowSlot && !isViewingHiddenImage ? (
+                                <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/55 text-xs font-semibold text-white">
+                                  +{hiddenImageCount}
+                                </span>
+                              ) : null}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                    <div className="w-[300px] min-w-[300px] shrink-0">
+                      <DialogImageCloseFrame
+                        closeLabel={t("catalogue.detail.close")}
+                        className="w-full overflow-hidden rounded-xl border border-brand-border bg-muted"
+                      >
+                        <div className="aspect-[3/4] w-full">
+                          {showImage ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={activeImage!}
+                              alt={item.name}
+                              referrerPolicy="no-referrer"
+                              className="h-full w-full object-cover"
+                              onError={() => {
+                                if (!activeImage) return;
+                                setFailedImages((current) =>
+                                  current.includes(activeImage)
+                                    ? current
+                                    : [...current, activeImage],
+                                );
+                              }}
+                            />
+                          ) : (
+                            <CatalogMediaPlaceholder
+                              variant={isService ? "service" : "product"}
+                            />
+                          )}
+                        </div>
+                      </DialogImageCloseFrame>
+                    </div>
+                  </div>
+
+                  <div className="flex min-w-0 flex-col space-y-2 sm:space-y-3">
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex min-w-0 flex-wrap items-center gap-2">
                           <CatalogueTagPill variant="primary">{typeLabel}</CatalogueTagPill>
                           <CatalogueTagPill variant="secondary">{categoryLabel}</CatalogueTagPill>
                         </div>
-                        {formattedPrice ? (
-                          <span
-                            className={cn(
-                              catalogPriceDetailClassName,
-                              "text-3xl font-black leading-none",
-                            )}
-                          >
-                            {formattedPrice}
-                          </span>
-                        ) : null}
+                        <span
+                          className={cn(
+                            catalogPriceDetailClassName,
+                            "text-xl font-black leading-none min-[375px]:text-2xl sm:text-3xl",
+                          )}
+                        >
+                          {formattedPrice}
+                        </span>
                       </div>
                       <div className="flex items-center justify-between gap-4">
-                        <h2 className="min-w-0 flex-1 truncate text-xl font-bold tracking-tight text-brand-text sm:text-2xl">
+                        <h2 className="min-w-0 flex-1 text-balance text-lg font-bold tracking-tight text-brand-text min-[375px]:text-xl sm:text-2xl">
                           {item.name}
                         </h2>
                       </div>
@@ -390,88 +494,41 @@ export function BusinessCatalogueItemDetailDialog({
                           </Button>
                         }
                       />
-                      {allImages.length > 1 ? (
-                        <div className="flex w-full flex-wrap items-center justify-center gap-2 pt-1">
-                          {allImages.map((imageUrl, index) => (
-                            <button
-                              key={imageUrl}
+                      {description ? (
+                        <p className="text-sm leading-relaxed text-brand-muted">
+                          {descriptionText}{" "}
+                          {hasLongDescription ? (
+                            <Button
                               type="button"
-                              className={cn(
-                                "relative h-14 w-10 shrink-0 origin-center overflow-hidden rounded-md border transition-[transform,border-color,box-shadow] duration-200",
-                                activeImage === imageUrl
-                                  ? "z-10 scale-110 border-brand-text shadow-sm"
-                                  : "border-brand-border hover:border-brand-muted",
-                              )}
-                              onClick={() => setActiveImageIndex(index)}
-                              aria-label={`Open image ${index + 1}`}
+                              variant="ghost"
+                              className="inline h-auto px-0 text-sm font-medium text-primary hover:bg-transparent hover:text-primary/80"
+                              onClick={() =>
+                                setIsDescriptionExpanded((current) => !current)
+                              }
                             >
-                              {failedImages.includes(imageUrl) ? (
-                                <CatalogMediaPlaceholder
-                                  variant={isService ? "service" : "product"}
-                                  className="h-full w-full bg-neutral-100"
-                                  iconClassName="size-4 opacity-60"
-                                />
-                              ) : (
-                                // eslint-disable-next-line @next/next/no-img-element
-                                <img
-                                  src={imageUrl}
-                                  alt=""
-                                  className="h-full w-full object-cover"
-                                  referrerPolicy="no-referrer"
-                                  onError={() => {
-                                    setFailedImages((current) =>
-                                      current.includes(imageUrl)
-                                        ? current
-                                        : [...current, imageUrl],
-                                    );
-                                  }}
-                                />
-                              )}
-                            </button>
-                          ))}
-                        </div>
+                              {isDescriptionExpanded
+                                ? t("catalogue.detail.showLess")
+                                : t("catalogue.detail.showMore")}
+                            </Button>
+                          ) : null}
+                        </p>
                       ) : null}
-                    </DialogHeader>
-                  </div>
-
-                  <div className="mt-4 pr-1">
-                    {description ? (
-                      <p
-                        className="text-sm leading-relaxed text-brand-muted"
-                      >
-                        {descriptionText}{" "}
-                        {hasLongDescription ? (
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            className="inline h-auto px-0 text-sm font-medium text-primary hover:bg-transparent hover:text-primary/80"
-                            onClick={() =>
-                              setIsDescriptionExpanded((current) => !current)
-                            }
-                          >
-                            {isDescriptionExpanded
-                              ? t("catalogue.detail.showLess")
-                              : t("catalogue.detail.showMore")}
-                          </Button>
-                        ) : null}
-                      </p>
-                    ) : (
-                      <span className="block h-[1.5rem]" aria-hidden />
-                    )}
                   </div>
 
                   <DialogFooter
                     className={cn(
-                      "mt-auto border-t border-brand-border pt-4 sm:justify-stretch",
-                      (onEdit || showDualActions) && "flex flex-col gap-2 sm:flex-col",
+                      popupDialogFooterClass,
+                      "mt-auto border-t-0 px-0 pb-0 pt-2 sm:justify-stretch sm:pt-3",
+                      showDualActions && "flex flex-col gap-1.5 sm:flex-col",
                     )}
                   >
                     {showDualActions ? (
                       <>
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5 sm:gap-2">
                           <Button
                             type="button"
                             variant={requestCtaVariant}
+                            size="sm"
                             className={cn("flex-1", requestCtaClassName)}
                             onClick={handlePrimaryAction}
                           >
@@ -481,6 +538,7 @@ export function BusinessCatalogueItemDetailDialog({
                             isFavorite={isFavorite}
                             onToggle={handleAddToFavorites}
                             placement="inline"
+                            className="h-8 w-8 sm:h-9 sm:w-9 [&_svg]:h-3.5 [&_svg]:w-3.5"
                           />
                         </div>
                       </>
@@ -488,28 +546,21 @@ export function BusinessCatalogueItemDetailDialog({
                       <Button
                         type="button"
                         variant={onAddToRequest ? requestCtaVariant : "default"}
+                        size="sm"
                         className={
                           onAddToRequest
                             ? requestCtaClassName
-                            : "business-btn-primary h-11 w-full text-sm font-bold uppercase tracking-widest"
+                            : cn(
+                                "business-btn-primary w-full font-bold uppercase tracking-widest",
+                                DETAIL_DIALOG_BTN,
+                              )
                         }
                         onClick={handlePrimaryAction}
                       >
                         {ctaLabelNode}
                       </Button>
                     )}
-                    {onEdit && editLabel ? (
-                        <Button
-                          type="button"
-                          variant="outline"
-                          className="h-11 w-full text-sm font-bold uppercase tracking-widest"
-                          onClick={handleEdit}
-                        >
-                          {editLabel}
-                        </Button>
-                    ) : null}
                   </DialogFooter>
-                </div>
               </div>
             </div>
           )}

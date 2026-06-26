@@ -4,11 +4,17 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 
 import { BusinessCategorySelect } from "@/domains/business/components/business-category-select";
+import { BusinessLogoAvatar } from "@/domains/business/components/business-brand-image";
 import {
   dashboardDialogFormStackClass,
-  dashboardDialogPrimaryButtonClass,
+  dashboardDialogBodyScrollClass,
+  dashboardDialogFooterClass,
+  dashboardDialogHeaderClass,
 } from "@/domains/business/components/dashboard-dialog-styles";
-import type { BusinessBasicsDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
+import type {
+  BusinessBasicsDraft,
+  BusinessBrandDraft,
+} from "@/domains/business/hooks/use-dashboard-page-business-draft";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -16,7 +22,11 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from "@/shared/components/ui/dialog";
+import {
+  popupDialogContentClass,
+} from "@/shared/components/ui/popup-layout";
 import { BusinessAddressLocationPicker } from "@/domains/business/components/business-address-location-picker";
 import { BUSINESS_DESCRIPTION_MAX_LENGTH } from "@/domains/business/schemas";
 import { Input } from "@/shared/components/ui/input";
@@ -28,27 +38,34 @@ type DashboardPageBasicsEditDialogProps = Readonly<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
   slug: string;
+  businessId: number;
+  previewOnly?: boolean;
   draft: BusinessBasicsDraft;
+  brandDraft: BusinessBrandDraft;
   onDraftChange: (draft: BusinessBasicsDraft) => void;
-  onSave: (draft: BusinessBasicsDraft) => Promise<void>;
+  onSave: (draft: BusinessBasicsDraft, logo: string) => Promise<void>;
   isSaving: boolean;
 }>;
 
 function DashboardPageBasicsEditForm({
   slug,
   draft,
+  brandDraft,
   onDraftChange,
   onSave,
   onOpenChange,
   isSaving,
-}: Omit<DashboardPageBasicsEditDialogProps, "open">) {
+}: Omit<DashboardPageBasicsEditDialogProps, "open" | "businessId" | "previewOnly">) {
   const t = useTranslations("dashboard.pages.workspace");
   const [local, setLocal] = useState(draft);
+  const [logoUrl] = useState(brandDraft.logo);
+
+  const isBusy = isSaving;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     onDraftChange(local);
-    await onSave(local);
+    await onSave(local, logoUrl);
     onOpenChange(false);
   }
 
@@ -57,11 +74,34 @@ function DashboardPageBasicsEditForm({
       onSubmit={(e) => void handleSubmit(e)}
       className="flex max-h-[90vh] min-h-0 flex-col overflow-hidden"
     >
-      <DialogHeader className="shrink-0 px-6 pb-4 pt-6">
-        <DialogTitle>{t("sectionBasics")}</DialogTitle>
+      <DialogHeader className={dashboardDialogHeaderClass}>
+        <DialogTitleRow>
+          <DialogTitle>{t("sectionBasics")}</DialogTitle>
+        </DialogTitleRow>
       </DialogHeader>
-      <div className="min-h-0 flex-1 overflow-y-auto px-6">
+      <div className={dashboardDialogBodyScrollClass}>
         <div className={dashboardDialogFormStackClass}>
+          <div className="grid gap-2">
+            <Label id="basics-logo-label">{t("logoLabel")}</Label>
+            <div
+              className="relative size-[300px] min-h-[300px] min-w-[300px] shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-white shadow-sm md:rounded-3xl"
+              aria-labelledby="basics-logo-label"
+            >
+              {logoUrl.trim().length > 0 ? (
+                <BusinessLogoAvatar
+                  src={logoUrl}
+                  name={local.name}
+                  alt={local.name}
+                  initialClassName="text-6xl"
+                  className="size-full object-cover"
+                />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-muted text-6xl font-bold text-brand-muted">
+                  {local.name.charAt(0) || "?"}
+                </div>
+              )}
+            </div>
+          </div>
           <div className="grid gap-2">
             <Label>{t("nameLabel")}</Label>
             <Input
@@ -108,24 +148,24 @@ function DashboardPageBasicsEditForm({
               onChange={(address) =>
                 setLocal((s) => ({ ...s, address }))
               }
-              disabled={isSaving}
+              disabled={isBusy}
             />
           </div>
         </div>
       </div>
-      <DialogFooter className="shrink-0 gap-2 border-t bg-background px-6 pb-6 pt-4 sm:gap-0">
+      <DialogFooter className={dashboardDialogFooterClass}>
         <Button
           type="button"
           variant="outline"
           onClick={() => onOpenChange(false)}
+          disabled={isBusy}
         >
           {t("cancel")}
         </Button>
         <Button
           type="submit"
-          variant="outline"
-          className={dashboardDialogPrimaryButtonClass}
-          disabled={isSaving}
+          variant="gradient"
+          disabled={isBusy}
         >
           {isSaving ? t("saving") : t("saveSection")}
         </Button>
@@ -137,18 +177,20 @@ function DashboardPageBasicsEditForm({
 export function DashboardPageBasicsEditDialog({
   open,
   onOpenChange,
+  draft,
+  brandDraft,
   ...formProps
 }: DashboardPageBasicsEditDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("max-w-lg gap-0 overflow-hidden p-0")}>
-        {open ? (
-          <DashboardPageBasicsEditForm
-            key="editing"
-            onOpenChange={onOpenChange}
-            {...formProps}
-          />
-        ) : null}
+      <DialogContent className={cn("max-w-lg rounded-xl", popupDialogContentClass)}>
+        <DashboardPageBasicsEditForm
+          key={`${draft.name}\0${brandDraft.logo}`}
+          onOpenChange={onOpenChange}
+          draft={draft}
+          brandDraft={brandDraft}
+          {...formProps}
+        />
       </DialogContent>
     </Dialog>
   );

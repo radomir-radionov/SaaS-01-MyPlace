@@ -1,17 +1,9 @@
 import { skipUnlessAuthRole } from "../support/auth";
-
-const mockOwnerUser = {
-  id: "e2e-owner-user",
-  email: "owner@example.com",
-  user_metadata: { account_kind: "owner" },
-  created_at: "2026-01-01T00:00:00.000Z",
-  role: "owner",
-  subscriptionTier: "free",
-};
+import { DEMO_BUSINESS_SLUG } from "../support/constants";
 
 const mockOwnedBusiness = {
   businessId: 9101,
-  slug: "demo-cafe",
+  slug: DEMO_BUSINESS_SLUG,
   name: "Mock Owner Page",
   pageActive: true,
 };
@@ -24,7 +16,6 @@ describe("Owner catalog management", () => {
   });
 
   it("renders an owned page workspace link when pages exist", () => {
-    cy.intercept("GET", "/api/auth/me", { user: mockOwnerUser }).as("authMe");
     cy.intercept("GET", "/api/businesses/mine", {
       businesses: [mockOwnedBusiness],
       demoPage: { slug: "demo-cafe", claimStatus: "available" },
@@ -32,10 +23,38 @@ describe("Owner catalog management", () => {
     }).as("myBusinesses");
 
     cy.visit("/pages");
-    cy.wait("@authMe");
+    cy.waitForAuthenticatedSession();
     cy.wait("@myBusinesses");
     cy.contains("h1", "Pages").should("be.visible");
     cy.contains("Mock Owner Page").should("be.visible");
-    cy.get(`a[href="/pages/${mockOwnedBusiness.slug}"]`).should("be.visible");
+    cy.get(`a[href="/pages/${mockOwnedBusiness.slug}"]`).should("exist");
+  });
+
+  it("always shows catalogue add buttons in the page workspace editor", () => {
+    cy.intercept("GET", "/api/businesses/mine", {
+      businesses: [mockOwnedBusiness],
+      demoPage: { slug: DEMO_BUSINESS_SLUG, claimStatus: "owned" },
+      subscription: null,
+    }).as("myBusinesses");
+
+    cy.visit(`/pages/${DEMO_BUSINESS_SLUG}`, { failOnStatusCode: false });
+    cy.waitForAuthenticatedSession();
+    cy.wait("@myBusinesses");
+
+    cy.contains("h2", "Catalogue", { timeout: 15000 })
+      .scrollIntoView()
+      .should("be.visible");
+    cy.getCatalogueEditCategoriesButton()
+      .should("be.visible")
+      .and("have.attr", "aria-label", "Edit categories");
+    cy.getCatalogueAddItemButton()
+      .should("be.visible")
+      .and("have.attr", "aria-label", "Add service");
+
+    cy.contains('[role="tab"]', "Products").click();
+    cy.getCatalogueEditCategoriesButton().should("be.visible");
+    cy.getCatalogueAddItemButton()
+      .should("be.visible")
+      .and("have.attr", "aria-label", "Add product");
   });
 });

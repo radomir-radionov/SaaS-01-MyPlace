@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ import { useClientRequests } from "@/domains/business/hooks/use-client-requests"
 import { catalogItemStorageKey, parseCatalogItemStorageKey } from "@/domains/business/catalog-item-storage-key";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { Button } from "@/shared/components/ui/button";
+import { DataLoadError } from "@/shared/components/data-load-error";
 import {
   useBusinessBySlug,
   useInfiniteProductsByBusinessId,
@@ -51,6 +52,9 @@ export type BusinessPublicPageContentProps = Readonly<{
   editable?: boolean;
   /** Editor UI without persisting changes (shared demo preview). */
   previewOnly?: boolean;
+  initialBusiness?: BusinessPublic;
+  initialServices?: Service[];
+  initialProducts?: Product[];
 }>;
 
 export function BusinessPublicPageContent({
@@ -58,13 +62,19 @@ export function BusinessPublicPageContent({
   embedded = false,
   editable = false,
   previewOnly = false,
+  initialBusiness,
+  initialServices,
+  initialProducts,
 }: BusinessPublicPageContentProps) {
   const t = useTranslations("business");
+  const tRetry = useTranslations("errorPage");
   const router = useRouter();
   const access = useConsumerAccess();
   const clientFavorites = useClientFavorites();
   const clientRequests = useClientRequests();
-  const { data: business, isLoading, error } = useBusinessBySlug(slug);
+  const { data: business, isLoading, error } = useBusinessBySlug(slug, {
+    initialData: initialBusiness,
+  });
   const {
     isFollowing: businessIsFollowing,
     followersCount,
@@ -78,21 +88,44 @@ export function BusinessPublicPageContent({
     enabled: Boolean(business && access.canFollowBusiness && !access.isGuest),
   });
 
-  const servicesAll = useServicesByBusinessId(business?.id);
-  const productsAll = useProductsByBusinessId(business?.id);
+  const servicesAll = useServicesByBusinessId(business?.id, {
+    initialData: initialServices,
+  });
+  const productsAll = useProductsByBusinessId(business?.id, {
+    initialData: initialProducts,
+  });
   const servicesInfinite = useInfiniteServicesByBusinessId(business?.id, {
     enabled: !editable,
+    initialData: initialServices,
   });
   const productsInfinite = useInfiniteProductsByBusinessId(business?.id, {
     enabled: !editable,
+    initialData: initialProducts,
   });
 
-  const services = editable
-    ? (servicesAll.data ?? [])
-    : (servicesInfinite.data?.pages.flat() ?? []);
-  const productsList = editable
-    ? (productsAll.data ?? [])
-    : (productsInfinite.data?.pages.flat() ?? []);
+  const services = useMemo(
+    () =>
+      editable
+        ? (servicesAll.data ?? [])
+        : (servicesInfinite.data?.pages.flat() ?? []),
+    [editable, servicesAll.data, servicesInfinite.data?.pages],
+  );
+  const productsList = useMemo(
+    () =>
+      editable
+        ? (productsAll.data ?? [])
+        : (productsInfinite.data?.pages.flat() ?? []),
+    [editable, productsAll.data, productsInfinite.data?.pages],
+  );
+
+  const catalogueLoadError =
+    !editable &&
+    (servicesInfinite.isError || productsInfinite.isError);
+
+  const handleRetryCatalogue = useCallback(() => {
+    void servicesInfinite.refetch();
+    void productsInfinite.refetch();
+  }, [servicesInfinite, productsInfinite]);
 
   const selectionCount = clientFavorites.itemKeys.length;
 
@@ -279,7 +312,18 @@ export function BusinessPublicPageContent({
 
       {isLoading ? (
         <BusinessPublicPageSkeleton showChrome={showChrome} />
-      ) : error || !business ? (
+      ) : error ? (
+        <div className="flex min-h-[50vh] items-center justify-center py-16">
+          <div className="text-center">
+            <DataLoadError
+              title={t("serverError")}
+              retryLabel={tRetry("tryAgain")}
+              onRetry={() => window.location.reload()}
+              className="text-left"
+            />
+          </div>
+        </div>
+      ) : !business ? (
         <div className="flex min-h-[50vh] items-center justify-center py-16">
           <div className="text-center">
             <p className="mb-4 text-brand-muted">{t("notFound")}</p>
@@ -314,6 +358,8 @@ export function BusinessPublicPageContent({
           isLoadingProducts={productsInfinite.isLoading}
           isLoadingMoreServices={servicesInfinite.isFetchingNextPage}
           isLoadingMoreProducts={productsInfinite.isFetchingNextPage}
+          catalogueLoadError={catalogueLoadError}
+          onRetryCatalogue={handleRetryCatalogue}
           isFollowing={businessIsFollowing}
           followersCount={followersCount}
           isFollowersCountPending={isFollowersCountPending}
@@ -352,6 +398,8 @@ type PageBodyProps = Readonly<{
   isLoadingProducts?: boolean;
   isLoadingMoreServices?: boolean;
   isLoadingMoreProducts?: boolean;
+  catalogueLoadError?: boolean;
+  onRetryCatalogue?: () => void;
 }>;
 
 function ReadOnlyBusinessPageBody({
@@ -369,6 +417,8 @@ function ReadOnlyBusinessPageBody({
   isLoadingProducts,
   isLoadingMoreServices,
   isLoadingMoreProducts,
+  catalogueLoadError,
+  onRetryCatalogue,
   isFollowing,
   followersCount,
   isFollowersCountPending,
@@ -418,8 +468,6 @@ function ReadOnlyBusinessPageBody({
           <BusinessLocationExperienceSection
             business={business}
             slug={slug}
-            services={services}
-            products={productsList}
           />
           <BusinessCatalogueSection
             businessId={business.id}
@@ -435,6 +483,8 @@ function ReadOnlyBusinessPageBody({
             isLoadingProducts={isLoadingProducts}
             isLoadingMoreServices={isLoadingMoreServices}
             isLoadingMoreProducts={isLoadingMoreProducts}
+            catalogueLoadError={catalogueLoadError}
+            onRetryCatalogue={onRetryCatalogue}
             onAddToFavorites={onAddToFavorites}
             onAddToRequest={onAddToRequest}
             isFavorite={isFavorite}

@@ -43,6 +43,7 @@ export function toBusinessPublic(business: Business): BusinessPublic {
 export type Service = {
   id: number;
   businessId: number;
+  slug: string;
   name: string;
   description: string;
   price: string;
@@ -59,6 +60,7 @@ export type Service = {
 export type Product = {
   id: number;
   businessId: number;
+  slug: string;
   name: string;
   description: string;
   price: string;
@@ -122,6 +124,7 @@ const catalogImagesField = z.array(z.string().trim().min(1)).max(6);
 
 export const insertServiceSchema = z.object({
   businessId: z.number().int(),
+  slug: z.string().trim().min(1).max(48).optional(),
   name: z.string(),
   description: z.string().trim().max(CATALOG_ITEM_DESCRIPTION_MAX_LENGTH),
   price: priceField,
@@ -137,6 +140,7 @@ export type InsertService = z.infer<typeof insertServiceSchema>;
 
 export const insertProductSchema = z.object({
   businessId: z.number().int(),
+  slug: z.string().trim().min(1).max(48).optional(),
   name: z.string(),
   description: z.string().trim().max(CATALOG_ITEM_DESCRIPTION_MAX_LENGTH),
   price: priceField,

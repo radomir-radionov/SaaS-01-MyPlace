@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useQueries } from "@tanstack/react-query";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import {
@@ -74,6 +74,10 @@ export function useResolvedCatalogItemKeys(keys: readonly string[]) {
   const isLoading = queries.some((q) => q.isPending);
   const isError = queries.some((q) => q.isError);
 
+  const refetch = useCallback(() => {
+    void Promise.all(queries.map((query) => query.refetch()));
+  }, [queries]);
+
   const { entries, missingCount } = useMemo(() => {
     const payloadById = new Map<number, BusinessCatalogPayload>();
     for (let i = 0; i < businessIds.length; i++) {
@@ -104,5 +108,14 @@ export function useResolvedCatalogItemKeys(keys: readonly string[]) {
     return { entries: resolved, missingCount: missing };
   }, [keys, businessIds, queries, parsedCount]);
 
-  return { entries, missingCount, isLoading, isError };
+  const businessesById = useMemo(() => {
+    const map = new Map<number, BusinessPublic>();
+    for (let i = 0; i < businessIds.length; i++) {
+      const data = queries[i]?.data;
+      if (data) map.set(businessIds[i]!, data.business);
+    }
+    return map;
+  }, [businessIds, queries]);
+
+  return { entries, missingCount, isLoading, isError, refetch, businessesById };
 }

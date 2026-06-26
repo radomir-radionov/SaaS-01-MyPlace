@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 
+import { useDeleteAccount } from "@/domains/auth/mutations/use-delete-account";
 import { useUpdateProfile } from "@/domains/auth/mutations/use-update-profile";
 import { useUploadProfileAvatar } from "@/domains/auth/mutations/use-upload-profile-avatar";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
@@ -28,9 +29,25 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTitleRow,
+} from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Skeleton } from "@/shared/components/ui/skeleton";
+import { useRouter } from "@/shared/i18n/navigation";
+import {
+  popupDialogBodyClass,
+  popupDialogContentClass,
+  popupDialogFooterClass,
+  popupDialogHeaderClass,
+} from "@/shared/components/ui/popup-layout";
 import { cn } from "@/shared/lib/utils";
 
 const AVATAR_INPUT_ID = "profile-avatar-input";
@@ -53,6 +70,8 @@ function avatarFileError(
 
 function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
   const t = useTranslations("dashboard.profile");
+  const router = useRouter();
+  const deleteAccount = useDeleteAccount();
   const updateProfile = useUpdateProfile();
   const uploadAvatar = useUploadProfileAvatar();
   const role = resolveUserRoleFromPublicUser(user);
@@ -75,6 +94,8 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
 
   const [pendingAvatarFile, setPendingAvatarFile] = React.useState<File | null>(null);
   const [isSavingProfile, setIsSavingProfile] = React.useState(false);
+  const [deleteDialogOpen, setDeleteDialogOpen] = React.useState(false);
+  const [deleteConfirmation, setDeleteConfirmation] = React.useState("");
 
   const avatarPreviewUrl = React.useMemo(() => {
     if (!pendingAvatarFile) return null;
@@ -92,6 +113,10 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
     canChangeAccountKind && accountKind !== savedSnapshot.accountKind;
   const avatarDirty = pendingAvatarFile !== null;
   const profileDirty = nameDirty || accountKindDirty || avatarDirty;
+  const deleteConfirmationTarget = user.email ?? "DELETE";
+  const deleteConfirmed = deleteConfirmation.trim() === deleteConfirmationTarget;
+  const isDeletingAccount = deleteAccount.isPending;
+  const profileControlsDisabled = isSavingProfile || isDeletingAccount;
 
   async function handleSaveProfile(e: React.FormEvent) {
     e.preventDefault();
@@ -146,6 +171,27 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
     setPendingAvatarFile(file);
   }
 
+  function handleDeleteDialogOpenChange(open: boolean) {
+    if (isDeletingAccount) return;
+    setDeleteDialogOpen(open);
+    if (!open) {
+      setDeleteConfirmation("");
+    }
+  }
+
+  async function handleDeleteAccount() {
+    if (!deleteConfirmed || isDeletingAccount) return;
+
+    try {
+      await deleteAccount.mutateAsync();
+      toast.success(t("deleteSuccess"));
+      setDeleteDialogOpen(false);
+      router.replace("/");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t("deleteError"));
+    }
+  }
+
   return (
     <Card>
         <CardHeader>
@@ -168,7 +214,7 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
                   variant="outline"
                   size="sm"
                   className="mt-3"
-                  disabled={isSavingProfile}
+                  disabled={profileControlsDisabled}
                   onClick={() => document.getElementById(AVATAR_INPUT_ID)?.click()}
                 >
                   {t("avatarUploadLabel")}
@@ -178,7 +224,7 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   className="sr-only"
-                  disabled={isSavingProfile}
+                  disabled={profileControlsDisabled}
                   onChange={handleAvatarChange}
                 />
               </div>
@@ -193,7 +239,7 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
                     autoComplete="name"
                     required
                     maxLength={120}
-                    disabled={isSavingProfile}
+                    disabled={profileControlsDisabled}
                   />
                 </div>
                 <div className="space-y-2">
@@ -219,7 +265,7 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
                   <AccountKindPicker
                     value={accountKind}
                     onChange={setAccountKindDraft}
-                    disabled={isSavingProfile}
+                    disabled={profileControlsDisabled}
                     name="profileAccountKind"
                     hideLegend
                   />
@@ -241,7 +287,7 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
               <Button
                 type="submit"
                 variant={profileDirty ? "gradient" : "outline"}
-                disabled={!profileDirty || isSavingProfile}
+                disabled={!profileDirty || profileControlsDisabled}
                 className={cn(
                   "relative overflow-hidden font-semibold",
                   !profileDirty && "contact-submit-btn-idle",
@@ -263,6 +309,90 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
               </Button>
             </div>
           </form>
+
+          <div className="space-y-4 border-t pt-8">
+            <div>
+              <h2 className="text-sm font-semibold leading-none text-destructive">
+                {t("dangerZoneTitle")}
+              </h2>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {t("dangerZoneDescription")}
+              </p>
+            </div>
+            <Dialog
+              open={deleteDialogOpen}
+              onOpenChange={handleDeleteDialogOpenChange}
+            >
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="hover:border-destructive hover:bg-destructive hover:text-destructive-foreground"
+                disabled={profileControlsDisabled}
+                onClick={() => setDeleteDialogOpen(true)}
+              >
+                {t("deleteAccount")}
+              </Button>
+              <DialogContent className={cn("max-w-md rounded-xl", popupDialogContentClass)}>
+                <DialogHeader className={popupDialogHeaderClass}>
+                  <DialogTitleRow>
+                    <DialogTitle>{t("deleteDialogTitle")}</DialogTitle>
+                  </DialogTitleRow>
+                  <DialogDescription>
+                    {t("deleteDialogDescription")}
+                  </DialogDescription>
+                </DialogHeader>
+                <div className={popupDialogBodyClass}>
+                  <div className="space-y-4 pb-4">
+                  <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
+                    <li>{t("deleteConsequenceProfile")}</li>
+                    <li>{t("deleteConsequenceOwnerPages")}</li>
+                  </ul>
+                  <div className="space-y-2">
+                    <Label htmlFor="delete-account-confirmation">
+                      {t("deleteConfirmationLabel", {
+                        value: deleteConfirmationTarget,
+                      })}
+                    </Label>
+                    <Input
+                      id="delete-account-confirmation"
+                      value={deleteConfirmation}
+                      onChange={(e) => setDeleteConfirmation(e.target.value)}
+                      placeholder={deleteConfirmationTarget}
+                      autoComplete="off"
+                      disabled={isDeletingAccount}
+                    />
+                  </div>
+                  </div>
+                </div>
+                <DialogFooter className={cn(popupDialogFooterClass, "sm:gap-2")}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    disabled={isDeletingAccount}
+                    onClick={() => handleDeleteDialogOpenChange(false)}
+                  >
+                    {t("deleteCancel")}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    disabled={!deleteConfirmed || isDeletingAccount}
+                    onClick={() => void handleDeleteAccount()}
+                  >
+                    {isDeletingAccount ? (
+                      <>
+                        <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
+                        {t("deletingAccount")}
+                      </>
+                    ) : (
+                      t("deleteAccount")
+                    )}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+          </div>
         </CardContent>
     </Card>
   );

@@ -11,6 +11,13 @@ import {
 
 export const UNCATEGORIZED = "__uncategorized__";
 
+/** Seller-defined fallback category when clearing a catalog tab category. */
+export const CATALOG_CATEGORY_OTHER = "Other";
+
+export function isCatalogOtherCategory(category: string): boolean {
+  return category.trim().toLowerCase() === CATALOG_CATEGORY_OTHER.toLowerCase();
+}
+
 /** Catalogue price labels — logo gradient (`--logo-from` → `--logo-to`). */
 export const catalogPriceClassName =
   "catalog-price w-fit shrink-0 text-2xl font-bold tracking-tight tabular-nums";
@@ -208,6 +215,16 @@ export function formatCataloguePrice(
 
   const symbol = getCatalogueCurrencySymbol(locale, resolvedCurrency);
   return trimmed.startsWith(symbol) ? trimmed : `${symbol}${trimmed}`;
+}
+
+/** Display price or a caller-provided label when price is empty/unparseable. */
+export function formatCataloguePriceDisplay(
+  price: string,
+  emptyLabel: string,
+  locale = "en-US",
+  currency: CatalogCurrencyCode = DEFAULT_CATALOG_CURRENCY,
+): string {
+  return formatCataloguePrice(price, locale, currency) ?? emptyLabel;
 }
 
 export const CATALOGUE_PAGE_SIZE = 40;

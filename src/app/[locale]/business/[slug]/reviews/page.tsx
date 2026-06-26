@@ -1,87 +1,81 @@
-"use client";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { useCallback } from "react";
-import { useParams } from "next/navigation";
-import { Share2 } from "lucide-react";
-import { useTranslations } from "next-intl";
-import { toast } from "sonner";
-import { Link } from "@/shared/i18n/navigation";
-import { Button } from "@/shared/components/ui/button";
-import { useBusinessBySlug } from "@/domains/business/queries";
-import { BusinessPublicChrome } from "@/domains/business/components/business-public-chrome";
-import { BusinessPublicHeaderAccount } from "@/domains/business/components/business-public-header-account";
-import { BusinessPublicPageSkeleton } from "@/domains/business/components/business-public-page-skeleton";
-import { BusinessProfileBanner } from "@/domains/business/components/business-profile-hero";
-import { BusinessReviewsSection } from "@/domains/business/components/business-reviews-section";
-import { pageMainReviewsClassName } from "@/domains/business/components/business-public-page-layout";
+import { BusinessReviewsPageClient } from "@/domains/business/components/business-reviews-page-client";
+import { getReviewsForBusiness } from "@/domains/business/server";
+import { loadPublicBusinessPageData } from "@/domains/business/server/public-business-seo";
+import { buildReviewsPageJsonLd } from "@/shared/lib/seo/business-json-ld";
+import { JsonLd } from "@/shared/lib/seo/json-ld";
+import { buildLocalizedMetadata } from "@/shared/lib/seo/metadata";
+import { truncateMetaDescription } from "@/shared/lib/seo/truncate";
 
-export default function BusinessReviewsPage() {
-  const t = useTranslations("business");
-  const tr = useTranslations("business.reviews");
-  const params = useParams();
-  const slug = typeof params.slug === "string" ? params.slug : "";
+/** Keep in sync with `PUBLIC_REVIEWS_REVALIDATE_SECONDS` in public-catalog.ts */
+export const revalidate = 120;
 
-  const { data: business, isLoading, error } = useBusinessBySlug(slug);
+type PageProps = Readonly<{
+  params: Promise<{ locale: string; slug: string }>;
+}>;
 
-  const handleShare = useCallback(() => {
-    if (typeof window === "undefined") return;
-    void navigator.clipboard.writeText(window.location.href).then(
-      () => toast.success(t("toast.linkCopied")),
-      () => toast.error(t("toast.copyFailed")),
-    );
-  }, [t]);
-
-  if (isLoading) {
-    return <BusinessPublicPageSkeleton />;
+export async function generateMetadata({
+  params,
+}: PageProps): Promise<Metadata> {
+  const { locale, slug } = await params;
+  const data = await loadPublicBusinessPageData(slug);
+  if (!data) {
+    const t = await getTranslations({ locale, namespace: "business" });
+    return { title: t("notFound") };
   }
 
-  if (error || !business) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-brand-bg px-4 font-sans">
-        <div className="text-center">
-          <p className="mb-4 text-brand-muted">{t("notFound")}</p>
-          <Link href="/">
-            <Button>{t("backHome")}</Button>
-          </Link>
-        </div>
-      </div>
-    );
-  }
+  const t = await getTranslations({ locale, namespace: "business" });
+  const title = t("seo.reviewsTitle", { name: data.business.name });
+  const description = truncateMetaDescription(
+    data.business.description.trim() ||
+      t("seo.businessDescriptionFallback", {
+        name: data.business.name,
+        category: data.business.category,
+        address: data.business.address,
+      }),
+  );
 
-  const profileHref = `/business/${slug}`;
+  return buildLocalizedMetadata({
+    locale,
+    href: `/business/${slug}/reviews`,
+    title,
+    description,
+    ogImage: data.business.banner ?? data.business.logo,
+    robots: data.indexable
+      ? { index: true, follow: true }
+      : { index: false, follow: false },
+  });
+}
+
+export default async function BusinessReviewsPage({ params }: PageProps) {
+  const { locale, slug } = await params;
+  setRequestLocale(locale);
+  const data = await loadPublicBusinessPageData(slug);
+  if (!data) notFound();
+
+  const reviews = await getReviewsForBusiness(data.business.id, {
+    sort: "newest",
+    limit: 10,
+    offset: 0,
+  });
+
+  const jsonLd = buildReviewsPageJsonLd(
+    data.business,
+    data.reviewStats,
+    reviews,
+    locale,
+  );
 
   return (
-    <div className="flex min-h-screen flex-col bg-brand-bg pb-20 font-sans">
-      <BusinessPublicChrome
-        showBack
-        backHref={profileHref}
-        backLabel={tr("backToProfile")}
-        account={<BusinessPublicHeaderAccount />}
+    <>
+      <JsonLd data={jsonLd} />
+      <BusinessReviewsPageClient
+        slug={slug}
+        initialBusiness={data.business}
       />
-      <div className="pt-16">
-        <BusinessProfileBanner banner={business.banner} />
-        <main className={pageMainReviewsClassName()}>
-          <div className="business-card relative mb-8 p-6 sm:px-10 sm:py-8">
-            <div className="flex flex-wrap items-start justify-between gap-4">
-              <div className="min-w-0 text-center sm:text-left">
-                <h1 className="text-3xl font-bold tracking-tight text-brand-text">
-                  {business.name}
-                </h1>
-                <p className="mt-2 text-sm text-brand-muted">{tr("pageSubtitle")}</p>
-              </div>
-              <button
-                type="button"
-                onClick={handleShare}
-                className="business-btn-secondary mx-auto flex shrink-0 items-center gap-2 !px-4 !py-2 sm:mx-0"
-              >
-                <Share2 className="h-4 w-4" aria-hidden />
-                <span>{t("share")}</span>
-              </button>
-            </div>
-          </div>
-          <BusinessReviewsSection businessId={business.id} slug={slug} />
-        </main>
-      </div>
-    </div>
+    </>
   );
 }

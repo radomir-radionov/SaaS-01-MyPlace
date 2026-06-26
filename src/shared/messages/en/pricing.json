@@ -8,7 +8,8 @@
     "bannerLabel": "Your current plan",
     "cardBadge": "Current plan",
     "cardCta": "Current plan",
-    "manageHint": "Owners can switch plans below. Stripe checkout coming later."
+    "cancelPro": "Cancel Pro",
+    "manageHint": "Owners manage paid plans through bePaid billing."
   },
   "faqTitle": "Frequently Asked Questions",
   "cards": {
@@ -52,7 +53,7 @@
   "faq": {
     "cancelAnytime": {
       "question": "Can I cancel anytime?",
-      "answer": "Yes. There are no long-term contracts. You can upgrade, downgrade, or cancel when billing launches."
+      "answer": "Yes. There are no long-term contracts. Paid plans can be canceled from the pricing page."
     },
     "limits": {
       "question": "What counts as a service or product?",
@@ -60,7 +61,7 @@
     },
     "freeTrial": {
       "question": "Do you offer a free trial for Pro?",
-      "answer": "We plan a 14-day Pro trial when checkout goes live — no credit card required."
+      "answer": "Not yet. The Pro plan is available as a monthly or annual subscription."
     },
     "buyers": {
       "question": "Do clients pay to browse or message?",

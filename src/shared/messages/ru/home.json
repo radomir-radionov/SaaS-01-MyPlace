@@ -7,7 +7,7 @@
   "titleAfter": "рядом с вами",
   "subtitle": "Просматривайте страницы продавцов, сравнивайте цены и открывайте любой результат для полного профиля.",
   "searchLabel": "Поиск",
-  "searchPlaceholder": "Например: «кафе», «эспрессо» или название…",
+  "searchPlaceholder": "Что вы хотите найти?",
   "loading": "Ищем…",
   "loadingMore": "Загружаем ещё…",
   "error": "Не получилось выполнить поиск. Попробуйте ещё раз.",
@@ -68,5 +68,22 @@
     "previous": "Назад",
     "next": "Далее",
     "pageOf": "Страница {current} из {total}"
+  },
+  "explore": {
+    "notFound": "Локация не найдена",
+    "breadcrumbHome": "Главная",
+    "breadcrumbLabel": "Навигационная цепочка",
+    "title": "Бизнесы в {location}",
+    "titleWithCategory": "{category} в {location}",
+    "subtitle": "Смотрите страницы продавцов, услуги и товары в {location}.",
+    "subtitleWithCategory": "Смотрите продавцов и объявления в категории {category} в {location}.",
+    "metaTitle": "Бизнесы в {location} — MyPlace",
+    "metaTitleWithCategory": "{category} в {location} — MyPlace",
+    "metaDescription": "Найдите локальные страницы продавцов, услуги и товары в {location} на MyPlace.",
+    "metaDescriptionWithCategory": "Найдите бизнесы и объявления в категории {category} в {location} на MyPlace.",
+    "categoriesLabel": "Смотреть по категориям",
+    "resultsLabel": "Страницы продавцов",
+    "empty": "В этом районе пока нет страниц продавцов.",
+    "popularLocationsLabel": "Популярные локации"
   }
 }

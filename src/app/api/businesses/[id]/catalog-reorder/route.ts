@@ -7,6 +7,7 @@ import {
   CatalogReorderError,
   reorderCatalogItems,
 } from "@/domains/business/server";
+import { revalidateBusinessPublicPagesById } from "@/shared/lib/revalidation/public-catalog";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -33,6 +34,8 @@ export async function PUT(request: NextRequest, context: RouteContext) {
       category,
       orderedIds: body.orderedIds,
     });
+
+    await revalidateBusinessPublicPagesById(businessId);
 
     return Response.json({ success: true });
   } catch (error) {

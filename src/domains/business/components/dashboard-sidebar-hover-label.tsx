@@ -13,7 +13,7 @@ export function DashboardSidebarHoverLabel({
     <span
       className={cn(
         "pointer-events-none absolute left-[calc(100%+0.625rem)] top-1/2 z-[100] -translate-y-1/2",
-        "whitespace-nowrap rounded-full bg-neutral-900 px-3 py-1.5 text-sm font-medium leading-none text-white shadow-md",
+        "whitespace-nowrap rounded-full bg-black px-3 py-1.5 text-sm font-medium leading-none text-white",
         "opacity-0 transition-opacity duration-150",
         "group-hover/sidebar-item:opacity-100",
         className,

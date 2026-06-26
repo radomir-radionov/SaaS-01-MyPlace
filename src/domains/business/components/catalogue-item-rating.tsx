@@ -30,28 +30,28 @@ export function CatalogueItemRating({
   const starSize = size === "sm" ? "h-3.5 w-3.5" : "h-4 w-4";
   const textSize = size === "sm" ? "text-xs" : "text-sm";
 
+  if (!hasRating || formatted == null) {
+    return (
+      <div
+        className={cn("flex items-center gap-1.5 text-brand-muted", textSize, className)}
+      >
+        <Star className={cn(starSize, "text-brand-muted")} aria-hidden />
+        <span className="font-semibold tabular-nums">0</span>
+        {trailingAction ? <span className="ml-1">{trailingAction}</span> : null}
+      </div>
+    );
+  }
+
   return (
     <div
       className={cn("flex items-center gap-1.5", textSize, className)}
       aria-label={`${formatted} out of 5, ${t("ratingCount", { count: reviewCount })}`}
     >
       <Star
-        className={cn(
-          starSize,
-          hasRating
-            ? "fill-amber-400 text-amber-400"
-            : "text-brand-muted",
-        )}
+        className={cn(starSize, "fill-amber-400 text-amber-400")}
         aria-hidden
       />
-      <span
-        className={cn(
-          "font-semibold",
-          hasRating ? "text-brand-text" : "text-brand-muted",
-        )}
-      >
-        {formatted}
-      </span>
+      <span className="font-semibold text-brand-text">{formatted}</span>
       <span className="text-brand-muted">
         {countDisplay === "dot"
           ? `\u00B7 ${t("ratingCount", { count: reviewCount })}`

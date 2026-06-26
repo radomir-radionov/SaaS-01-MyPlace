@@ -5,7 +5,11 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { DashboardDialogImageAttachField } from "@/domains/business/components/dashboard-dialog-image-attach-field";
-import { dashboardDialogPrimaryButtonClass } from "@/domains/business/components/dashboard-dialog-styles";
+import {
+  dashboardDialogBodyScrollClass,
+  dashboardDialogFooterClass,
+  dashboardDialogHeaderClass,
+} from "@/domains/business/components/dashboard-dialog-styles";
 import type { BusinessBrandDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
 import { useUploadPortfolioImage } from "@/domains/business/mutations/use-upload-portfolio-image";
 import { portfolioImageFileError } from "@/domains/business/portfolio-image-constants";
@@ -16,13 +20,17 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from "@/shared/components/ui/dialog";
+import { popupDialogContentClass } from "@/shared/components/ui/popup-layout";
+import { cn } from "@/shared/lib/utils";
 
 type BrandImageField = keyof BusinessBrandDraft;
 
 type DashboardPageBrandEditDialogProps = Readonly<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  field: BrandImageField;
   businessId: number;
   previewOnly?: boolean;
   draft: BusinessBrandDraft;
@@ -32,6 +40,7 @@ type DashboardPageBrandEditDialogProps = Readonly<{
 }>;
 
 function DashboardPageBrandEditForm({
+  field,
   onOpenChange,
   businessId,
   previewOnly = false,
@@ -43,25 +52,23 @@ function DashboardPageBrandEditForm({
   const t = useTranslations("dashboard.pages.workspace");
   const uploadImage = useUploadPortfolioImage(businessId);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [local, setLocal] = useState(draft);
-  const [pendingField, setPendingField] = useState<BrandImageField | null>(null);
-  const [uploadingField, setUploadingField] = useState<BrandImageField | null>(null);
+  const [imageUrl, setImageUrl] = useState(() =>
+    field === "logo" ? draft.logo : draft.banner,
+  );
+  const [isUploading, setIsUploading] = useState(false);
 
-  function openFilePicker(field: BrandImageField) {
+  function openFilePicker() {
     if (previewOnly) {
       toast.info(t("previewSaveNotice"));
       return;
     }
-    setPendingField(field);
     fileInputRef.current?.click();
   }
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
-    const field = pendingField;
-    setPendingField(null);
-    if (!file || field == null) return;
+    if (!file) return;
 
     const fileError = portfolioImageFileError(file);
     if (fileError === "invalidType") {
@@ -73,32 +80,42 @@ function DashboardPageBrandEditForm({
       return;
     }
 
-    setUploadingField(field);
+    setIsUploading(true);
     try {
       const publicUrl = await uploadImage.mutateAsync(file);
-      setLocal((s) => ({ ...s, [field]: publicUrl }));
+      setImageUrl(publicUrl);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("portfolioImageUploadError"));
     } finally {
-      setUploadingField(null);
+      setIsUploading(false);
     }
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    onDraftChange(local);
-    await onSave(local);
+    const next =
+      field === "logo"
+        ? { ...draft, logo: imageUrl }
+        : { ...draft, banner: imageUrl };
+    onDraftChange(next);
+    await onSave(next);
     onOpenChange(false);
   }
 
-  const isBusy = isSaving || uploadImage.isPending || uploadingField != null;
+  const isBusy = isSaving || uploadImage.isPending || isUploading;
+  const title = field === "logo" ? t("logoLabel") : t("bannerLabel");
+  const labelId = `brand-${field}-label`;
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)}>
-      <DialogHeader>
-        <DialogTitle>{t("sectionBrand")}</DialogTitle>
+    <form
+      onSubmit={(e) => void handleSubmit(e)}
+      className="flex max-h-[90vh] min-h-0 flex-col overflow-hidden"
+    >
+      <DialogHeader className={dashboardDialogHeaderClass}>
+        <DialogTitleRow>
+          <DialogTitle>{title}</DialogTitle>
+        </DialogTitleRow>
       </DialogHeader>
-      <p className="text-sm text-muted-foreground">{t("brandDialogHint")}</p>
       <input
         ref={fileInputRef}
         type="file"
@@ -107,34 +124,25 @@ function DashboardPageBrandEditForm({
         disabled={isBusy}
         onChange={(e) => void handleFileChange(e)}
       />
-      <div className="grid gap-4 py-4">
+      <div className={dashboardDialogBodyScrollClass}>
         <DashboardDialogImageAttachField
-          variant="logo"
-          label={t("logoLabel")}
-          labelId="brand-logo-label"
-          imageUrl={local.logo}
+          variant={field === "logo" ? "logo" : "banner"}
+          label={title}
+          labelId={labelId}
+          showLabel={false}
+          imageUrl={imageUrl}
           disabled={isBusy}
-          isUploading={uploadingField === "logo"}
-          onAttach={() => openFilePicker("logo")}
-        />
-        <DashboardDialogImageAttachField
-          variant="banner"
-          label={t("bannerLabel")}
-          labelId="brand-banner-label"
-          imageUrl={local.banner}
-          disabled={isBusy}
-          isUploading={uploadingField === "banner"}
-          onAttach={() => openFilePicker("banner")}
+          isUploading={isUploading}
+          onAttach={openFilePicker}
         />
       </div>
-      <DialogFooter>
+      <DialogFooter className={dashboardDialogFooterClass}>
         <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isBusy}>
           {t("cancel")}
         </Button>
         <Button
           type="submit"
-          variant="outline"
-          className={dashboardDialogPrimaryButtonClass}
+          variant="gradient"
           disabled={isBusy}
         >
           {isSaving ? t("saving") : t("saveSection")}
@@ -147,20 +155,22 @@ function DashboardPageBrandEditForm({
 export function DashboardPageBrandEditDialog({
   open,
   onOpenChange,
+  field,
   draft,
   ...formProps
 }: DashboardPageBrandEditDialogProps) {
+  const imageUrl = field === "logo" ? draft.logo : draft.banner;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-x-hidden overflow-y-auto sm:max-w-md">
-        {open ? (
-          <DashboardPageBrandEditForm
-            key={`${draft.logo}\0${draft.banner}`}
-            onOpenChange={onOpenChange}
-            draft={draft}
-            {...formProps}
-          />
-        ) : null}
+      <DialogContent className={cn("max-w-lg rounded-xl", popupDialogContentClass)}>
+        <DashboardPageBrandEditForm
+          key={`${field}\0${imageUrl}`}
+          field={field}
+          onOpenChange={onOpenChange}
+          draft={draft}
+          {...formProps}
+        />
       </DialogContent>
     </Dialog>
   );

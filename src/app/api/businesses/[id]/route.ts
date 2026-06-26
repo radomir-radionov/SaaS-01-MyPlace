@@ -9,6 +9,7 @@ import { countDefinedCatalogCategorySlots } from "@/domains/business/lib/catalog
 import { requireBusinessAccess } from "@/app/api/_lib/business-access-auth";
 import { ownerLimitResponse } from "@/app/api/_lib/owner-subscription-guards";
 import { getOwnerSubscriptionSummary } from "@/domains/auth/server/owner-subscription";
+import { revalidateBusinessPublicPages } from "@/shared/lib/revalidation/public-catalog";
 import { z } from "zod";
 
 type RouteContext = { params: Promise<{ id: string }> };
@@ -64,6 +65,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     }
 
     const business = await updateBusiness(numId, updates);
+    revalidateBusinessPublicPages(business.slug);
     return Response.json(toBusinessPublic(business));
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -91,6 +93,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     if (!authz.ok) return authz.response;
 
     await deleteBusiness(numId);
+    revalidateBusinessPublicPages(existing.slug, { includeHome: true });
     return Response.json({ success: true });
   } catch {
     return Response.json({ error: "Failed to delete business" }, { status: 500 });

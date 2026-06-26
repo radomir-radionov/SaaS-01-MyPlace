@@ -7,7 +7,6 @@ import { toast } from "sonner";
 import { getOwnerLimitCodeFromError } from "@/domains/auth/owner-limit-error";
 import { DEFAULT_BUSINESS_CATEGORY } from "@/domains/business/business-categories";
 import { BusinessCategorySelect } from "@/domains/business/components/business-category-select";
-import { dashboardDialogPrimaryButtonClass } from "@/domains/business/components/dashboard-dialog-styles";
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 import { useCreateBusiness } from "@/domains/business/mutations";
 import { Button } from "@/shared/components/ui/button";
@@ -18,25 +17,21 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { useRouter } from "@/shared/i18n/navigation";
+import {
+  popupDialogBodyClass,
+  popupDialogContentClass,
+  popupDialogFooterClass,
+  popupDialogFormStackClass,
+  popupDialogHeaderClass,
+} from "@/shared/components/ui/popup-layout";
+import { cn } from "@/shared/lib/utils";
 
-function slugify(name: string): string {
-  const base = name
-    .toLowerCase()
-    .trim()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
-  return base || "my-page";
-}
-
-function uniqueSlug(base: string): string {
-  const suffix = Math.random().toString(36).slice(2, 7);
-  return `${base}-${suffix}`;
-}
+import { slugify, uniqueSlug } from "@/shared/lib/slugify";
 
 type DashboardCreatePageDialogProps = Readonly<{
   open: boolean;
@@ -121,13 +116,16 @@ export function DashboardCreatePageDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent>
+      <DialogContent className={cn("rounded-xl", popupDialogContentClass)}>
         <form onSubmit={handleSubmit}>
-          <DialogHeader>
-            <DialogTitle>{t("createDialogTitle")}</DialogTitle>
+          <DialogHeader className={popupDialogHeaderClass}>
+            <DialogTitleRow>
+              <DialogTitle>{t("createDialogTitle")}</DialogTitle>
+            </DialogTitleRow>
             <DialogDescription>{t("createDialogDescription")}</DialogDescription>
           </DialogHeader>
-          <div className="grid gap-4 py-4">
+          <div className={popupDialogBodyClass}>
+            <div className={popupDialogFormStackClass}>
             <div className="grid gap-2">
               <Label htmlFor="create-page-name">{t("createNameLabel")}</Label>
               <Input
@@ -149,20 +147,20 @@ export function DashboardCreatePageDialog({
                 placeholder={t("categoryPlaceholder")}
               />
             </div>
+            </div>
           </div>
-          <DialogFooter>
+          <DialogFooter className={popupDialogFooterClass}>
             <Button
               type="button"
               variant="outline"
-              className="focus-visible:ring-neutral-400"
+              className="focus-visible:ring-ring"
               onClick={() => handleOpenChange(false)}
             >
               {t("workspace.cancel")}
             </Button>
             <Button
               type="submit"
-              variant="outline"
-              className={dashboardDialogPrimaryButtonClass}
+              variant="gradient"
               disabled={createBusiness.isPending}
             >
               {createBusiness.isPending ? t("creating") : t("createSubmit")}

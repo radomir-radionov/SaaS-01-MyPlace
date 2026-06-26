@@ -1,11 +1,6 @@
 import { DEMO_CAFE_MEDIA } from "@/domains/business/demo-cafe-media";
 import { portfolioImagesFromSocialLinks } from "@/domains/business/lib/portfolio-gallery";
-import type {
-  BusinessPublic,
-  Product,
-  Service,
-  SocialLink,
-} from "@/domains/business/schemas";
+import type { BusinessPublic, SocialLink } from "@/domains/business/schemas";
 import { buildBusinessContactLinks } from "@/domains/business/components/business-contact-links";
 import type { BusinessContactLink } from "@/domains/business/components/business-contact-links";
 
@@ -172,8 +167,6 @@ export function resolveOpeningHours(
 export function resolveGalleryImages(
   business: BusinessPublic,
   slug: string,
-  services: Service[] = [],
-  products: Product[] = [],
 ): string[] {
   const fromPortfolioLinks = portfolioImagesFromSocialLinks(business.socialLinks);
   if (fromPortfolioLinks.length > 0) {
@@ -185,30 +178,10 @@ export function resolveGalleryImages(
     return [...demo.galleryImages];
   }
 
-  const seen = new Set<string>();
-  const images: string[] = [];
-
-  const add = (url: string | null | undefined) => {
-    const trimmed = url?.trim();
-    if (!trimmed || seen.has(trimmed)) return;
-    seen.add(trimmed);
-    images.push(trimmed);
-  };
-
-  for (const item of [...services, ...products]) {
-    if (item.active !== false) add(item.image);
-    if (images.length >= 6) return images;
-  }
-
-  add(business.banner);
-  add(business.logo);
-
-  return images.slice(0, 6);
+  return [];
 }
 
 export type ResolveLocationExperienceOptions = {
-  services?: Service[];
-  products?: Product[];
   contactLabels: { instagram: string; telegram: string; email: string };
   hoursFallbackLabel: string;
 };
@@ -230,12 +203,7 @@ export function resolveLocationExperienceData(
     options.hoursFallbackLabel,
   );
   const connectLinks = buildBusinessContactLinks(business, options.contactLabels);
-  const galleryImages = resolveGalleryImages(
-    business,
-    slug,
-    options.services,
-    options.products,
-  );
+  const galleryImages = resolveGalleryImages(business, slug);
 
   const hasLocation = Boolean(address);
 

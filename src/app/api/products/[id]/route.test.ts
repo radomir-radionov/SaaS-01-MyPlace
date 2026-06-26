@@ -10,6 +10,7 @@ const domainMocks = vi.hoisted(() => ({
   getProductById: vi.fn(),
   updateProduct: vi.fn(),
   deleteProduct: vi.fn(),
+  getBusinessById: vi.fn(),
 }));
 
 vi.mock("@/app/api/_lib/business-access-auth", () => ({
@@ -19,6 +20,7 @@ vi.mock("@/domains/business/server", () => ({
   getProductById: domainMocks.getProductById,
   updateProduct: domainMocks.updateProduct,
   deleteProduct: domainMocks.deleteProduct,
+  getBusinessById: domainMocks.getBusinessById,
 }));
 
 import { DELETE, GET, PUT } from "./route";
@@ -26,6 +28,7 @@ import { DELETE, GET, PUT } from "./route";
 const product = {
   id: 1,
   businessId: 1,
+  slug: "shampoo",
   name: "Shampoo",
   description: "Organic shampoo",
   price: "12.5",
@@ -83,6 +86,7 @@ describe("PUT /api/products/:id", () => {
       userId: "user-1",
       role: "owner",
     });
+    domainMocks.getBusinessById.mockResolvedValue({ id: 1, slug: "demo-cafe" });
   });
 
   test("returns 403 when forbidden", async () => {
@@ -98,6 +102,15 @@ describe("PUT /api/products/:id", () => {
   });
 
   test("updates product", async () => {
+    const response = await PUT(
+      nextJsonRequest("/api/products/1", "PUT", { name: "Updated" }),
+      ctx,
+    );
+    expect(response.status).toBe(200);
+  });
+
+  test("updates product when business slug lookup fails", async () => {
+    domainMocks.getBusinessById.mockResolvedValue(null);
     const response = await PUT(
       nextJsonRequest("/api/products/1", "PUT", { name: "Updated" }),
       ctx,
@@ -142,9 +155,16 @@ describe("DELETE /api/products/:id", () => {
       userId: "user-1",
       role: "owner",
     });
+    domainMocks.getBusinessById.mockResolvedValue({ id: 1, slug: "demo-cafe" });
   });
 
   test("deletes product", async () => {
+    const response = await DELETE(new Request("https://myplace.test/api/products/1"), ctx);
+    expect(response.status).toBe(200);
+  });
+
+  test("deletes product when business slug lookup fails", async () => {
+    domainMocks.getBusinessById.mockResolvedValue(null);
     const response = await DELETE(new Request("https://myplace.test/api/products/1"), ctx);
     expect(response.status).toBe(200);
   });

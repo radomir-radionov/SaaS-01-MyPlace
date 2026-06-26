@@ -13,13 +13,13 @@ export function formatAverageRating(avg: number): string {
     : avg.toFixed(1);
 }
 
-/** Shown in UI when there are no reviews yet (instead of “no rating” copy). */
+/** Formatted average when reviews exist; otherwise `null` for empty-state UI. */
 export function displayAverageRating(
   averageRating: number | null,
   reviewCount: number,
-): string {
+): string | null {
   if (hasCatalogueItemRating({ averageRating, reviewCount })) {
     return formatAverageRating(averageRating!);
   }
-  return "0";
+  return null;
 }

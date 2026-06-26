@@ -14,13 +14,17 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import type { ReviewPublic, ReviewSort } from "@/domains/business/schemas";
+import { ReviewAttachmentThumbnail } from "@/domains/business/components/review-attachment-image";
 import { StarRating } from "@/domains/business/components/star-rating";
+import { DataLoadError } from "@/shared/components/data-load-error";
 import { cn } from "@/shared/lib/utils";
 
 export type BusinessReviewsListProps = {
   reviews: ReviewPublic[];
   isLoading: boolean;
   isFetching: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
   sort: ReviewSort;
   onSortChange: (sort: ReviewSort) => void;
   canLoadMore: boolean;
@@ -38,6 +42,8 @@ export function BusinessReviewsList({
   reviews,
   isLoading,
   isFetching,
+  isError = false,
+  onRetry,
   sort,
   onSortChange,
   canLoadMore,
@@ -52,6 +58,8 @@ export function BusinessReviewsList({
 }: BusinessReviewsListProps) {
   const REVIEW_PREVIEW_LENGTH = 220;
   const t = useTranslations("business.reviews");
+  const tCatalogue = useTranslations("business.catalogue");
+  const tRetry = useTranslations("errorPage");
   const locale = useLocale();
   const [expandedReviewIds, setExpandedReviewIds] = useState<Set<number>>(
     () => new Set(),
@@ -177,6 +185,13 @@ export function BusinessReviewsList({
       >
         {isLoading ? (
           <ReviewsListSkeleton compact={compact} />
+        ) : isError ? (
+          <DataLoadError
+            title={tCatalogue("reviewsLoadError")}
+            retryLabel={tRetry("tryAgain")}
+            onRetry={onRetry}
+            className="mx-auto max-w-sm"
+          />
         ) : reviews.length === 0 ? (
           <div className={cn("py-8 text-center", compact && "py-12")}>
             <p className="text-sm font-semibold text-brand-text">
@@ -226,7 +241,7 @@ export function BusinessReviewsList({
                       className={cn(
                         "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted text-foreground",
                         compact
-                          ? "size-7 text-[11px] font-semibold"
+                          ? "size-7 text-xs font-semibold"
                           : "size-8 text-xs font-semibold",
                       )}
                       aria-hidden="true"
@@ -292,14 +307,10 @@ export function BusinessReviewsList({
                               className="relative block aspect-square overflow-hidden rounded-md border border-brand-border bg-muted"
                               aria-label={t("viewImage", { index: index + 1 })}
                             >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={url}
-                                alt={t("attachedImageAlt", { index: index + 1 })}
-                                className="h-full w-full object-cover"
-                                referrerPolicy="no-referrer"
-                                loading="lazy"
-                              />
+                            <ReviewAttachmentThumbnail
+                              src={url}
+                              alt={t("attachedImageAlt", { index: index + 1 })}
+                            />
                             </a>
                           ))}
                         </div>

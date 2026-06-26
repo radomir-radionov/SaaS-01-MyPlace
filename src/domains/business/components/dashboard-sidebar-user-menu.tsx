@@ -22,12 +22,14 @@ type DashboardSidebarUserMenuProps = Readonly<{
   collapsed?: boolean;
   className?: string;
   onAfterSignOut?: () => void;
+  onNavigate?: () => void;
 }>;
 
 export function DashboardSidebarUserMenu({
   collapsed = false,
   className,
   onAfterSignOut,
+  onNavigate,
 }: DashboardSidebarUserMenuProps) {
   const t = useTranslations("dashboard.layout");
   const tSubscription = useTranslations("dashboard.layout.subscription");
@@ -56,7 +58,7 @@ export function DashboardSidebarUserMenu({
         "flex w-full min-w-0",
         collapsed
           ? "flex-col gap-1"
-          : "items-center gap-1 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 p-2",
+          : "items-center gap-1 overflow-hidden rounded-xl border border-border bg-muted/60 p-2",
         className,
       )}
     >
@@ -69,7 +71,7 @@ export function DashboardSidebarUserMenu({
           href="/profile"
           prefetch={false}
           className={cn(
-            "flex h-9 w-full items-center justify-start rounded-lg outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-neutral-300 focus-visible:ring-offset-2",
+            "flex h-9 w-full items-center justify-start rounded-lg outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
             !collapsed && "min-w-0 gap-2 overflow-hidden",
           )}
           aria-label={displayName}
@@ -85,11 +87,11 @@ export function DashboardSidebarUserMenu({
                 : "ml-0 flex-1 opacity-100",
             )}
           >
-            <p className="truncate text-sm font-medium leading-tight text-black">
+            <p className="truncate text-sm font-medium leading-tight text-foreground">
               {displayName}
             </p>
             {subtitle ? (
-              <p className="truncate text-xs text-neutral-500">{subtitle}</p>
+              <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
             ) : null}
           </div>
         </Link>
@@ -105,6 +107,7 @@ export function DashboardSidebarUserMenu({
           side={collapsed ? "right" : "top"}
           align="end"
           onAfterSignOut={onAfterSignOut}
+          onNavigate={onNavigate}
           trigger={
             <Button
               type="button"

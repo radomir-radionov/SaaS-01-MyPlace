@@ -1,31 +1,28 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { SegmentedControl } from "@/shared/components/segmented-control";
+import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
-import { Skeleton } from "@/shared/components/ui/skeleton";
-import { CatalogClearButton } from "@/domains/business/components/catalog-clear-button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/shared/components/ui/dropdown-menu";
 import { CatalogResultGridSkeleton } from "@/domains/business/components/catalog-search-card-skeleton";
 import { CatalogSearchBusinessCard } from "@/domains/business/components/catalog-search-business-card";
 import { CatalogSearchItemCard } from "@/domains/business/components/catalog-search-item-card";
 import {
+  CatalogSearchToolbar,
+  type CatalogResultSort,
+  type CatalogToolbarBrowseKind,
+} from "@/domains/business/components/catalog-search-toolbar";
+import {
+  parseMultiValueParam,
+  withParamArray,
+} from "@/domains/business/lib/catalog-filters";
+import {
   CATALOG_SEARCH_BUSINESS_GRID_CLASS,
   CATALOG_SEARCH_GRID_CELL_CLASS,
   CATALOG_SEARCH_ITEM_GRID_CLASS,
+  CATALOG_LCP_PRIORITY_CARD_COUNT,
+  CATALOG_LCP_FETCH_PRIORITY_INDEX,
 } from "@/domains/business/components/business-catalogue-grid";
-import {
-  CatalogFilterFields,
-  CatalogFiltersMenu,
-} from "@/domains/business/components/catalog-filters-menu";
 import {
   mergeCatalogSearchPages,
   useCatalogFacets,
@@ -42,9 +39,11 @@ import {
 } from "@/domains/business/schemas/catalog-search";
 import type { Product, Service } from "@/domains/business/schemas";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, ArrowUpDown, Loader2, Search, SearchX } from "lucide-react";
+import { ArrowUp, Loader2, SearchX } from "lucide-react";
 import { toast } from "sonner";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
+import { buildCatalogItemDeepLinkHrefFromHit } from "@/domains/business/lib/catalog-item-deep-link";
+import { buildExploreLocationHref } from "@/domains/business/lib/explore-slug";
 import { catalogSearchHitToCatalogueItem } from "@/domains/business/catalog-search-hit";
 import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
@@ -52,9 +51,11 @@ import { useBusinessFollows } from "@/domains/business/hooks/use-business-follow
 import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
 import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
 import { catalogItemStorageKey } from "@/domains/business/catalog-item-storage-key";
-import { useRouter } from "@/shared/i18n/navigation";
+import { Link, useRouter } from "@/shared/i18n/navigation";
+import { useSearchParams } from "next/navigation";
 import { CatalogHeroGnawEdges } from "@/domains/marketing/components/catalog-hero-gnaw-edges";
 import { normalizeCatalogCurrency } from "@/domains/business/lib/catalog-currencies";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 
 const SEARCH_DEBOUNCE_MS = 350;
 const SCROLL_TO_TOP_THRESHOLD_PX = 520;
@@ -66,7 +67,7 @@ const CATALOG_BROWSE_KINDS = [
   "products",
 ] as const satisfies readonly CatalogSearchKind[];
 
-type CatalogBrowseKind = (typeof CATALOG_BROWSE_KINDS)[number];
+type CatalogBrowseKind = CatalogToolbarBrowseKind;
 
 type CatalogGridItem =
   | {
@@ -95,7 +96,6 @@ type CatalogItemDetailTarget = Readonly<{
 type CatalogSearchItemHit =
   | CatalogSearchResponse["services"][number]
   | CatalogSearchResponse["products"][number];
-type CatalogResultSort = "newest" | "highest" | "lowest";
 type ReviewDeepLinkKind = "service" | "product";
 const CATALOG_RESULT_SORTS = ["newest", "highest", "lowest"] as const satisfies readonly CatalogResultSort[];
 
@@ -119,54 +119,21 @@ function parseCatalogKindParam(value: string | null): CatalogBrowseKind {
   return "businesses";
 }
 
-function parseMultiValueParam(
-  searchParams: Pick<URLSearchParams, "getAll">,
-  key: string,
-): string[] {
-  const rawValues = searchParams.getAll(key);
-  if (rawValues.length === 0) return [];
-
-  const values = rawValues
-    .flatMap((value) => value.split(","))
-    .map((value) => value.trim())
-    .filter((value) => value.length > 0);
-
-  return [...new Set(values)];
-}
-
-function withParamArray(
-  params: URLSearchParams,
-  key: string,
-  values: readonly string[],
-): void {
-  params.delete(key);
-  values.forEach((value) => params.append(key, value));
-}
-
-function getInitialHomeSearchState(): {
+function parseHomeSearchState(
+  searchParams: Pick<URLSearchParams, "get" | "getAll">,
+): {
   input: string;
   kind: CatalogBrowseKind;
   sort: CatalogResultSort;
   category: string[];
   location: string[];
 } {
-  if (typeof window === "undefined") {
-    return {
-      input: "",
-      kind: "businesses",
-      sort: "newest",
-      category: [],
-      location: [],
-    };
-  }
-
-  const params = new URLSearchParams(window.location.search);
   return {
-    input: params.get("q") ?? "",
-    kind: parseCatalogKindParam(params.get("kind")),
-    sort: parseCatalogSortParam(params.get("sort")),
-    category: parseMultiValueParam(params, "category"),
-    location: parseMultiValueParam(params, "location"),
+    input: searchParams.get("q") ?? "",
+    kind: parseCatalogKindParam(searchParams.get("kind")),
+    sort: parseCatalogSortParam(searchParams.get("sort")),
+    category: parseMultiValueParam(searchParams, "category"),
+    location: parseMultiValueParam(searchParams, "location"),
   };
 }
 
@@ -287,8 +254,11 @@ function browseEmptyKey(kind: CatalogSearchKind): string {
 
 export function HomeCatalogSearchContent() {
   const t = useTranslations("home");
+  const tExplore = useTranslations("home.explore");
   const tBusiness = useTranslations("business");
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const initialSearchState = parseHomeSearchState(searchParams);
   const access = useConsumerAccess();
   const clientFavorites = useClientFavorites();
   const clientRequests = useClientRequests();
@@ -412,21 +382,14 @@ export function HomeCatalogSearchContent() {
     [access.canFollowBusiness, access.isGuest, router, tBusiness, toggleFollow],
   );
 
-  const [input, setInput] = useState(() => getInitialHomeSearchState().input);
+  const [input, setInput] = useState(initialSearchState.input);
   const [debounced, setDebounced] = useState("");
-  const [kind, setKind] = useState<CatalogBrowseKind>(
-    () => getInitialHomeSearchState().kind,
-  );
-  const [sort, setSort] = useState<CatalogResultSort>(
-    () => getInitialHomeSearchState().sort,
-  );
-  const [category, setCategory] = useState<string[]>(
-    () => getInitialHomeSearchState().category,
-  );
-  const [location, setLocation] = useState<string[]>(
-    () => getInitialHomeSearchState().location,
-  );
+  const [kind, setKind] = useState<CatalogBrowseKind>(initialSearchState.kind);
+  const [sort, setSort] = useState<CatalogResultSort>(initialSearchState.sort);
+  const [category, setCategory] = useState<string[]>(initialSearchState.category);
+  const [location, setLocation] = useState<string[]>(initialSearchState.location);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const scrollTopPortalReady = typeof document !== "undefined";
   const [catalogDetail, setCatalogDetail] =
     useState<CatalogItemDetailTarget | null>(null);
   const [catalogDetailOpen, setCatalogDetailOpen] = useState(false);
@@ -437,16 +400,8 @@ export function HomeCatalogSearchContent() {
   const formatCategory = useCallback((category: string) => category, []);
 
   const handleOpenItemDetail = useCallback((hit: CatalogSearchItemHit) => {
-    setCatalogDetail({
-      entry: catalogSearchHitToCatalogueItem(hit),
-      businessId: hit.business.id,
-      slug: hit.business.slug,
-      businessName: hit.business.name,
-    });
-    setOpenReviewsOnOpen(false);
-    setFocusReviewId(null);
-    setCatalogDetailOpen(true);
-  }, []);
+    router.push(buildCatalogItemDeepLinkHrefFromHit(hit));
+  }, [router]);
 
   const handleCatalogDetailOpenChange = useCallback((open: boolean) => {
     setCatalogDetailOpen(open);
@@ -713,6 +668,17 @@ export function HomeCatalogSearchContent() {
 
   /** Skeleton grid only while preloading — no toolbar “Loading” spinner. */
   const toolbarLoading = false;
+  const hasActiveSearchOrFilters =
+    input.trim() !== "" ||
+    kind !== "businesses" ||
+    sort !== "newest" ||
+    category.length > 0 ||
+    location.length > 0;
+  const sortLabels = {
+    newest: tBusiness("reviews.sortNewest"),
+    highest: tBusiness("reviews.sortHighest"),
+    lowest: tBusiness("reviews.sortLowest"),
+  };
 
   return (
     <div className="mx-auto w-full max-w-none">
@@ -720,8 +686,8 @@ export function HomeCatalogSearchContent() {
         <div className="relative overflow-hidden border-b border-white/15">
           <CatalogHeroGnawEdges />
 
-          <div className="relative z-[2] px-10 py-10 text-center sm:px-14 sm:py-12 md:px-20 md:py-14">
-            <h1 className="font-heading text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">
+          <div className="relative z-[2] px-5 py-8 text-center min-[375px]:px-7 sm:px-14 sm:py-12 md:px-20 md:py-14">
+            <h1 className="text-balance font-heading text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">
               {t("titleBefore")}{" "}
               <span className="font-extrabold text-white">
                 {t("titleHighlight")}
@@ -731,70 +697,111 @@ export function HomeCatalogSearchContent() {
               ) : null}
             </h1>
 
-            <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-white/80 md:mt-4 md:text-lg">
+            <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-white/80 min-[375px]:text-base md:mt-4 md:text-lg">
               {t("subtitle")}
             </p>
+
+            {facetsLoading || (facets?.exploreCities.length ?? 0) > 0 ? (
+              <div
+                className="mx-auto mt-5 max-w-2xl"
+                aria-busy={facetsLoading}
+              >
+                <p className="text-xs font-medium uppercase tracking-wide text-white/60">
+                  {tExplore("popularLocationsLabel")}
+                </p>
+                <ul className="mt-2 flex flex-wrap justify-center gap-2">
+                  {facetsLoading
+                    ? (
+                        <li>
+                          <span
+                            className="inline-flex rounded-full border border-white/25 bg-white/10 px-3 py-1.5"
+                            aria-hidden
+                          >
+                            <Skeleton className="h-5 w-16 rounded-full bg-white/20" />
+                          </span>
+                        </li>
+                      )
+                    : facets!.exploreCities.map((place) => (
+                        <li key={place}>
+                          <Link
+                            href={buildExploreLocationHref(place)}
+                            className="inline-flex rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-sm text-white transition-colors hover:border-white/50 hover:bg-white/20"
+                          >
+                            {place}
+                          </Link>
+                        </li>
+                      ))}
+                </ul>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>
 
       <div
-        className="sticky top-16 z-20 -mx-3 mb-2 w-[calc(100%+1.5rem)] space-y-2 border-b border-border/60 bg-background/95 px-3 pb-4 pt-2 shadow-sm backdrop-blur supports-[backdrop-filter]:bg-background/80 md:top-0 md:-mx-5 md:w-[calc(100%+2.5rem)] md:px-5"
+        className="sticky top-16 z-20 isolate -mx-3 mb-2 w-[calc(100%+1.5rem)] border-b border-border/60 bg-background/90 px-3 pb-2 pt-2 backdrop-blur-sm supports-[backdrop-filter]:bg-background/75 md:-mx-5 md:w-[calc(100%+2.5rem)] md:px-5 lg:top-0"
         role="search"
         aria-label={t("searchLabel")}
       >
-        <SearchToolbar
+        <CatalogSearchToolbar
+          inputId="catalog-search"
           input={input}
           onInputChange={setInput}
           searchLabel={t("searchLabel")}
           searchPlaceholder={t("searchPlaceholder")}
           isLoading={toolbarLoading}
           loadingLabel={t("loading")}
-          category={category}
-          location={location}
-          facetsLoading={facetsLoading}
-          categories={facets?.categories ?? []}
-          locations={facets?.locations ?? []}
-          popularLocations={facets?.popularLocations ?? []}
-          onCategoryChange={setCategory}
-          onLocationChange={setLocation}
-          categoryLabel={t("filters.categoryLabel")}
-          categoryAllLabel={t("filters.categoryAll")}
-          categoryEmptyLabel={t("filters.categoryEmpty")}
-          categoryOtherLabel={t("filters.categoryOther")}
-          categoryNotListedLabel={t("filters.categoryNotListed")}
-          locationLabel={t("filters.locationLabel")}
-          locationAllLabel={t("filters.locationAll")}
-          useCurrentLocationLabel={t("filters.locationUseCurrent")}
-          geolocationDeniedMessage={t("filters.locationGeolocationDenied")}
-          geolocationFailedMessage={t("filters.locationGeolocationFailed")}
-          reverseGeocodeFailedMessage={t(
-            "filters.locationReverseGeocodeFailed",
-          )}
-          pickOnMapLabel={t("filters.locationPickOnMap")}
-          mapDialogTitle={t("filters.locationMapDialogTitle")}
-          mapDialogHint={t("filters.locationMapDialogHint")}
-          mapDialogWarning={t("filters.locationMapDialogWarning")}
-          mapBusinesses={businessesForLocationMap}
+          showCategoryLocation
+          filterFields={{
+            category,
+            location,
+            onCategoryChange: setCategory,
+            onLocationChange: setLocation,
+            categories: facets?.categories ?? [],
+            locations: facets?.locations ?? [],
+            popularLocations: facets?.popularLocations ?? [],
+            facetsLoading,
+            categoryLabel: t("filters.categoryLabel"),
+            categoryAllLabel: t("filters.categoryAll"),
+            categoryEmptyLabel: t("filters.categoryEmpty"),
+            categoryOtherLabel: t("filters.categoryOther"),
+            categoryNotListedLabel: t("filters.categoryNotListed"),
+            locationLabel: t("filters.locationLabel"),
+            locationAllLabel: t("filters.locationAll"),
+            useCurrentLocationLabel: t("filters.locationUseCurrent"),
+            geolocationDeniedMessage: t("filters.locationGeolocationDenied"),
+            geolocationFailedMessage: t("filters.locationGeolocationFailed"),
+            reverseGeocodeFailedMessage: t(
+              "filters.locationReverseGeocodeFailed",
+            ),
+            pickOnMapLabel: t("filters.locationPickOnMap"),
+            mapDialogTitle: t("filters.locationMapDialogTitle"),
+            mapDialogHint: t("filters.locationMapDialogHint"),
+            mapDialogWarning: t("filters.locationMapDialogWarning"),
+            mapBusinesses: businessesForLocationMap,
+          }}
           filtersToggleLabel={t("filters.toggle")}
+          activeFiltersCountLabel={t("filters.activeCount", {
+            count:
+              (category.length > 0 ? 1 : 0) + (location.length > 0 ? 1 : 0),
+          })}
           clearAllLabel={t("filters.clearAll")}
           clearShortLabel={t("filters.clearShort")}
           onClearAll={resetCatalogSearch}
+          hasActiveSearchOrFilters={hasActiveSearchOrFilters}
+          showKindToggle
           kind={kind}
           sort={sort}
           onSortChange={setSort}
           onKindChange={setKind}
           browseKindLabels={browseKindLabels}
           browseKindAriaLabel={t("filters.typeLabel")}
+          sortAriaLabel={tBusiness("reviews.sortLabel")}
+          sortLabels={sortLabels}
         />
       </div>
 
-      <div
-        className={cn(
-          "space-y-7 transition-[padding] duration-300 ease-out",
-          showScrollTop && "pb-20 sm:pb-24",
-        )}
-      >
+      <div className="space-y-5 sm:space-y-6 lg:space-y-7">
         {showLoading ? <CatalogResultGridSkeleton kind={kind} /> : null}
 
         {canSearch && isError ? (
@@ -900,36 +907,44 @@ export function HomeCatalogSearchContent() {
         }
       />
 
-      <AnimatePresence>
-        {showScrollTop ? (
-          <motion.div
-            key="catalog-scroll-top"
-            initial={{ opacity: 0, y: 12, scale: 0.92 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.92 }}
-            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed bottom-20 right-5 z-50 sm:right-6"
-          >
-            <Button
-              type="button"
-              size="icon"
-              variant="gradient"
-              className="size-11 rounded-full"
-              onClick={scrollToTop}
-              aria-label={t("scrollToTop")}
-            >
-              <ArrowUp className="size-5" aria-hidden />
-              <span className="sr-only">{t("scrollToTop")}</span>
-            </Button>
-          </motion.div>
-        ) : null}
-      </AnimatePresence>
+      {scrollTopPortalReady
+        ? createPortal(
+            <AnimatePresence>
+              {showScrollTop ? (
+                <motion.div
+                  key="catalog-scroll-top"
+                  initial={{ opacity: 0, y: 12, scale: 0.92 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: 12, scale: 0.92 }}
+                  transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                  className="pointer-events-none fixed inset-x-0 bottom-[max(5rem,env(safe-area-inset-bottom))] z-50 flex justify-end px-5 sm:bottom-[max(5.5rem,env(safe-area-inset-bottom))] sm:px-6"
+                >
+                  <Button
+                    type="button"
+                    size="icon"
+                    variant="gradient"
+                    className="pointer-events-auto size-11 rounded-full"
+                    onClick={scrollToTop}
+                    aria-label={t("scrollToTop")}
+                  >
+                    <ArrowUp className="size-5" aria-hidden />
+                    <span className="sr-only">{t("scrollToTop")}</span>
+                  </Button>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>,
+            document.body,
+          )
+        : null}
     </div>
   );
 }
 
 function CatalogGridCard({
   item,
+  priority = false,
+  fetchPriority,
+  loading,
   isFollowing,
   onToggleBusinessFollow,
   onOpenItemDetail,
@@ -939,6 +954,9 @@ function CatalogGridCard({
   isFavorite,
 }: {
   item: CatalogGridItem;
+  priority?: boolean;
+  fetchPriority?: "high" | "low" | "auto";
+  loading?: "eager" | "lazy";
   isFollowing: (slug: string) => boolean;
   onToggleBusinessFollow: (slug: string) => void;
   onOpenItemDetail: (hit: CatalogSearchItemHit) => void;
@@ -951,6 +969,9 @@ function CatalogGridCard({
     return (
       <CatalogSearchBusinessCard
         business={item.business}
+        priority={priority}
+        fetchPriority={fetchPriority}
+        loading={loading}
         follow={{
           isFollowing: isFollowing(item.business.slug),
           onToggle: () => onToggleBusinessFollow(item.business.slug),
@@ -962,6 +983,9 @@ function CatalogGridCard({
   return (
     <CatalogSearchItemCard
       hit={item.hit}
+      priority={priority}
+      fetchPriority={fetchPriority}
+      loading={loading}
       onSelect={() => onOpenItemDetail(item.hit)}
       requestAction={
         onToggleRequest && isInRequest
@@ -1006,10 +1030,20 @@ function CatalogResultGrid({
 }) {
   return (
     <ul className={cn(gridClass, "list-none p-0")}>
-      {items.map((item) => (
+      {items.map((item, index) => (
         <li key={item.key} className={CATALOG_SEARCH_GRID_CELL_CLASS}>
           <CatalogGridCard
             item={item}
+            priority={index === CATALOG_LCP_FETCH_PRIORITY_INDEX}
+            fetchPriority={
+              index === CATALOG_LCP_FETCH_PRIORITY_INDEX ? "high" : undefined
+            }
+            loading={
+              index > CATALOG_LCP_FETCH_PRIORITY_INDEX &&
+              index < CATALOG_LCP_PRIORITY_CARD_COUNT
+                ? "eager"
+                : undefined
+            }
             isFollowing={isFollowing}
             onToggleBusinessFollow={onToggleBusinessFollow}
             onOpenItemDetail={onOpenItemDetail}
@@ -1122,7 +1156,13 @@ function CatalogResultSections({
   if (kind !== "all") {
     const items = sortCatalogGridItems(buildCatalogGridItems(data), sort);
     return (
-      <section className="space-y-4" aria-label={t(browseHeadingKey(kind))}>
+      <section
+        className="space-y-4"
+        aria-labelledby={`catalog-browse-${kind}`}
+      >
+        <h2 id={`catalog-browse-${kind}`} className="sr-only">
+          {t(browseHeadingKey(kind))}
+        </h2>
         <CatalogResultGrid
           items={items}
           gridClass={catalogSearchGridClassForItems(items, kind)}
@@ -1216,41 +1256,6 @@ function CatalogResultSections({
   );
 }
 
-function CatalogBrowseKindToggle({
-  value,
-  onChange,
-  labels,
-  ariaLabel,
-  className,
-}: {
-  value: CatalogBrowseKind;
-  onChange: (value: CatalogBrowseKind) => void;
-  labels: Record<CatalogBrowseKind, string>;
-  ariaLabel: string;
-  className?: string;
-}) {
-  const options = useMemo(
-    () =>
-      CATALOG_BROWSE_KINDS.map((kind) => ({
-        value: kind,
-        label: labels[kind],
-      })),
-    [labels],
-  );
-
-  return (
-    <SegmentedControl
-      value={value}
-      onChange={onChange}
-      options={options}
-      ariaLabel={ariaLabel}
-      className={className}
-      compact
-      stretch
-    />
-  );
-}
-
 function CatalogEmptyState({ message }: Readonly<{ message: string }>) {
   return (
     <div className="flex min-h-[calc(100dvh-14rem)] flex-col items-center justify-center gap-3 text-center">
@@ -1258,281 +1263,6 @@ function CatalogEmptyState({ message }: Readonly<{ message: string }>) {
         <SearchX className="size-5" aria-hidden />
       </div>
       <p className="text-sm text-muted-foreground">{message}</p>
-    </div>
-  );
-}
-
-function SearchToolbar({
-  input,
-  onInputChange,
-  searchLabel,
-  searchPlaceholder,
-  isLoading,
-  loadingLabel,
-  kind,
-  sort,
-  onSortChange,
-  category,
-  location,
-  facetsLoading,
-  categories,
-  locations,
-  popularLocations,
-  onCategoryChange,
-  onLocationChange,
-  categoryLabel,
-  categoryAllLabel,
-  categoryEmptyLabel,
-  categoryOtherLabel,
-  categoryNotListedLabel,
-  locationLabel,
-  locationAllLabel,
-  useCurrentLocationLabel,
-  geolocationDeniedMessage,
-  geolocationFailedMessage,
-  reverseGeocodeFailedMessage,
-  pickOnMapLabel,
-  mapDialogTitle,
-  mapDialogHint,
-  mapDialogWarning,
-  mapBusinesses,
-  filtersToggleLabel,
-  clearAllLabel,
-  clearShortLabel,
-  onClearAll,
-  onKindChange,
-  browseKindLabels,
-  browseKindAriaLabel,
-}: {
-  input: string;
-  onInputChange: (value: string) => void;
-  searchLabel: string;
-  searchPlaceholder: string;
-  isLoading: boolean;
-  loadingLabel: string;
-  kind: CatalogBrowseKind;
-  sort: CatalogResultSort;
-  onSortChange: (value: CatalogResultSort) => void;
-  onKindChange: (value: CatalogBrowseKind) => void;
-  browseKindLabels: Record<CatalogBrowseKind, string>;
-  browseKindAriaLabel: string;
-  category: string[];
-  location: string[];
-  facetsLoading: boolean;
-  categories: string[];
-  locations: string[];
-  popularLocations: string[];
-  onCategoryChange: (value: string[]) => void;
-  onLocationChange: (value: string[]) => void;
-  categoryLabel: string;
-  categoryAllLabel: string;
-  categoryEmptyLabel: string;
-  categoryOtherLabel: string;
-  categoryNotListedLabel: string;
-  locationLabel: string;
-  locationAllLabel: string;
-  useCurrentLocationLabel: string;
-  geolocationDeniedMessage: string;
-  geolocationFailedMessage: string;
-  reverseGeocodeFailedMessage: string;
-  pickOnMapLabel: string;
-  mapDialogTitle: string;
-  mapDialogHint: string;
-  mapDialogWarning: string;
-  mapBusinesses: Array<{
-    id: number;
-    slug: string;
-    name: string;
-    address: string;
-  }>;
-  filtersToggleLabel: string;
-  clearAllLabel: string;
-  clearShortLabel: string;
-  onClearAll: () => void;
-}) {
-  const t = useTranslations("home");
-  const tReviews = useTranslations("business.reviews");
-  const [filtersOpen, setFiltersOpen] = useState(false);
-
-  const trimmedInput = input.trim();
-
-  const filterFieldsProps = {
-    category,
-    location,
-    onCategoryChange,
-    onLocationChange,
-    categories,
-    locations,
-    popularLocations,
-    facetsLoading,
-    categoryLabel,
-    categoryAllLabel,
-    categoryEmptyLabel,
-    categoryOtherLabel,
-    categoryNotListedLabel,
-    locationLabel,
-    locationAllLabel,
-    useCurrentLocationLabel,
-    geolocationDeniedMessage,
-    geolocationFailedMessage,
-    reverseGeocodeFailedMessage,
-    pickOnMapLabel,
-    mapDialogTitle,
-    mapDialogHint,
-    mapDialogWarning,
-    mapBusinesses,
-  };
-
-  const hasActiveSearchOrFilters =
-    trimmedInput !== "" ||
-    kind !== "businesses" ||
-    sort !== "newest" ||
-    category.length > 0 ||
-    location.length > 0;
-
-  const activeFilterCount =
-    (category.length > 0 ? 1 : 0) + (location.length > 0 ? 1 : 0);
-
-  const hasActiveFilters = activeFilterCount > 0;
-
-  return (
-    <div className="flex w-full min-w-0 flex-col gap-2 rounded-lg border border-border bg-card p-2.5 shadow-xs">
-      <div className="flex min-w-0 items-center gap-2">
-        <label className="relative min-w-0 flex-1">
-          <span className="sr-only">{searchLabel}</span>
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            id="catalog-search"
-            name="q"
-            type="search"
-            value={input}
-            onChange={(e) => onInputChange(e.target.value)}
-            placeholder={searchPlaceholder}
-            className="h-9 w-full border-0 bg-transparent pl-9 pr-2 shadow-none focus-visible:ring-0"
-            autoComplete="off"
-          />
-        </label>
-
-        {isLoading ? (
-          <span
-            className="flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
-            role="status"
-            aria-live="polite"
-          >
-            <Loader2 className="size-4 animate-spin" aria-hidden />
-            <span className="sr-only">{loadingLabel}</span>
-            <Skeleton className="hidden h-3 w-20 rounded-full sm:block" aria-hidden />
-          </span>
-        ) : null}
-
-        {hasActiveSearchOrFilters ? (
-          <CatalogClearButton
-            onClick={onClearAll}
-            ariaLabel={clearAllLabel}
-            label={clearShortLabel}
-          />
-        ) : null}
-      </div>
-
-      <div className="flex min-w-0 items-center gap-2 lg:hidden">
-        <CatalogFiltersMenu
-          open={filtersOpen}
-          onOpenChange={setFiltersOpen}
-          toggleLabel={filtersToggleLabel}
-          activeFilterCount={activeFilterCount}
-          {...filterFieldsProps}
-        />
-        <CatalogBrowseKindToggle
-          value={kind}
-          onChange={onKindChange}
-          labels={browseKindLabels}
-          ariaLabel={browseKindAriaLabel}
-          className="min-w-0 flex-1"
-        />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="h-9 w-9 shrink-0"
-              aria-label={tReviews("sortLabel")}
-            >
-              <ArrowUpDown className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-[11rem]">
-            <DropdownMenuRadioGroup
-              value={sort}
-              onValueChange={(value) =>
-                onSortChange(value as CatalogResultSort)
-              }
-            >
-              <DropdownMenuRadioItem value="newest">
-                {tReviews("sortNewest")}
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="highest">
-                {tReviews("sortHighest")}
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="lowest">
-                {tReviews("sortLowest")}
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-
-      <div className="hidden min-w-0 items-center gap-2 lg:flex">
-        <div className="flex shrink-0 items-center gap-1.5">
-          <CatalogFilterFields {...filterFieldsProps} layout="inline" />
-        </div>
-        <CatalogBrowseKindToggle
-          value={kind}
-          onChange={onKindChange}
-          labels={browseKindLabels}
-          ariaLabel={browseKindAriaLabel}
-        />
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="h-9 w-9 shrink-0"
-              aria-label={tReviews("sortLabel")}
-            >
-              <ArrowUpDown className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-[11rem]">
-            <DropdownMenuRadioGroup
-              value={sort}
-              onValueChange={(value) =>
-                onSortChange(value as CatalogResultSort)
-              }
-            >
-              <DropdownMenuRadioItem value="newest">
-                {tReviews("sortNewest")}
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="highest">
-                {tReviews("sortHighest")}
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="lowest">
-                {tReviews("sortLowest")}
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-
-      {hasActiveFilters ? (
-        <p className="text-xs text-muted-foreground lg:hidden">
-          {t("filters.activeCount", { count: activeFilterCount })}
-        </p>
-      ) : null}
     </div>
   );
 }

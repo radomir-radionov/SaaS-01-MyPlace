@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { ArrowUpDown, Search, UserMinus } from "lucide-react";
+import { UserMinus } from "lucide-react";
 import { Link, useRouter } from "@/shared/i18n/navigation";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
@@ -15,18 +15,13 @@ import {
 } from "@/domains/business/components/consumer-saved-empty-state";
 import { CatalogSearchBusinessCard } from "@/domains/business/components/catalog-search-business-card";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
-import { CatalogClearButton } from "@/domains/business/components/catalog-clear-button";
+import {
+  CatalogSearchToolbar,
+  type CatalogResultSort,
+} from "@/domains/business/components/catalog-search-toolbar";
 import { CatalogResultGridSkeleton } from "@/domains/business/components/catalog-search-card-skeleton";
 import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/shared/components/ui/dropdown-menu";
 import {
   CATALOG_SEARCH_BUSINESS_GRID_CLASS,
   CATALOG_SEARCH_GRID_CELL_CLASS,
@@ -36,7 +31,7 @@ import type {
   CatalogSearchBusinessHit,
 } from "@/domains/business/schemas";
 
-type FollowingSort = "newest" | "highest" | "lowest";
+type FollowingSort = CatalogResultSort;
 const FOLLOWING_SORTS = ["newest", "highest", "lowest"] as const satisfies readonly FollowingSort[];
 
 function parseFollowingSortParam(value: string | null): FollowingSort {
@@ -132,77 +127,45 @@ export function ConsumerFollowingPageClient() {
     });
   }, [router, searchQuery, sort]);
 
-  const hasFilters = searchQuery.trim().length > 0 || sort !== "newest";
+  const hasActiveSearchOrFilters =
+    searchQuery.trim().length > 0 || sort !== "newest";
+
+  const sortLabels = {
+    newest: tBusiness("reviews.sortNewest"),
+    highest: tBusiness("reviews.sortHighest"),
+    lowest: tBusiness("reviews.sortLowest"),
+  };
+
   const filtersPanel = (
-    <div className="flex w-full min-w-0 flex-col gap-2 rounded-lg border border-border bg-card p-2.5 shadow-xs">
-      <div className="flex min-w-0 items-center gap-2">
-        <label className="relative min-w-0 flex-1">
-          <span className="sr-only">{t("searchLabel")}</span>
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            id="following-search"
-            type="search"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder={t("searchPlaceholder")}
-            className="h-9 w-full border-0 bg-transparent pl-9 pr-2 shadow-none focus-visible:ring-0"
-          />
-        </label>
-        {hasFilters ? (
-          <CatalogClearButton
-            onClick={clearFilters}
-            ariaLabel={t("clearFiltersAll")}
-            label={t("clearFilters")}
-          />
-        ) : null}
-      </div>
-      <div className="flex min-w-0 items-center gap-2">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              className="h-10 w-10"
-              aria-label={tBusiness("reviews.sortLabel")}
-            >
-              <ArrowUpDown className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="min-w-[11rem]">
-            <DropdownMenuRadioGroup
-              value={sort}
-              onValueChange={(value) => setSort(value as FollowingSort)}
-            >
-              <DropdownMenuRadioItem value="newest">
-                {tBusiness("reviews.sortNewest")}
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="highest">
-                {tBusiness("reviews.sortHighest")}
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="lowest">
-                {tBusiness("reviews.sortLowest")}
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
-    </div>
+    <CatalogSearchToolbar
+      inputId="following-search"
+      input={searchQuery}
+      onInputChange={setSearchQuery}
+      searchLabel={t("searchLabel")}
+      searchPlaceholder={t("searchPlaceholder")}
+      sort={sort}
+      onSortChange={setSort}
+      sortAriaLabel={tBusiness("reviews.sortLabel")}
+      sortLabels={sortLabels}
+      onClearAll={clearFilters}
+      clearAllLabel={t("clearFiltersAll")}
+      clearShortLabel={t("clearFilters")}
+      hasActiveSearchOrFilters={hasActiveSearchOrFilters}
+      showKindToggle={false}
+    />
   );
 
   const filteredItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     const searchedItems = items.filter((item) => {
+      if (!item.business) return query.length === 0;
       if (query.length === 0) return true;
 
       const haystack = [
         item.slug,
-        item.business?.name ?? "",
-        item.business?.category ?? "",
-        item.business?.address ?? "",
+        item.business.name,
+        item.business.category,
+        item.business.address,
       ];
       return haystack.some((value) => value.toLowerCase().includes(query));
     });
@@ -294,14 +257,6 @@ export function ConsumerFollowingPageClient() {
               <ConsumerSavedEmptyState
                 title={t("filteredEmptyTitle")}
                 description={t("filteredEmptyDescription")}
-                action={
-                  <CatalogClearButton
-                    onClick={clearFilters}
-                    ariaLabel={t("clearFiltersAll")}
-                    label={t("clearFilters")}
-                    alwaysShowLabel
-                  />
-                }
               />
             </div>
           ) : (
@@ -321,7 +276,13 @@ export function ConsumerFollowingPageClient() {
                   ) : (
                     <ConsumerFollowedBusinessUnresolvedRow
                       slug={item.slug}
-                      label={t("unresolvedBusiness")}
+                      label={
+                        item.isError
+                          ? t("unresolvedBusinessError")
+                          : item.isNotFound
+                            ? t("unresolvedBusinessNotFound")
+                            : t("unresolvedBusiness")
+                      }
                       onUnfollow={() => handleUnfollow(item.slug)}
                     />
                   )}

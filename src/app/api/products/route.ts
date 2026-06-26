@@ -1,8 +1,12 @@
 import { NextRequest } from "next/server";
 import { insertProductSchema } from "@/domains/business/schemas";
-import { createProduct, getProductsByBusinessId } from "@/domains/business/server";
+import { createProduct, getBusinessById, getProductsByBusinessId } from "@/domains/business/server";
 import { requireBusinessAccess } from "@/app/api/_lib/business-access-auth";
 import { requireOwnerWithinProductLimit } from "@/app/api/_lib/owner-subscription-guards";
+import {
+  revalidateBusinessCatalogItemPage,
+  revalidateBusinessPublicPagesById,
+} from "@/shared/lib/revalidation/public-catalog";
 import { z } from "zod";
 
 const productsQuerySchema = z.object({
@@ -47,6 +51,12 @@ export async function POST(request: NextRequest) {
     if (!limitCheck.ok) return limitCheck.response;
 
     const product = await createProduct(validatedData);
+    const business = await getBusinessById(product.businessId);
+    if (business) {
+      revalidateBusinessCatalogItemPage(business.slug, product.slug, "product");
+    } else {
+      await revalidateBusinessPublicPagesById(product.businessId);
+    }
     return Response.json(product);
   } catch (error) {
     if (error instanceof z.ZodError) {

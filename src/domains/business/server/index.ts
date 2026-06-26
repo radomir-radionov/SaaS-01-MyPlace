@@ -30,21 +30,29 @@ import {
   DEFAULT_CATALOG_CURRENCY,
   normalizeCatalogCurrency,
 } from "@/domains/business/lib/catalog-currencies";
+import { categoryMatchesFilter } from "@/domains/business/lib/catalog-filters";
 import {
   collectCatalogLocations,
-  collectPopularCatalogLocations,
+  collectIndexableExploreCities,
+  collectPopularCatalogCities,
   locationMatchesFilter,
 } from "@/domains/business/lib/catalog-location";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
 import {
-  DEMO_CAFE_PRODUCTS,
-  DEMO_CAFE_SERVICES,
-} from "@/domains/business/demo-cafe-catalog";
+  resolveUniqueCatalogItemSlug,
+  resolveUniqueCatalogItemSlugDemo,
+  slugifyCatalogItemName,
+} from "@/domains/business/server/catalog-item-slug";
 import {
   applyDemoCafeProductImage,
   applyDemoCafeServiceImage,
   DEMO_CAFE_MEDIA,
 } from "@/domains/business/demo-cafe-media";
+import {
+  DEMO_CAFE_PRODUCTS,
+  DEMO_CAFE_SERVICES,
+} from "@/domains/business/demo-cafe-catalog";
+import { isBusinessPageActive } from "@/domains/business/server/page-active";
 
 function parseSocialLinks(v: unknown): SocialLink[] | null {
   if (v == null) return null;
@@ -156,6 +164,7 @@ async function resolveBusinessSlug(
 type ServiceRow = {
   id: number;
   business_id: number;
+  slug?: string | null;
   name: string;
   description: string;
   price: string | number;
@@ -217,6 +226,7 @@ function mapService(row: ServiceRow): Service {
   return {
     id: row.id,
     businessId: row.business_id,
+    slug: row.slug?.trim() || slugifyCatalogItemName(row.name),
     name: row.name,
     description: row.description,
     price: String(row.price),
@@ -234,6 +244,7 @@ function mapService(row: ServiceRow): Service {
 type ProductRow = {
   id: number;
   business_id: number;
+  slug?: string | null;
   name: string;
   description: string;
   price: string | number;
@@ -256,6 +267,7 @@ function mapProduct(row: ProductRow): Product {
   return {
     id: row.id,
     businessId: row.business_id,
+    slug: row.slug?.trim() || slugifyCatalogItemName(row.name),
     name: row.name,
     description: row.description,
     price: String(row.price),
@@ -471,7 +483,7 @@ demoBusinesses.push({
   description:
     "Small-batch roasting with a focus on ethical sourcing and a calm neighborhood spot for espresso, lunch, and remote work.",
   category: "Cafe & Coffee",
-  address: "123 Main St, Zürich",
+  address: "123 Main St, Minsk, Belarus",
   phone: "+1 555-0100",
   businessHours: "Mon–Fri 7:00–18:00",
   logo: DEMO_CAFE_MEDIA.logo,
@@ -492,7 +504,7 @@ demoBusinesses.push({
   description:
     "Hair and beauty studio for cuts, color, and styling in a relaxed neighborhood setting.",
   category: "Beauty",
-  address: "456 Oak Ave, Geneva",
+  address: "456 Oak Ave, Minsk, Belarus",
   phone: "+1 555-0200",
   businessHours: "Tue–Sat 9:00–20:00",
   logo: null,
@@ -505,13 +517,17 @@ demoBusinesses.push({
 } as Business);
 
 const demoServiceSortByCategory = new Map<string, number>();
+const demoServiceSlugs = new Set<string>();
 const demoServices: Service[] = DEMO_CAFE_SERVICES.map((seed, index) => {
   const catKey = catalogCategoryKey(seed.category);
   const sortOrder = demoServiceSortByCategory.get(catKey) ?? 0;
   demoServiceSortByCategory.set(catKey, sortOrder + 1);
+  const slug = resolveUniqueCatalogItemSlugDemo(seed.name, demoServiceSlugs);
+  demoServiceSlugs.add(slug);
   return applyDemoCafeServiceImage("demo-cafe", {
     id: index + 1,
     businessId: 1,
+    slug,
     name: seed.name,
     description: seed.description,
     price: seed.price,
@@ -568,13 +584,17 @@ const demoReviews: Review[] = [
 ];
 
 const demoProductSortByCategory = new Map<string, number>();
+const demoProductSlugs = new Set<string>();
 const demoProducts: Product[] = DEMO_CAFE_PRODUCTS.map((seed, index) => {
   const catKey = catalogCategoryKey(seed.category);
   const sortOrder = demoProductSortByCategory.get(catKey) ?? 0;
   demoProductSortByCategory.set(catKey, sortOrder + 1);
+  const slug = resolveUniqueCatalogItemSlugDemo(seed.name, demoProductSlugs);
+  demoProductSlugs.add(slug);
   return applyDemoCafeProductImage("demo-cafe", {
     id: index + 1,
     businessId: 1,
+    slug,
     name: seed.name,
     description: seed.description,
     price: seed.price,
@@ -912,6 +932,12 @@ export async function createService(service: InsertService): Promise<Service> {
     image: service.image,
     images: service.images,
   });
+  const slug = await resolveUniqueCatalogItemSlug(
+    service.businessId,
+    service.name,
+    "service",
+    { preferredSlug: service.slug ?? null },
+  );
   const sb = getSupabaseAdmin();
   if (!sb) {
     const nextId = demoServices.length
@@ -927,6 +953,7 @@ export async function createService(service: InsertService): Promise<Service> {
     const created: Service = {
       id: nextId,
       businessId: service.businessId,
+      slug,
       name: service.name,
       description: service.description,
       price: priceStr,
@@ -951,6 +978,7 @@ export async function createService(service: InsertService): Promise<Service> {
     ));
   const data = await insertCatalogRow(sb, "services", {
     business_id: service.businessId,
+    slug,
     name: service.name,
     description: service.description,
     price: priceToDecimalInput(service.price)!,
@@ -1020,6 +1048,92 @@ export async function getServiceById(id: number): Promise<Service | undefined> {
     throw new Error(error.message);
   }
   return data ? mapService(data as ServiceRow) : undefined;
+}
+
+export async function getServiceByBusinessSlug(
+  businessSlug: string,
+  itemSlug: string,
+): Promise<{ business: Business; service: Service } | undefined> {
+  const business = await getBusinessBySlug(businessSlug);
+  if (!business) return undefined;
+  const pageActive = await isBusinessPageActive(business.id);
+  if (!pageActive) return undefined;
+
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const service = demoServices.find(
+      (item) =>
+        item.businessId === business.id &&
+        item.slug === itemSlug &&
+        item.active,
+    );
+    return service ? { business, service } : undefined;
+  }
+
+  const { data, error } = await sb
+    .from("services")
+    .select("*")
+    .eq("business_id", business.id)
+    .eq("slug", itemSlug)
+    .eq("active", true)
+    .maybeSingle();
+  if (error) {
+    if (isCatalogTablePermissionDenied(error.message)) {
+      warnCatalogGrantMissingOnce();
+      const service = demoServices.find(
+        (item) =>
+          item.businessId === business.id &&
+          item.slug === itemSlug &&
+          item.active,
+      );
+      return service ? { business, service } : undefined;
+    }
+    throw new Error(error.message);
+  }
+  return data ? { business, service: mapService(data as ServiceRow) } : undefined;
+}
+
+export async function getProductByBusinessSlug(
+  businessSlug: string,
+  itemSlug: string,
+): Promise<{ business: Business; product: Product } | undefined> {
+  const business = await getBusinessBySlug(businessSlug);
+  if (!business) return undefined;
+  const pageActive = await isBusinessPageActive(business.id);
+  if (!pageActive) return undefined;
+
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const product = demoProducts.find(
+      (item) =>
+        item.businessId === business.id &&
+        item.slug === itemSlug &&
+        item.active,
+    );
+    return product ? { business, product } : undefined;
+  }
+
+  const { data, error } = await sb
+    .from("products")
+    .select("*")
+    .eq("business_id", business.id)
+    .eq("slug", itemSlug)
+    .eq("active", true)
+    .maybeSingle();
+  if (error) {
+    if (isCatalogTablePermissionDenied(error.message)) {
+      warnCatalogGrantMissingOnce();
+      const product = demoProducts.find(
+        (item) =>
+          item.businessId === business.id &&
+          item.slug === itemSlug &&
+          item.active,
+      );
+      return product ? { business, product } : undefined;
+    }
+    throw new Error(error.message);
+  }
+  return data ? { business, product: mapProduct(data as ProductRow) } : undefined;
 }
 
 export async function updateService(
@@ -1097,6 +1211,12 @@ export async function createProduct(product: InsertProduct): Promise<Product> {
     image: product.image,
     images: product.images,
   });
+  const slug = await resolveUniqueCatalogItemSlug(
+    product.businessId,
+    product.name,
+    "product",
+    { preferredSlug: product.slug ?? null },
+  );
   const sb = getSupabaseAdmin();
   if (!sb) {
     const nextId = demoProducts.length
@@ -1110,6 +1230,7 @@ export async function createProduct(product: InsertProduct): Promise<Product> {
     const created: Product = {
       id: nextId,
       businessId: product.businessId,
+      slug,
       name: product.name,
       description: product.description,
       price: priceStr,
@@ -1134,6 +1255,7 @@ export async function createProduct(product: InsertProduct): Promise<Product> {
     ));
   const data = await insertCatalogRow(sb, "products", {
     business_id: product.businessId,
+    slug,
     name: product.name,
     description: product.description,
     price: priceToDecimalInput(product.price)!,
@@ -1289,27 +1411,15 @@ function resolveCatalogPageParams(options: {
 }
 
 const SERVICE_BROWSE_SELECT =
-  "id, business_id, name, description, price, currency, category, image, images, active, businesses!inner(slug, name, logo, category, address, page_active)";
+  "id, business_id, slug, name, description, price, currency, category, image, images, active, businesses!inner(slug, name, logo, category, address, page_active)";
 
 const PRODUCT_BROWSE_SELECT =
-  "id, business_id, name, description, price, currency, category, image, images, active, businesses!inner(slug, name, logo, category, address, page_active)";
+  "id, business_id, slug, name, description, price, currency, category, image, images, active, businesses!inner(slug, name, logo, category, address, page_active)";
 
 function escapeIlikePattern(raw: string): string {
   return raw.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
 }
 
-function categoryMatchesFilter(
-  businessCategory: string,
-  filterCategory: string[] | undefined,
-): boolean {
-  if (!filterCategory?.length) return true;
-  const business = businessCategory.trim().toLowerCase();
-  return filterCategory.some((raw) => {
-    const needle = raw.trim().toLowerCase();
-    if (!needle) return false;
-    return business === needle;
-  });
-}
 
 function applyCatalogSearchKind(
   result: CatalogSearchResponse,
@@ -1346,8 +1456,52 @@ function listPublicCatalogCategoriesDemo(): CatalogFacetsResponse {
   );
   const addresses = demoBusinesses.map((b) => b.address);
   const locations = collectCatalogLocations(addresses);
-  const popularLocations = collectPopularCatalogLocations(addresses);
-  return { categories, locations, popularLocations };
+  const popularLocations = collectPopularCatalogCities(addresses);
+  const exploreCities = collectIndexableExploreCities(addresses);
+  return { categories, locations, popularLocations, exploreCities };
+}
+
+export type BusinessLocationCategoryRow = Readonly<{
+  address: string;
+  category: string;
+}>;
+
+function listPublicBusinessLocationCategoryRowsDemo(): BusinessLocationCategoryRow[] {
+  return demoBusinesses.map((business) => ({
+    address: business.address,
+    category: business.category,
+  }));
+}
+
+export function listPublicBusinessLocationCategoryRows(): Promise<
+  BusinessLocationCategoryRow[]
+> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    return Promise.resolve(listPublicBusinessLocationCategoryRowsDemo());
+  }
+
+  return (async () => {
+    try {
+      const { data, error } = await sb
+        .from("businesses")
+        .select("category, address");
+      if (error) throw new Error(error.message);
+      const rows =
+        (data as { category: string; address: string }[] | null) ?? [];
+      return rows.map((row) => ({
+        address: row.address,
+        category: row.category,
+      }));
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      if (isCatalogTablePermissionDenied(msg)) {
+        warnCatalogGrantMissingOnce();
+        return listPublicBusinessLocationCategoryRowsDemo();
+      }
+      throw e;
+    }
+  })();
 }
 
 export function listPublicCatalogCategories(): Promise<CatalogFacetsResponse> {
@@ -1369,8 +1523,9 @@ export function listPublicCatalogCategories(): Promise<CatalogFacetsResponse> {
       );
       const addresses = rows.map((row) => row.address);
       const locations = collectCatalogLocations(addresses);
-      const popularLocations = collectPopularCatalogLocations(addresses);
-      return { categories, locations, popularLocations };
+      const popularLocations = collectPopularCatalogCities(addresses);
+      const exploreCities = collectIndexableExploreCities(addresses);
+      return { categories, locations, popularLocations, exploreCities };
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       if (isCatalogTablePermissionDenied(msg)) {
@@ -1447,6 +1602,7 @@ async function fetchActiveServiceBrowseHits(
       hits.push({
         service: {
           id: s.id,
+          slug: s.slug,
           name: s.name,
           description: s.description,
           price: s.price,
@@ -1504,6 +1660,7 @@ async function fetchActiveProductBrowseHits(
       hits.push({
         product: {
           id: g.id,
+          slug: g.slug,
           name: g.name,
           description: g.description,
           price: g.price,
@@ -1614,6 +1771,7 @@ async function listPublicCatalogPagesDemo(
       services.push({
         service: {
           id: s.id,
+          slug: s.slug,
           name: s.name,
           description: s.description,
           price: s.price,
@@ -1644,6 +1802,7 @@ async function listPublicCatalogPagesDemo(
       products.push({
         product: {
           id: g.id,
+          slug: g.slug,
           name: g.name,
           description: g.description,
           price: g.price,
@@ -1767,6 +1926,7 @@ async function searchPublicCatalogDemo(
       services.push({
         service: {
           id: s.id,
+          slug: s.slug,
           name: s.name,
           description: s.description,
           price: s.price,
@@ -1806,6 +1966,7 @@ async function searchPublicCatalogDemo(
       products.push({
         product: {
           id: g.id,
+          slug: g.slug,
           name: g.name,
           description: g.description,
           price: g.price,
@@ -1900,6 +2061,7 @@ async function searchServiceCatalogHits(
       hits.push({
         service: {
           id: s.id,
+          slug: s.slug,
           name: s.name,
           description: s.description,
           price: s.price,
@@ -1959,6 +2121,7 @@ async function searchProductCatalogHits(
       hits.push({
         product: {
           id: g.id,
+          slug: g.slug,
           name: g.name,
           description: g.description,
           price: g.price,

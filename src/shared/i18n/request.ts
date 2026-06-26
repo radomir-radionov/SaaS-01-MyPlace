@@ -14,6 +14,7 @@ const namespaces = [
   "notFound",
   "errorPage",
   "business",
+  "cookieConsent",
 ] as const;
 
 /**
@@ -33,6 +34,7 @@ async function loadEnMessages() {
     notFound,
     errorPage,
     business,
+    cookieConsent,
   ] = await Promise.all([
     import("../messages/en/common.json").then((m) => m.default),
     import("../messages/en/home.json").then((m) => m.default),
@@ -45,6 +47,7 @@ async function loadEnMessages() {
     import("../messages/en/notFound.json").then((m) => m.default),
     import("../messages/en/errorPage.json").then((m) => m.default),
     import("../messages/en/business.json").then((m) => m.default),
+    import("../messages/en/cookieConsent.json").then((m) => m.default),
   ]);
 
   return {
@@ -59,6 +62,7 @@ async function loadEnMessages() {
     notFound,
     errorPage,
     business,
+    cookieConsent,
   };
 }
 
@@ -83,6 +87,7 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
     notFound,
     errorPage,
     business,
+    cookieConsent,
   ] = await Promise.all([
     loadEnMessages(),
     import("../messages/ru/common.json").then((m) => m.default),
@@ -96,6 +101,7 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
     import("../messages/ru/notFound.json").then((m) => m.default),
     import("../messages/ru/errorPage.json").then((m) => m.default),
     import("../messages/ru/business.json").then((m) => m.default),
+    import("../messages/ru/cookieConsent.json").then((m) => m.default),
   ]);
 
   const ruRaw = {
@@ -110,6 +116,7 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
     notFound,
     errorPage,
     business,
+    cookieConsent,
   };
 
   return {
@@ -124,6 +131,10 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
     notFound: mergeMessages(en.notFound as Record<string, unknown>, ruRaw.notFound),
     errorPage: mergeMessages(en.errorPage as Record<string, unknown>, ruRaw.errorPage),
     business: mergeMessages(en.business as Record<string, unknown>, ruRaw.business),
+    cookieConsent: mergeMessages(
+      en.cookieConsent as Record<string, unknown>,
+      ruRaw.cookieConsent,
+    ),
   } as EnMessages;
 }
 

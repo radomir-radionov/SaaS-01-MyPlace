@@ -14,6 +14,7 @@ import {
   getReviewStats,
   getReviewsForBusiness,
 } from "@/domains/business/server";
+import { revalidateBusinessPublicPages } from "@/shared/lib/revalidation/public-catalog";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 
@@ -116,6 +117,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const data = createReviewBodySchema.parse(body);
     const fingerprint = getRequestFingerprint(request);
     const review = await createReviewForBusiness(businessId, data, fingerprint);
+    revalidateBusinessPublicPages(business.slug);
     return Response.json(review);
   } catch (error) {
     if (error instanceof z.ZodError) {

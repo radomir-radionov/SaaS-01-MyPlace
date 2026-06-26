@@ -6,6 +6,7 @@ import {
   requireBusinessAccess,
   requireSessionUser,
 } from "@/app/api/_lib/business-access-auth";
+import { revalidateBusinessPublicPagesById } from "@/shared/lib/revalidation/public-catalog";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
@@ -45,6 +46,8 @@ export async function POST(_request: Request, context: RouteContext) {
       }
       return Response.json({ error: "Page not found" }, { status: 404 });
     }
+
+    await revalidateBusinessPublicPagesById(businessId, { includeHome: true });
 
     return Response.json({ success: true });
   } catch {

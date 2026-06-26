@@ -6,12 +6,13 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
 import {
   catalogPriceRowClassName,
-  formatCataloguePrice,
+  formatCataloguePriceDisplay,
   type CatalogueItem,
 } from "@/domains/business/components/business-catalogue-utils";
 import {
-  RequestStatusBadge,
-  type RequestStatusTone,
+  RequestDeliveryIndicator,
+  RequestUnreadBadge,
+  type RequestDeliveryState,
 } from "@/domains/business/components/request-status-badge";
 import { CatalogueItemRating } from "@/domains/business/components/catalogue-item-rating";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
@@ -19,13 +20,24 @@ import { useBusinessById, useBusinessReviews } from "@/domains/business/queries"
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
 
+export const consumerCatalogItemMoreButtonClassName = cn(
+  "h-7 shrink-0 rounded-full border border-border/70 px-2.5 text-xs font-medium",
+  "bg-muted/45 text-foreground shadow-sm",
+  "transition-colors duration-200",
+  "hover:bg-white hover:border-border",
+  "focus-visible:opacity-100",
+);
+
 export type ConsumerCatalogItemRowProps = Readonly<{
   entry: CatalogueItem;
   onRemove?: () => void;
   isSelected?: boolean;
   onSelect?: () => void;
-  statusLabel?: string;
-  statusTone?: RequestStatusTone;
+  deliveryState?: RequestDeliveryState;
+  deliverySentLabel?: string;
+  deliveryReadLabel?: string;
+  showUnreadBadge?: boolean;
+  unreadBadgeLabel?: string;
   footerAction?: React.ReactNode;
   className?: string;
 }>;
@@ -35,12 +47,16 @@ export function ConsumerCatalogItemRow({
   onRemove,
   isSelected = false,
   onSelect,
-  statusLabel,
-  statusTone = "neutral",
+  deliveryState = "none",
+  deliverySentLabel = "Sent",
+  deliveryReadLabel = "Read",
+  showUnreadBadge = false,
+  unreadBadgeLabel = "1 new message",
   footerAction,
   className,
 }: ConsumerCatalogItemRowProps) {
   const t = useTranslations("dashboard.consumer");
+  const tBusiness = useTranslations("business");
   const [imageFailed, setImageFailed] = useState(false);
   const { data: business } = useBusinessById(entry.item.businessId);
   const { data: reviewStats } = useBusinessReviews(entry.item.businessId, {
@@ -97,7 +113,12 @@ export function ConsumerCatalogItemRow({
             "text-xl font-bold leading-none tracking-tight",
           )}
         >
-          {formatCataloguePrice(item.price, undefined, item.currency)}
+          {formatCataloguePriceDisplay(
+            item.price,
+            tBusiness("catalogue.priceOnRequest"),
+            undefined,
+            item.currency,
+          )}
         </p>
         <p className="truncate text-sm leading-tight">
           {business ? (
@@ -117,16 +138,15 @@ export function ConsumerCatalogItemRow({
           countDisplay="dot"
           className="mt-0.5"
         />
-        {statusLabel ? (
-          <RequestStatusBadge
-            label={statusLabel}
-            tone={statusTone}
-            className="mt-1"
-          />
-        ) : null}
         {footerAction ? (
           <div
-            className="mt-1"
+            className={cn(
+              "mt-1 transition-opacity duration-200",
+              "pointer-events-none opacity-0",
+              "group-hover/request-row:pointer-events-auto group-hover/request-row:opacity-100",
+              "group-focus-within/request-row:pointer-events-auto group-focus-within/request-row:opacity-100",
+              isSelected && "pointer-events-auto opacity-100",
+            )}
             onClick={(event) => event.stopPropagation()}
             onKeyDown={(event) => event.stopPropagation()}
           >
@@ -137,11 +157,24 @@ export function ConsumerCatalogItemRow({
     </>
   );
 
+  const statusIndicator =
+    showUnreadBadge ? (
+      <RequestUnreadBadge ariaLabel={unreadBadgeLabel} />
+    ) : deliveryState !== "none" ? (
+      <RequestDeliveryIndicator
+        state={deliveryState}
+        sentLabel={deliverySentLabel}
+        readLabel={deliveryReadLabel}
+      />
+    ) : null;
+
+  const showRightRail = onRemove != null || statusIndicator != null;
+
   return (
     <div
       className={cn(
         "group/request-row relative flex gap-4 rounded-xl border border-border/60 bg-card p-3 shadow-sm transition-[background-color,border-color,box-shadow,transform] duration-200",
-        onRemove && "pr-12",
+        showRightRail && "pr-12",
         onSelect &&
           "cursor-pointer hover:-translate-y-px hover:border-border hover:bg-muted/40 hover:shadow-md",
         !onSelect && businessHref && "hover:bg-muted/30",
@@ -186,20 +219,41 @@ export function ConsumerCatalogItemRow({
           </div>
         </>
       )}
-      {onRemove ? (
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          className="absolute right-3 top-2 z-30 size-7 rounded-full border border-border/70 bg-background/90 text-muted-foreground opacity-0 shadow-sm backdrop-blur transition-[opacity,background-color,color] hover:!bg-destructive/10 hover:!text-destructive focus-visible:opacity-100 focus-visible:ring-destructive/30 group-hover/request-row:opacity-100 group-focus-within/request-row:opacity-100"
-          onClick={(event) => {
-            event.stopPropagation();
-            onRemove();
-          }}
-          aria-label={t("removeItem")}
+      {showRightRail ? (
+        <div
+          className={cn(
+            "absolute right-3 z-30 flex w-7 flex-col items-center",
+            onRemove != null ? "top-2 bottom-3 justify-between" : "bottom-3",
+          )}
         >
-          <X className="size-4" strokeWidth={2} aria-hidden />
-        </Button>
+          {onRemove ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className={cn(
+                "size-7 shrink-0 rounded-full",
+                "border border-transparent bg-transparent text-muted-foreground shadow-none",
+                "opacity-0 transition-all duration-200",
+                "hover:border-border hover:bg-background hover:text-foreground hover:shadow-sm hover:ring-1 hover:ring-border/60",
+                "focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2",
+                "group-hover/request-row:opacity-100 group-focus-within/request-row:opacity-100",
+              )}
+              onClick={(event) => {
+                event.stopPropagation();
+                onRemove();
+              }}
+              aria-label={t("removeItem")}
+            >
+              <X className="size-4" strokeWidth={2} aria-hidden />
+            </Button>
+          ) : null}
+          {statusIndicator ? (
+            <div className="flex shrink-0 items-center justify-center">
+              {statusIndicator}
+            </div>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );

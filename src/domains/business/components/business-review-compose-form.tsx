@@ -10,6 +10,7 @@ import { Input } from "@/shared/components/ui/input";
 import { useSubmitBusinessReview } from "@/domains/business/mutations";
 import { useUploadReviewImage } from "@/domains/business/mutations/use-upload-review-image";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
+import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { StarRating } from "@/domains/business/components/star-rating";
 import { reviewImageFileError } from "@/domains/business/review-image-constants";
 import {
@@ -215,7 +216,17 @@ export function BusinessReviewComposeForm({
                 key={`${url}-${index}`}
                 className="relative size-11 shrink-0 overflow-hidden rounded-md border border-brand-border"
               >
-                <CatalogImage src={url} alt={t("attachedImageAlt", { index: index + 1 })} fill />
+                <CatalogImage
+                  src={url}
+                  alt={t("attachedImageAlt", { index: index + 1 })}
+                  fill
+                  fallback={
+                    <CatalogMediaPlaceholder
+                      variant="gallery"
+                      iconClassName="size-6 opacity-50"
+                    />
+                  }
+                />
                 <button
                   type="button"
                   className="absolute right-0.5 top-0.5 rounded-full border border-white/80 bg-white/95 p-0.5 text-neutral-700 shadow-sm transition-colors hover:bg-white"
@@ -394,7 +405,17 @@ export function BusinessReviewComposeForm({
                 key={`${url}-${index}`}
                 className="relative aspect-square overflow-hidden rounded-md border border-brand-border bg-muted"
               >
-                <CatalogImage src={url} alt={t("attachedImageAlt", { index: index + 1 })} fill />
+                <CatalogImage
+                  src={url}
+                  alt={t("attachedImageAlt", { index: index + 1 })}
+                  fill
+                  fallback={
+                    <CatalogMediaPlaceholder
+                      variant="gallery"
+                      iconClassName="size-6 opacity-50"
+                    />
+                  }
+                />
                 <button
                   type="button"
                   className={cn(

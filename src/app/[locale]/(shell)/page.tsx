@@ -1,36 +1,62 @@
 import type {Metadata} from "next";
+import {Suspense} from "react";
 import {getTranslations, setRequestLocale} from "next-intl/server";
-import {getPathname} from "@/shared/i18n/navigation";
-import {routing} from "@/shared/i18n/routing";
-import {ShellHomePage} from "@/domains/marketing/components/shell-home-page";
+import {HomeCatalogPrefetchedShell} from "@/domains/marketing/components/home-catalog-prefetched-shell";
+import {HomeCatalogStreamFallback} from "@/domains/marketing/components/home-catalog-stream-fallback";
+import {JsonLd} from "@/shared/lib/seo/json-ld";
+import {buildHomeWebSiteJsonLd} from "@/shared/lib/seo/home-json-ld";
+import {buildLocalizedMetadata} from "@/shared/lib/seo/metadata";
 
-export const dynamic = "force-dynamic";
+/** Keep in sync with `PUBLIC_HOME_REVALIDATE_SECONDS` in public-catalog.ts */
+export const revalidate = 300;
+
+type SearchParams = Record<string, string | string[] | undefined>;
 
 type Props = Readonly<{
   params: Promise<{locale: string}>;
+  searchParams: Promise<SearchParams>;
 }>;
 
-export async function generateMetadata({params}: Props): Promise<Metadata> {
-  const {locale} = await params;
-  const t = await getTranslations({locale, namespace: "home"});
-  const path = await getPathname({locale, href: "/"});
-
-  return {
-    title: t("metaTitle"),
-    description: t("metaDescription"),
-    alternates: {
-      canonical: path,
-      languages: {
-        en: await getPathname({locale: "en", href: "/"}),
-        ru: await getPathname({locale: "ru", href: "/"}),
-        "x-default": await getPathname({locale: routing.defaultLocale, href: "/"}),
-      },
-    },
-  };
+function hasFilterSearchParams(searchParams: SearchParams): boolean {
+  const keys = ["q", "category", "location"] as const;
+  for (const key of keys) {
+    const value = searchParams[key];
+    if (Array.isArray(value) ? value.length > 0 : Boolean(value)) {
+      return true;
+    }
+  }
+  const kind = searchParams.kind;
+  if (typeof kind === "string" && kind !== "businesses") return true;
+  const sort = searchParams.sort;
+  if (typeof sort === "string" && sort !== "newest") return true;
+  return false;
 }
 
-export default async function HomePage({params}: Props) {
+export async function generateMetadata({params, searchParams}: Props): Promise<Metadata> {
+  const {locale} = await params;
+  const resolvedSearchParams = await searchParams;
+  const t = await getTranslations({locale, namespace: "home"});
+  const filtered = hasFilterSearchParams(resolvedSearchParams);
+
+  return buildLocalizedMetadata({
+    locale,
+    href: "/",
+    title: t("metaTitle"),
+    description: t("metaDescription"),
+    robots: filtered ? {index: false, follow: true} : undefined,
+  });
+}
+
+export default async function HomePage({params, searchParams}: Props) {
   const {locale} = await params;
   setRequestLocale(locale);
-  return <ShellHomePage />;
+
+  return (
+    <>
+      <JsonLd data={buildHomeWebSiteJsonLd(locale)} />
+      <Suspense fallback={<HomeCatalogStreamFallback />}>
+        <HomeCatalogPrefetchedShell searchParams={searchParams} />
+      </Suspense>
+    </>
+  );
 }

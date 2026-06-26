@@ -1,10 +1,17 @@
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
 import { getBusinessById } from "@/domains/business/server";
 import { getBusinessOwnerUserId } from "@/domains/business/server/ownership";
+import {
+  getProfileAvatarUrl,
+  getProfileDisplayName,
+} from "@/domains/auth/profile-display";
+import type { PublicUser } from "@/domains/auth/types/public-user";
 import type {
   ConversationBusinessSummary,
   ConversationMessage,
   ConversationMessagesResponse,
+  ConversationPeerSummary,
+  ConversationRequestedItem,
   ConversationThread,
 } from "@/domains/chat/schemas";
 import {
@@ -21,6 +28,7 @@ import {
   CONVERSATION_IMAGE_BUCKET,
   MAX_CONVERSATION_IMAGE_BYTES,
 } from "./image-upload";
+import type { User } from "@supabase/supabase-js";
 
 type BusinessEmbed = {
   id: number;
@@ -38,11 +46,13 @@ type ConversationRow = {
   updated_at: string;
   client_last_read_message_id: number | null;
   owner_last_read_message_id: number | null;
+  requested_item_kind: string | null;
+  requested_item_id: number | null;
   businesses: BusinessEmbed | BusinessEmbed[] | null;
 };
 
 const CONVERSATION_SELECT =
-  "id, business_id, client_user_id, owner_user_id, created_at, updated_at, client_last_read_message_id, owner_last_read_message_id, businesses ( id, slug, name, logo )";
+  "id, business_id, client_user_id, owner_user_id, created_at, updated_at, client_last_read_message_id, owner_last_read_message_id, requested_item_kind, requested_item_id, businesses ( id, slug, name, logo )";
 
 function normalizeBusinessEmbed(
   value: ConversationRow["businesses"],
@@ -136,10 +146,128 @@ function isConversationUnreadForViewer(
   return lastMessage.id > lastRead;
 }
 
+function peerHandleFromEmail(email: string | undefined): string {
+  if (!email) return "client";
+  const local = email.split("@")[0] ?? "";
+  const sanitized = local.replace(/[^a-zA-Z0-9_-]/g, "-").toLowerCase();
+  return sanitized || "client";
+}
+
+function mapAuthUserToPublicUser(user: User): PublicUser {
+  return {
+    id: user.id,
+    email: user.email,
+    user_metadata: user.user_metadata ?? {},
+    created_at: user.created_at,
+    role: "client",
+    subscriptionTier: "free",
+  };
+}
+
+function mapPeerFromAuthUser(user: User): ConversationPeerSummary {
+  const publicUser = mapAuthUserToPublicUser(user);
+  const displayName = getProfileDisplayName(publicUser).trim() || "Client";
+  const avatarUrl = getProfileAvatarUrl(publicUser) || null;
+  return {
+    userId: user.id,
+    displayName,
+    handle: peerHandleFromEmail(user.email),
+    avatarUrl,
+  };
+}
+
+function fallbackPeerSummary(userId: string): ConversationPeerSummary {
+  return {
+    userId,
+    displayName: "Client",
+    handle: "client",
+    avatarUrl: null,
+  };
+}
+
+async function fetchPeerSummariesByUserIds(
+  userIds: readonly string[],
+): Promise<Map<string, ConversationPeerSummary>> {
+  const uniqueIds = [...new Set(userIds.filter((id) => id.length > 0))];
+  const out = new Map<string, ConversationPeerSummary>();
+  if (uniqueIds.length === 0) return out;
+
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    for (const userId of uniqueIds) {
+      out.set(userId, fallbackPeerSummary(userId));
+    }
+    return out;
+  }
+
+  await Promise.all(
+    uniqueIds.map(async (userId) => {
+      const { data, error } = await sb.auth.admin.getUserById(userId);
+      if (error || !data.user) {
+        out.set(userId, fallbackPeerSummary(userId));
+        return;
+      }
+      out.set(userId, mapPeerFromAuthUser(data.user));
+    }),
+  );
+
+  return out;
+}
+
+function resolvePeerUserId(
+  row: Pick<ConversationRow, "client_user_id" | "owner_user_id">,
+  viewerUserId: string,
+): string | null {
+  if (viewerUserId === row.owner_user_id) {
+    return row.client_user_id;
+  }
+  if (viewerUserId === row.client_user_id) {
+    return row.owner_user_id;
+  }
+  return null;
+}
+
+function mapRequestedItem(
+  row: Pick<ConversationRow, "requested_item_kind" | "requested_item_id">,
+): ConversationRequestedItem | null {
+  if (
+    row.requested_item_kind !== "service" &&
+    row.requested_item_kind !== "product"
+  ) {
+    return null;
+  }
+  if (row.requested_item_id == null || row.requested_item_id <= 0) {
+    return null;
+  }
+  return {
+    kind: row.requested_item_kind,
+    itemId: row.requested_item_id,
+  };
+}
+
+function isLastMessageReadByPeer(
+  row: Pick<
+    ConversationRow,
+    "client_user_id" | "owner_user_id" | "client_last_read_message_id" | "owner_last_read_message_id"
+  >,
+  viewerUserId: string,
+  lastMessage: ConversationMessage | null,
+): boolean {
+  if (!lastMessage || lastMessage.senderUserId !== viewerUserId) {
+    return false;
+  }
+
+  const peerLastReadMessageId = getPeerLastReadMessageId(row, viewerUserId);
+  return (
+    peerLastReadMessageId != null && lastMessage.id <= peerLastReadMessageId
+  );
+}
+
 function mapThread(
   row: ConversationRow,
   lastMessage: ConversationMessage | null,
   viewerUserId: string,
+  peer: ConversationPeerSummary | null = null,
 ): ConversationThread {
   return {
     id: row.id,
@@ -149,8 +277,11 @@ function mapThread(
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     business: mapBusiness(normalizeBusinessEmbed(row.businesses)),
+    peer,
+    requestedItem: mapRequestedItem(row),
     lastMessage: lastMessage
       ? {
+          id: lastMessage.id,
           body: lastMessage.body,
           imageUrl: lastMessage.imageUrl,
           senderUserId: lastMessage.senderUserId,
@@ -158,6 +289,11 @@ function mapThread(
         }
       : null,
     hasUnread: isConversationUnreadForViewer(row, viewerUserId, lastMessage),
+    isLastMessageReadByPeer: isLastMessageReadByPeer(
+      row,
+      viewerUserId,
+      lastMessage,
+    ),
   };
 }
 
@@ -286,6 +422,7 @@ export async function deleteConversation(
 export async function getOrCreateConversation(
   businessId: number,
   clientUserId: string,
+  requestedItem?: ConversationRequestedItem | null,
 ): Promise<ConversationThread> {
   const business = await getBusinessById(businessId);
   if (!business) {
@@ -297,17 +434,20 @@ export async function getOrCreateConversation(
     throw new Error(NO_BUSINESS_OWNER_ERROR);
   }
 
+  const upsertPayload: Record<string, unknown> = {
+    business_id: businessId,
+    client_user_id: clientUserId,
+    owner_user_id: ownerUserId,
+  };
+  if (requestedItem) {
+    upsertPayload.requested_item_kind = requestedItem.kind;
+    upsertPayload.requested_item_id = requestedItem.itemId;
+  }
+
   const sb = requireMessagingDb();
   const { data, error } = await sb
     .from("business_conversations")
-    .upsert(
-      {
-        business_id: businessId,
-        client_user_id: clientUserId,
-        owner_user_id: ownerUserId,
-      },
-      { onConflict: "business_id,client_user_id" },
-    )
+    .upsert(upsertPayload, { onConflict: "business_id,client_user_id" })
     .select(CONVERSATION_SELECT)
     .single();
 
@@ -315,7 +455,15 @@ export async function getOrCreateConversation(
 
   const row = data as unknown as ConversationRow;
   const lastById = await fetchLastMessagesByConversationIds([row.id]);
-  return mapThread(row, lastById.get(row.id) ?? null, clientUserId);
+  const peerSummaries = await fetchPeerSummariesByUserIds([
+    resolvePeerUserId(row, clientUserId) ?? row.owner_user_id,
+  ]);
+  const peerUserId = resolvePeerUserId(row, clientUserId);
+  const peer =
+    peerUserId != null
+      ? (peerSummaries.get(peerUserId) ?? fallbackPeerSummary(peerUserId))
+      : null;
+  return mapThread(row, lastById.get(row.id) ?? null, clientUserId, peer);
 }
 
 export async function listConversationsForUser(
@@ -334,10 +482,41 @@ export async function listConversationsForUser(
   const lastById = await fetchLastMessagesByConversationIds(
     rows.map((r) => r.id),
   );
+  const peerIds = rows
+    .map((row) => resolvePeerUserId(row, userId))
+    .filter((id): id is string => id != null);
+  const peerSummaries = await fetchPeerSummariesByUserIds(peerIds);
 
-  return rows.map((row) =>
-    mapThread(row, lastById.get(row.id) ?? null, userId),
-  );
+  return rows.map((row) => {
+    const peerUserId = resolvePeerUserId(row, userId);
+    const peer =
+      peerUserId != null
+        ? (peerSummaries.get(peerUserId) ?? fallbackPeerSummary(peerUserId))
+        : null;
+    return mapThread(row, lastById.get(row.id) ?? null, userId, peer);
+  });
+}
+
+export async function markConversationReadToLatest(
+  conversationId: string,
+  userId: string,
+): Promise<void> {
+  const conversation = await assertConversationParticipant(conversationId, userId);
+  const sb = requireMessagingDb();
+  const { data, error } = await sb
+    .from("conversation_messages")
+    .select("id")
+    .eq("conversation_id", conversationId)
+    .order("id", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) throw new Error(error.message);
+
+  const latestId = (data as { id: number } | null)?.id;
+  if (latestId != null) {
+    await markConversationRead(conversation, userId, latestId);
+  }
 }
 
 export async function listMessages(

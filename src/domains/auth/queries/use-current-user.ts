@@ -1,10 +1,35 @@
 "use client";
 
+import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 
+import { useAuthSnapshot } from "@/domains/auth/components/auth-snapshot-provider";
 import { meQueryOptions } from "@/domains/auth/queries/me-query-options";
-import type { ServerAuthSnapshot } from "@/domains/auth/types/server-auth-snapshot";
+import type { PublicUser } from "@/domains/auth/types/public-user";
 
-export function useCurrentUser(snapshot?: ServerAuthSnapshot) {
-  return useQuery(meQueryOptions(snapshot));
+export function useCurrentUser() {
+  const snapshot = useAuthSnapshot();
+  const hydratedFromServer = snapshot != null;
+  const options = useMemo(
+    () => meQueryOptions(hydratedFromServer, snapshot?.user),
+    [hydratedFromServer, snapshot?.user],
+  );
+  const query = useQuery(options);
+
+  const hasQueryData = query.data !== undefined;
+  const hasSignedInSnapshot = hydratedFromServer && snapshot?.user != null;
+  const hasKnownSession = hasQueryData || hasSignedInSnapshot;
+  const data: PublicUser | null | undefined = hasQueryData
+    ? query.data
+    : hasSignedInSnapshot
+      ? snapshot?.user
+      : undefined;
+
+  return {
+    ...query,
+    data,
+    /** True only when session is still unknown (no RSC hint and no cache). */
+    isSessionLoading: !hasKnownSession && query.isPending,
+    isLoading: !hasKnownSession && query.isPending,
+  };
 }

@@ -8,7 +8,7 @@ import type {
 } from "@/domains/business/schemas";
 import {
   catalogPriceClassName,
-  formatCataloguePrice,
+  formatCataloguePriceDisplay,
 } from "@/domains/business/components/business-catalogue-utils";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
@@ -24,12 +24,14 @@ import {
   displayAverageRating,
   hasCatalogueItemRating,
 } from "@/domains/business/components/catalogue-rating-utils";
-import { useBusinessReviews } from "@/domains/business/queries";
 import { cn } from "@/shared/lib/utils";
 
 type CatalogSearchItemCardProps = Readonly<{
   hit: CatalogSearchServiceHit | CatalogSearchProductHit;
   onSelect: () => void;
+  priority?: boolean;
+  fetchPriority?: "high" | "low" | "auto";
+  loading?: "eager" | "lazy";
   requestAction?: Readonly<{
     isInRequest: boolean;
     onToggle: () => void;
@@ -44,6 +46,9 @@ type CatalogSearchItemCardProps = Readonly<{
 export function CatalogSearchItemCard({
   hit,
   onSelect,
+  priority = false,
+  fetchPriority,
+  loading,
   requestAction,
   favoriteAction,
   className,
@@ -53,21 +58,20 @@ export function CatalogSearchItemCard({
   const isService = "service" in hit;
   const item = isService ? hit.service : hit.product;
   const { business } = hit;
-  const formattedPrice = formatCataloguePrice(item.price, undefined, item.currency) ?? item.price;
-  const { data: reviewStats } = useBusinessReviews(business.id, {
-    sort: "newest",
-    limit: 1,
-    offset: 0,
-    itemKind: isService ? "service" : "product",
-    itemId: item.id,
-  });
-  const displayRatingValue = reviewStats?.averageRating ?? item.averageRating;
-  const displayReviewCount = reviewStats?.totalCount ?? item.reviewCount;
+  const formattedPrice = formatCataloguePriceDisplay(
+    item.price,
+    tBusiness("catalogue.priceOnRequest"),
+    undefined,
+    item.currency,
+  );
+  const displayRatingValue = item.averageRating;
+  const displayReviewCount = item.reviewCount;
   const hasRating = hasCatalogueItemRating({
     averageRating: displayRatingValue,
     reviewCount: displayReviewCount,
   });
-  const ratingLabel = displayAverageRating(displayRatingValue, displayReviewCount);
+  const ratingLabel =
+    displayAverageRating(displayRatingValue, displayReviewCount) ?? "0";
   const imageFallback = (
     <CatalogMediaPlaceholder variant={isService ? "service" : "product"} />
   );
@@ -94,6 +98,9 @@ export function CatalogSearchItemCard({
           <CatalogImage
             src={item.image}
             fill
+            priority={priority}
+            fetchPriority={fetchPriority}
+            loading={loading}
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
             className="transition-transform duration-300 group-hover:scale-[1.02]"
             fallback={imageFallback}
@@ -114,10 +121,10 @@ export function CatalogSearchItemCard({
         <span className={cn(catalogPriceClassName, "self-start leading-none")}>
           {formattedPrice}
         </span>
-        <h3 className="line-clamp-1 text-sm leading-snug xl:text-base">
+        <p className="line-clamp-1 text-sm leading-snug xl:text-base">
           <span className="font-semibold text-foreground">{business.name}</span>
           <span className="font-normal text-muted-foreground"> / {item.name}</span>
-        </h3>
+        </p>
         <div className="flex items-center gap-1 text-xs xl:text-sm">
           <Star
             className={cn(

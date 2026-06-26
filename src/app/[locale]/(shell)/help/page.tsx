@@ -3,7 +3,7 @@ import { setRequestLocale } from "next-intl/server";
 
 import { withLocalePrefix } from "@/shared/i18n/auth-paths";
 
-export const dynamic = "force-dynamic";
+export const dynamic = "force-static";
 
 type Props = Readonly<{
   params: Promise<{ locale: string }>;

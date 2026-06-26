@@ -1,7 +1,17 @@
 import { z } from "zod";
 
+export const conversationRequestedItemSchema = z.object({
+  kind: z.enum(["service", "product"]),
+  itemId: z.number().int().positive(),
+});
+
+export type ConversationRequestedItem = z.infer<
+  typeof conversationRequestedItemSchema
+>;
+
 export const createConversationBodySchema = z.object({
   businessId: z.number().int().positive(),
+  requestedItem: conversationRequestedItemSchema.optional(),
 });
 
 export type CreateConversationBody = z.infer<typeof createConversationBodySchema>;
@@ -25,6 +35,13 @@ export type ConversationBusinessSummary = {
   logo: string | null;
 };
 
+export type ConversationPeerSummary = {
+  userId: string;
+  displayName: string;
+  handle: string;
+  avatarUrl: string | null;
+};
+
 export type ConversationThread = {
   id: string;
   businessId: number;
@@ -33,7 +50,11 @@ export type ConversationThread = {
   createdAt: string;
   updatedAt: string;
   business: ConversationBusinessSummary;
+  /** Other participant (client when viewer is owner; owner when viewer is client). */
+  peer: ConversationPeerSummary | null;
+  requestedItem: ConversationRequestedItem | null;
   lastMessage: {
+    id: number;
     body: string;
     imageUrl: string | null;
     senderUserId: string;
@@ -41,6 +62,8 @@ export type ConversationThread = {
   } | null;
   /** True when the viewer has not read the latest peer message. */
   hasUnread: boolean;
+  /** When the viewer sent the last message, whether the peer has read it. */
+  isLastMessageReadByPeer: boolean;
 };
 
 export type ConversationMessage = {

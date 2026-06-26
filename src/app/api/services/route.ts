@@ -1,8 +1,12 @@
 import { NextRequest } from "next/server";
 import { insertServiceSchema } from "@/domains/business/schemas";
-import { createService, getServicesByBusinessId } from "@/domains/business/server";
+import { createService, getBusinessById, getServicesByBusinessId } from "@/domains/business/server";
 import { requireBusinessAccess } from "@/app/api/_lib/business-access-auth";
 import { requireOwnerWithinServiceLimit } from "@/app/api/_lib/owner-subscription-guards";
+import {
+  revalidateBusinessCatalogItemPage,
+  revalidateBusinessPublicPagesById,
+} from "@/shared/lib/revalidation/public-catalog";
 import { z } from "zod";
 
 const servicesQuerySchema = z.object({
@@ -47,6 +51,12 @@ export async function POST(request: NextRequest) {
     if (!limitCheck.ok) return limitCheck.response;
 
     const service = await createService(validatedData);
+    const business = await getBusinessById(service.businessId);
+    if (business) {
+      revalidateBusinessCatalogItemPage(business.slug, service.slug, "service");
+    } else {
+      await revalidateBusinessPublicPagesById(service.businessId);
+    }
     return Response.json(service);
   } catch (error) {
     if (error instanceof z.ZodError) {

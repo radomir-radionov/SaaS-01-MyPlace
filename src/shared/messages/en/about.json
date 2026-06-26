@@ -3,11 +3,11 @@
   "metaDescription": "Sellers get one page for services and products; buyers search, compare, follow, and save listings. Share a link anywhere.",
   "mission": {
     "client": {
-      "title": "What is MyPlace?",
+      "title": "What is <brand>MyPlace</brand>?",
       "body": "MyPlace is where buyers search local seller pages, compare services and products, and come back to the businesses they care about."
     },
     "owner": {
-      "title": "What is MyPlace?",
+      "title": "What is <brand>MyPlace</brand>?",
       "body": "MyPlace gives every seller one clean page for services and products, plus a simple dashboard to share a link and manage listings."
     }
   },
@@ -74,12 +74,33 @@
     "heroTitleBefore": "Find",
     "heroTitleHighlight": "services & products",
     "heroTitleAfter": "in one search.",
-    "heroSubtitle": "Search public seller pages on MyPlace—no account needed to browse. Sign in as a client to follow sellers, save items to favorites, and write reviews.",
+    "heroSubtitle": "Browse seller pages for free. Sign in to follow sellers, save favorites, and leave reviews.",
     "ctaBrowse": "Start searching",
     "ctaDemo": "See demo page",
     "trustFree": "Free to browse",
     "trustNoAccount": "Sign up only when you need an account",
-    "previewCaption": "Search · seller pages · services & products",
+    "previewCaption": "Search · pages · catalog",
+    "previewSearchPlaceholder": "What would you like to find?",
+    "previewTabPages": "Pages",
+    "previewTabServices": "Services",
+    "previewTabProducts": "Products",
+    "previewListings": {
+      "cafe": {
+        "name": "Demo Cafe",
+        "category": "Food & drink",
+        "rating": "4.8"
+      },
+      "yoga": {
+        "name": "Bloom Yoga",
+        "category": "Wellness",
+        "rating": "4.6"
+      },
+      "studio": {
+        "name": "Craft Studio",
+        "category": "Workshops",
+        "rating": "5.0"
+      }
+    },
     "section2Title": "Everything you need as a buyer",
     "section2Subtitle": "Search the catalog, open seller pages, and use your account to follow, save favorites, and review when you are ready.",
     "features": {

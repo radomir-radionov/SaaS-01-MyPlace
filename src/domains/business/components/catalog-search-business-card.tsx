@@ -23,6 +23,9 @@ import { cn } from "@/shared/lib/utils";
 type CatalogSearchBusinessCardProps = Readonly<{
   business: CatalogSearchBusinessHit;
   className?: string;
+  priority?: boolean;
+  fetchPriority?: "high" | "low" | "auto";
+  loading?: "eager" | "lazy";
   follow?: {
     isFollowing: boolean;
     onToggle: () => void;
@@ -32,6 +35,9 @@ type CatalogSearchBusinessCardProps = Readonly<{
 export function CatalogSearchBusinessCard({
   business,
   className,
+  priority = false,
+  fetchPriority,
+  loading,
   follow,
 }: CatalogSearchBusinessCardProps) {
   const t = useTranslations("home.card");
@@ -43,10 +49,8 @@ export function CatalogSearchBusinessCard({
     averageRating: business.averageRating,
     reviewCount: business.reviewCount,
   });
-  const ratingLabel = displayAverageRating(
-    business.averageRating,
-    business.reviewCount,
-  );
+  const ratingLabel =
+    displayAverageRating(business.averageRating, business.reviewCount) ?? "0";
   const addressLabel = business.address?.trim() || null;
   const businessHref = `/business/${business.slug}`;
 
@@ -96,6 +100,9 @@ export function CatalogSearchBusinessCard({
           <CatalogImage
             src={heroUrl}
             fill
+            priority={priority}
+            fetchPriority={fetchPriority}
+            loading={loading}
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
             className="transition-transform duration-300 group-hover:scale-[1.02]"
             fallback={imageFallback}
@@ -108,13 +115,13 @@ export function CatalogSearchBusinessCard({
 
       <div className={CATALOG_SEARCH_PAGE_BODY_CLASS}>
         <div className="flex items-start justify-between gap-2">
-          <h3 className="min-w-0 flex-1 line-clamp-1 text-base font-semibold leading-snug text-foreground">
+          <p className="min-w-0 flex-1 line-clamp-1 text-base font-semibold leading-snug text-foreground">
             {business.name}
-          </h3>
-          <div className="flex shrink-0 items-center gap-1 text-base">
+          </p>
+          <div className="flex shrink-0 items-center gap-0.5 text-sm leading-none">
             <Star
               className={cn(
-                "size-[1.125rem] shrink-0",
+                "size-4 shrink-0",
                 hasRating
                   ? "fill-amber-400 text-amber-400"
                   : "text-muted-foreground",
@@ -123,7 +130,7 @@ export function CatalogSearchBusinessCard({
             />
             <span
               className={cn(
-                "font-semibold tabular-nums",
+                "text-sm font-semibold tabular-nums",
                 hasRating ? "text-foreground" : "text-muted-foreground",
               )}
             >
@@ -131,11 +138,9 @@ export function CatalogSearchBusinessCard({
             </span>
           </div>
         </div>
-        {addressLabel ? (
-          <p className="line-clamp-1 text-sm text-foreground/80">
-            {addressLabel}
-          </p>
-        ) : null}
+        <p className="line-clamp-1 min-h-5 text-sm leading-5 text-foreground/80">
+          {addressLabel ?? "\u00A0"}
+        </p>
         <p className={CATALOG_SEARCH_PAGE_FOOTER_CLASS}>
           <span className={cn("font-medium", getBusinessCategoryIconClassName(business.category))}>
             {business.category}

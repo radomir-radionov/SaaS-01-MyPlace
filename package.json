@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --webpack",
+    "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
@@ -11,16 +11,16 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "e2e:open": "cypress open",
-    "e2e:run": "cypress run --browser electron",
-    "e2e:focus:run": "CYPRESS_E2E_FOCUS=1 cypress run --browser electron",
+    "e2e:open": "node scripts/run-cypress.mjs open",
+    "e2e:run": "node scripts/run-cypress.mjs run --browser electron",
+    "e2e:focus:run": "CYPRESS_E2E_FOCUS=1 node scripts/run-cypress.mjs run --browser electron",
     "e2e:prepare": "node scripts/prepare-e2e.mjs",
     "e2e:guest": "node scripts/run-e2e-guest.mjs",
     "e2e": "node scripts/run-e2e.mjs",
     "e2e:existing": "node scripts/run-e2e-existing.mjs",
     "e2e:focus": "CYPRESS_E2E_FOCUS=1 node scripts/run-e2e.mjs",
     "e2e:focus:existing": "CYPRESS_E2E_FOCUS=1 node scripts/run-e2e-existing.mjs",
-    "e2e:focus:open": "CYPRESS_E2E_FOCUS=1 cypress open"
+    "e2e:focus:open": "CYPRESS_E2E_FOCUS=1 node scripts/run-cypress.mjs open"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
@@ -57,6 +57,20 @@
     "tailwind-merge": "^3.3.1",
     "tailwindcss-animate": "^1.0.7",
     "zod": "^3.25.76"
+  },
+  "browserslist": {
+    "production": [
+      "chrome >= 111",
+      "edge >= 111",
+      "firefox >= 111",
+      "safari >= 16.4"
+    ],
+    "development": [
+      "chrome >= 111",
+      "edge >= 111",
+      "firefox >= 111",
+      "safari >= 16.4"
+    ]
   },
   "devDependencies": {
     "@tanstack/react-query-devtools": "^5.100.10",

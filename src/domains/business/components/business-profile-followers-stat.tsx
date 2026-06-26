@@ -20,10 +20,24 @@ export function BusinessProfileFollowersStat({
   });
 
   const resolvedPending = count === undefined ? query.isPending : isPending;
-  const resolvedCount = count ?? query.data?.count ?? 0;
+  const resolvedCount =
+    count ??
+    (query.isError ? null : (query.data?.count ?? 0));
 
   if (resolvedPending) {
     return null;
+  }
+
+  if (resolvedCount == null) {
+    return (
+      <>
+        <span aria-hidden>&bull;</span>
+        <span className="flex items-center gap-1.5 text-xs font-semibold text-brand-muted">
+          <Users className="h-4 w-4 shrink-0" aria-hidden />
+          <span>—</span>
+        </span>
+      </>
+    );
   }
 
   return (

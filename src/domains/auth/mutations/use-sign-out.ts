@@ -20,7 +20,6 @@ export function useSignOut() {
     onSettled: () => {
       queryClient.setQueryData(authKeys.currentUser(), null);
       void queryClient.cancelQueries({ queryKey: authKeys.currentUser() });
-      queryClient.removeQueries({ queryKey: authKeys.currentUser() });
     },
   });
 }

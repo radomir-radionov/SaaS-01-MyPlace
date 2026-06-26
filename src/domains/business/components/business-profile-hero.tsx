@@ -1,12 +1,17 @@
 "use client";
 
-import { MapPin, MessageSquare, Share2 } from "lucide-react";
-import Image from "next/image";
+import { MapPin, MessageSquare, Share2, UserCheck, UserPlus } from "lucide-react";
 import { useState } from "react";
 import { cn } from "@/shared/lib/utils";
 import {
-  PageWorkspaceEditBadge,
+  BusinessBannerImage,
+  BusinessLogoAvatar,
+} from "@/domains/business/components/business-brand-image";
+import {
   PageWorkspaceEditButton,
+  editableWorkspaceBannerMediaClasses,
+  editableWorkspaceBannerOverlayClasses,
+  editableWorkspaceBannerShellClasses,
   editableWorkspaceShellClasses,
 } from "@/domains/business/components/page-workspace-edit-control";
 import { useTranslations } from "next-intl";
@@ -16,57 +21,65 @@ import { BusinessProfileFollowersStat } from "@/domains/business/components/busi
 import { BusinessProfileRatingStat } from "@/domains/business/components/business-profile-rating-stat";
 import { getBusinessCategoryIconClassName } from "@/domains/business/business-category-icons";
 
+export const PROFILE_AVATAR_SIZE_PX = 160;
+
 export type BusinessProfileBannerProps = {
   banner: string | null;
   editable?: boolean;
-  onEditBrand?: () => void;
+  onEditBanner?: () => void;
   editLabel?: string;
 };
 
 export function BusinessProfileBanner({
   banner,
   editable = false,
-  onEditBrand,
+  onEditBanner,
   editLabel,
 }: BusinessProfileBannerProps) {
   const content = (
     <>
       {banner ? (
-        <Image
-          src={banner}
-          alt=""
-          aria-hidden
-          referrerPolicy="no-referrer"
-          fill
-          priority
-          sizes="100vw"
-          className="object-cover"
-        />
+        <BusinessBannerImage src={banner} />
       ) : (
         <div className="app-soft-gradient h-full w-full" />
       )}
       <div className="absolute inset-0 bg-gradient-to-t from-white/90 via-white/25 to-transparent" />
-      {editable ? (
-        <PageWorkspaceEditBadge
-          label={editLabel}
-          size="md"
-          placement="corner"
-          className="right-4 top-4"
-        />
-      ) : null}
     </>
   );
 
-  if (editable && onEditBrand) {
+  if (editable && onEditBanner) {
     return (
-      <button
-        type="button"
-        onClick={onEditBrand}
-        className="group relative block h-48 w-full cursor-pointer text-left sm:h-64"
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={onEditBanner}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onEditBanner();
+          }
+        }}
+        className={cn(
+          "relative -mx-px -mt-px h-48 w-[calc(100%+2px)] sm:h-64",
+          editableWorkspaceBannerShellClasses(true),
+        )}
         aria-label={editLabel}
       >
-        {content}
-      </button>
+        <div className={editableWorkspaceBannerMediaClasses()}>{content}</div>
+        <div
+          className={editableWorkspaceBannerOverlayClasses()}
+          aria-hidden
+        />
+        <PageWorkspaceEditButton
+          label={editLabel}
+          size="md"
+          placement="corner"
+          stopPropagation
+          className="right-4 top-4 z-30"
+          onClick={onEditBanner}
+          aria-label={editLabel}
+        />
+      </div>
     );
   }
 
@@ -91,7 +104,6 @@ export type BusinessProfileCardProps = {
   basicsDraft?: BusinessBasicsDraft;
   onEditBasics?: () => void;
   logoUrl?: string | null;
-  onEditBrand?: () => void;
   editLabel?: string;
 };
 
@@ -111,7 +123,6 @@ export function BusinessProfileCard({
   basicsDraft,
   onEditBasics,
   logoUrl,
-  onEditBrand,
   editLabel,
 }: BusinessProfileCardProps) {
   const DESCRIPTION_PREVIEW_LIMIT = 170;
@@ -135,46 +146,243 @@ export function BusinessProfileCard({
   const descriptionText =
     isDescriptionExpanded || !hasLongDescription
       ? description
-      : `${description.slice(0, DESCRIPTION_PREVIEW_LIMIT).trimEnd()}...`;
+      : `${description.slice(0, DESCRIPTION_PREVIEW_LIMIT).trimEnd()}…`;
   const address =
     editable && basicsDraft ? basicsDraft.address : business.address;
   const addressLabel = address?.trim() || null;
   const avatarLogo = logoUrl !== undefined ? logoUrl : business.logo;
 
+  const stopCardEdit = (e: React.MouseEvent | React.KeyboardEvent) => {
+    e.stopPropagation();
+  };
+
+  const profileIconButtonClass = (fullWidth = false) =>
+    cn(
+      "flex h-10 items-center justify-center !p-0",
+      fullWidth ? "w-full" : "w-10 shrink-0",
+    );
+
+  const profileFollowButton = showFollow ? (
+    <button
+      type="button"
+      onClick={(e) => {
+        stopCardEdit(e);
+        onFollow();
+      }}
+      disabled={isFollowPending}
+      className={cn(
+        profileIconButtonClass(),
+        isFollowing
+          ? "brand-following-pill rounded-full !border-white/20 text-white shadow-[var(--shadow-logo)] hover:!brightness-[1.03]"
+          : "business-btn-secondary rounded-lg",
+      )}
+      aria-pressed={isFollowing}
+      aria-busy={isFollowPending}
+      aria-label={isFollowing ? t("profile.following") : t("profile.follow")}
+    >
+      {isFollowing ? (
+        <UserCheck className="h-4 w-4" aria-hidden />
+      ) : (
+        <UserPlus className="h-4 w-4" aria-hidden />
+      )}
+    </button>
+  ) : null;
+
+  const profileShareButton = (
+    <button
+      type="button"
+      onClick={(e) => {
+        stopCardEdit(e);
+        onShare();
+      }}
+      className={cn(
+        "business-btn-secondary rounded-lg",
+        profileIconButtonClass(),
+      )}
+      aria-label={t("share")}
+    >
+      <Share2 className="h-4 w-4" aria-hidden />
+    </button>
+  );
+
+  const profileMessageButton = (compact = false) =>
+    showMessage ? (
+      <button
+        type="button"
+        onClick={(e) => {
+          stopCardEdit(e);
+          onMessage();
+        }}
+        className={cn(
+          "business-btn-secondary flex h-10 items-center justify-center gap-2 rounded-lg",
+          compact
+            ? "min-w-[8.75rem] self-start px-4 py-2 text-sm font-semibold max-[648px]:w-full max-[648px]:min-w-0 max-[648px]:self-stretch sm:px-6"
+            : "shrink-0 !px-4 !py-2",
+        )}
+        data-cy="profile-message-btn"
+      >
+        <MessageSquare className="h-4 w-4 shrink-0" aria-hidden />
+        <span>{t("profile.message")}</span>
+      </button>
+    ) : null;
+
+  const profileActions = (
+    <div className="flex items-center gap-2">
+      {profileShareButton}
+      {profileMessageButton()}
+      {profileFollowButton}
+    </div>
+  );
+
+  const profileSlugCategoryRow = (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-brand-muted">
+      <span>@{business.slug}</span>
+      <span aria-hidden>&bull;</span>
+      <span
+        className={cn(
+          "font-semibold",
+          getBusinessCategoryIconClassName(category),
+        )}
+      >
+        {category}
+      </span>
+    </div>
+  );
+
+  const profileStatsRow = (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-brand-muted">
+      <BusinessProfileRatingStat businessId={business.id} slug={slug} />
+      <BusinessProfileFollowersStat
+        businessId={business.id}
+        count={followersCount}
+        isPending={isFollowersCountPending}
+      />
+    </div>
+  );
+
+  const profileDescription = (
+    <p className="max-w-2xl text-sm leading-relaxed text-brand-text/80">
+      {descriptionText}{" "}
+      {hasLongDescription ? (
+        <button
+          type="button"
+          className="inline h-auto px-0 text-sm font-medium text-primary transition-colors hover:text-primary/80"
+          onClick={(e) => {
+            stopCardEdit(e);
+            setIsDescriptionExpanded((current) => !current);
+          }}
+        >
+          {isDescriptionExpanded ? t("profile.showLess") : t("profile.showMore")}
+        </button>
+      ) : null}
+    </p>
+  );
+
+  const profileAddress = addressLabel ? (
+    <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-semibold text-brand-text/75">
+      <MapPin className="h-4 w-4 shrink-0" aria-hidden />
+      {addressLabel}
+    </div>
+  ) : null;
+
+  const avatarProps = {
+    business,
+    logo: avatarLogo,
+  };
+
+  function handleCardEdit() {
+    onEditBasics?.();
+  }
+
+  function handleCardEditKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      handleCardEdit();
+    }
+  }
+
   return (
     <div
       className={cn(
-        "business-card relative mb-8 overflow-hidden p-6 sm:px-10 sm:py-8",
+        "business-card relative mb-6 overflow-visible p-4 min-[375px]:p-5 md:mb-8 md:p-5 xl:overflow-hidden xl:px-6 xl:py-5",
         editableWorkspaceShellClasses(editable),
       )}
+      onClick={editable && onEditBasics ? handleCardEdit : undefined}
+      onKeyDown={editable && onEditBasics ? handleCardEditKeyDown : undefined}
+      role={editable && onEditBasics ? "button" : undefined}
+      tabIndex={editable && onEditBasics ? 0 : undefined}
+      aria-label={editable && onEditBasics ? editLabel : undefined}
     >
       {editable && onEditBasics ? (
         <PageWorkspaceEditButton
           label={editLabel}
           size="md"
+          placement="corner"
+          stopPropagation
           onClick={onEditBasics}
           aria-label={editLabel}
+          className="min-[679px]:top-auto min-[679px]:bottom-3 sm:min-[679px]:bottom-4"
         />
       ) : null}
 
-      <div className="flex flex-col items-start gap-8 md:flex-row">
+      {/* ≤678px — photo on top, info below, actions bottom-center */}
+      <div className="hidden flex-col gap-4 max-[678px]:flex xl:hidden">
         <ProfileAvatar
-          business={business}
-          logo={avatarLogo}
-          editable={editable}
-          onEditBrand={onEditBrand}
-          editLabel={editLabel}
+          {...avatarProps}
+          className="mx-auto"
+          size={PROFILE_AVATAR_SIZE_PX}
         />
-        <div className="min-w-0 flex-grow space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="min-w-0 flex-1 space-y-1">
-              <h1 className="text-3xl font-bold tracking-tight text-brand-text">
+        <div className="min-w-0 space-y-2">
+          <h1 className="text-balance text-xl font-bold tracking-tight text-brand-text min-[375px]:text-2xl">
+            {name}
+          </h1>
+          {profileSlugCategoryRow}
+          {profileStatsRow}
+          {description ? profileDescription : null}
+          {profileAddress}
+        </div>
+        <div className="flex justify-center pt-1">{profileActions}</div>
+      </div>
+
+      {/* 679px–1280px — photo top-left, info top-right, actions bottom-center */}
+      <div className="hidden flex-col gap-4 min-[679px]:flex xl:hidden">
+        <div className="flex items-start gap-4">
+          <ProfileAvatar
+            {...avatarProps}
+            className="shrink-0"
+            size={PROFILE_AVATAR_SIZE_PX}
+          />
+          <div className="min-w-0 flex-1 space-y-2">
+            <h1 className="text-balance text-xl font-bold tracking-tight text-brand-text min-[375px]:text-2xl min-[649px]:text-2xl lg:text-3xl">
+              {name}
+            </h1>
+            {profileSlugCategoryRow}
+            {profileStatsRow}
+            {description ? profileDescription : null}
+            {profileAddress}
+          </div>
+        </div>
+        <div className="flex justify-center pt-1">{profileActions}</div>
+      </div>
+
+      {/* Desktop xl+ — photo left, content right */}
+      <div className="hidden items-start gap-8 xl:flex">
+        <ProfileAvatar {...avatarProps} size={PROFILE_AVATAR_SIZE_PX} />
+        <div className="min-w-0 flex-grow space-y-1.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <h1 className="text-balance text-2xl font-bold tracking-tight text-brand-text 2xl:text-3xl">
                 {name}
               </h1>
-              <div className="flex flex-wrap items-center gap-3 text-sm font-medium text-brand-muted">
+              <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium text-brand-muted 2xl:text-sm">
                 <span>@{business.slug}</span>
                 <span aria-hidden>&bull;</span>
-                <span className={cn("font-semibold", getBusinessCategoryIconClassName(category))}>
+                <span
+                  className={cn(
+                    "font-semibold",
+                    getBusinessCategoryIconClassName(category),
+                  )}
+                >
                   {category}
                 </span>
                 <span aria-hidden>&bull;</span>
@@ -189,65 +397,12 @@ export function BusinessProfileCard({
                 />
               </div>
             </div>
-            <div className="flex shrink-0 flex-wrap items-center gap-2">
-              {showFollow ? (
-                <button
-                  type="button"
-                  onClick={onFollow}
-                  disabled={isFollowPending}
-                  className={cn(
-                    "business-btn-primary rounded-full",
-                    isFollowing &&
-                      "brand-following-pill !border-white/20 shadow-[var(--shadow-logo)] hover:!brightness-[1.03]",
-                  )}
-                  aria-pressed={isFollowing}
-                  aria-busy={isFollowPending}
-                >
-                  {isFollowing ? t("profile.following") : t("profile.follow")}
-                </button>
-              ) : null}
-              <button
-                type="button"
-                onClick={onShare}
-                className="business-btn-secondary flex shrink-0 items-center gap-2 !px-4 !py-2"
-              >
-                <Share2 className="h-4 w-4" aria-hidden />
-                <span className="hidden sm:inline">{t("share")}</span>
-              </button>
-              {showMessage ? (
-                <button
-                  type="button"
-                  onClick={onMessage}
-                  className="business-btn-secondary flex h-10 w-10 items-center justify-center !p-0"
-                  aria-label={t("profile.message")}
-                >
-                  <MessageSquare className="h-4 w-4" />
-                </button>
-              ) : null}
-            </div>
+            {profileActions}
           </div>
-
-          <p className="max-w-2xl text-sm leading-relaxed text-brand-text/80">
-            {descriptionText}{" "}
-            {hasLongDescription ? (
-              <button
-                type="button"
-                className="inline h-auto px-0 text-sm font-medium text-primary transition-colors hover:text-primary/80"
-                onClick={() => setIsDescriptionExpanded((current) => !current)}
-              >
-                {isDescriptionExpanded
-                  ? t("profile.showLess")
-                  : t("profile.showMore")}
-              </button>
-            ) : null}
-          </p>
-
-          {addressLabel ? (
-            <div className="flex flex-wrap items-center gap-6 pt-2">
-              <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-semibold text-brand-text/75">
-                <MapPin className="h-4 w-4 shrink-0" aria-hidden />
-                {addressLabel}
-              </div>
+          {description ? profileDescription : null}
+          {profileAddress ? (
+            <div className="flex flex-wrap items-center gap-4 pt-1">
+              {profileAddress}
             </div>
           ) : null}
         </div>
@@ -256,64 +411,52 @@ export function BusinessProfileCard({
   );
 }
 
+function profileAvatarShellClass() {
+  return cn(
+    "relative z-10 shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-white shadow-sm md:rounded-3xl",
+  );
+}
+
 function ProfileAvatar({
   business,
   logo,
-  editable,
-  onEditBrand,
-  editLabel,
+  className,
+  size = PROFILE_AVATAR_SIZE_PX,
 }: {
   business: BusinessPublic;
   logo: string | null;
-  editable?: boolean;
-  onEditBrand?: () => void;
-  editLabel?: string;
+  className?: string;
+  size?: number;
 }) {
-  const avatar = (
-    <div
-      className={cn(
-        "relative z-10 h-32 w-32 overflow-hidden rounded-3xl border-4 border-white bg-white shadow-sm",
-        editable && "group/avatar",
-      )}
-    >
-      {logo ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={logo}
-          alt={business.name}
-          referrerPolicy="no-referrer"
-          className="h-full w-full object-cover"
-        />
-      ) : (
-        <div className="flex h-full w-full items-center justify-center bg-neutral-100 text-3xl font-bold text-brand-muted">
-          {business.name.charAt(0)}
-        </div>
-      )}
-      {editable ? (
-        <PageWorkspaceEditBadge
-          label={editLabel}
-          placement="corner"
-          className="right-1.5 top-1.5"
-        />
-      ) : null}
+  const avatarSizeStyle = {
+    width: size,
+    height: size,
+    minWidth: size,
+    minHeight: size,
+  };
+
+  return (
+    <div className={cn("relative z-10 shrink-0", className)}>
+      <div
+        className={profileAvatarShellClass()}
+        style={avatarSizeStyle}
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.stopPropagation()}
+      >
+        {logo ? (
+          <BusinessLogoAvatar
+            src={logo}
+            name={business.name}
+            alt={business.name}
+            initialClassName="text-4xl"
+            className="size-full object-cover"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-muted text-4xl font-bold text-brand-muted">
+            {business.name.charAt(0)}
+          </div>
+        )}
+      </div>
     </div>
   );
-
-  if (editable && onEditBrand) {
-    return (
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onEditBrand();
-        }}
-        className="relative z-10 shrink-0 cursor-pointer"
-        aria-label={editLabel}
-      >
-        {avatar}
-      </button>
-    );
-  }
-
-  return <div className="relative z-10 shrink-0">{avatar}</div>;
 }

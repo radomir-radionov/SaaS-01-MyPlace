@@ -1,14 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { X } from "lucide-react";
 
+import { DashboardCatalogItemSecondaryImageGrid } from "@/domains/business/components/dashboard-catalog-item-secondary-image-grid";
 import { DashboardDialogImageAttachField } from "@/domains/business/components/dashboard-dialog-image-attach-field";
-import { dashboardDialogPrimaryButtonClass } from "@/domains/business/components/dashboard-dialog-styles";
 import {
-  catalogPriceCompactClassName,
+  dashboardDialogFormStackClass,
+  dashboardDialogPriceInputClassName,
+  dashboardDialogHeaderClass,
+  dashboardDialogBodyScrollClass,
+  dashboardDialogFormStackBottomClass,
+  dashboardDialogFooterClass,
+} from "@/domains/business/components/dashboard-dialog-styles";
+import {
   getCatalogueCurrencySymbol,
   stripPriceFormatting,
 } from "@/domains/business/components/business-catalogue-utils";
@@ -20,8 +27,6 @@ import type { CatalogFormState, CatalogKind } from "@/domains/business/hooks/use
 import { useUploadPortfolioImage } from "@/domains/business/mutations/use-upload-portfolio-image";
 import { portfolioImageFileError } from "@/domains/business/portfolio-image-constants";
 import { CATALOG_ITEM_DESCRIPTION_MAX_LENGTH } from "@/domains/business/schemas";
-import { CatalogImage } from "@/domains/business/components/catalog-image";
-import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -29,7 +34,9 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from "@/shared/components/ui/dialog";
+import { popupDialogContentClass } from "@/shared/components/ui/popup-layout";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import {
@@ -44,6 +51,15 @@ import { cn } from "@/shared/lib/utils";
 
 const dialogToggleSelectedClass =
   "brand-cta-gradient";
+
+function normalizeCatalogImages(images: readonly string[]) {
+  return images
+    .map((value) => value.trim())
+    .filter(Boolean)
+    .filter((value, imageIndex, list) => list.indexOf(value) === imageIndex)
+    .slice(0, 6);
+}
+
 type DashboardPageCatalogItemDialogProps = Readonly<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -54,7 +70,7 @@ type DashboardPageCatalogItemDialogProps = Readonly<{
   form: CatalogFormState;
   setForm: React.Dispatch<React.SetStateAction<CatalogFormState>>;
   dialogTitle: string;
-  onSubmit: (e: React.FormEvent) => void;
+  onSubmit: (e: React.FormEvent, overrides?: Partial<CatalogFormState>) => void;
   onDelete?: () => void;
   isPending: boolean;
   /** When set, category is chosen from this list only (seller catalogue categories). */
@@ -77,18 +93,15 @@ export function DashboardPageCatalogItemDialog({
   categoryOptions = [],
 }: DashboardPageCatalogItemDialogProps) {
   const t = useTranslations("dashboard.pages.workspace");
+  const tBusiness = useTranslations("business");
   const uploadImage = useUploadPortfolioImage(businessId);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageUploadTargetIndexRef = useRef(0);
+  const priceCommitRef = useRef<(() => string) | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
-  const [imageUploadTargetIndex, setImageUploadTargetIndex] = useState(0);
 
   const normalizedImages = useMemo(
-    () =>
-      form.images
-        .map((value) => value.trim())
-        .filter(Boolean)
-        .filter((value, index, list) => list.indexOf(value) === index)
-        .slice(0, 6),
+    () => normalizeCatalogImages(form.images),
     [form.images],
   );
 
@@ -116,29 +129,48 @@ export function DashboardPageCatalogItemDialog({
       toast.info(t("previewSaveNotice"));
       return;
     }
-    setImageUploadTargetIndex(index);
+    imageUploadTargetIndexRef.current = index;
     fileInputRef.current?.click();
   }
 
   function setCatalogImageAt(index: number, nextUrl: string) {
     const trimmed = nextUrl.trim();
     if (!trimmed) return;
-    const current = normalizedImages.filter((image) => image !== trimmed);
-    const base = current.slice(0, 6);
     const safeIndex = Math.max(0, Math.min(index, 5));
-    if (safeIndex >= base.length) {
-      base.push(trimmed);
-    } else {
-      base[safeIndex] = trimmed;
-    }
-    setForm((f) => ({ ...f, images: base.slice(0, 6) }));
+    setForm((f) => {
+      const current = normalizeCatalogImages(f.images).filter((image) => image !== trimmed);
+      const base = [...current];
+      if (safeIndex >= base.length) {
+        base.push(trimmed);
+      } else {
+        base[safeIndex] = trimmed;
+      }
+      return { ...f, images: base.slice(0, 6) };
+    });
   }
 
   function removeCatalogImageAt(index: number) {
-    const base = [...normalizedImages];
-    if (index < 0 || index >= base.length) return;
-    base.splice(index, 1);
-    setForm((f) => ({ ...f, images: base }));
+    setForm((f) => {
+      const base = normalizeCatalogImages(f.images);
+      if (index < 0 || index >= base.length) return f;
+      base.splice(index, 1);
+      return { ...f, images: base };
+    });
+  }
+
+  function reorderSecondaryImages(fromUrl: string, toUrl: string) {
+    setForm((f) => {
+      const images = normalizeCatalogImages(f.images);
+      const primary = images[0];
+      const secondaries = [...images.slice(1)];
+      const fromIndex = secondaries.indexOf(fromUrl);
+      const toIndex = secondaries.indexOf(toUrl);
+      if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return f;
+      const [moved] = secondaries.splice(fromIndex, 1);
+      if (!moved) return f;
+      secondaries.splice(toIndex, 0, moved);
+      return { ...f, images: primary ? [primary, ...secondaries] : secondaries };
+    });
   }
 
   async function handleImageFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -159,7 +191,7 @@ export function DashboardPageCatalogItemDialog({
     setIsUploadingImage(true);
     try {
       const publicUrl = await uploadImage.mutateAsync(file);
-      setCatalogImageAt(imageUploadTargetIndex, publicUrl);
+      setCatalogImageAt(imageUploadTargetIndexRef.current, publicUrl);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("portfolioImageUploadError"));
     } finally {
@@ -170,12 +202,22 @@ export function DashboardPageCatalogItemDialog({
   const imageBusy = isUploadingImage || uploadImage.isPending;
   const formBusy = isPending || imageBusy;
 
+  function handleFormSubmit(e: React.FormEvent) {
+    const price = priceCommitRef.current?.() ?? form.price;
+    onSubmit(e, { price });
+  }
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-x-hidden overflow-y-auto">
-        <form className="min-w-0" onSubmit={onSubmit}>
-          <DialogHeader>
-            <DialogTitle>{dialogTitle}</DialogTitle>
+      <DialogContent className={cn("rounded-xl", popupDialogContentClass)}>
+        <form
+          className="flex max-h-[90vh] min-h-0 flex-col overflow-hidden"
+          onSubmit={handleFormSubmit}
+        >
+          <DialogHeader className={dashboardDialogHeaderClass}>
+            <DialogTitleRow>
+              <DialogTitle>{dialogTitle}</DialogTitle>
+            </DialogTitleRow>
           </DialogHeader>
           <input
             ref={fileInputRef}
@@ -185,7 +227,8 @@ export function DashboardPageCatalogItemDialog({
             disabled={formBusy}
             onChange={(e) => void handleImageFileChange(e)}
           />
-          <div className="grid min-w-0 gap-3 py-4 pb-6">
+          <div className={dashboardDialogBodyScrollClass}>
+            <div className={cn(dashboardDialogFormStackClass, dashboardDialogFormStackBottomClass)}>
             <DashboardDialogImageAttachField
               variant="item"
               label={t("itemImage")}
@@ -194,64 +237,26 @@ export function DashboardPageCatalogItemDialog({
               disabled={formBusy}
               isUploading={isUploadingImage}
               onAttach={() => openImagePicker(0)}
+              showLabel={false}
             />
             <div className="grid gap-2">
               <Label>{t("itemImage")} (2-6)</Label>
-              <div className="grid grid-cols-5 gap-2">
-                {[1, 2, 3, 4, 5].map((index) => {
-                  const imageUrl = normalizedImages[index] ?? "";
-                  const hasImage = imageUrl.length > 0;
-                  const canAttach = hasImage || index <= normalizedImages.length;
-                  return (
-                    <div key={index} className="relative">
-                      <button
-                        type="button"
-                        className={cn(
-                          "relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-md border bg-muted transition-colors",
-                          hasImage
-                            ? "cursor-pointer hover:bg-muted/80"
-                            : canAttach
-                              ? "cursor-pointer border-dashed hover:bg-muted/80"
-                              : "cursor-not-allowed opacity-50",
-                        )}
-                        disabled={formBusy || !canAttach}
-                        onClick={() => openImagePicker(index)}
-                        aria-label={`Attach image ${index + 1}`}
-                      >
-                        {hasImage ? (
-                          <CatalogImage
-                            src={imageUrl}
-                            alt=""
-                            fill
-                            sizes="120px"
-                            className="object-cover"
-                          />
-                        ) : (
-                          <CatalogMediaPlaceholder
-                            variant={kind === "service" ? "service" : "product"}
-                          />
-                        )}
-                      </button>
-                      {hasImage ? (
-                        <Button
-                          type="button"
-                          size="icon"
-                          variant="outline"
-                          className="absolute -right-2 -top-2 z-10 h-6 w-6 rounded-full border-border bg-background shadow-sm"
-                          onClick={() => removeCatalogImageAt(index)}
-                          disabled={formBusy}
-                          aria-label={`Remove image ${index + 1}`}
-                        >
-                          <X className="h-3.5 w-3.5" />
-                        </Button>
-                      ) : null}
-                    </div>
-                  );
-                })}
-              </div>
+              <DashboardCatalogItemSecondaryImageGrid
+                normalizedImages={normalizedImages}
+                kind={kind}
+                disabled={formBusy}
+                sortable={!previewOnly}
+                attachLabel={(index) => `Attach image ${index + 1}`}
+                removeLabel={(index) => `Remove image ${index + 1}`}
+                dragHandleLabel={tBusiness("catalogue.dragHandle")}
+                onAttach={openImagePicker}
+                onRemove={removeCatalogImageAt}
+                onReorderSecondaries={reorderSecondaryImages}
+              />
             </div>
             <Field
               label={t("itemName")}
+              placeholder={t("itemNamePlaceholder")}
               value={form.name}
               onChange={(v) => setForm((f) => ({ ...f, name: v }))}
               required
@@ -261,6 +266,7 @@ export function DashboardPageCatalogItemDialog({
               <Textarea
                 className="min-w-0"
                 value={form.description}
+                placeholder={t("itemDescriptionPlaceholder")}
                 onChange={(e) =>
                   setForm((f) => ({ ...f, description: e.target.value }))
                 }
@@ -271,8 +277,10 @@ export function DashboardPageCatalogItemDialog({
             <PriceField
               label={t("itemPrice")}
               currencyLabel={t("itemCurrency")}
+              placeholder={t("itemPricePlaceholder")}
               value={form.price}
               currency={form.currency}
+              commitRef={priceCommitRef}
               onChange={(v) => setForm((f) => ({ ...f, price: v }))}
               onCurrencyChange={(currency) =>
                 setForm((f) => ({ ...f, currency }))
@@ -311,6 +319,7 @@ export function DashboardPageCatalogItemDialog({
             ) : (
               <Field
                 label={t("itemCategory")}
+                placeholder={t("categoryNamePlaceholder")}
                 value={form.category}
                 onChange={(v) => setForm((f) => ({ ...f, category: v }))}
               />
@@ -338,16 +347,17 @@ export function DashboardPageCatalogItemDialog({
                 </Button>
               </div>
             </div>
+            </div>
           </div>
-          <DialogFooter className="min-w-0 flex-wrap gap-2 sm:justify-between">
+          <DialogFooter className={cn(dashboardDialogFooterClass, "min-w-0 flex-wrap sm:justify-between")}>
             {editingId != null && onDelete ? (
               <Button
                 type="button"
                 variant="outline"
-                className="border-border text-foreground hover:bg-muted/60"
                 onClick={onDelete}
                 disabled={formBusy}
               >
+                <Trash2 className="size-4" aria-hidden />
                 {t("deleteItem")}
               </Button>
             ) : (
@@ -364,8 +374,7 @@ export function DashboardPageCatalogItemDialog({
               </Button>
               <Button
                 type="submit"
-                variant="outline"
-                className={dashboardDialogPrimaryButtonClass}
+                variant="gradient"
                 disabled={formBusy}
               >
                 {editingId == null ? t("createItem") : t("updateItem")}
@@ -382,12 +391,14 @@ function Field({
   label,
   value,
   onChange,
+  placeholder,
   required,
   type = "text",
 }: Readonly<{
   label: string;
   value: string;
   onChange: (value: string) => void;
+  placeholder?: string;
   required?: boolean;
   type?: string;
 }>) {
@@ -398,6 +409,7 @@ function Field({
         className="min-w-0"
         type={type}
         value={value}
+        placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
         required={required}
       />
@@ -410,6 +422,8 @@ function PriceField({
   currencyLabel,
   value,
   currency,
+  placeholder,
+  commitRef,
   onChange,
   onCurrencyChange,
   currencyOptions,
@@ -419,6 +433,8 @@ function PriceField({
   currencyLabel: string;
   value: string;
   currency: CatalogCurrencyCode;
+  placeholder?: string;
+  commitRef?: MutableRefObject<(() => string) | null>;
   onChange: (value: string) => void;
   onCurrencyChange: (currency: CatalogCurrencyCode) => void;
   currencyOptions: ReadonlyArray<{ value: CatalogCurrencyCode; label: string }>;
@@ -426,7 +442,33 @@ function PriceField({
 }>) {
   const locale = useLocale();
   const currencySymbol = getCatalogueCurrencySymbol(locale, currency);
-  const inputValue = stripPriceFormatting(value);
+  const [draft, setDraft] = useState(() => stripPriceFormatting(value));
+  const lastSyncedValueRef = useRef(value);
+
+  useEffect(() => {
+    if (value !== lastSyncedValueRef.current) {
+      lastSyncedValueRef.current = value;
+      setDraft(stripPriceFormatting(value));
+    }
+  }, [value]);
+
+  const commitDraft = useCallback(() => {
+    const next = stripPriceFormatting(draft);
+    setDraft(next);
+    if (next !== stripPriceFormatting(lastSyncedValueRef.current)) {
+      lastSyncedValueRef.current = next;
+      onChange(next);
+    }
+    return next;
+  }, [draft, onChange]);
+
+  useEffect(() => {
+    if (!commitRef) return;
+    commitRef.current = commitDraft;
+    return () => {
+      commitRef.current = null;
+    };
+  }, [commitDraft, commitRef]);
 
   return (
     <div className="grid min-w-0 gap-2">
@@ -435,7 +477,7 @@ function PriceField({
         <div className="relative min-w-0">
           <span
             className={cn(
-              catalogPriceCompactClassName,
+              dashboardDialogPriceInputClassName,
               "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2",
             )}
             aria-hidden
@@ -443,12 +485,14 @@ function PriceField({
             {currencySymbol}
           </span>
           <Input
-            className={cn(catalogPriceCompactClassName, "min-w-0 pl-7")}
+            className={cn(dashboardDialogPriceInputClassName, "min-w-0 pl-7 text-neutral-900")}
             type="text"
             inputMode="decimal"
             autoComplete="off"
-            value={inputValue}
-            onChange={(e) => onChange(stripPriceFormatting(e.target.value))}
+            value={draft}
+            placeholder={placeholder}
+            onChange={(e) => setDraft(stripPriceFormatting(e.target.value))}
+            onBlur={commitDraft}
             required={required}
             aria-label={label}
           />

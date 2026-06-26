@@ -1,10 +1,31 @@
 import { NextRequest } from "next/server";
 import { insertProductSchema } from "@/domains/business/schemas";
-import { getProductById, updateProduct, deleteProduct } from "@/domains/business/server";
+import {
+  getBusinessById,
+  getProductById,
+  updateProduct,
+  deleteProduct,
+} from "@/domains/business/server";
 import { requireBusinessAccess } from "@/app/api/_lib/business-access-auth";
+import {
+  revalidateBusinessCatalogItemPage,
+  revalidateBusinessPublicPagesById,
+} from "@/shared/lib/revalidation/public-catalog";
 import { z } from "zod";
 
 type RouteContext = { params: Promise<{ id: string }> };
+
+async function revalidateProductPages(product: {
+  businessId: number;
+  slug: string;
+}) {
+  const business = await getBusinessById(product.businessId);
+  if (!business) {
+    await revalidateBusinessPublicPagesById(product.businessId);
+    return;
+  }
+  revalidateBusinessCatalogItemPage(business.slug, product.slug, "product");
+}
 
 export async function GET(_request: Request, context: RouteContext) {
   try {
@@ -43,6 +64,7 @@ export async function PUT(request: NextRequest, context: RouteContext) {
     const body = await request.json();
     const updates = insertProductSchema.partial().parse(body);
     const product = await updateProduct(numId, updates);
+    await revalidateProductPages(product);
     return Response.json(product);
   } catch (error) {
     if (error instanceof z.ZodError) {
@@ -73,6 +95,7 @@ export async function DELETE(_request: Request, context: RouteContext) {
     if (!authz.ok) return authz.response;
 
     await deleteProduct(numId);
+    await revalidateProductPages(existing);
     return Response.json({ success: true });
   } catch {
     return Response.json({ error: "Failed to delete product" }, { status: 500 });

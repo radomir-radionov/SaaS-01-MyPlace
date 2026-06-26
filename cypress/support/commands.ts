@@ -57,6 +57,7 @@ Cypress.Commands.add("ensureGuestSession", () => {
     statusCode: 200,
     body: { user: null },
   }).as("guestAuthMe");
+  cy.request("/api/auth/me").its("body.user").should("be.null");
 });
 
 Cypress.Commands.add("clearConsumerStorage", () => {
@@ -80,12 +81,18 @@ Cypress.Commands.add("getCreatePageButton", () => {
 
 /** Clicks Follow when needed, then asserts the Following state. */
 Cypress.Commands.add("followBusinessOnPage", () => {
-  cy.contains("button", /^Follow$|^Following$/i, { timeout: 10000 })
+  cy.contains("h2", "Catalogue", { timeout: 15000 }).should("be.visible");
+  cy.get('button[aria-label="Follow"], button[aria-label="Following"]', {
+    timeout: 15000,
+  })
+    .filter(":visible")
+    .first()
     .should("be.visible")
     .then(($btn) => {
-      if (/^Follow$/i.test($btn.text().trim())) {
+      const label = $btn.attr("aria-label") ?? "";
+      if (label === "Follow") {
         cy.wrap($btn).click();
-        cy.contains("button", /^Following$/i, { timeout: 10000 }).should(
+        cy.get('button[aria-label="Following"]', { timeout: 15000 }).should(
           "be.visible",
         );
       }
@@ -138,20 +145,13 @@ Cypress.Commands.add("stubCatalogInfinitePagination", () => {
 Cypress.Commands.add(
   "visitWithAuth",
   (url: string, options?: Partial<Cypress.VisitOptions>) => {
-    cy.intercept("GET", "**/api/auth/me**").as("authMe");
     cy.visit(url, options);
-    cy.wait("@authMe").its("response.body.user").should("not.be.null");
+    cy.waitForAuthenticatedSession();
 
     const pathname = visitPathname(url);
     if (pathname.startsWith("/business/")) {
       cy.waitForCatalogueConsumerActions();
-      return;
     }
-
-    // Browse shell: nav items mount only after layout resolves the signed-in user.
-    cy.get('[data-cy="nav-link"][data-nav-href="/favorites"]', {
-      timeout: 15000,
-    }).should("be.visible");
   },
 );
 
@@ -255,6 +255,16 @@ Cypress.Commands.add("assertSignedInRequestsPage", () => {
   cy.contains("Your requests", { timeout: 20_000 }).should("be.visible");
 });
 
+/** Icon-only edit-categories control in editable catalogue sections. */
+Cypress.Commands.add("getCatalogueEditCategoriesButton", () => {
+  return cy.get('[data-cy="catalog-edit-categories-btn"]');
+});
+
+/** Icon-only add-item control in editable catalogue sections. */
+Cypress.Commands.add("getCatalogueAddItemButton", () => {
+  return cy.get('[data-cy="catalog-add-item-btn"]');
+});
+
 declare global {
   namespace Cypress {
     interface Chainable {
@@ -264,6 +274,8 @@ declare global {
       clearConsumerStorage(): Chainable<void>;
       requireAuthInCi(role: AuthRole): Chainable<void>;
       getCreatePageButton(): Chainable<JQuery<HTMLElement>>;
+      getCatalogueEditCategoriesButton(): Chainable<JQuery<HTMLElement>>;
+      getCatalogueAddItemButton(): Chainable<JQuery<HTMLElement>>;
       followBusinessOnPage(): Chainable<void>;
       openFirstCatalogueItem(): Chainable<void>;
       clickRequestInCatalogueDialog(): Chainable<void>;

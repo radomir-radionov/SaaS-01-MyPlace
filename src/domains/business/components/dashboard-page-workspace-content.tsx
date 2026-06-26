@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
-import { Copy, ExternalLink } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Copy, ExternalLink, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -17,12 +17,16 @@ import {
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 import { useBusinessBySlug } from "@/domains/business/queries";
 import { Button } from "@/shared/components/ui/button";
+import { ScrollToTopButton } from "@/shared/components/scroll-to-top-button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Link, useRouter } from "@/shared/i18n/navigation";
 
 type DashboardPageWorkspaceContentProps = Readonly<{
   slug: string;
 }>;
+
+const PREVIEW_BANNER_VISIBLE_MS = 10_000;
+const PREVIEW_NOTICE_TOAST_MS = 5_000;
 
 export function DashboardPageWorkspaceContent({
   slug,
@@ -43,6 +47,11 @@ export function DashboardPageWorkspaceContent({
   const { data: business, isLoading, error } = useBusinessBySlug(slug);
   const claimDemo = useClaimDemoBusiness(slug);
   const activatePage = useActivateBusinessPage();
+  const previewScrollRef = useRef<HTMLDivElement>(null);
+  const [previewBannerExpanded, setPreviewBannerExpanded] = useState(false);
+  const [previewBannerSession, setPreviewBannerSession] = useState<string | null>(
+    null,
+  );
 
   const canAccess = hasOwnerNavAccess(user);
   const ownedPage = ownedBusinesses.find((b) => b.slug === slug);
@@ -52,7 +61,21 @@ export function DashboardPageWorkspaceContent({
     ownedPage != null && !ownedPage.pageActive && !isDemoSlug;
   const isDemoPreview =
     isDemoSlug && !ownsPage && demoPageClaimStatus === "taken";
+  const demoPreviewSession = isDemoPreview ? slug : null;
+  if (demoPreviewSession !== previewBannerSession) {
+    setPreviewBannerSession(demoPreviewSession);
+    setPreviewBannerExpanded(demoPreviewSession != null);
+  }
   const canClaimDemo = subscription?.canCreateBusiness ?? true;
+
+  useEffect(() => {
+    if (!isDemoPreview) return;
+    const timer = window.setTimeout(
+      () => setPreviewBannerExpanded(false),
+      PREVIEW_BANNER_VISIBLE_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [isDemoPreview, slug]);
 
   useEffect(() => {
     if (sessionLoading || workspaceLoading) return;
@@ -70,17 +93,31 @@ export function DashboardPageWorkspaceContent({
     );
   }
 
+  function handlePreviewNoticeClick() {
+    toast.info(tWs("previewModeBanner"), {
+      duration: PREVIEW_NOTICE_TOAST_MS,
+      classNames: {
+        icon: "!size-7 !justify-center !mr-2.5",
+      },
+      icon: (
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full border border-amber-300 bg-amber-50 text-amber-600 dark:border-amber-700/60 dark:bg-amber-950/50 dark:text-amber-400">
+          <Info className="size-5" aria-hidden />
+        </span>
+      ),
+    });
+  }
+
   if (sessionLoading || workspaceLoading || isLoading) {
     return (
       <section aria-busy="true" className="flex min-h-0 flex-1 flex-col gap-2 pt-2">
-        <div className="sticky top-16 z-20 -mx-3 flex min-h-20 items-center justify-between gap-3 border-b px-3 md:top-0 md:-mx-5 md:px-5">
+        <div className="sticky top-16 z-20 -mx-3 flex min-h-14 items-center justify-between gap-2 border-b px-3 sm:min-h-16 md:top-0 md:-mx-5 md:px-5">
           <div className="space-y-2">
             <Skeleton className="h-7 w-44" />
             <Skeleton className="h-4 w-28" />
           </div>
-          <div className="flex gap-2">
-            <Skeleton className="h-9 w-24 rounded-md" />
-            <Skeleton className="h-9 w-32 rounded-md" />
+          <div className="flex gap-1.5 sm:gap-2">
+            <Skeleton className="size-8 rounded-full sm:h-8 sm:w-24" />
+            <Skeleton className="size-8 rounded-full sm:h-8 sm:w-32" />
           </div>
         </div>
         <div className="min-h-0 flex-1 overflow-hidden rounded-lg border bg-muted/20 p-4 sm:p-6">
@@ -214,7 +251,7 @@ export function DashboardPageWorkspaceContent({
           </Button>
         </div>
       ) : null}
-      {isDemoPreview ? (
+      {isDemoPreview && previewBannerExpanded ? (
         <p
           role="status"
           className="shrink-0 rounded-lg border border-amber-200/80 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-100"
@@ -222,47 +259,74 @@ export function DashboardPageWorkspaceContent({
           {tWs("previewModeBanner")}
         </p>
       ) : null}
-      <header className="sticky top-16 z-20 -mx-3 flex min-h-20 shrink-0 items-center justify-between gap-3 border-b px-3 md:top-0 md:-mx-5 md:px-5">
+      <header className="sticky top-16 z-20 -mx-3 flex min-h-14 shrink-0 items-center justify-between gap-2 border-b px-3 sm:min-h-16 md:top-0 md:-mx-5 md:px-5">
         <div className="min-w-0">
           <h1 className="truncate text-xl font-heading font-bold tracking-tight">
             {business.name}
           </h1>
           <p className="truncate text-sm text-muted-foreground">@{slug}</p>
         </div>
-        <div className="flex shrink-0 flex-wrap justify-end gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          {isDemoPreview && !previewBannerExpanded ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="size-8 shrink-0 border-amber-300 bg-amber-50 p-0 !text-amber-600 shadow-sm hover:border-amber-400 hover:bg-amber-100 hover:!text-amber-700 [&_svg]:!text-amber-600 hover:[&_svg]:!text-amber-700 dark:border-amber-700/60 dark:bg-amber-950/50 dark:!text-amber-400 dark:hover:border-amber-600/70 dark:hover:bg-amber-950/70 dark:hover:!text-amber-300 dark:[&_svg]:!text-amber-400 dark:hover:[&_svg]:!text-amber-300"
+              onClick={handlePreviewNoticeClick}
+              aria-label={tWs("previewModeBanner")}
+              title={tWs("previewModeBanner")}
+            >
+              <Info className="size-4" aria-hidden />
+            </Button>
+          ) : null}
           <Button
             type="button"
             variant="outline"
             size="sm"
+            className="size-8 shrink-0 p-0 sm:h-8 sm:w-auto sm:px-3"
             onClick={handleCopyLink}
+            aria-label={tWs("copyLink")}
+            title={tWs("copyLink")}
           >
-            <Copy className="mr-1 size-4" aria-hidden />
-            {tWs("copyLink")}
+            <Copy className="size-3.5 sm:mr-1" aria-hidden />
+            <span className="hidden sm:inline">{tWs("copyLink")}</span>
           </Button>
           <Button
             variant="default"
             size="sm"
             asChild
+            className="size-8 shrink-0 p-0 sm:h-8 sm:w-auto sm:px-3"
           >
             <Link
               href={publicHref}
               target="_blank"
               rel="noopener noreferrer"
               className="cursor-pointer"
+              aria-label={tWs("viewLivePage")}
+              title={tWs("viewLivePage")}
             >
-              {tWs("viewLivePage")}
-              <ExternalLink className="ml-1 size-4" aria-hidden />
+              <span className="hidden sm:inline">{tWs("viewLivePage")}</span>
+              <ExternalLink className="size-3.5 sm:ml-1" aria-hidden />
             </Link>
           </Button>
         </div>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border bg-muted/20">
+      <div
+        ref={previewScrollRef}
+        className="relative min-h-0 flex-1 overflow-y-auto rounded-lg border bg-muted/20"
+      >
         <BusinessPublicPageContent
           slug={slug}
           embedded
           editable={!pageIsInactive}
           previewOnly={isDemoPreview || pageIsInactive}
+        />
+        <ScrollToTopButton
+          ariaLabel={tWs("scrollToTop")}
+          scrollContainerRef={previewScrollRef}
+          mountKey={business.id}
         />
       </div>
     </div>

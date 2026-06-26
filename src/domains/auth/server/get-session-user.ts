@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { cookies } from "next/headers";
 
 import {
@@ -5,7 +6,7 @@ import {
   isSupabaseAuthConfigured,
 } from "@/shared/lib/supabase/auth/server";
 
-export async function getSessionUser() {
+export const getSessionUser = cache(async () => {
   if (!isSupabaseAuthConfigured()) return null;
 
   const cookieStore = await cookies();
@@ -16,4 +17,4 @@ export async function getSessionUser() {
   } = await supabase.auth.getUser();
   if (error || !user) return null;
   return user;
-}
+});

@@ -15,6 +15,8 @@ import {
 } from "@/domains/auth/user-role";
 import {
   countUnreadConversations,
+  CONVERSATIONS_POLL_ACTIVE_MS,
+  CONVERSATIONS_POLL_IDLE_MS,
   useConversations,
 } from "@/domains/chat/queries";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
@@ -81,12 +83,28 @@ const dashboardNavButtonClass = (isActive: boolean, extra?: string) =>
     isActive ? "dashboard-nav-active" : "dashboard-nav-idle",
   );
 
+const sidebarUnreadBadgeClassName =
+  "bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] text-white";
+
+const sidebarUnreadDotClassName = "bg-[hsl(var(--logo-from))]";
+
 type DashboardNavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
   badgeCount?: number;
+  /** Unread messages — shown as +N beside the main count. */
+  badgeIncrement?: number;
+  badgeAttention?: boolean;
 };
+
+function formatNavBadgeCount(count: number): string {
+  return count > 9 ? "9+" : String(count);
+}
+
+function formatNavBadgeIncrement(count: number): string {
+  return `+${count > 9 ? "9+" : count}`;
+}
 
 type DashboardNavSection = {
   id: "activity" | "workspace" | "monetization" | "account";
@@ -172,15 +190,18 @@ function browseShellNavSections(
   }
 
   if (options.showRequestsNav) {
-    const requestsBadge =
-      options.unreadMessagesCount > 0
-        ? options.unreadMessagesCount
-        : options.requestCount;
+    const hasUnreadMessages = options.unreadMessagesCount > 0;
     items.push({
       href: "/requests",
       label: t("layout.requests"),
       icon: ClipboardList,
-      badgeCount: navBadgeCount(requestsBadge, options.showNavCounts),
+      badgeCount: hasUnreadMessages
+        ? undefined
+        : navBadgeCount(options.requestCount, options.showNavCounts),
+      badgeIncrement: hasUnreadMessages
+        ? navBadgeCount(options.unreadMessagesCount, options.showNavCounts)
+        : undefined,
+      badgeAttention: hasUnreadMessages,
     });
   }
 
@@ -241,8 +262,21 @@ function DashboardNavItem({
   onNavigate?: () => void;
 }>) {
   const Icon = item.icon;
-  const collapsedLabel =
-    item.badgeCount != null ? `${item.label} (${item.badgeCount})` : item.label;
+  const collapsedLabel = (() => {
+    const parts: string[] = [];
+    if (item.badgeCount != null) {
+      parts.push(String(item.badgeCount));
+    }
+    if (item.badgeIncrement != null) {
+      parts.push(formatNavBadgeIncrement(item.badgeIncrement));
+    }
+    if (parts.length === 0) return item.label;
+    return `${item.label} (${parts.join(" ")})`;
+  })();
+  const showCollapsedDot =
+    collapsed && (item.badgeCount != null || item.badgeIncrement != null);
+  const showExpandedBadges =
+    !collapsed && (item.badgeCount != null || item.badgeIncrement != null);
 
   return (
     <div className={dashboardSidebarItemShellClassName()}>
@@ -264,17 +298,20 @@ function DashboardNavItem({
           data-cy="nav-link"
           data-nav-href={item.href}
         >
-          <span
-            className={cn(dashboardSidebarIconRailClassName(), "relative")}
-          >
+          <span className={cn(dashboardSidebarIconRailClassName(), "relative")}>
             <Icon
               className="size-5 transition-all duration-200 ease-out"
               strokeWidth={isActive ? 2.5 : 1.75}
               aria-hidden
             />
-            {collapsed && item.badgeCount != null ? (
+            {showCollapsedDot ? (
               <span
-                className="absolute -right-0.5 -top-0.5 size-2 rounded-full bg-[hsl(var(--logo-from))] ring-2 ring-card"
+                className={cn(
+                  "absolute -right-0.5 -top-0.5 size-2 rounded-full ring-2 ring-card",
+                  item.badgeAttention
+                    ? sidebarUnreadDotClassName
+                    : "bg-[hsl(var(--logo-from))]",
+                )}
                 aria-hidden
               />
             ) : null}
@@ -288,17 +325,32 @@ function DashboardNavItem({
           >
             {item.label}
           </span>
-          {!collapsed && item.badgeCount != null ? (
-            <span
-              className={cn(
-                "inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1 text-[10px] font-bold tabular-nums transition-all duration-200 ease-out",
-                isActive
-                  ? "scale-105 bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] text-white"
-                  : "bg-neutral-100 text-neutral-600 group-hover:scale-105 group-hover:bg-neutral-200 group-hover:text-neutral-900",
-              )}
-              aria-hidden
-            >
-              {item.badgeCount > 9 ? "9+" : item.badgeCount}
+          {showExpandedBadges ? (
+            <span className="inline-flex shrink-0 items-center gap-1">
+              {item.badgeCount != null ? (
+                <span
+                  className={cn(
+                    "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums",
+                    item.badgeIncrement == null && isActive
+                      ? sidebarUnreadBadgeClassName
+                      : "bg-muted text-muted-foreground",
+                  )}
+                  aria-hidden
+                >
+                  {formatNavBadgeCount(item.badgeCount)}
+                </span>
+              ) : null}
+              {item.badgeIncrement != null ? (
+                <span
+                  className={cn(
+                    "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums",
+                    sidebarUnreadBadgeClassName,
+                  )}
+                  aria-hidden
+                >
+                  {formatNavBadgeIncrement(item.badgeIncrement)}
+                </span>
+              ) : null}
             </span>
           ) : null}
         </Link>
@@ -358,20 +410,59 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const showOwnerOverview = canAccessOwnerOverview(user);
   const isBrowseShell = user == null || isBrowseShellUser(user);
   const showFollowingNav = canFollowBusiness(user);
+  const [deferNonCriticalShellWork, setDeferNonCriticalShellWork] =
+    useState(false);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const enable = () => setDeferNonCriticalShellWork(true);
+    const idleId = window.requestIdleCallback?.(enable, { timeout: 2_500 });
+    const timeoutId = idleId == null ? window.setTimeout(enable, 2_000) : null;
+    return () => {
+      if (idleId != null) window.cancelIdleCallback(idleId);
+      if (timeoutId != null) window.clearTimeout(timeoutId);
+    };
+  }, []);
   usePruneStaleFollows(
     followedSlugs,
-    showFollowingNav && user != null && !sessionLoading,
+    showFollowingNav &&
+      user != null &&
+      !sessionLoading &&
+      deferNonCriticalShellWork,
   );
   const showFavoritesNav = canAddToFavorites(user);
   const showRequestsNav = canAddToRequest(user);
   const canPollUnreadMessages = canAccessMessages(user);
+  const onHomePage = pathname === "/";
+  const [messagesPollReady, setMessagesPollReady] = useState(!onHomePage);
+  useEffect(() => {
+    if (!onHomePage) {
+      // Defer is only for home; other routes enable polling immediately after navigation.
+      queueMicrotask(() => setMessagesPollReady(true));
+      return;
+    }
+    const timeoutId = window.setTimeout(() => setMessagesPollReady(true), 3_000);
+    return () => window.clearTimeout(timeoutId);
+  }, [onHomePage]);
+  const onRequestsPage = isRequestsWorkspace(pathname);
   const { data: conversationThreads } = useConversations(
-    canPollUnreadMessages,
+    canPollUnreadMessages && messagesPollReady,
     {
-      refetchInterval: canPollUnreadMessages ? 30_000 : false,
+      refetchInterval: canPollUnreadMessages
+        ? onRequestsPage
+          ? CONVERSATIONS_POLL_ACTIVE_MS
+          : CONVERSATIONS_POLL_IDLE_MS
+        : false,
+      refetchOnWindowFocus: canPollUnreadMessages,
     },
   );
   const unreadMessagesCount = countUnreadConversations(conversationThreads);
+  const showMobileUnreadHint = unreadMessagesCount > 0 && showRequestsNav;
+  const activeRequestCount = useMemo(() => {
+    const ownerConversationCount =
+      conversationThreads?.filter((thread) => thread.ownerUserId === user?.id)
+        .length ?? 0;
+    return Math.max(requestItemKeys.length, ownerConversationCount);
+  }, [conversationThreads, requestItemKeys.length, user?.id]);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
@@ -427,21 +518,21 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
 
   const navSections = useMemo((): DashboardNavSection[] => {
     const browseNavOptions = {
-      showFollowingNav,
-      showFavoritesNav,
-      showRequestsNav,
-      showNavCounts: !sidebarCollapsed && user != null,
+      showFollowingNav: !sessionLoading && showFollowingNav,
+      showFavoritesNav: !sessionLoading && showFavoritesNav,
+      showRequestsNav: !sessionLoading && showRequestsNav,
+      showNavCounts: !sidebarCollapsed && user != null && !sessionLoading,
       followCount: followedSlugs.length,
       favoritesCount: favoriteItemKeys.length,
-      requestCount: requestItemKeys.length,
+      requestCount: activeRequestCount,
       unreadMessagesCount,
     };
 
     if (isBrowseShell) {
       return browseShellNavSections(t, tCommon, {
-        showProfile: user != null,
-        showPages: showOwnerMyPage,
-        showOverview: showOwnerOverview,
+        showProfile: !sessionLoading && user != null,
+        showPages: !sessionLoading && showOwnerMyPage,
+        showOverview: !sessionLoading && showOwnerOverview,
         ...browseNavOptions,
       });
     }
@@ -515,9 +606,10 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     sidebarCollapsed,
     followedSlugs.length,
     favoriteItemKeys.length,
-    requestItemKeys.length,
+    activeRequestCount,
     unreadMessagesCount,
     user,
+    sessionLoading,
     t,
     tCommon,
   ]);
@@ -591,7 +683,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             ))}
           </div>
         </div>
-        <div className="p-3">
+        <div className="px-3 pb-3 pt-2">
           <DashboardSidebarAuth collapsed={sidebarCollapsed} />
         </div>
       </aside>
@@ -618,13 +710,29 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
                   type="button"
                   variant="ghost"
                   size="icon"
-                  aria-label={t("layout.openMenu")}
+                  className="relative"
+                  aria-label={
+                    showMobileUnreadHint
+                      ? t("layout.requestsUnread", {
+                          count: unreadMessagesCount,
+                        })
+                      : t("layout.openMenu")
+                  }
                 >
                   <Menu className="size-6" />
+                  {showMobileUnreadHint ? (
+                    <span
+                      className={cn(
+                        "absolute right-1.5 top-1.5 size-2 rounded-full ring-2 ring-card",
+                        sidebarUnreadDotClassName,
+                      )}
+                      aria-hidden
+                    />
+                  ) : null}
                 </Button>
               </SheetTrigger>
               <SheetContent
-                className="w-[300px] sm:w-[400px]"
+                className="w-[min(calc(100vw-1.5rem),20rem)] sm:w-[24rem]"
                 aria-label={t("layout.menuSheetLabel")}
               >
                 <div className="mt-8 flex flex-col gap-2">
@@ -636,8 +744,11 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
                       onNavigate={closeMobileNav}
                     />
                   ))}
-                  <div className="my-2 h-px bg-border" />
-                  <DashboardSidebarAuth onAfterSignOut={closeMobileNav} />
+                  <DashboardSidebarAuth
+                    className="mt-2"
+                    onAfterSignOut={closeMobileNav}
+                    onNavigate={closeMobileNav}
+                  />
                 </div>
               </SheetContent>
             </Sheet>
@@ -647,10 +758,10 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
           className={cn(
             "mx-auto w-full max-w-none",
             isPageEditorWorkspace(pathname)
-              ? "flex min-h-0 flex-1 flex-col px-3 pb-4 pt-0 md:px-5 md:pb-6 md:pt-0"
+              ? "flex min-h-0 flex-1 flex-col px-3 pb-4 pt-0 sm:px-4 md:px-5 md:pb-6 md:pt-0 lg:px-6"
               : isRequestsWorkspace(pathname)
                 ? "flex min-h-0 flex-1 flex-col p-0"
-                : "px-3 py-4 md:px-5 md:py-6",
+                : "px-3 py-4 sm:px-4 md:px-5 md:py-6 lg:px-6",
           )}
         >
           {children}

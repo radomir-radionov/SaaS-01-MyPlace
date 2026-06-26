@@ -78,7 +78,6 @@ export function SignInFormClient({
   return (
     <AuthFormShell
       title={t("signIn")}
-      subtitle={t("signInSubtitle")}
       footer={
         <p className="text-center text-sm text-muted-foreground">
           {t("noAccount")}{" "}

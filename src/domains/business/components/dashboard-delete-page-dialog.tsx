@@ -11,7 +11,14 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from "@/shared/components/ui/dialog";
+import {
+  popupDialogContentClass,
+  popupDialogFooterClass,
+  popupDialogHeaderClass,
+} from "@/shared/components/ui/popup-layout";
+import { cn } from "@/shared/lib/utils";
 
 type DashboardDeletePageDialogProps = Readonly<{
   open: boolean;
@@ -37,16 +44,18 @@ export function DashboardDeletePageDialog({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-md gap-0 overflow-hidden p-0 sm:rounded-xl">
-        <DialogHeader className="space-y-3 px-6 pt-6 text-left">
-          <DialogTitle>{t("deletePageDialogTitle")}</DialogTitle>
+      <DialogContent className={cn("max-w-md rounded-xl", popupDialogContentClass)}>
+        <DialogHeader className={popupDialogHeaderClass}>
+          <DialogTitleRow>
+            <DialogTitle>{t("deletePageDialogTitle")}</DialogTitle>
+          </DialogTitleRow>
           <DialogDescription>
             {pageName
               ? t("deletePageDialogDescription", { name: pageName })
               : null}
           </DialogDescription>
         </DialogHeader>
-        <DialogFooter className="gap-2 border-t bg-muted/30 px-6 py-4 sm:gap-2">
+        <DialogFooter className={cn(popupDialogFooterClass, "sm:gap-2")}>
           <Button
             type="button"
             variant="outline"

@@ -1,35 +1,68 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  DndContext,
+  DragOverlay,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragOverEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  rectSortingStrategy,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+import { GripVertical, ImagePlus, Loader2, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import type { BusinessPublic } from "@/domains/business/schemas";
 import { mergeSocialLinksWithPortfolio } from "@/domains/business/lib/portfolio-gallery";
+import {
+  pointerFirstCollisionDetection,
+  readActiveDragWidth,
+  readDragOverId,
+  snapCenterToCursor,
+  sortablePointerSensor,
+  SORTABLE_POINTER_ACTIVATION,
+} from "@/domains/business/lib/sortable-dnd";
 import { useUpdateBusiness } from "@/domains/business/mutations";
 import { useUploadPortfolioImage } from "@/domains/business/mutations/use-upload-portfolio-image";
 import { portfolioImageFileError } from "@/domains/business/portfolio-image-constants";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
+import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import {
   dashboardDialogImageEmptyIconWrapClass,
   dashboardDialogImageHoverOverlayClass,
+  dashboardDialogSortableDropTargetClass,
+  dashboardDialogCatalogImageDragHandleClass,
   dashboardDialogPortfolioRemoveButtonClass,
-  dashboardDialogPrimaryButtonClass,
+  dashboardDialogHeaderClass,
+  dashboardDialogBodyScrollClass,
+  dashboardDialogFooterClass,
+  dashboardDialogFormStackBottomClass,
 } from "@/domains/business/components/dashboard-dialog-styles";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  DialogTitleRow,
 } from "@/shared/components/ui/dialog";
+import { popupDialogContentClass } from "@/shared/components/ui/popup-layout";
 import { cn } from "@/shared/lib/utils";
 
 const MAX_IMAGES = 6;
 
 type PortfolioImageEntry = Readonly<{
+  id: string;
   url: string;
   previewUrl?: string;
   isUploading: boolean;
@@ -46,14 +79,18 @@ type DashboardPagePortfolioEditDialogProps = Readonly<{
 
 function portfolioSlotClassName(hasImage: boolean) {
   return cn(
-    "relative isolate flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg border bg-muted transition-[opacity,background-color]",
+    "relative isolate flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg border bg-muted transition-[opacity,background-color,border-color,box-shadow]",
     !hasImage && "border-dashed",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
   );
 }
 
 function entriesFromUrls(urls: readonly string[]): PortfolioImageEntry[] {
-  return urls.slice(0, MAX_IMAGES).map((url) => ({ url, isUploading: false }));
+  return urls.slice(0, MAX_IMAGES).map((url) => ({
+    id: url,
+    url,
+    isUploading: false,
+  }));
 }
 
 function revokePreview(entry: PortfolioImageEntry) {
@@ -66,6 +103,153 @@ function displayUrl(entry: PortfolioImageEntry) {
   return entry.previewUrl ?? entry.url;
 }
 
+type SortablePortfolioSlotProps = Readonly<{
+  entry: PortfolioImageEntry;
+  index: number;
+  isSaving: boolean;
+  isDragActive: boolean;
+  isDropTarget: boolean;
+  changeImageLabel: string;
+  removeImageLabel: string;
+  dragHandleLabel: string;
+  sortable: boolean;
+  onOpenFilePicker: (index: number) => void;
+  onRemoveImage: (index: number) => void;
+}>;
+
+function SortablePortfolioSlot({
+  entry,
+  index,
+  isSaving,
+  isDragActive,
+  isDropTarget,
+  changeImageLabel,
+  removeImageLabel,
+  dragHandleLabel,
+  sortable,
+  onOpenFilePicker,
+  onRemoveImage,
+}: SortablePortfolioSlotProps) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({
+    id: entry.id,
+    disabled: !sortable,
+    animateLayoutChanges: () => false,
+  });
+
+  const style =
+    isDragActive
+      ? undefined
+      : {
+          transform: CSS.Transform.toString(transform),
+          transition,
+        };
+
+  return (
+    <div ref={setNodeRef} style={style} className="group relative">
+      {isDragging ? (
+        <div
+          className={cn(
+            portfolioSlotClassName(false),
+            "bg-muted/60",
+            isDropTarget && dashboardDialogSortableDropTargetClass,
+          )}
+          aria-hidden
+        />
+      ) : (
+        <button
+          type="button"
+          className={cn(
+            portfolioSlotClassName(true),
+            !isSaving && "cursor-pointer hover:bg-muted/80",
+            isSaving && "cursor-not-allowed opacity-60",
+            isDropTarget && dashboardDialogSortableDropTargetClass,
+          )}
+          disabled={isSaving}
+          onClick={() => onOpenFilePicker(index)}
+          aria-label={changeImageLabel}
+        >
+          <CatalogImage
+            src={displayUrl(entry)}
+            alt=""
+            width={240}
+            height={240}
+            className="size-full object-cover"
+            fallback={
+              <CatalogMediaPlaceholder variant="gallery" iconClassName="size-8" />
+            }
+          />
+          <span className={dashboardDialogImageHoverOverlayClass}>
+            <span className={cn(dashboardDialogImageEmptyIconWrapClass, "size-9")}>
+              <ImagePlus
+                className="size-5 text-neutral-700"
+                strokeWidth={2}
+                aria-hidden
+              />
+            </span>
+          </span>
+        </button>
+      )}
+      {sortable && !isSaving && !isDragging ? (
+        <button
+          type="button"
+          className={dashboardDialogCatalogImageDragHandleClass}
+          aria-label={dragHandleLabel}
+          {...attributes}
+          {...listeners}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <GripVertical className="size-3.5" aria-hidden />
+        </button>
+      ) : null}
+      {!isDragging ? (
+        <button
+          type="button"
+          className={dashboardDialogPortfolioRemoveButtonClass}
+          aria-label={removeImageLabel}
+          disabled={isSaving}
+          onClick={() => onRemoveImage(index)}
+        >
+          <Trash2 className="size-3.5" aria-hidden />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function PortfolioSlotOverlay({
+  entry,
+  changeImageLabel,
+  width,
+}: Readonly<{
+  entry: PortfolioImageEntry;
+  changeImageLabel: string;
+  width?: number;
+}>) {
+  return (
+    <div className="cursor-grabbing shadow-lg" style={width ? { width } : undefined}>
+      <div className={portfolioSlotClassName(true)} aria-label={changeImageLabel}>
+        <CatalogImage
+          src={displayUrl(entry)}
+          alt=""
+          width={240}
+          height={240}
+          className="size-full object-cover"
+          fallback={
+            <CatalogMediaPlaceholder variant="gallery" iconClassName="size-8" />
+          }
+        />
+      </div>
+    </div>
+  );
+}
+
 function DashboardPagePortfolioEditForm({
   onOpenChange,
   business,
@@ -74,6 +258,7 @@ function DashboardPagePortfolioEditForm({
   previewOnly = false,
 }: Omit<DashboardPagePortfolioEditDialogProps, "open">) {
   const t = useTranslations("dashboard.pages.workspace");
+  const tBusiness = useTranslations("business");
   const updateBusiness = useUpdateBusiness(business.id, slug);
   const uploadPortfolioImage = useUploadPortfolioImage(business.id);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -84,7 +269,16 @@ function DashboardPagePortfolioEditForm({
   const [entries, setEntries] = useState<PortfolioImageEntry[]>(() =>
     entriesFromUrls(initialImages),
   );
+  const [activeEntry, setActiveEntry] = useState<PortfolioImageEntry | null>(null);
+  const [activeSlotWidth, setActiveSlotWidth] = useState<number | undefined>(undefined);
+  const [overEntryId, setOverEntryId] = useState<string | null>(null);
   const entriesRef = useRef(entries);
+
+  const sensors = useSensors(
+    useSensor(sortablePointerSensor, { activationConstraint: SORTABLE_POINTER_ACTIVATION }),
+  );
+
+  const sortable = !previewOnly && entries.length > 1;
 
   useEffect(() => {
     entriesRef.current = entries;
@@ -122,6 +316,56 @@ function DashboardPagePortfolioEditForm({
     });
   }
 
+  function reorderImages(fromIndex: number, toIndex: number) {
+    setEntries((prev) => {
+      if (fromIndex < 0 || toIndex < 0 || fromIndex >= prev.length || toIndex >= prev.length) {
+        return prev;
+      }
+      const next = [...prev];
+      const [moved] = next.splice(fromIndex, 1);
+      if (!moved) return prev;
+      next.splice(toIndex, 0, moved);
+      return next;
+    });
+  }
+
+  const findEntryIndex = useCallback(
+    (id: string) => entries.findIndex((entry) => entry.id === id),
+    [entries],
+  );
+
+  const handleDragStart = (event: DragStartEvent) => {
+    const entry = entries.find((item) => item.id === event.active.id);
+    setActiveEntry(entry ?? null);
+    setOverEntryId(null);
+    setActiveSlotWidth(readActiveDragWidth(event));
+  };
+
+  const handleDragOver = (event: DragOverEvent) => {
+    const nextId = readDragOverId(event.over?.id);
+    setOverEntryId((current) => (current === nextId ? current : nextId));
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    setActiveEntry(null);
+    setActiveSlotWidth(undefined);
+    setOverEntryId(null);
+
+    const { active, over } = event;
+    const fromIndex = findEntryIndex(String(active.id));
+    if (fromIndex < 0 || over?.id == null) return;
+
+    const toIndex = findEntryIndex(String(over.id));
+    if (toIndex < 0 || fromIndex === toIndex) return;
+    reorderImages(fromIndex, toIndex);
+  };
+
+  const handleDragCancel = () => {
+    setActiveEntry(null);
+    setActiveSlotWidth(undefined);
+    setOverEntryId(null);
+  };
+
   function startUpload(
     file: File,
     index: number,
@@ -132,6 +376,7 @@ function DashboardPagePortfolioEditForm({
     setEntries((prev) => {
       const next = [...prev];
       const optimistic: PortfolioImageEntry = {
+        id: crypto.randomUUID(),
         url: previousEntry?.url ?? previewUrl,
         previewUrl,
         isUploading: true,
@@ -153,7 +398,7 @@ function DashboardPagePortfolioEditForm({
           const current = next[index];
           if (!current || current.previewUrl !== previewUrl) return prev;
           revokePreview(current);
-          next[index] = { url: publicUrl, isUploading: false };
+          next[index] = { ...current, url: publicUrl, previewUrl: undefined, isUploading: false };
           return next;
         });
       } catch (err) {
@@ -242,97 +487,102 @@ function DashboardPagePortfolioEditForm({
   }
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)}>
-      <DialogHeader>
-        <DialogTitle>{t("sectionPortfolio")}</DialogTitle>
+    <form
+      onSubmit={(e) => void handleSubmit(e)}
+      className="flex max-h-[90vh] min-h-0 flex-col overflow-hidden"
+    >
+      <DialogHeader className={dashboardDialogHeaderClass}>
+        <DialogTitleRow>
+          <DialogTitle>{t("sectionPortfolio")}</DialogTitle>
+        </DialogTitleRow>
+        <DialogDescription>{t("portfolioDialogHint")}</DialogDescription>
       </DialogHeader>
-      <p className="text-sm text-muted-foreground">{t("portfolioDialogHint")}</p>
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        multiple
-        className="sr-only"
-        disabled={isSaving}
-        onChange={(e) => void handleFileChange(e)}
-      />
-      <div className="grid grid-cols-2 gap-3 py-4 sm:gap-4 lg:grid-cols-3">
-        {entries.map((entry, index) => (
-          <div key={`portfolio-slot-${index}`} className="relative">
-            <button
-              type="button"
-              className={cn(
-                portfolioSlotClassName(true),
-                "group",
-                !isSaving && "cursor-pointer hover:bg-muted/80",
-                isSaving && "cursor-not-allowed opacity-60",
-              )}
-              disabled={isSaving}
-              onClick={() => openFilePicker(index)}
-              aria-label={t("itemImageChange")}
-            >
-              <CatalogImage
-                src={displayUrl(entry)}
-                alt=""
-                width={480}
-                height={480}
-                className="size-full object-cover"
-              />
-              <span className={dashboardDialogImageHoverOverlayClass}>
-                <span className={cn(dashboardDialogImageEmptyIconWrapClass, "size-12")}>
-                  <ImagePlus
-                    className="size-6 text-neutral-700 sm:size-7"
-                    strokeWidth={2}
-                    aria-hidden
-                  />
-                </span>
-              </span>
-            </button>
-            <button
-              type="button"
-              className={dashboardDialogPortfolioRemoveButtonClass}
-              aria-label={t("portfolioRemoveImage")}
-              disabled={isSaving}
-              onClick={() => removeImage(index)}
-            >
-              <Trash2 className="size-4" aria-hidden />
-            </button>
-          </div>
-        ))}
-        {canAddMore ? (
-          <button
-            type="button"
-            className={cn(
-              portfolioSlotClassName(false),
-              "flex items-center justify-center px-3",
-              !isSaving && "cursor-pointer hover:bg-muted/80",
-              isSaving && "cursor-not-allowed opacity-60",
-            )}
-            disabled={isSaving}
-            onClick={() => openFilePicker(entries.length, { allowMultiple: true })}
-            aria-label={
-              entries.length === 0 ? t("portfolioAttachImage") : t("portfolioAddImage")
-            }
+      <div className={cn(dashboardDialogBodyScrollClass, dashboardDialogFormStackBottomClass)}>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          multiple
+          className="sr-only"
+          disabled={isSaving}
+          onChange={(e) => void handleFileChange(e)}
+        />
+        <DndContext
+          sensors={sensors}
+          collisionDetection={pointerFirstCollisionDetection}
+          onDragStart={handleDragStart}
+          onDragOver={handleDragOver}
+          onDragEnd={handleDragEnd}
+          onDragCancel={handleDragCancel}
+        >
+          <SortableContext
+            items={entries.map((entry) => entry.id)}
+            strategy={rectSortingStrategy}
           >
-            <span className={cn(dashboardDialogImageEmptyIconWrapClass, "size-14 sm:size-16")}>
-              {entries.length === 0 ? (
-                <ImagePlus
-                  className="size-7 text-neutral-700 sm:size-8"
-                  strokeWidth={2}
-                  aria-hidden
-                />
-              ) : (
-                <Plus
-                  className="size-7 text-neutral-700 sm:size-8"
-                  strokeWidth={2}
-                  aria-hidden
-                />
-              )}
-            </span>
-          </button>
-        ) : null}
+            <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            {entries.map((entry, index) => (
+              <SortablePortfolioSlot
+                key={entry.id}
+                entry={entry}
+                index={index}
+                isSaving={isSaving}
+                isDragActive={activeEntry != null}
+                isDropTarget={overEntryId === entry.id}
+                changeImageLabel={t("itemImageChange")}
+                removeImageLabel={t("portfolioRemoveImage")}
+                dragHandleLabel={tBusiness("catalogue.dragHandle")}
+                sortable={sortable && !isSaving}
+                onOpenFilePicker={openFilePicker}
+                onRemoveImage={removeImage}
+              />
+            ))}
+            {canAddMore ? (
+              <button
+                type="button"
+                className={cn(
+                  portfolioSlotClassName(false),
+                  "flex items-center justify-center px-3",
+                  !isSaving && "cursor-pointer hover:bg-muted/80",
+                  isSaving && "cursor-not-allowed opacity-60",
+                )}
+                disabled={isSaving}
+                onClick={() => openFilePicker(entries.length, { allowMultiple: true })}
+                aria-label={
+                  entries.length === 0 ? t("portfolioAttachImage") : t("portfolioAddImage")
+                }
+              >
+                <span className={cn(dashboardDialogImageEmptyIconWrapClass, "size-10 sm:size-11")}>
+                  {entries.length === 0 ? (
+                    <ImagePlus
+                      className="size-5 text-neutral-700"
+                      strokeWidth={2}
+                      aria-hidden
+                    />
+                  ) : (
+                    <Plus
+                      className="size-5 text-neutral-700"
+                      strokeWidth={2}
+                      aria-hidden
+                    />
+                  )}
+                </span>
+              </button>
+            ) : null}
+            </div>
+          </SortableContext>
+
+          <DragOverlay dropAnimation={null} modifiers={[snapCenterToCursor]}>
+            {activeEntry ? (
+              <PortfolioSlotOverlay
+                entry={activeEntry}
+                changeImageLabel={t("itemImageChange")}
+                width={activeSlotWidth}
+              />
+            ) : null}
+          </DragOverlay>
+        </DndContext>
       </div>
-      <DialogFooter>
+      <DialogFooter className={dashboardDialogFooterClass}>
         <Button
           type="button"
           variant="outline"
@@ -343,8 +593,7 @@ function DashboardPagePortfolioEditForm({
         </Button>
         <Button
           type="submit"
-          variant="outline"
-          className={dashboardDialogPrimaryButtonClass}
+          variant="gradient"
           disabled={isSaving}
         >
           {isSaving ? (
@@ -369,15 +618,13 @@ export function DashboardPagePortfolioEditDialog({
 }: DashboardPagePortfolioEditDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl lg:max-w-3xl">
-        {open ? (
-          <DashboardPagePortfolioEditForm
-            key={initialImages.join("\0")}
-            onOpenChange={onOpenChange}
-            initialImages={initialImages}
-            {...formProps}
-          />
-        ) : null}
+      <DialogContent className={cn("sm:max-w-lg lg:max-w-xl rounded-xl", popupDialogContentClass)}>
+        <DashboardPagePortfolioEditForm
+          key={initialImages.join("\0")}
+          onOpenChange={onOpenChange}
+          initialImages={initialImages}
+          {...formProps}
+        />
       </DialogContent>
     </Dialog>
   );

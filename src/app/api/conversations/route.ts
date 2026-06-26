@@ -70,7 +70,7 @@ export async function POST(request: NextRequest) {
     if (!shopperCheck.ok) return shopperCheck.response;
 
     const body = await request.json();
-    const { businessId } = createConversationBodySchema.parse(body);
+    const { businessId, requestedItem } = createConversationBodySchema.parse(body);
 
     if (await isBusinessOwnedByUser(businessId, shopperCheck.userId)) {
       throw new Error(CANNOT_MESSAGE_OWN_BUSINESS_ERROR);
@@ -79,6 +79,7 @@ export async function POST(request: NextRequest) {
     const conversation = await getOrCreateConversation(
       businessId,
       shopperCheck.userId,
+      requestedItem,
     );
     return Response.json(conversation);
   } catch (error) {

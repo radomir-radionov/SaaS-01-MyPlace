@@ -1,19 +1,30 @@
 "use client";
 
 import { ArrowLeft } from "lucide-react";
+import { useCallback } from "react";
 import { useTranslations } from "next-intl";
 
 import { authGhostButtonClassName } from "@/domains/auth/components/auth-control-styles";
 import { Button } from "@/shared/components/ui/button";
-import { Link } from "@/shared/i18n/navigation";
+import { useRouter } from "@/shared/i18n/navigation";
+import { navigateBack } from "@/shared/lib/history-back";
 import { cn } from "@/shared/lib/utils";
 
 type AuthFormBackButtonProps = Readonly<{
   className?: string;
+  fallbackHref?: string;
 }>;
 
-export function AuthFormBackButton({ className }: AuthFormBackButtonProps) {
+export function AuthFormBackButton({
+  className,
+  fallbackHref = "/",
+}: AuthFormBackButtonProps) {
   const t = useTranslations("Auth");
+  const router = useRouter();
+
+  const handleBack = useCallback(() => {
+    navigateBack(router, fallbackHref);
+  }, [router, fallbackHref]);
 
   return (
     <Button
@@ -25,12 +36,10 @@ export function AuthFormBackButton({ className }: AuthFormBackButtonProps) {
         authGhostButtonClassName,
         className,
       )}
-      asChild
+      onClick={handleBack}
     >
-      <Link href="/">
-        <ArrowLeft className="size-4" />
-        {t("back")}
-      </Link>
+      <ArrowLeft className="size-4" />
+      {t("back")}
     </Button>
   );
 }

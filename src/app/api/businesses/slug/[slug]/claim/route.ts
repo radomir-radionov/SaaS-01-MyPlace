@@ -9,6 +9,7 @@ import {
   requireSessionUser,
 } from "@/app/api/_lib/business-access-auth";
 import { requireOwnerWithinBusinessLimit } from "@/app/api/_lib/owner-subscription-guards";
+import { revalidateBusinessPublicPages } from "@/shared/lib/revalidation/public-catalog";
 
 type RouteContext = { params: Promise<{ slug: string }> };
 
@@ -53,6 +54,8 @@ export async function POST(_request: Request, context: RouteContext) {
             : 400;
       return Response.json({ error: result.reason }, { status });
     }
+
+    revalidateBusinessPublicPages(slug, { includeHome: true });
 
     return Response.json({
       businessId: result.businessId,

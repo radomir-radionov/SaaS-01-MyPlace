@@ -18,14 +18,24 @@ import {
   CATALOG_SEARCH_QUERY_MIN,
 } from "@/domains/business/schemas";
 import { fetchAPI } from "./api-client";
+import {
+  catalogFacetsQueryKey,
+  catalogPagesInfiniteQueryKey,
+  catalogSearchInfiniteQueryKey,
+  getCatalogPagesNextPageParam,
+} from "./catalog-query-keys";
 
 const BUSINESS_CATALOG_PAGE_SIZE = 40;
 
-export function useBusinessBySlug(slug: string | undefined) {
+export function useBusinessBySlug(
+  slug: string | undefined,
+  options: { initialData?: BusinessPublic } = {},
+) {
   return useQuery({
     queryKey: ["business", slug],
     queryFn: () => fetchAPI<BusinessPublic>(`/businesses/slug/${slug}`),
     enabled: !!slug,
+    initialData: options.initialData,
   });
 }
 
@@ -37,31 +47,47 @@ export function useBusinessById(id: number | undefined) {
   });
 }
 
-export function useServicesByBusinessId(businessId: number | undefined) {
+export function useServicesByBusinessId(
+  businessId: number | undefined,
+  options: { initialData?: Service[] } = {},
+) {
   return useQuery({
     queryKey: ["services", businessId],
     queryFn: () => fetchAPI<Service[]>(`/services?businessId=${businessId}`),
     enabled: !!businessId,
+    initialData: options.initialData,
   });
 }
 
-export function useProductsByBusinessId(businessId: number | undefined) {
+export function useProductsByBusinessId(
+  businessId: number | undefined,
+  options: { initialData?: Product[] } = {},
+) {
   return useQuery({
     queryKey: ["products", businessId],
     queryFn: () => fetchAPI<Product[]>(`/products?businessId=${businessId}`),
     enabled: !!businessId,
+    initialData: options.initialData,
   });
 }
 
 export function useInfiniteServicesByBusinessId(
   businessId: number | undefined,
-  options: { enabled?: boolean; limit?: number } = {},
+  options: {
+    enabled?: boolean;
+    limit?: number;
+    initialData?: Service[];
+  } = {},
 ) {
-  const { enabled = true, limit = BUSINESS_CATALOG_PAGE_SIZE } = options;
+  const { enabled = true, limit = BUSINESS_CATALOG_PAGE_SIZE, initialData } =
+    options;
   return useInfiniteQuery({
     queryKey: ["services", businessId, "infinite", limit],
     enabled: !!businessId && enabled,
     initialPageParam: 0,
+    initialData: initialData
+      ? { pages: [initialData], pageParams: [0] }
+      : undefined,
     queryFn: ({ pageParam }) =>
       fetchAPI<Service[]>(
         `/services?businessId=${businessId}&limit=${limit}&offset=${pageParam * limit}`,
@@ -73,13 +99,21 @@ export function useInfiniteServicesByBusinessId(
 
 export function useInfiniteProductsByBusinessId(
   businessId: number | undefined,
-  options: { enabled?: boolean; limit?: number } = {},
+  options: {
+    enabled?: boolean;
+    limit?: number;
+    initialData?: Product[];
+  } = {},
 ) {
-  const { enabled = true, limit = BUSINESS_CATALOG_PAGE_SIZE } = options;
+  const { enabled = true, limit = BUSINESS_CATALOG_PAGE_SIZE, initialData } =
+    options;
   return useInfiniteQuery({
     queryKey: ["products", businessId, "infinite", limit],
     enabled: !!businessId && enabled,
     initialPageParam: 0,
+    initialData: initialData
+      ? { pages: [initialData], pageParams: [0] }
+      : undefined,
     queryFn: ({ pageParam }) =>
       fetchAPI<Product[]>(
         `/products?businessId=${businessId}&limit=${limit}&offset=${pageParam * limit}`,
@@ -273,21 +307,9 @@ export function mergeCatalogSearchPages(
   return { businesses, services, products };
 }
 
-function catalogPageCountForKind(
-  page: CatalogSearchResponse,
-  kind: CatalogSearchKind,
-): number {
-  if (kind === "businesses") return page.businesses.length;
-  if (kind === "services") return page.services.length;
-  if (kind === "products") return page.products.length;
-  return (
-    page.businesses.length + page.services.length + page.products.length
-  );
-}
-
 export function useCatalogFacets() {
   return useQuery({
-    queryKey: ["catalog-facets"],
+    queryKey: catalogFacetsQueryKey(),
     queryFn: () => fetchAPI<CatalogFacetsResponse>("/catalog/facets"),
     staleTime: 5 * 60 * 1000,
   });
@@ -301,17 +323,14 @@ export function useInfiniteCatalogSearch({
   limit = CATALOG_HOME_PAGE_SIZE,
 }: CatalogSearchParams & { limit?: number }) {
   const trimmed = query.trim();
-  const categoryKey = (category ?? []).join("|");
-  const locationKey = (location ?? []).join("|");
   return useInfiniteQuery({
-    queryKey: [
-      "catalog-search",
+    queryKey: catalogSearchInfiniteQueryKey(
       trimmed,
       kind,
-      categoryKey,
-      locationKey,
+      category,
+      location,
       limit,
-    ],
+    ),
     queryFn: ({ pageParam }) =>
       fetchAPI<CatalogSearchResponse>(
         buildCatalogSearchUrl({
@@ -325,9 +344,7 @@ export function useInfiniteCatalogSearch({
       ),
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) =>
-      catalogPageCountForKind(lastPage, kind) < limit
-        ? undefined
-        : allPages.length,
+      getCatalogPagesNextPageParam(lastPage, allPages, kind, limit),
     enabled: trimmed.length >= CATALOG_SEARCH_QUERY_MIN,
   });
 }
@@ -339,10 +356,8 @@ export function useInfiniteCatalogPages({
   enabled = true,
   limit = CATALOG_HOME_PAGE_SIZE,
 }: CatalogBrowseParams & { enabled?: boolean } = {}) {
-  const categoryKey = (category ?? []).join("|");
-  const locationKey = (location ?? []).join("|");
   return useInfiniteQuery({
-    queryKey: ["catalog-pages", kind, categoryKey, locationKey, limit],
+    queryKey: catalogPagesInfiniteQueryKey(kind, category, location, limit),
     queryFn: ({ pageParam }) =>
       fetchAPI<CatalogPagesResponse>(
         buildCatalogPagesUrl({
@@ -355,9 +370,7 @@ export function useInfiniteCatalogPages({
       ),
     initialPageParam: 0,
     getNextPageParam: (lastPage, allPages) =>
-      catalogPageCountForKind(lastPage, kind) < limit
-        ? undefined
-        : allPages.length,
+      getCatalogPagesNextPageParam(lastPage, allPages, kind, limit),
     staleTime: 60 * 1000,
     enabled,
   });

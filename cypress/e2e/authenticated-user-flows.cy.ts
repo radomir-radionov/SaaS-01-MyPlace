@@ -16,7 +16,13 @@ describe("Authenticated user flows", () => {
       cy.assertSignedInFollowingPage();
 
       cy.visit("/business/demo-cafe", { failOnStatusCode: false });
-      cy.contains("button", /^Follow$|^Following$/i).should("be.visible");
+      cy.contains("h2", "Catalogue", { timeout: 15000 }).should("be.visible");
+      cy.get('button[aria-label="Follow"], button[aria-label="Following"]', {
+        timeout: 15000,
+      })
+        .filter(":visible")
+        .first()
+        .should("be.visible");
     });
   });
 

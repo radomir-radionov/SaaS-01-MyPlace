@@ -42,8 +42,8 @@ if (!(await isServerReachable(baseUrl))) {
 console.log(`E2E: running Cypress against ${baseUrl} (no dev server start).`);
 
 const result = spawnSync(
-  "npx",
-  ["cypress", "run", "--browser", "electron", ...cypressArgs],
+  "node",
+  ["scripts/run-cypress.mjs", "run", "--browser", "electron", ...cypressArgs],
   { stdio: "inherit", env: process.env },
 );
 

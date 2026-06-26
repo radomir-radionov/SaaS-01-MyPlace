@@ -6,6 +6,7 @@ import {
   requireSessionUser,
 } from "@/app/api/_lib/business-access-auth";
 import { requireOwnerWithinBusinessLimit } from "@/app/api/_lib/owner-subscription-guards";
+import { revalidateBusinessPublicPages } from "@/shared/lib/revalidation/public-catalog";
 import { z } from "zod";
 
 export async function POST(request: NextRequest) {
@@ -28,6 +29,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const validatedData = insertBusinessSchema.parse(body);
     const business = await createBusiness(validatedData, session.userId);
+    revalidateBusinessPublicPages(business.slug, { includeHome: true });
     return Response.json(toBusinessPublic(business));
   } catch (error) {
     if (error instanceof z.ZodError) {

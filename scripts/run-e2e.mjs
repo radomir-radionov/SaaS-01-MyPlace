@@ -17,7 +17,7 @@ if (prepareE2e()) {
 const cypressArgs = process.argv.slice(2);
 const cypressCommand =
   cypressArgs.length > 0
-    ? `npx cypress run --browser electron ${cypressArgs.join(" ")}`
+    ? `node scripts/run-cypress.mjs run --browser electron ${cypressArgs.join(" ")}`
     : "npm run e2e:run";
 
 const result = spawnSync(

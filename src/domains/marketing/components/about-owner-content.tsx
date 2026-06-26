@@ -11,6 +11,26 @@ import {
   AboutPreviewMockup,
   MarketingHeroHighlight,
 } from "@/domains/marketing/components/about-shared";
+import {
+  aboutCtaButtonFullClass,
+  aboutCtaIconClass,
+  aboutCtaRowClass,
+  aboutFeatureIconClass,
+  aboutFeaturesGridClass,
+  aboutHeroContentClass,
+  aboutHeroMockupWrapClass,
+  aboutHeroPillClass,
+  aboutHeroSectionClass,
+  aboutHeroShellClass,
+  aboutHeroStackClass,
+  aboutHeroSubtitleClass,
+  aboutHeroTitleClass,
+  aboutSectionHeaderClass,
+  aboutSectionShellClass,
+  aboutSectionSubtitleClass,
+  aboutSectionTitleClass,
+  aboutTrustRowClass,
+} from "@/domains/marketing/components/about-layout";
 import {Button} from "@/shared/components/ui/button";
 import {Link} from "@/shared/i18n/navigation";
 import {cn} from "@/shared/lib/utils";
@@ -33,20 +53,20 @@ export function AboutOwnerContent({
 
   return (
     <>
-      <section className="overflow-hidden bg-gradient-to-b from-slate-50 to-white pb-12 pt-2 md:pt-4 lg:pb-16">
-        <div className="px-0 sm:px-2">
-          <div className="flex flex-col items-center gap-10 min-[1600px]:flex-row min-[1600px]:items-start min-[1600px]:gap-12 min-[1800px]:gap-16">
-            <div className="flex w-full flex-1 flex-col space-y-6 text-center min-[1600px]:max-w-xl min-[1600px]:text-left">
+      <section className={aboutHeroSectionClass}>
+        <div className={aboutHeroShellClass}>
+          <div className={aboutHeroStackClass}>
+            <div className={aboutHeroContentClass}>
               <motion.div
                 initial={{opacity: 0, y: 20}}
                 animate={{opacity: 1, y: 0}}
                 transition={{duration: 0.5}}
               >
-                <div className="mb-6 inline-flex items-center rounded-full border border-neutral-300 bg-white px-4 py-1.5 text-sm font-semibold text-black">
+                <div className={aboutHeroPillClass}>
                   <Zap className="mr-2 size-4" aria-hidden />
                   {isAuthenticated ? t("member.pill") : t("pill")}
                 </div>
-                <h1 className="mb-6 text-4xl font-bold tracking-tight text-slate-900 sm:text-5xl min-[1600px]:text-7xl">
+                <h1 className={aboutHeroTitleClass}>
                   {isAuthenticated ? (
                     <>
                       {t("member.heroTitleBefore")}{" "}
@@ -67,13 +87,13 @@ export function AboutOwnerContent({
                     </>
                   )}
                 </h1>
-                <p className="mx-auto max-w-2xl text-xl leading-relaxed text-slate-500 min-[1600px]:mx-0">
+                <p className={aboutHeroSubtitleClass}>
                   {isAuthenticated ? t("member.heroSubtitle") : t("heroSubtitle")}
                 </p>
               </motion.div>
 
               <motion.div
-                className="flex flex-col justify-center gap-4 sm:flex-row min-[1600px]:justify-start"
+                className={aboutCtaRowClass}
                 initial={{opacity: 0, y: 20}}
                 animate={{opacity: 1, y: 0}}
                 transition={{duration: 0.5, delay: 0.2}}
@@ -83,18 +103,18 @@ export function AboutOwnerContent({
                     <Button
                       size="lg"
                       variant="gradient"
-                      className="h-12 w-full rounded-full px-8 text-lg sm:w-auto"
+                      className={aboutCtaButtonFullClass}
                       asChild
                     >
                       <Link href={memberPrimaryHref}>
                         {t("member.goToDashboard")}
-                        <ArrowRight className="ml-2 size-5" aria-hidden />
+                        <ArrowRight className={aboutCtaIconClass} aria-hidden />
                       </Link>
                     </Button>
                     <Button
                       size="lg"
                       variant="outline"
-                      className="h-12 w-full rounded-full px-8 text-lg sm:w-auto"
+                      className={aboutCtaButtonFullClass}
                       asChild
                     >
                       <Link href={`/business/${DEMO_SLUG}`}>{t("ctaDemo")}</Link>
@@ -105,18 +125,18 @@ export function AboutOwnerContent({
                     <Button
                       size="lg"
                       variant="gradient"
-                      className="h-12 rounded-full px-8 text-lg"
+                      className={aboutCtaButtonFullClass}
                       asChild
                     >
                       <Link href="/sign-up">
                         {t("ctaStart")}
-                        <ArrowRight className="ml-2 size-5" aria-hidden />
+                        <ArrowRight className={aboutCtaIconClass} aria-hidden />
                       </Link>
                     </Button>
                     <Button
                       size="lg"
                       variant="outline"
-                      className="h-12 rounded-full px-8 text-lg"
+                      className={aboutCtaButtonFullClass}
                       asChild
                     >
                       <Link href={`/business/${DEMO_SLUG}`}>{t("ctaDemo")}</Link>
@@ -127,17 +147,17 @@ export function AboutOwnerContent({
 
               {!isAuthenticated ? (
                 <motion.div
-                  className="flex items-center justify-center gap-8 pt-4 text-slate-400 min-[1600px]:justify-start"
+                  className={aboutTrustRowClass}
                   initial={{opacity: 0}}
                   animate={{opacity: 1}}
                   transition={{duration: 0.5, delay: 0.3}}
                 >
-                  <div className="flex items-center gap-2">
-                    <Check className="size-4 text-price" aria-hidden />
+                  <div className="flex items-center gap-1.5 sm:gap-2">
+                    <Check className="size-3.5 text-price sm:size-4" aria-hidden />
                     {t("trustNoCard")}
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Check className="size-4 text-price" aria-hidden />
+                  <div className="flex items-center gap-1.5 sm:gap-2">
+                    <Check className="size-3.5 text-price sm:size-4" aria-hidden />
                     {t("trustCancel")}
                   </div>
                 </motion.div>
@@ -145,7 +165,7 @@ export function AboutOwnerContent({
             </div>
 
             <motion.div
-              className="relative flex w-full flex-1 min-[1600px]:min-w-0 min-[1600px]:flex-[1.25]"
+              className={aboutHeroMockupWrapClass}
               initial={{opacity: 0, scale: 0.95}}
               animate={{opacity: 1, scale: 1}}
               transition={{duration: 0.7, delay: 0.3}}
@@ -155,32 +175,30 @@ export function AboutOwnerContent({
                 primaryLine={t("features.sellerPage.title")}
                 secondaryLine={t("features.servicesProducts.title")}
               />
-              <div className="absolute -right-10 -top-10 -z-10 h-64 w-64 rounded-full bg-price/10 blur-3xl" />
-              <div className="absolute -bottom-10 -left-10 -z-10 h-72 w-72 rounded-full bg-price/20 blur-3xl" />
             </motion.div>
           </div>
         </div>
       </section>
 
-      <section className={cn("bg-white", compact ? "py-10" : "py-16")}>
-        <div className="px-0 sm:px-2">
-          <div className="mx-auto mb-16 max-w-3xl text-center">
-            <h2 className="mb-4 text-3xl font-bold text-slate-900">{t("section2Title")}</h2>
-            <p className="text-lg text-slate-500">{t("section2Subtitle")}</p>
+      <section className={cn(aboutSectionShellClass, compact && "py-8")}>
+        <div className={aboutHeroShellClass}>
+          <div className={aboutSectionHeaderClass}>
+            <h2 className={aboutSectionTitleClass}>{t("section2Title")}</h2>
+            <p className={aboutSectionSubtitleClass}>{t("section2Subtitle")}</p>
           </div>
-          <div className="grid gap-8 md:grid-cols-3">
+          <div className={aboutFeaturesGridClass}>
             <AboutFeatureCard
-              icon={<User className="size-8" aria-hidden />}
+              icon={<User className={aboutFeatureIconClass} aria-hidden />}
               title={t("features.sellerPage.title")}
               description={t("features.sellerPage.description")}
             />
             <AboutFeatureCard
-              icon={<Calendar className="size-8" aria-hidden />}
+              icon={<Calendar className={aboutFeatureIconClass} aria-hidden />}
               title={t("features.servicesProducts.title")}
               description={t("features.servicesProducts.description")}
             />
             <AboutFeatureCard
-              icon={<Shield className="size-8" aria-hidden />}
+              icon={<Shield className={aboutFeatureIconClass} aria-hidden />}
               title={t("features.share.title")}
               description={t("features.share.description")}
             />

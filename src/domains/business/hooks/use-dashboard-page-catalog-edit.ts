@@ -92,10 +92,11 @@ export function useDashboardPageCatalogEdit(
   }, []);
 
   const handleSave = useCallback(
-    async (e: React.FormEvent) => {
+    async (e: React.FormEvent, overrides?: Partial<CatalogFormState>) => {
       e.preventDefault();
-      const price = form.price.trim();
-      if (!form.name.trim() || !price) return;
+      const data = { ...form, ...overrides };
+      const price = data.price.trim();
+      if (!data.name.trim() || !price) return;
 
       if (previewOnly) {
         toast.info(t("previewSaveNotice"));
@@ -109,14 +110,14 @@ export function useDashboardPageCatalogEdit(
         if (isService) {
           const payload = {
             businessId,
-            name: form.name.trim(),
-            description: form.description.trim(),
+            name: data.name.trim(),
+            description: data.description.trim(),
             price,
-            currency: form.currency,
-            category: form.category.trim() || null,
-            image: form.images[0] ?? null,
-            images: form.images,
-            active: form.active,
+            currency: data.currency,
+            category: data.category.trim() || null,
+            image: data.images[0] ?? null,
+            images: data.images,
+            active: data.active,
           };
           if (editingId != null) {
             await updateService.mutateAsync({ id: editingId, ...payload });
@@ -126,14 +127,14 @@ export function useDashboardPageCatalogEdit(
         } else {
           const payload = {
             businessId,
-            name: form.name.trim(),
-            description: form.description.trim(),
+            name: data.name.trim(),
+            description: data.description.trim(),
             price,
-            currency: form.currency,
-            category: form.category.trim() || null,
-            image: form.images[0] ?? null,
-            images: form.images,
-            active: form.active,
+            currency: data.currency,
+            category: data.category.trim() || null,
+            image: data.images[0] ?? null,
+            images: data.images,
+            active: data.active,
           };
           if (editingId != null) {
             await updateProduct.mutateAsync({ id: editingId, ...payload });
@@ -183,12 +184,11 @@ export function useDashboardPageCatalogEdit(
   );
 
   const handleDelete = useCallback(
-    async (id: number, catalogKind: CatalogKind) => {
+    async (id: number, catalogKind: CatalogKind): Promise<boolean> => {
       if (previewOnly) {
         toast.info(t("previewSaveNotice"));
-        return;
+        return false;
       }
-      if (!window.confirm(t("deleteConfirm"))) return;
       try {
         if (catalogKind === "service") {
           await deleteService.mutateAsync(id);
@@ -197,8 +197,10 @@ export function useDashboardPageCatalogEdit(
         }
         toast.success(t("saveSuccess"));
         setDialogOpen(false);
+        return true;
       } catch {
         toast.error(t("saveError"));
+        return false;
       }
     },
     [deleteProduct, deleteService, previewOnly, t],
@@ -207,8 +209,10 @@ export function useDashboardPageCatalogEdit(
   const isPending =
     createService.isPending ||
     updateService.isPending ||
+    deleteService.isPending ||
     createProduct.isPending ||
-    updateProduct.isPending;
+    updateProduct.isPending ||
+    deleteProduct.isPending;
 
   const dialogTitle =
     editingId == null

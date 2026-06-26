@@ -38,7 +38,7 @@ export function PricingPageBody({ variant = "shell" }: PricingPageBodyProps) {
           <h1
             className={cn(
               "font-bold tracking-tight",
-              isShell ? "text-3xl md:text-4xl" : "text-4xl md:text-5xl",
+              isShell ? "text-2xl md:text-4xl" : "text-3xl md:text-5xl",
             )}
           >
             {t("title")}
@@ -52,7 +52,7 @@ export function PricingPageBody({ variant = "shell" }: PricingPageBodyProps) {
 
       <section className={cn("pb-12 md:pb-16", !isShell && "container px-4")}>
         <div className="w-full">
-          <h2 className="mb-6 text-center text-xl font-bold tracking-tight md:text-2xl">
+          <h2 className="mb-5 text-center text-lg font-bold tracking-tight md:mb-6 md:text-2xl">
             {t("faqTitle")}
           </h2>
           <Accordion type="single" collapsible className="w-full">
