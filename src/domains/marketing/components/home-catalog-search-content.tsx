@@ -372,12 +372,7 @@ export function HomeCatalogSearchContent() {
         toast.error(tBusiness("toast.followNotAllowed"));
         return;
       }
-      const added = toggleFollow(slug);
-      toast.success(
-        added
-          ? tBusiness("toast.followAdded")
-          : tBusiness("toast.followRemoved"),
-      );
+      toggleFollow(slug);
     },
     [access.canFollowBusiness, access.isGuest, router, tBusiness, toggleFollow],
   );
@@ -781,10 +776,6 @@ export function HomeCatalogSearchContent() {
             mapBusinesses: businessesForLocationMap,
           }}
           filtersToggleLabel={t("filters.toggle")}
-          activeFiltersCountLabel={t("filters.activeCount", {
-            count:
-              (category.length > 0 ? 1 : 0) + (location.length > 0 ? 1 : 0),
-          })}
           clearAllLabel={t("filters.clearAll")}
           clearShortLabel={t("filters.clearShort")}
           onClearAll={resetCatalogSearch}

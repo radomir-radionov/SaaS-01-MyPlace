@@ -1,9 +1,23 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+
+const projectDir = path.dirname(fileURLToPath(import.meta.url));
+const emptyPolyfill = path.join(projectDir, "src/shared/lib/empty-polyfill.js");
+const emptyPolyfillRelative = "./src/shared/lib/empty-polyfill.js";
 
 const nextConfig: NextConfig = {
   // Next.js 16: Turbopack is default; optional top-level config
   transpilePackages: [],
+  // Next.js always bundles polyfill-module (~12 KiB) regardless of browserslist.
+  // Our targets (Chrome/Edge/Firefox 111+, Safari 16.4+) support these APIs natively.
+  turbopack: {
+    resolveAlias: {
+      "../build/polyfills/polyfill-module": emptyPolyfillRelative,
+      "next/dist/build/polyfills/polyfill-module": emptyPolyfillRelative,
+    },
+  },
   images: {
     remotePatterns: [
       {
@@ -43,6 +57,12 @@ const nextConfig: NextConfig = {
     SUPABASE_PUBLISHABLE_KEY: process.env.SUPABASE_PUBLISHABLE_KEY ?? "",
   },
   webpack: (config) => {
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      "../build/polyfills/polyfill-module": emptyPolyfill,
+      "next/dist/build/polyfills/polyfill-module": emptyPolyfill,
+    };
+
     const ignored = config.watchOptions?.ignored;
     const ignoredEntries = Array.isArray(ignored)
       ? ignored

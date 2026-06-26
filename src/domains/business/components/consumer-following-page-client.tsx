@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 import { UserMinus } from "lucide-react";
 import { Link, useRouter } from "@/shared/i18n/navigation";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
@@ -92,9 +91,8 @@ export function ConsumerFollowingPageClient() {
   const handleUnfollow = useCallback(
     (slug: string) => {
       toggleFollow(slug);
-      toast.success(tBusiness("toast.followRemoved"));
     },
-    [toggleFollow, tBusiness],
+    [toggleFollow],
   );
 
   const clearFilters = useCallback(() => {
