@@ -41,7 +41,6 @@ const BusinessEditablePageBody = dynamic(
       (m) => m.BusinessEditablePageBody,
     ),
   {
-    ssr: false,
     loading: () => <BusinessPublicPageSkeleton showChrome={false} />,
   },
 );
@@ -238,11 +237,9 @@ export function BusinessPublicPageContent({
       }
       if (clientFavorites.isFavorite(entry)) {
         clientFavorites.removeFromFavorites(entry);
-        toast.success(t("catalogue.removedFromFavorites"));
         return;
       }
       clientFavorites.addToFavorites(entry);
-      toast.success(t("catalogue.addedToFavorites"));
     },
     [access.canAddToFavorites, access.isGuest, clientFavorites, t],
   );

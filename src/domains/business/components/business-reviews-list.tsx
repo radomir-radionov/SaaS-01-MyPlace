@@ -1,22 +1,22 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowUpDown, Loader2, Share2 } from "lucide-react";
+import { Loader2, Pencil, Share2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/shared/components/ui/dropdown-menu";
 import type { ReviewPublic, ReviewSort } from "@/domains/business/schemas";
+import { BusinessReviewEditDialog } from "@/domains/business/components/business-review-edit-dialog";
+import { BusinessReviewsSortControl } from "@/domains/business/components/business-reviews-sort-control";
 import { ReviewAttachmentThumbnail } from "@/domains/business/components/review-attachment-image";
 import { StarRating } from "@/domains/business/components/star-rating";
 import { DataLoadError } from "@/shared/components/data-load-error";
+import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
+import {
+  getReviewEditRemainingMs,
+  isReviewEditableByAuthor,
+} from "@/domains/business/lib/review-edit-window";
 import { cn } from "@/shared/lib/utils";
 
 export type BusinessReviewsListProps = {
@@ -29,6 +29,8 @@ export type BusinessReviewsListProps = {
   onSortChange: (sort: ReviewSort) => void;
   canLoadMore: boolean;
   onLoadMore: () => void;
+  businessId?: number;
+  slug?: string;
   compact?: boolean;
   emptyTitle?: string;
   emptyHint?: string;
@@ -48,6 +50,8 @@ export function BusinessReviewsList({
   onSortChange,
   canLoadMore,
   onLoadMore,
+  businessId,
+  slug,
   compact = false,
   emptyTitle,
   emptyHint,
@@ -61,9 +65,37 @@ export function BusinessReviewsList({
   const tCatalogue = useTranslations("business.catalogue");
   const tRetry = useTranslations("errorPage");
   const locale = useLocale();
+  const { data: user } = useCurrentUser();
+  const [editingReview, setEditingReview] = useState<ReviewPublic | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [expandedReviewIds, setExpandedReviewIds] = useState<Set<number>>(
     () => new Set(),
   );
+
+  const hasEditableWindow = Boolean(
+    user?.id &&
+      businessId &&
+      slug &&
+      reviews.some(
+        (review) =>
+          review.authorUserId === user.id &&
+          getReviewEditRemainingMs(review, nowMs) > 0,
+      ),
+  );
+
+  useEffect(() => {
+    if (!hasEditableWindow) return;
+    const intervalId = window.setInterval(() => setNowMs(Date.now()), 1000);
+    return () => window.clearInterval(intervalId);
+  }, [hasEditableWindow]);
+
+  useEffect(() => {
+    if (!editingReview || !user?.id) return;
+    if (!isReviewEditableByAuthor(editingReview, user.id, nowMs)) {
+      setEditingReview(null);
+      toast.error(t("toastEditExpired"));
+    }
+  }, [editingReview, user?.id, nowMs, t]);
   const getDisplayName = useCallback(
     (authorName?: string | null) => authorName?.trim() || t("anonymous"),
     [t],
@@ -134,53 +166,36 @@ export function BusinessReviewsList({
     <div
       className={cn(
         "flex min-h-0 flex-col",
-        compact ? "flex-1 gap-2" : "flex-1",
+        compact ? "flex-1 gap-2" : "",
       )}
     >
+      {businessId && slug ? (
+        <BusinessReviewEditDialog
+          businessId={businessId}
+          slug={slug}
+          review={editingReview}
+          open={editingReview != null}
+          onOpenChange={(open) => {
+            if (!open) setEditingReview(null);
+          }}
+        />
+      ) : null}
       {showSortControl ? (
         <div className={cn("flex justify-end", compact ? "px-4 pt-3" : "mb-1")}>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                id={sortSelectId}
-                type="button"
-                variant="outline"
-                size="icon"
-                className={cn(
-                  "shrink-0 border-brand-border text-brand-muted hover:text-brand-text",
-                  compact ? "size-7" : "size-8",
-                )}
-                aria-label={t("sortLabel")}
-              >
-                <ArrowUpDown className={compact ? "size-3.5" : "size-4"} />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-[10.5rem]">
-              <DropdownMenuRadioGroup
-                value={sort}
-                onValueChange={(value) => onSortChange(value as ReviewSort)}
-              >
-                <DropdownMenuRadioItem value="newest">
-                  {t("sortNewest")}
-                </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="highest">
-                  {t("sortHighest")}
-                </DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="lowest">
-                  {t("sortLowest")}
-                </DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-            </DropdownMenuContent>
-          </DropdownMenu>
+          <BusinessReviewsSortControl
+            sort={sort}
+            onSortChange={onSortChange}
+            id={sortSelectId}
+            compact={compact}
+          />
         </div>
       ) : null}
 
       <div
         className={cn(
-          "min-h-0 overflow-y-auto",
           compact
-            ? cn("flex-1", showSortControl ? "px-4" : "px-4 pt-1")
-            : "min-h-0 flex-1",
+            ? cn("min-h-0 overflow-y-auto", "flex-1", showSortControl ? "px-4" : "px-4 pt-1")
+            : "",
         )}
       >
         {isLoading ? (
@@ -202,7 +217,7 @@ export function BusinessReviewsList({
             ) : null}
           </div>
         ) : (
-          <ul className={cn("space-y-5", compact && "space-y-4")}>
+          <ul className={cn("space-y-4 min-[375px]:space-y-5", compact && "space-y-4")}>
             {reviews.map((r) => {
               const displayName = getDisplayName(r.authorName);
               const avatarLetter = getAvatarLetter(displayName);
@@ -212,6 +227,10 @@ export function BusinessReviewsList({
               const renderedComment =
                 canExpand && !isExpanded ? previewComment : r.comment;
               const imageUrls = r.imageUrls ?? [];
+              const canEdit =
+                businessId != null &&
+                slug != null &&
+                isReviewEditableByAuthor(r, user?.id, nowMs);
 
               return (
                 <li
@@ -219,9 +238,25 @@ export function BusinessReviewsList({
                   id={`review-${r.id}`}
                   className={cn(
                     "group relative rounded-2xl border border-brand-border/70 bg-background",
-                    compact ? "px-3 py-2.5" : "px-4 py-3",
+                    compact ? "px-3 py-2.5" : "px-3 py-2.5 min-[375px]:px-4 min-[375px]:py-3",
                   )}
                 >
+                  {canEdit ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className={cn(
+                        "absolute top-3 right-3 shrink-0 rounded-2xl bg-muted/50 text-muted-foreground/85 hover:bg-muted/70 hover:text-brand-text",
+                        compact ? "size-6" : "size-7",
+                      )}
+                      aria-label={t("editReview")}
+                      title={t("editReview")}
+                      onClick={() => setEditingReview(r)}
+                    >
+                      <Pencil className={compact ? "size-2.5" : "size-3"} />
+                    </Button>
+                  ) : null}
                   <Button
                     type="button"
                     variant="ghost"
@@ -236,35 +271,35 @@ export function BusinessReviewsList({
                   >
                     <Share2 className={compact ? "size-2.5" : "size-3"} />
                   </Button>
-                  <div className="flex items-start gap-3">
+                  <div className="flex items-start gap-2.5 min-[375px]:gap-3">
                     <div
                       className={cn(
                         "relative flex shrink-0 items-center justify-center overflow-hidden rounded-full border bg-muted text-foreground",
                         compact
                           ? "size-7 text-xs font-semibold"
-                          : "size-8 text-xs font-semibold",
+                          : "size-7 text-xs font-semibold min-[375px]:size-8",
                       )}
                       aria-hidden="true"
                     >
                       {avatarLetter}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                      <div className="flex flex-col gap-1.5 min-[375px]:flex-row min-[375px]:items-start min-[375px]:justify-between min-[375px]:gap-2">
+                        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
                           <span
                             className={cn(
                               "font-medium text-brand-text",
-                              compact ? "text-xs" : "text-sm",
+                              compact ? "text-xs" : "text-xs min-[375px]:text-sm",
                             )}
                           >
                             {displayName}
                           </span>
-                          <span className="text-xs text-brand-muted">
+                          <span className="text-[11px] text-brand-muted min-[375px]:text-xs">
                             {formatDate(r.createdAt)}
                           </span>
                         </div>
-                        <div className="shrink-0">
-                          <StarRating value={r.rating} readOnly size="sm" />
+                        <div className="shrink-0 self-start pr-8 min-[375px]:pr-0">
+                          <StarRating value={r.rating} readOnly showValue size="sm" />
                         </div>
                       </div>
                       <p
@@ -272,7 +307,7 @@ export function BusinessReviewsList({
                           "mt-1.5 whitespace-pre-wrap [overflow-wrap:anywhere] leading-relaxed text-brand-text/80",
                           compact
                             ? "min-h-10 pr-10 text-sm"
-                            : "min-h-12 pr-11 text-base",
+                            : "min-h-10 pr-2 text-sm min-[375px]:min-h-12 min-[375px]:pr-11 min-[375px]:text-base",
                         )}
                       >
                         {renderedComment}
@@ -297,7 +332,12 @@ export function BusinessReviewsList({
                         </button>
                       ) : null}
                       {imageUrls.length > 0 ? (
-                        <div className={cn("mt-2 grid grid-cols-4 gap-2", compact && "gap-1.5")}>
+                        <div
+                          className={cn(
+                            "mt-2 grid grid-cols-4 gap-1.5 min-[375px]:gap-2",
+                            compact && "gap-1.5",
+                          )}
+                        >
                           {imageUrls.slice(0, 4).map((url, index) => (
                             <a
                               key={`${r.id}-${url}-${index}`}
@@ -325,13 +365,13 @@ export function BusinessReviewsList({
       </div>
 
       {canLoadMore && !isLoading ? (
-        <div className={cn(compact ? "px-4 pb-2" : "pt-2")}>
+        <div className={cn(compact ? "px-4 pb-2" : "pt-1 min-[375px]:pt-2")}>
           <Button
             type="button"
             variant="outline"
             className={cn(
-              "rounded-lg border-brand-border",
-              compact ? "h-8 w-full text-xs" : "w-full sm:w-auto",
+              "w-full rounded-lg border-brand-border",
+              compact ? "h-8 text-xs" : "h-9 w-full text-sm min-[375px]:h-10 sm:w-auto",
             )}
             disabled={isFetching}
             onClick={onLoadMore}

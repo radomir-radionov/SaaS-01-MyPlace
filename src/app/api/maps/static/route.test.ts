@@ -32,7 +32,10 @@ describe("GET /api/maps/static", () => {
       new Request("https://myplace.test/api/maps/static?lat=40.7&lon=-74"),
     );
     expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Type")).toBe("image/png");
+    expect(response.headers.get("Content-Type")).toBe("image/webp");
+    expect(response.headers.get("Cache-Control")).toBe(
+      "public, max-age=31536000, immutable",
+    );
   });
 
   test("returns 400 for invalid map query", async () => {

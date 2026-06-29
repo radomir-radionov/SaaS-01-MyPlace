@@ -14,6 +14,16 @@ const config: Config = {
     "row-start-1",
     "justify-self-end",
     "self-start",
+    "h-[4.75rem]",
+    "h-[5.25rem]",
+    "h-[7.25rem]",
+    "h-[8rem]",
+    "h-[9.75rem]",
+    "h-[10.75rem]",
+    "h-[12.25rem]",
+    "h-[13.5rem]",
+    "h-[14.75rem]",
+    "h-[16.25rem]",
   ],
   theme: {
     extend: {

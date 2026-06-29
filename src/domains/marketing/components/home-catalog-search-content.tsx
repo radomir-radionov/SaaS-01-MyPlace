@@ -50,7 +50,6 @@ import type { CatalogueItem } from "@/domains/business/components/business-catal
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
 import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
 import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
-import { catalogItemStorageKey } from "@/domains/business/catalog-item-storage-key";
 import { Link, useRouter } from "@/shared/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { CatalogHeroGnawEdges } from "@/domains/marketing/components/catalog-hero-gnaw-edges";
@@ -287,11 +286,9 @@ export function HomeCatalogSearchContent() {
       }
       if (clientFavorites.isFavorite(entry)) {
         clientFavorites.removeFromFavorites(entry);
-        toast.success(tBusiness("catalogue.removedFromFavorites"));
         return;
       }
       clientFavorites.addToFavorites(entry);
-      toast.success(tBusiness("catalogue.addedToFavorites"));
     },
     [
       access.canAddToFavorites,
@@ -324,9 +321,6 @@ export function HomeCatalogSearchContent() {
       }
       clientRequests.addToRequest(entry);
       toast.success(tBusiness("catalogue.addedToRequest"));
-      router.push(
-        `/requests?item=${encodeURIComponent(catalogItemStorageKey(entry))}`,
-      );
     },
     [access.canAddToRequest, access.isGuest, clientRequests, router, tBusiness],
   );

@@ -83,6 +83,7 @@ export type Review = {
   comment: string;
   imageUrls: string[];
   authorName: string | null;
+  authorUserId: string | null;
   submitterFingerprint: string;
   createdAt: Date;
 };
@@ -218,6 +219,18 @@ export const createReviewBodySchema = z.object({
 });
 
 export type CreateReviewBody = z.infer<typeof createReviewBodySchema>;
+
+export const updateReviewBodySchema = z.object({
+  rating: z.number().int().min(1).max(5),
+  comment: z
+    .string()
+    .trim()
+    .min(REVIEW_COMMENT_MIN_LENGTH)
+    .max(REVIEW_COMMENT_MAX_LENGTH),
+  imageUrls: reviewImageUrlsField.optional().default([]),
+});
+
+export type UpdateReviewBody = z.infer<typeof updateReviewBodySchema>;
 
 export type ReviewPublic = Omit<Review, "submitterFingerprint">;
 

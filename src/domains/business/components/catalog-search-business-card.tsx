@@ -18,6 +18,7 @@ import {
   CATALOG_SEARCH_PAGE_FOOTER_CLASS,
   CATALOG_SEARCH_PAGE_IMAGE_ASPECT_CLASS,
 } from "@/domains/business/components/business-catalogue-grid";
+import { CATALOG_BUSINESS_CARD_IMAGE_SIZES } from "@/domains/business/lib/catalog-business-card-image";
 import { cn } from "@/shared/lib/utils";
 
 type CatalogSearchBusinessCardProps = Readonly<{
@@ -103,7 +104,7 @@ export function CatalogSearchBusinessCard({
             priority={priority}
             fetchPriority={fetchPriority}
             loading={loading}
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+            sizes={CATALOG_BUSINESS_CARD_IMAGE_SIZES}
             className="transition-transform duration-300 group-hover:scale-[1.02]"
             fallback={imageFallback}
           />

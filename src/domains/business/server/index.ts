@@ -9,6 +9,7 @@ import {
   type Review,
   type ReviewPublic,
   type CreateReviewBody,
+  type UpdateReviewBody,
   type ReviewItemKind,
   type ReviewSort,
   type CatalogSearchResponse,
@@ -25,6 +26,7 @@ import {
   toBusinessPublic,
   CATALOG_HOME_PAGE_SIZE,
 } from "@/domains/business/schemas";
+import { REVIEW_EDIT_WINDOW_MS } from "@/domains/business/lib/review-edit-window";
 import { mergeBusinessCategories } from "@/domains/business/business-categories";
 import {
   DEFAULT_CATALOG_CURRENCY,
@@ -434,6 +436,7 @@ type ReviewRow = {
   comment: string;
   image_urls: string[] | null;
   author_name: string | null;
+  author_user_id: string | null;
   submitter_fingerprint: string;
   created_at: string;
 };
@@ -448,6 +451,7 @@ function mapReview(row: ReviewRow): Review {
     comment: row.comment,
     imageUrls: (row.image_urls ?? []).filter((value) => value.trim().length > 0),
     authorName: row.author_name,
+    authorUserId: row.author_user_id,
     submitterFingerprint: row.submitter_fingerprint,
     createdAt: new Date(row.created_at),
   };
@@ -553,6 +557,7 @@ const demoReviews: Review[] = [
       "Wonderful experience from start to finish. The team was professional and the space is spotless.",
     imageUrls: [],
     authorName: "Alex M.",
+    authorUserId: null,
     submitterFingerprint: "demo-fp-1",
     createdAt: new Date(Date.now() - 5 * 86400000),
   },
@@ -566,6 +571,7 @@ const demoReviews: Review[] = [
       "Very happy with my visit. Only minor wait at peak time — still worth it.",
     imageUrls: [],
     authorName: "Sam",
+    authorUserId: null,
     submitterFingerprint: "demo-fp-2",
     createdAt: new Date(Date.now() - 2 * 86400000),
   },
@@ -578,6 +584,7 @@ const demoReviews: Review[] = [
     comment: "Highly recommend. Fair prices and great attention to detail.",
     imageUrls: [],
     authorName: null,
+    authorUserId: null,
     submitterFingerprint: "demo-fp-3",
     createdAt: new Date(Date.now() - 86400000),
   },
@@ -2439,6 +2446,7 @@ export async function createReviewForBusiness(
   businessId: number,
   body: CreateReviewBody,
   fingerprint: string,
+  authorUserId: string | null = null,
 ): Promise<ReviewPublic> {
   const scope = getReviewScopeFromCreateBody(body);
   await ensureReviewScopeItemExists(businessId, scope);
@@ -2472,6 +2480,7 @@ export async function createReviewForBusiness(
       comment: body.comment,
       imageUrls: body.imageUrls,
       authorName: body.authorName,
+      authorUserId,
       submitterFingerprint: fingerprint,
       createdAt: new Date(),
     };
@@ -2488,6 +2497,7 @@ export async function createReviewForBusiness(
       rating: body.rating,
       comment: body.comment,
       author_name: body.authorName,
+      author_user_id: authorUserId,
       submitter_fingerprint: fingerprint,
       image_urls: body.imageUrls,
     })
@@ -2512,12 +2522,86 @@ export async function createReviewForBusiness(
         comment: body.comment,
         imageUrls: body.imageUrls,
         authorName: body.authorName,
+        authorUserId,
         submitterFingerprint: fingerprint,
         createdAt: new Date(),
       };
       demoReviews.push(created);
       return toPublicReview(created);
     }
+    throw new Error(error.message);
+  }
+  return toPublicReview(mapReview(data as ReviewRow));
+}
+
+export const REVIEW_EDIT_EXPIRED_ERROR = "REVIEW_EDIT_WINDOW_EXPIRED";
+export const REVIEW_NOT_FOUND_ERROR = "REVIEW_NOT_FOUND";
+export const REVIEW_FORBIDDEN_ERROR = "REVIEW_FORBIDDEN";
+
+export async function updateReviewForBusiness(
+  businessId: number,
+  reviewId: number,
+  body: UpdateReviewBody,
+  userId: string,
+): Promise<ReviewPublic> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const index = demoReviews.findIndex(
+      (review) => review.id === reviewId && review.businessId === businessId,
+    );
+    if (index < 0) {
+      throw new Error(REVIEW_NOT_FOUND_ERROR);
+    }
+    const existing = demoReviews[index]!;
+    if (existing.authorUserId !== userId) {
+      throw new Error(REVIEW_FORBIDDEN_ERROR);
+    }
+    if (Date.now() - existing.createdAt.getTime() >= REVIEW_EDIT_WINDOW_MS) {
+      throw new Error(REVIEW_EDIT_EXPIRED_ERROR);
+    }
+    const updated: Review = {
+      ...existing,
+      rating: body.rating,
+      comment: body.comment,
+      imageUrls: body.imageUrls,
+    };
+    demoReviews[index] = updated;
+    return toPublicReview(updated);
+  }
+
+  const { data: existing, error: fetchError } = await sb
+    .from("reviews")
+    .select("*")
+    .eq("id", reviewId)
+    .eq("business_id", businessId)
+    .maybeSingle();
+  if (fetchError) {
+    throw new Error(fetchError.message);
+  }
+  if (!existing) {
+    throw new Error(REVIEW_NOT_FOUND_ERROR);
+  }
+
+  const mapped = mapReview(existing as ReviewRow);
+  if (mapped.authorUserId !== userId) {
+    throw new Error(REVIEW_FORBIDDEN_ERROR);
+  }
+  if (Date.now() - mapped.createdAt.getTime() >= REVIEW_EDIT_WINDOW_MS) {
+    throw new Error(REVIEW_EDIT_EXPIRED_ERROR);
+  }
+
+  const { data, error } = await sb
+    .from("reviews")
+    .update({
+      rating: body.rating,
+      comment: body.comment,
+      image_urls: body.imageUrls,
+    })
+    .eq("id", reviewId)
+    .eq("business_id", businessId)
+    .select()
+    .single();
+  if (error) {
     throw new Error(error.message);
   }
   return toPublicReview(mapReview(data as ReviewRow));

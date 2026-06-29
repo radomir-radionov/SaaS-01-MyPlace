@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
-import { ConsumerFavoritesPageClient } from "@/domains/business/components/consumer-favorites-page-client";
+import { Suspense } from "react";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+
+import { FavoritesPrefetchedShell } from "@/domains/business/components/favorites-prefetched-shell";
+import { CatalogResultGridSkeleton } from "@/domains/business/components/catalog-search-card-skeleton";
 import { buildPrivateShellMetadata } from "@/shared/lib/seo/private-page-metadata";
 
 type PageProps = Readonly<{
@@ -22,6 +25,18 @@ export async function generateMetadata({
 }
 
 export default async function FavoritesPage({ params }: PageProps) {
-  await params;
-  return <ConsumerFavoritesPageClient />;
+  const { locale } = await params;
+  setRequestLocale(locale);
+
+  return (
+    <Suspense
+      fallback={
+        <div className="w-full">
+          <CatalogResultGridSkeleton kind="services" count={8} />
+        </div>
+      }
+    >
+      <FavoritesPrefetchedShell />
+    </Suspense>
+  );
 }

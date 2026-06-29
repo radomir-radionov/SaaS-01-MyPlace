@@ -1,13 +1,17 @@
 "use client";
 
-import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
   RequestDeliveryIndicator,
   RequestUnreadBadge,
   type RequestDeliveryState,
 } from "@/domains/business/components/request-status-badge";
+import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
+import {
+  REQUEST_ROW_THUMBNAIL_SIZE_PX,
+  REQUEST_ROW_THUMBNAIL_SIZES,
+} from "@/domains/business/lib/request-row-thumbnail-image";
 import type { ConversationThread } from "@/domains/chat/schemas";
 import { cn } from "@/shared/lib/utils";
 
@@ -22,6 +26,8 @@ export type ConsumerConversationRequestRowProps = Readonly<{
   showUnreadBadge?: boolean;
   unreadBadgeLabel?: string;
   photoLabel: string;
+  priority?: boolean;
+  fetchPriority?: "high" | "low" | "auto";
   className?: string;
 }>;
 
@@ -36,14 +42,17 @@ export function ConsumerConversationRequestRow({
   showUnreadBadge = false,
   unreadBadgeLabel = "1 new message",
   photoLabel,
+  priority = false,
+  fetchPriority,
   className,
 }: ConsumerConversationRequestRowProps) {
   const t = useTranslations("dashboard.consumer.requests");
-  const [imageFailed, setImageFailed] = useState(false);
   const imageUrl = isOwnerViewer
     ? thread.peer?.avatarUrl
     : thread.business.logo;
-  const showImage = Boolean(imageUrl) && !imageFailed;
+  const imageFallback = (
+    <CatalogMediaPlaceholder variant="business" className="[&_svg]:size-9" />
+  );
   const lastMessage = thread.lastMessage;
   const preview =
     lastMessage?.body.trim() ||
@@ -58,20 +67,20 @@ export function ConsumerConversationRequestRow({
   const rowContent = (
     <>
       <div className="relative h-full min-h-20 w-20 shrink-0 self-stretch overflow-hidden rounded-lg bg-neutral-100">
-        {showImage && imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+        {imageUrl ? (
+          <CatalogImage
             src={imageUrl}
             alt=""
-            referrerPolicy="no-referrer"
+            width={REQUEST_ROW_THUMBNAIL_SIZE_PX}
+            height={REQUEST_ROW_THUMBNAIL_SIZE_PX}
+            sizes={REQUEST_ROW_THUMBNAIL_SIZES}
+            fetchPriority={fetchPriority ?? (priority ? "high" : undefined)}
+            loading={priority ? "eager" : "lazy"}
             className="h-full w-full object-cover"
-            onError={() => setImageFailed(true)}
+            fallback={imageFallback}
           />
         ) : (
-          <CatalogMediaPlaceholder
-            variant="business"
-            className="[&_svg]:size-9"
-          />
+          imageFallback
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">

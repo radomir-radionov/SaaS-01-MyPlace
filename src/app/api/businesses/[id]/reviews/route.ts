@@ -116,7 +116,12 @@ export async function POST(request: NextRequest, context: RouteContext) {
     const body = await request.json();
     const data = createReviewBodySchema.parse(body);
     const fingerprint = getRequestFingerprint(request);
-    const review = await createReviewForBusiness(businessId, data, fingerprint);
+    const review = await createReviewForBusiness(
+      businessId,
+      data,
+      fingerprint,
+      shopperCheck.userId,
+    );
     revalidateBusinessPublicPages(business.slug);
     return Response.json(review);
   } catch (error) {

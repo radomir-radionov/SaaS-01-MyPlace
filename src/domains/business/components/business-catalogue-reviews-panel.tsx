@@ -1,20 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpDown } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useBusinessReviews } from "@/domains/business/queries";
 import type { ReviewItemKind, ReviewSort } from "@/domains/business/schemas";
 import { BusinessReviewsList } from "@/domains/business/components/business-reviews-list";
 import { BusinessReviewComposeGate } from "@/domains/business/components/business-review-compose-gate";
-import { Button } from "@/shared/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/shared/components/ui/dropdown-menu";
+import { BusinessReviewsSortControl } from "@/domains/business/components/business-reviews-sort-control";
 
 const PAGE_SIZE = 20;
 
@@ -42,7 +34,6 @@ export function BusinessCatalogueReviewsPanel({
   className,
 }: BusinessCatalogueReviewsPanelProps) {
   const tDetail = useTranslations("business.catalogue.detail");
-  const tReviews = useTranslations("business.reviews");
   const [sort, setSort] = useState<ReviewSort>("newest");
   const [loadedLimit, setLoadedLimit] = useState(PAGE_SIZE);
 
@@ -76,39 +67,15 @@ export function BusinessCatalogueReviewsPanel({
             {tDetail("reviewsTitle")}
           </h2>
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  id="catalogue-review-sort"
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  className="size-7 shrink-0 border-brand-border text-brand-muted hover:text-brand-text"
-                  aria-label={tReviews("sortLabel")}
-                >
-                  <ArrowUpDown className="size-3.5" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-[10.5rem]">
-                <DropdownMenuRadioGroup
-                  value={sort}
-                  onValueChange={(value) => {
-                    setSort(value as ReviewSort);
-                    setLoadedLimit(PAGE_SIZE);
-                  }}
-                >
-                  <DropdownMenuRadioItem value="newest">
-                    {tReviews("sortNewest")}
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="highest">
-                    {tReviews("sortHighest")}
-                  </DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="lowest">
-                    {tReviews("sortLowest")}
-                  </DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <BusinessReviewsSortControl
+              id="catalogue-review-sort"
+              sort={sort}
+              compact
+              onSortChange={(value) => {
+                setSort(value);
+                setLoadedLimit(PAGE_SIZE);
+              }}
+            />
             {headerEnd}
           </div>
         </div>
@@ -127,6 +94,8 @@ export function BusinessCatalogueReviewsPanel({
         }}
         canLoadMore={canLoadMore}
         onLoadMore={() => setLoadedLimit((n) => n + PAGE_SIZE)}
+        businessId={businessId}
+        slug={slug}
         compact
         emptyTitle={tDetail("reviewsEmpty")}
         showSortControl={false}
@@ -149,6 +118,7 @@ export function BusinessCatalogueReviewsPanel({
         itemKind={itemKind}
         itemId={itemId}
         compact
+        dock="sticky"
         idPrefix="catalogue-review"
       />
     </aside>

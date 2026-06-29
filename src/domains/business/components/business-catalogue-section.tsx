@@ -13,7 +13,6 @@ import { useTranslations } from "next-intl";
 import { catalogItemStorageKey } from "@/domains/business/catalog-item-storage-key";
 import {
   CATALOG_ITEM_QUERY_PARAM,
-  buildCatalogItemDeepLinkHref,
   findCatalogueItemView,
   parseCatalogItemQueryParam,
 } from "@/domains/business/lib/catalog-item-deep-link";
@@ -293,8 +292,13 @@ export function BusinessCatalogueSection({
     }
 
     consumedDeepLinkRef.current = raw;
-    const targetPath = buildCatalogItemDeepLinkHref(slug, view.entry);
-    router.replace(targetPath);
+    scrollToCatalogueItems.current = true;
+    startTransition(() => {
+      setActiveTab(view.tab);
+      setActiveCategory(view.category);
+      setSelectedEntry(view.entry);
+      setDetailOpen(true);
+    });
   }, [
     businessId,
     deepLinkEnabled,
@@ -309,8 +313,6 @@ export function BusinessCatalogueSection({
     searchParams,
     services,
     stripItemFromUrl,
-    slug,
-    router,
   ]);
 
   useEffect(() => {
@@ -349,10 +351,6 @@ export function BusinessCatalogueSection({
   };
 
   const handleItemSelect = (entry: CatalogueItem) => {
-    if (deepLinkEnabled && !editable) {
-      router.push(buildCatalogItemDeepLinkHref(slug, entry));
-      return;
-    }
     setSelectedEntry(entry);
     setDetailOpen(true);
     if (deepLinkEnabled) {

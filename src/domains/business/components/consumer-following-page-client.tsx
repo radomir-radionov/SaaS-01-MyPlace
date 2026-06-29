@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { UserMinus } from "lucide-react";
 import { Link, useRouter } from "@/shared/i18n/navigation";
@@ -22,6 +22,7 @@ import { CatalogResultGridSkeleton } from "@/domains/business/components/catalog
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import {
+  CATALOG_LCP_FETCH_PRIORITY_INDEX,
   CATALOG_SEARCH_BUSINESS_GRID_CLASS,
   CATALOG_SEARCH_GRID_CELL_CLASS,
 } from "@/domains/business/components/business-catalogue-grid";
@@ -63,17 +64,56 @@ type ResolvedFollowingItem = Readonly<{
   isNotFound: boolean;
 }>;
 
-export function ConsumerFollowingPageClient() {
+type ConsumerFollowingPageClientProps = Readonly<{
+  initialFollowedSlugs?: readonly string[];
+  initialBusinessesBySlug?: Readonly<Record<string, BusinessPublic>>;
+}>;
+
+function useHasHydrated() {
+  return useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+}
+
+export function ConsumerFollowingPageClient({
+  initialFollowedSlugs = [],
+  initialBusinessesBySlug = {},
+}: ConsumerFollowingPageClientProps) {
   const t = useTranslations("dashboard.consumer.following");
   const tBusiness = useTranslations("business");
   const router = useRouter();
   const access = useConsumerAccess();
-  const { followedSlugs, toggleFollow } = useBusinessFollows();
+  const hasHydrated = useHasHydrated();
+  const { followedSlugs: storedFollowedSlugs, toggleFollow } = useBusinessFollows();
+  const followedSlugs = hasHydrated
+    ? storedFollowedSlugs.length > 0
+      ? storedFollowedSlugs
+      : [...initialFollowedSlugs]
+    : [...initialFollowedSlugs];
   const canResolveFollows = access.canFollowBusiness;
   const { items, isLoading } = useResolvedFollowedBusinesses(
     canResolveFollows ? followedSlugs : [],
+    initialBusinessesBySlug,
   );
   usePruneStaleFollows(followedSlugs, canResolveFollows);
+
+  useEffect(() => {
+    if (
+      hasHydrated &&
+      initialFollowedSlugs.length === 0 &&
+      storedFollowedSlugs.length > 0
+    ) {
+      router.refresh();
+    }
+  }, [
+    hasHydrated,
+    initialFollowedSlugs.length,
+    router,
+    storedFollowedSlugs.length,
+  ]);
+
   const [searchQuery, setSearchQuery] = useState(
     () => getInitialFollowingSearchState().searchQuery,
   );
@@ -184,6 +224,20 @@ export function ConsumerFollowingPageClient() {
     );
   }, [followedOrderBySlug, items, searchQuery, sort]);
 
+  const firstBusinessCardIndex = useMemo(
+    () => filteredItems.findIndex((item) => item.business != null),
+    [filteredItems],
+  );
+  const lcpCardIndex =
+    firstBusinessCardIndex === -1
+      ? CATALOG_LCP_FETCH_PRIORITY_INDEX
+      : firstBusinessCardIndex;
+
+  const hasPrefetchedBusinesses =
+    Object.keys(initialBusinessesBySlug).length > 0;
+  const showResolveSkeleton =
+    isLoading && followedSlugs.length > 0 && !hasPrefetchedBusinesses;
+
   if (access.isLoading) {
     return (
       <div className="w-full">
@@ -229,7 +283,7 @@ export function ConsumerFollowingPageClient() {
             }
           />
         </ConsumerSavedEmptyPage>
-      ) : isLoading ? (
+      ) : showResolveSkeleton ? (
         <>
           {filtersPanel}
           <CatalogResultGridSkeleton kind="businesses" count={6} />
@@ -259,11 +313,13 @@ export function ConsumerFollowingPageClient() {
             </div>
           ) : (
             <ul className={CATALOG_SEARCH_BUSINESS_GRID_CLASS}>
-              {filteredItems.map((item) => (
+              {filteredItems.map((item, index) => (
                 <li key={item.slug} className={CATALOG_SEARCH_GRID_CELL_CLASS}>
                   {item.business ? (
                     <CatalogSearchBusinessCard
                       business={toCatalogSearchBusinessHit(item.business)}
+                      priority={index === lcpCardIndex}
+                      fetchPriority={index === lcpCardIndex ? "high" : undefined}
                       follow={{
                         isFollowing: true,
                         onToggle: () => handleUnfollow(item.slug),

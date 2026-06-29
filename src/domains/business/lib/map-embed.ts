@@ -9,6 +9,11 @@ export type StaticMapImageOptions = {
   zoom?: number;
 };
 
+/** Default preview size — matches location card width at ~2× DPR without overserving bytes. */
+export const STATIC_MAP_DEFAULT_WIDTH = 512;
+export const STATIC_MAP_DEFAULT_HEIGHT = 320;
+export const STATIC_MAP_DEFAULT_ZOOM = 16;
+
 export function buildOpenStreetMapEmbedUrl(
   lat: number,
   lon: number,
@@ -28,9 +33,9 @@ export function buildStaticMapImageUrl(
   lon: number,
   options: StaticMapImageOptions = {},
 ): string {
-  const width = options.width ?? 640;
-  const height = options.height ?? 400;
-  const zoom = options.zoom ?? 16;
+  const width = options.width ?? STATIC_MAP_DEFAULT_WIDTH;
+  const height = options.height ?? STATIC_MAP_DEFAULT_HEIGHT;
+  const zoom = options.zoom ?? STATIC_MAP_DEFAULT_ZOOM;
   const params = new URLSearchParams({
     lat: String(lat),
     lon: String(lon),

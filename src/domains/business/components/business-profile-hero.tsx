@@ -83,7 +83,7 @@ export function BusinessProfileBanner({
     );
   }
 
-  return <div className="relative h-48 sm:h-64">{content}</div>;
+  return <div className="relative h-40 min-[375px]:h-48 sm:h-64">{content}</div>;
 }
 
 export type BusinessProfileCardProps = {

@@ -1,4 +1,5 @@
 import { Star } from "lucide-react";
+import { formatAverageRating } from "@/domains/business/components/catalogue-rating-utils";
 import { cn } from "@/shared/lib/utils";
 
 type StarRatingProps = {
@@ -7,6 +8,8 @@ type StarRatingProps = {
   readOnly?: boolean;
   size?: "sm" | "md";
   className?: string;
+  /** Show numeric value beside stars (read-only display). */
+  showValue?: boolean;
 };
 
 export function StarRating({
@@ -15,12 +18,14 @@ export function StarRating({
   readOnly,
   size = "md",
   className,
+  showValue = false,
 }: StarRatingProps) {
   const sizeClass = size === "sm" ? "size-4" : "size-5";
+  const valueClass = size === "sm" ? "text-xs" : "text-sm";
 
-  return (
+  const stars = (
     <div
-      className={cn("flex items-center gap-0.5", className)}
+      className="flex items-center gap-0.5"
       role={readOnly ? undefined : "radiogroup"}
       aria-label={readOnly ? undefined : "Rating"}
     >
@@ -48,7 +53,7 @@ export function StarRating({
           <button
             key={n}
             type="button"
-            className="p-0.5 rounded transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
+            className="rounded p-0.5 transition-transform hover:scale-110 focus:outline-none focus-visible:ring-2 focus-visible:ring-accent/40"
             onClick={() => onChange?.(n)}
             aria-label={`${n} of 5 stars`}
             aria-pressed={filled}
@@ -59,4 +64,20 @@ export function StarRating({
       })}
     </div>
   );
+
+  if (readOnly && showValue) {
+    return (
+      <div
+        className={cn("flex items-center gap-1.5", className)}
+        aria-label={`${formatAverageRating(value)} out of 5`}
+      >
+        {stars}
+        <span className={cn("font-semibold tabular-nums text-brand-text", valueClass)}>
+          {formatAverageRating(value)}
+        </span>
+      </div>
+    );
+  }
+
+  return <div className={cn("flex items-center", className)}>{stars}</div>;
 }

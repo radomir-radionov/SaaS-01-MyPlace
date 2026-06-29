@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
@@ -15,7 +14,12 @@ import {
   type RequestDeliveryState,
 } from "@/domains/business/components/request-status-badge";
 import { CatalogueItemRating } from "@/domains/business/components/catalogue-item-rating";
+import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
+import {
+  REQUEST_ROW_THUMBNAIL_SIZE_PX,
+  REQUEST_ROW_THUMBNAIL_SIZES,
+} from "@/domains/business/lib/request-row-thumbnail-image";
 import { useBusinessById, useBusinessReviews } from "@/domains/business/queries";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
@@ -39,6 +43,8 @@ export type ConsumerCatalogItemRowProps = Readonly<{
   showUnreadBadge?: boolean;
   unreadBadgeLabel?: string;
   footerAction?: React.ReactNode;
+  priority?: boolean;
+  fetchPriority?: "high" | "low" | "auto";
   className?: string;
 }>;
 
@@ -53,11 +59,12 @@ export function ConsumerCatalogItemRow({
   showUnreadBadge = false,
   unreadBadgeLabel = "1 new message",
   footerAction,
+  priority = false,
+  fetchPriority,
   className,
 }: ConsumerCatalogItemRowProps) {
   const t = useTranslations("dashboard.consumer");
   const tBusiness = useTranslations("business");
-  const [imageFailed, setImageFailed] = useState(false);
   const { data: business } = useBusinessById(entry.item.businessId);
   const { data: reviewStats } = useBusinessReviews(entry.item.businessId, {
     sort: "newest",
@@ -67,7 +74,6 @@ export function ConsumerCatalogItemRow({
     itemId: entry.item.id,
   });
   const item = entry.item;
-  const showImage = Boolean(item.image) && !imageFailed;
   const hasItemRating = item.averageRating != null && item.reviewCount > 0;
   const statsAverageRating = reviewStats?.averageRating ?? null;
   const statsReviewCount = reviewStats?.totalCount ?? 0;
@@ -93,14 +99,17 @@ export function ConsumerCatalogItemRow({
   const rowContent = (
     <>
       <div className="relative h-full min-h-20 w-20 shrink-0 self-stretch overflow-hidden rounded-lg bg-neutral-100">
-        {showImage && item.image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
+        {item.image ? (
+          <CatalogImage
             src={item.image}
             alt=""
-            referrerPolicy="no-referrer"
+            width={REQUEST_ROW_THUMBNAIL_SIZE_PX}
+            height={REQUEST_ROW_THUMBNAIL_SIZE_PX}
+            sizes={REQUEST_ROW_THUMBNAIL_SIZES}
+            fetchPriority={fetchPriority ?? (priority ? "high" : undefined)}
+            loading={priority ? "eager" : "lazy"}
             className="h-full w-full object-cover"
-            onError={() => setImageFailed(true)}
+            fallback={imageFallback}
           />
         ) : (
           imageFallback

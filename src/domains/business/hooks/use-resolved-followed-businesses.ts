@@ -7,6 +7,7 @@ import {
   ApiError,
   fetchAPI,
 } from "@/domains/business/queries/api-client";
+import { resolvedFollowQueryKey } from "@/domains/business/queries/resolved-follow-query";
 
 const MAX_FOLLOWS = 50;
 
@@ -19,7 +20,10 @@ export type ResolvedFollowedBusiness = Readonly<{
   isNotFound: boolean;
 }>;
 
-export function useResolvedFollowedBusinesses(slugs: readonly string[]) {
+export function useResolvedFollowedBusinesses(
+  slugs: readonly string[],
+  initialBusinessesBySlug?: Readonly<Record<string, BusinessPublic>>,
+) {
   const limitedSlugs = useMemo(
     () => [...slugs].slice(0, MAX_FOLLOWS),
     [slugs],
@@ -27,8 +31,9 @@ export function useResolvedFollowedBusinesses(slugs: readonly string[]) {
 
   const queries = useQueries({
     queries: limitedSlugs.map((slug) => ({
-      queryKey: ["resolved-follow", slug] as const,
+      queryKey: resolvedFollowQueryKey(slug),
       queryFn: () => fetchAPI<BusinessPublic>(`/businesses/slug/${slug}`),
+      initialData: initialBusinessesBySlug?.[slug],
       enabled: limitedSlugs.length > 0,
       staleTime: 60_000,
       retry: 1,

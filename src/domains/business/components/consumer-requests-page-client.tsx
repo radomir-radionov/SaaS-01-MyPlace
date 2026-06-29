@@ -6,6 +6,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -54,6 +55,8 @@ import { Button } from "@/shared/components/ui/button";
 import { SegmentedControl } from "@/shared/components/segmented-control";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
+import type { ResolvedCatalogBusinessPayload } from "@/domains/business/queries/resolved-catalog-item-query";
+import { CATALOG_LCP_FETCH_PRIORITY_INDEX } from "@/domains/business/components/business-catalogue-grid";
 
 type RequestKindFilter = "all" | "service" | "product";
 const REQUEST_KIND_FILTERS = ["all", "service", "product"] as const satisfies readonly RequestKindFilter[];
@@ -77,6 +80,14 @@ const requestsWorkspacePanelClassName = cn(
 );
 
 const MD_VIEWPORT_QUERY = "(min-width: 768px)";
+
+function useHasHydrated() {
+  return useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+}
 
 function useMdViewport(): boolean {
   const [isMd, setIsMd] = useState(false);
@@ -423,7 +434,7 @@ function RequestsInboxView({
           />
           <ul className="min-h-0 flex-1 overflow-y-auto p-3">
             <div className="flex flex-col gap-3">
-              {filteredThreads.map((thread) => {
+              {filteredThreads.map((thread, index) => {
                 const entry = entryByThreadId.get(thread.id) ?? null;
                 const deliveryState = resolveLastMessageDeliveryState(
                   thread,
@@ -432,6 +443,7 @@ function RequestsInboxView({
                 const hasNewMessage = thread.hasUnread;
                 const isChatOpen =
                   thread.id === selectedId && chatPanelVisible;
+                const isLcpRow = index === CATALOG_LCP_FETCH_PRIORITY_INDEX;
                 const deliveryLabels = {
                   deliverySentLabel: tMessages("messageSent"),
                   deliveryReadLabel: tMessages("messageRead"),
@@ -447,6 +459,8 @@ function RequestsInboxView({
                           isSelected={thread.id === selectedId}
                           onSelect={() => onSelectConversation(thread.id)}
                           deliveryState={deliveryState}
+                          priority={isLcpRow}
+                          fetchPriority={isLcpRow ? "high" : undefined}
                           {...deliveryLabels}
                           footerAction={
                             <Button
@@ -467,6 +481,8 @@ function RequestsInboxView({
                           isSelected={thread.id === selectedId}
                           onSelect={() => onSelectConversation(thread.id)}
                           deliveryState={deliveryState}
+                          priority={isLcpRow}
+                          fetchPriority={isLcpRow ? "high" : undefined}
                           {...deliveryLabels}
                           photoLabel={tMessages("lastMessagePhoto")}
                         />
@@ -492,7 +508,17 @@ function RequestsInboxView({
   );
 }
 
-export function ConsumerRequestsPageClient() {
+export function ConsumerRequestsPageClient({
+  initialItemKeys = [],
+  initialPayloadsByBusinessId,
+  initialConversations,
+}: Readonly<{
+  initialItemKeys?: readonly string[];
+  initialPayloadsByBusinessId?: Readonly<
+    Record<number, ResolvedCatalogBusinessPayload>
+  >;
+  initialConversations?: readonly ConversationThread[];
+}> = {}) {
   const t = useTranslations("dashboard.consumer.requests");
   const tMessages = useTranslations("dashboard.consumer.messages");
   const tLayout = useTranslations("dashboard.layout");
@@ -500,6 +526,7 @@ export function ConsumerRequestsPageClient() {
   const tRetry = useTranslations("errorPage");
   const router = useRouter();
   const searchParams = useSearchParams();
+  const hasHydrated = useHasHydrated();
   const itemFromUrl = searchParams.get("item");
   const businessFromUrl = searchParams.get("business");
   const conversationFromUrl = searchParams.get("conversation");
@@ -518,19 +545,45 @@ export function ConsumerRequestsPageClient() {
     access.canAccessMessages,
     { refetchInterval: access.canAccessMessages ? CONVERSATIONS_POLL_ACTIVE_MS : false },
   );
+  const conversationThreadsResolved =
+    conversationThreads.length > 0
+      ? conversationThreads
+      : [...(initialConversations ?? [])];
+  const conversationsPending =
+    conversationsLoading &&
+    conversationThreads.length === 0 &&
+    (initialConversations?.length ?? 0) === 0;
+  const hasPrefetchedCatalog =
+    initialItemKeys.length > 0 &&
+    Object.keys(initialPayloadsByBusinessId ?? {}).length > 0;
   const sortedConversationThreads = useMemo(
-    () => sortThreadsByRecency(conversationThreads),
-    [conversationThreads],
+    () => sortThreadsByRecency(conversationThreadsResolved),
+    [conversationThreadsResolved],
   );
   const deleteConversation = useDeleteConversation();
   const clientRequests = useClientRequests();
   const {
-    itemKeys,
+    itemKeys: clientItemKeys,
     activeItemKey,
     setActiveRequest,
     clearActiveRequest,
     removeFromRequest,
   } = clientRequests;
+  const itemKeys = hasHydrated
+    ? clientItemKeys.length > 0
+      ? clientItemKeys
+      : [...initialItemKeys]
+    : [...initialItemKeys];
+
+  useEffect(() => {
+    if (
+      hasHydrated &&
+      initialItemKeys.length === 0 &&
+      clientItemKeys.length > 0
+    ) {
+      router.refresh();
+    }
+  }, [clientItemKeys.length, hasHydrated, initialItemKeys.length, router]);
   const [kindFilter, setKindFilter] = useState<RequestKindFilter>(() =>
     parseRequestKindFilter(searchParams.get("kind")),
   );
@@ -538,22 +591,24 @@ export function ConsumerRequestsPageClient() {
   const [detailOpen, setDetailOpen] = useState(false);
   const { entries, isLoading, isError, refetch } = useResolvedCatalogItemKeys(
     access.canAddToRequest ? itemKeys : [],
+    initialPayloadsByBusinessId,
   );
   const ownerInboxItemKeys = useMemo(() => {
     if (itemKeys.length > 0 || user == null) return [];
-    return conversationThreads
+    return conversationThreadsResolved
       .map(threadRequestedItemKey)
       .filter((key): key is string => key != null);
-  }, [conversationThreads, itemKeys.length, user]);
+  }, [conversationThreadsResolved, itemKeys.length, user]);
   const {
     entries: inboxResolvedEntries,
     isLoading: inboxEntriesLoading,
   } = useResolvedCatalogItemKeys(
     access.canAddToRequest && itemKeys.length === 0 ? ownerInboxItemKeys : [],
+    initialPayloadsByBusinessId,
   );
   const inboxEntryByThreadId = useMemo(() => {
     const map = new Map<string, CatalogueItem>();
-    for (const thread of conversationThreads) {
+    for (const thread of conversationThreadsResolved) {
       const key = threadRequestedItemKey(thread);
       if (!key) continue;
       const entry = inboxResolvedEntries.find(
@@ -562,7 +617,7 @@ export function ConsumerRequestsPageClient() {
       if (entry) map.set(thread.id, entry);
     }
     return map;
-  }, [conversationThreads, inboxResolvedEntries]);
+  }, [conversationThreadsResolved, inboxResolvedEntries]);
   const { data: detailBusiness } = useBusinessById(detailEntry?.item.businessId);
 
   const filteredEntries = useMemo(() => {
@@ -621,7 +676,7 @@ export function ConsumerRequestsPageClient() {
 
   const threadByBusinessId = useMemo(() => {
     const map = new Map<number, ConversationThread>();
-    for (const thread of conversationThreads) {
+    for (const thread of conversationThreadsResolved) {
       const existing = map.get(thread.businessId);
       if (
         !existing ||
@@ -632,7 +687,7 @@ export function ConsumerRequestsPageClient() {
       }
     }
     return map;
-  }, [conversationThreads]);
+  }, [conversationThreadsResolved]);
 
   const selectedKey = useMemo(() => {
     const isValidKey = (key: string | null | undefined) =>
@@ -653,25 +708,25 @@ export function ConsumerRequestsPageClient() {
     }
     if (
       isValidKey(activeItemKey) &&
-      !conversationThreads.some((thread) => thread.hasUnread)
+      !conversationThreadsResolved.some((thread) => thread.hasUnread)
     ) {
       return activeItemKey;
     }
 
     const defaultGroup = pickDefaultRequestGroup(
       groupedEntries,
-      conversationThreads,
+      conversationThreadsResolved,
     );
     if (!defaultGroup) {
       const first = filteredEntries[0];
       return first ? catalogItemStorageKey(first) : null;
     }
-    return pickEntryKeyForGroup(defaultGroup, conversationThreads);
+    return pickEntryKeyForGroup(defaultGroup, conversationThreadsResolved);
   }, [
     activeItemKey,
     businessIdFromUrl,
     conversationFromUrl,
-    conversationThreads,
+    conversationThreadsResolved,
     filteredEntries,
     groupedEntries,
     itemFromUrl,
@@ -696,13 +751,13 @@ export function ConsumerRequestsPageClient() {
 
     const defaultGroup = pickDefaultRequestGroup(
       groupedEntries,
-      conversationThreads,
+      conversationThreadsResolved,
     );
     return defaultGroup?.businessId ?? null;
   }, [
     businessIdFromUrl,
     groupedEntries,
-    conversationThreads,
+    conversationThreadsResolved,
     selectedKey,
   ]);
 
@@ -802,12 +857,12 @@ export function ConsumerRequestsPageClient() {
 
     const defaultGroup = pickDefaultRequestGroup(
       groupedEntries,
-      conversationThreads,
+      conversationThreadsResolved,
     );
     if (!defaultGroup) return;
 
     didAutoSelectRef.current = true;
-    setActiveRequest(pickEntryKeyForGroup(defaultGroup, conversationThreads));
+    setActiveRequest(pickEntryKeyForGroup(defaultGroup, conversationThreadsResolved));
     if (isMdViewport) {
       router.replace(
         buildRequestsHref({ business: defaultGroup.businessId, item: null }),
@@ -817,7 +872,7 @@ export function ConsumerRequestsPageClient() {
     buildRequestsHref,
     businessIdFromUrl,
     conversationFromUrl,
-    conversationThreads,
+    conversationThreadsResolved,
     groupedEntries,
     isMdViewport,
     itemFromUrl,
@@ -1031,7 +1086,7 @@ export function ConsumerRequestsPageClient() {
   }
 
   if (itemKeys.length === 0) {
-    if (conversationsLoading) {
+    if (conversationsPending) {
       return <RequestsWorkspaceSkeleton />;
     }
 
@@ -1047,8 +1102,12 @@ export function ConsumerRequestsPageClient() {
       );
     }
 
-    if (conversationThreads.length > 0) {
-      if (ownerInboxItemKeys.length > 0 && inboxEntriesLoading) {
+    if (conversationThreadsResolved.length > 0) {
+      if (
+        ownerInboxItemKeys.length > 0 &&
+        inboxEntriesLoading &&
+        !hasPrefetchedCatalog
+      ) {
         return <RequestsWorkspaceSkeleton />;
       }
 
@@ -1110,7 +1169,7 @@ export function ConsumerRequestsPageClient() {
     );
   }
 
-  if (isLoading) {
+  if (isLoading && !hasPrefetchedCatalog) {
     return (
       <RequestsWorkspaceSkeleton
         header={
@@ -1190,7 +1249,7 @@ export function ConsumerRequestsPageClient() {
             />
             <ul className="min-h-0 flex-1 overflow-y-auto p-3">
               <div className="flex flex-col gap-3">
-                {groupedEntries.map((group) => {
+                {groupedEntries.map((group, index) => {
                   const previewEntry =
                     selectedBusinessId === group.businessId && selectedKey
                       ? group.entries.find(
@@ -1205,6 +1264,7 @@ export function ConsumerRequestsPageClient() {
                   const hasNewMessage = thread?.hasUnread ?? false;
                   const isChatOpen =
                     selectedBusinessId === group.businessId && chatPanelVisible;
+                  const isLcpRow = index === CATALOG_LCP_FETCH_PRIORITY_INDEX;
                   const deliveryLabels = {
                     deliverySentLabel: tMessages("messageSent"),
                     deliveryReadLabel: tMessages("messageRead"),
@@ -1225,6 +1285,8 @@ export function ConsumerRequestsPageClient() {
                           onSelect={() => handleSelectBusiness(group)}
                           onRemove={() => handleRemoveItem(group, previewEntry)}
                           deliveryState={deliveryState}
+                          priority={isLcpRow}
+                          fetchPriority={isLcpRow ? "high" : undefined}
                           {...deliveryLabels}
                           footerAction={
                             <Button

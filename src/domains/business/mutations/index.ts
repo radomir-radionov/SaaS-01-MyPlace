@@ -10,6 +10,7 @@ import type {
   ReviewPublic,
   Service,
   ReviewItemKind,
+  UpdateReviewBody,
 } from "@/domains/business/schemas";
 import { applyOptimisticCatalogReorder } from "@/domains/business/components/business-catalogue-utils";
 import { fetchAPI } from "../queries/api-client";
@@ -55,6 +56,39 @@ export function useSubmitBusinessReview(
               }
             : body,
         ),
+      }),
+    onSuccess: () => {
+      if (businessId == null) return;
+      void queryClient.invalidateQueries({ queryKey: ["reviews", businessId] });
+      void queryClient.invalidateQueries({ queryKey: ["services", businessId] });
+      void queryClient.invalidateQueries({ queryKey: ["products", businessId] });
+      void queryClient.invalidateQueries({
+        queryKey: ["resolved-catalog-items", businessId],
+      });
+      void queryClient.invalidateQueries({ queryKey: ["business", slug] });
+      void queryClient.invalidateQueries({ queryKey: ["business", businessId] });
+      void queryClient.invalidateQueries({ queryKey: ["catalog-search"] });
+      void queryClient.invalidateQueries({ queryKey: ["catalog-pages"] });
+    },
+  });
+}
+
+export function useUpdateBusinessReview(
+  businessId: number | undefined,
+  slug: string,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      reviewId,
+      body,
+    }: {
+      reviewId: number;
+      body: UpdateReviewBody;
+    }) =>
+      fetchAPI<ReviewPublic>(`/businesses/${businessId}/reviews/${reviewId}`, {
+        method: "PATCH",
+        body: JSON.stringify(body),
       }),
     onSuccess: () => {
       if (businessId == null) return;
