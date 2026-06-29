@@ -1,163 +1,189 @@
 "use client";
 
-import Image from "next/image";
-import { useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/shared/i18n/navigation";
+import { useRouter } from "@/shared/i18n/navigation";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
 import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
 import {
-  formatCataloguePriceDisplay,
-  getCatalogueItemCategory,
+  buildCatalogueItems,
   UNCATEGORIZED,
   type CatalogueItem,
 } from "@/domains/business/components/business-catalogue-utils";
-import { CatalogueItemRating } from "@/domains/business/components/catalogue-item-rating";
-import { BusinessCatalogueReviewsPanel } from "@/domains/business/components/business-catalogue-reviews-panel";
-import { CatalogItemCardFavoriteAction } from "@/domains/business/components/catalog-item-card-favorite-action";
+import {
+  BusinessCatalogueItemDetailView,
+} from "@/domains/business/components/business-catalogue-item-detail-view";
+import { BusinessCatalogueItemCard } from "@/domains/business/components/business-catalogue-item-card";
+import {
+  BUSINESS_CATALOGUE_GRID_CLASS,
+  BUSINESS_CATALOGUE_PAGE_DETAIL_CENTER_CLASS,
+  BUSINESS_CATALOGUE_PAGE_DETAIL_VIEWPORT_CLASS,
+} from "@/domains/business/components/business-catalogue-grid";
 import { BusinessPublicChrome } from "@/domains/business/components/business-public-chrome";
 import { BusinessPublicHeaderAccount } from "@/domains/business/components/business-public-header-account";
-import { BusinessProfileBanner } from "@/domains/business/components/business-profile-hero";
-import { pageMainClassName } from "@/domains/business/components/business-public-page-layout";
-import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
-import { Button } from "@/shared/components/ui/button";
+import { catalogItemPageMainClassName } from "@/domains/business/components/business-public-page-layout";
+import {
+  buildCatalogItemDeepLinkHref,
+  buildCatalogItemReviewsHref,
+} from "@/domains/business/lib/catalog-item-deep-link";
+import {
+  useProductsByBusinessId,
+  useServicesByBusinessId,
+} from "@/domains/business/queries";
 import type { BusinessPublic, Product, Service } from "@/domains/business/schemas";
+import { cn } from "@/shared/lib/utils";
+
+const RELATED_ITEMS_LIMIT = 8;
 
 type BusinessCatalogItemPageClientProps = Readonly<{
   business: BusinessPublic;
   item: Service | Product;
   kind: "service" | "product";
+  reviewStats?: { averageRating: number | null; totalCount: number };
 }>;
 
 export function BusinessCatalogItemPageClient({
   business,
   item,
   kind,
+  reviewStats,
 }: BusinessCatalogItemPageClientProps) {
   const t = useTranslations("business");
+  const router = useRouter();
   const access = useConsumerAccess();
   const clientFavorites = useClientFavorites();
   const clientRequests = useClientRequests();
-  const [failedImages, setFailedImages] = useState<string[]>([]);
 
   const entry: CatalogueItem =
     kind === "service"
       ? { kind: "service", item: item as Service }
       : { kind: "product", item: item as Product };
 
-  const category = getCatalogueItemCategory(entry);
-  const categoryLabel =
-    category === UNCATEGORIZED ? t("otherCategory") : category;
-  const images = (item.images.length > 0 ? item.images : item.image ? [item.image] : [])
-    .filter((value) => value.trim() && !failedImages.includes(value));
-  const primaryImage = images[0] ?? null;
-  const formattedPrice = formatCataloguePriceDisplay(
-    item.price,
-    t("catalogue.priceOnRequest"),
-    undefined,
-    item.currency,
-  );
   const businessHref = `/business/${business.slug}`;
+  const reviewsPageHref = buildCatalogItemReviewsHref(business.slug, entry);
   const isFavorite = clientFavorites.isFavorite(entry);
   const isInRequest = clientRequests.isInRequest(entry);
 
+  const formatCategory = useCallback(
+    (category: string) =>
+      category === UNCATEGORIZED ? t("otherCategory") : category,
+    [t],
+  );
+
+  const servicesQuery = useServicesByBusinessId(business.id);
+  const productsQuery = useProductsByBusinessId(business.id);
+
+  const relatedItems = useMemo(() => {
+    const services = servicesQuery.data ?? [];
+    const products = productsQuery.data ?? [];
+    return buildCatalogueItems(services, products)
+      .filter(
+        (candidate) =>
+          !(
+            candidate.kind === entry.kind &&
+            candidate.item.id === entry.item.id
+          ),
+      )
+      .slice(0, RELATED_ITEMS_LIMIT);
+  }, [entry.item.id, entry.kind, productsQuery.data, servicesQuery.data]);
+
+  const handleRelatedSelect = useCallback(
+    (relatedEntry: CatalogueItem) => {
+      router.push(buildCatalogItemDeepLinkHref(business.slug, relatedEntry));
+    },
+    [business.slug, router],
+  );
+
+  const onAddToRequest = access.canAddToRequest
+    ? (catalogueEntry: CatalogueItem) =>
+        clientRequests.toggleInRequest(catalogueEntry)
+    : undefined;
+  const onAddToFavorites = access.canAddToFavorites
+    ? (catalogueEntry: CatalogueItem) =>
+        clientFavorites.toggleFavorite(catalogueEntry)
+    : undefined;
+
+  const hasRelatedItems = relatedItems.length > 0;
+
   return (
-    <div className="flex min-h-screen flex-col bg-brand-bg pb-20 font-sans">
+    <div className="flex min-h-screen min-w-0 flex-col overflow-x-clip bg-brand-bg font-sans">
       <BusinessPublicChrome
         showBack
         backFallbackHref={businessHref}
         backLabel={t("back")}
         account={<BusinessPublicHeaderAccount />}
       />
-      <div className="pt-16">
-        <BusinessProfileBanner banner={business.banner} />
-        <main className={pageMainClassName(false)}>
-          <article className="business-card p-6 sm:p-10">
-            <p className="text-sm text-brand-muted">
-              <Link href={businessHref} className="hover:text-brand-text">
-                {business.name}
-              </Link>
-            </p>
-            <h1 className="mt-2 text-3xl font-bold tracking-tight text-brand-text">
-              {item.name}
-            </h1>
-            <p className="mt-2 text-xs font-mono uppercase tracking-widest text-brand-muted">
-              {categoryLabel}
-            </p>
-            <p className={cnPrice()}>{formattedPrice}</p>
-            <div className="mt-4">
-              <CatalogueItemRating
-                averageRating={item.averageRating}
-                reviewCount={item.reviewCount}
-              />
-            </div>
-            <div className="mt-6 overflow-hidden rounded-xl border border-brand-border bg-muted">
-              {primaryImage ? (
-                <Image
-                  src={primaryImage}
-                  alt={item.name}
-                  width={1200}
-                  height={800}
-                  className="h-auto w-full object-cover"
-                  onError={() =>
-                    setFailedImages((current) =>
-                      current.includes(primaryImage)
-                        ? current
-                        : [...current, primaryImage],
-                    )
-                  }
-                />
-              ) : (
-                <CatalogMediaPlaceholder
-                  variant={kind === "service" ? "service" : "product"}
-                  className="min-h-[14rem]"
-                />
-              )}
-            </div>
-            {item.description.trim() ? (
-              <p className="mt-6 whitespace-pre-wrap text-sm leading-relaxed text-brand-text">
-                {item.description}
-              </p>
-            ) : null}
-            <div className="mt-6 flex flex-wrap gap-2">
-              {access.canAddToRequest ? (
-                <Button
-                  type="button"
-                  className="catalog-card-cta !rounded-full"
-                  onClick={() => clientRequests.toggleInRequest(entry)}
-                >
-                  {isInRequest
-                    ? t("catalogue.inRequest")
-                    : t("catalogue.addToRequest")}
-                </Button>
-              ) : null}
-              {access.canAddToFavorites ? (
-                <CatalogItemCardFavoriteAction
-                  isFavorite={isFavorite}
-                  onToggle={() => clientFavorites.toggleFavorite(entry)}
-                  placement="inline"
-                />
-              ) : null}
-              <Button asChild variant="outline" className="!rounded-full">
-                <Link href={businessHref}>{t("catalogue.viewBusinessPage")}</Link>
-              </Button>
-            </div>
-          </article>
-          <section className="mt-8">
-            <BusinessCatalogueReviewsPanel
-              businessId={business.id}
+      <div className="min-w-0 overflow-x-clip pt-16">
+        <main className={catalogItemPageMainClassName(hasRelatedItems)}>
+          <div
+            className={cn(
+              BUSINESS_CATALOGUE_PAGE_DETAIL_CENTER_CLASS,
+              BUSINESS_CATALOGUE_PAGE_DETAIL_VIEWPORT_CLASS,
+            )}
+          >
+            <BusinessCatalogueItemDetailView
+              entry={entry}
               slug={business.slug}
-              itemKind={kind}
-              itemId={item.id}
+              businessName={business.name}
+              formatCategory={formatCategory}
+              layout="page"
+              onAddToFavorites={onAddToFavorites}
+              onAddToRequest={onAddToRequest}
+              isFavorite={isFavorite}
+              isInRequest={isInRequest}
+              reviewStats={reviewStats}
+              reviewsPageHref={reviewsPageHref}
+              showInlineCtas
             />
-          </section>
+          </div>
+
+          {hasRelatedItems ? (
+            <section
+              className="min-w-0 overflow-x-clip"
+              aria-labelledby="catalog-item-related-heading"
+            >
+              <h2
+                id="catalog-item-related-heading"
+                className="mb-4 text-lg font-bold tracking-tight text-brand-text sm:mb-5 sm:text-xl"
+              >
+                {t("catalogue.detail.moreFromSeller", { name: business.name })}
+              </h2>
+              <ul className={BUSINESS_CATALOGUE_GRID_CLASS}>
+                {relatedItems.map((relatedEntry) => (
+                  <li key={`${relatedEntry.kind}-${relatedEntry.item.id}`}>
+                    <BusinessCatalogueItemCard
+                      entry={relatedEntry}
+                      onSelect={handleRelatedSelect}
+                      requestAction={
+                        access.canAddToRequest
+                          ? {
+                              isInRequest: clientRequests.isInRequest(
+                                relatedEntry,
+                              ),
+                              onToggle: () =>
+                                clientRequests.toggleInRequest(relatedEntry),
+                            }
+                          : undefined
+                      }
+                      favoriteAction={
+                        access.canAddToFavorites
+                          ? {
+                              isFavorite:
+                                clientFavorites.isFavorite(relatedEntry),
+                              onToggle: () =>
+                                clientFavorites.toggleFavorite(relatedEntry),
+                            }
+                          : undefined
+                      }
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
         </main>
       </div>
     </div>
   );
-}
-
-function cnPrice() {
-  return "mt-4 text-2xl font-bold text-brand-text";
 }

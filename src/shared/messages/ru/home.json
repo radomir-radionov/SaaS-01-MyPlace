@@ -39,7 +39,6 @@
     "clearAll": "Сбросить поиск и фильтры",
     "clearShort": "Сбросить",
     "toggle": "Фильтры",
-    "activeCount": "{count, plural, one {Активен # фильтр} few {Активно # фильтра} many {Активно # фильтров} other {Активно # фильтра}}",
     "removeChip": "Убрать фильтр: {filter}"
   },
   "status": {

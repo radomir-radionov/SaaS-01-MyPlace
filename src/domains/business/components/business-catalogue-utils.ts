@@ -42,6 +42,26 @@ export function getCatalogueItemCategory(entry: CatalogueItem): string {
   return entry.item.category?.trim() || UNCATEGORIZED;
 }
 
+/** Primary image first, then additional gallery URLs (deduped). */
+export function getCatalogueItemGalleryImages(item: {
+  image: string | null;
+  images: string[];
+}): string[] {
+  const seen = new Set<string>();
+  const ordered: string[] = [];
+  const append = (value: string | null | undefined) => {
+    const trimmed = value?.trim();
+    if (!trimmed || seen.has(trimmed)) return;
+    seen.add(trimmed);
+    ordered.push(trimmed);
+  };
+  append(item.image);
+  if (Array.isArray(item.images)) {
+    for (const value of item.images) append(value);
+  }
+  return ordered;
+}
+
 export function listCatalogueCategories(
   items: CatalogueItem[],
   extraCategories: string[] = [],

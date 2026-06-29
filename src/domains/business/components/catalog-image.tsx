@@ -1,8 +1,16 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import Image from "next/image";
+import { useState, type ImgHTMLAttributes, type ReactNode } from "react";
+import Image, { getImageProps } from "next/image";
 
+import {
+  BUSINESS_BANNER_IMAGE_QUALITY,
+  BUSINESS_BANNER_IMAGE_SIZES,
+} from "@/domains/business/lib/business-banner-image";
+import {
+  CATALOG_BUSINESS_CARD_IMAGE_QUALITY,
+  CATALOG_BUSINESS_CARD_IMAGE_SIZES,
+} from "@/domains/business/lib/catalog-business-card-image";
 import { cn } from "@/shared/lib/utils";
 
 const OPTIMIZED_HOSTS = ["images.unsplash.com"] as const;
@@ -66,16 +74,58 @@ export function CatalogImage({
   };
 
   if (canOptimizeRemoteImage(src)) {
+    if (priority) {
+      const isBanner = sizes === BUSINESS_BANNER_IMAGE_SIZES;
+      const { props } = getImageProps({
+        src,
+        alt,
+        ...(fill
+          ? {
+              fill: true,
+              sizes: sizes ?? CATALOG_BUSINESS_CARD_IMAGE_SIZES,
+            }
+          : {
+              width: width ?? 400,
+              height: height ?? 300,
+              sizes: sizes ?? CATALOG_BUSINESS_CARD_IMAGE_SIZES,
+            }),
+        quality: isBanner
+          ? BUSINESS_BANNER_IMAGE_QUALITY
+          : CATALOG_BUSINESS_CARD_IMAGE_QUALITY,
+        priority: true,
+      });
+      const imgProps = { ...props } as ImgHTMLAttributes<HTMLImageElement>;
+      delete imgProps.loading;
+
+      return (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          {...imgProps}
+          alt={alt}
+          fetchPriority="high"
+          loading="eager"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          className={cn(
+            fill && "absolute inset-0 h-full w-full object-cover",
+            className,
+          )}
+          onError={handleError}
+        />
+      );
+    }
+
     if (fill) {
       return (
         <Image
           src={src}
           alt={alt}
           fill
-          sizes={sizes}
-          priority={priority}
+          sizes={sizes ?? CATALOG_BUSINESS_CARD_IMAGE_SIZES}
+          quality={CATALOG_BUSINESS_CARD_IMAGE_QUALITY}
+          priority={false}
           fetchPriority={resolvedFetchPriority}
-          loading={priority ? undefined : loading}
+          loading={loading}
           referrerPolicy="no-referrer"
           className={cn("object-cover", className)}
           onError={handleError}
@@ -89,10 +139,11 @@ export function CatalogImage({
         alt={alt}
         width={width ?? 400}
         height={height ?? 300}
-        sizes={sizes}
-        priority={priority}
+        sizes={sizes ?? CATALOG_BUSINESS_CARD_IMAGE_SIZES}
+        quality={CATALOG_BUSINESS_CARD_IMAGE_QUALITY}
+        priority={false}
         fetchPriority={resolvedFetchPriority}
-        loading={priority ? undefined : loading}
+        loading={loading}
         referrerPolicy="no-referrer"
         className={className}
         onError={handleError}

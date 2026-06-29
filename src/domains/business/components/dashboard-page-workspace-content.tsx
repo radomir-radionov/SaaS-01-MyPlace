@@ -16,6 +16,7 @@ import {
 } from "@/domains/business/mutations";
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 import { useBusinessBySlug } from "@/domains/business/queries";
+import type { BusinessPublic, Product, Service } from "@/domains/business/schemas";
 import { Button } from "@/shared/components/ui/button";
 import { ScrollToTopButton } from "@/shared/components/scroll-to-top-button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
@@ -23,6 +24,9 @@ import { Link, useRouter } from "@/shared/i18n/navigation";
 
 type DashboardPageWorkspaceContentProps = Readonly<{
   slug: string;
+  initialBusiness?: BusinessPublic;
+  initialServices?: Service[];
+  initialProducts?: Product[];
 }>;
 
 const PREVIEW_BANNER_VISIBLE_MS = 10_000;
@@ -30,6 +34,9 @@ const PREVIEW_NOTICE_TOAST_MS = 5_000;
 
 export function DashboardPageWorkspaceContent({
   slug,
+  initialBusiness,
+  initialServices,
+  initialProducts,
 }: DashboardPageWorkspaceContentProps) {
   const t = useTranslations("dashboard");
   const tPages = useTranslations("dashboard.pages");
@@ -44,7 +51,9 @@ export function DashboardPageWorkspaceContent({
     refetch,
     subscription,
   } = useDashboardWorkspace();
-  const { data: business, isLoading, error } = useBusinessBySlug(slug);
+  const { data: business, isLoading, error } = useBusinessBySlug(slug, {
+    initialData: initialBusiness,
+  });
   const claimDemo = useClaimDemoBusiness(slug);
   const activatePage = useActivateBusinessPage();
   const previewScrollRef = useRef<HTMLDivElement>(null);
@@ -322,6 +331,9 @@ export function DashboardPageWorkspaceContent({
           embedded
           editable={!pageIsInactive}
           previewOnly={isDemoPreview || pageIsInactive}
+          initialBusiness={initialBusiness}
+          initialServices={initialServices}
+          initialProducts={initialProducts}
         />
         <ScrollToTopButton
           ariaLabel={tWs("scrollToTop")}

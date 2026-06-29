@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { ConsumerRequestsPageClient } from "@/domains/business/components/consumer-requests-page-client";
+import { RequestsPrefetchedShell } from "@/domains/business/components/requests-prefetched-shell";
 import { buildPrivateShellMetadata } from "@/shared/lib/seo/private-page-metadata";
 
 type PageProps = Readonly<{
@@ -24,5 +24,5 @@ export default async function RequestsPage({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
 
-  return <ConsumerRequestsPageClient />;
+  return <RequestsPrefetchedShell />;
 }

@@ -39,7 +39,6 @@
     "clearAll": "Clear search and filters",
     "clearShort": "Clear",
     "toggle": "Filters",
-    "activeCount": "{count, plural, one {# filter active} other {# filters active}}",
     "removeChip": "Remove {filter}"
   },
   "status": {

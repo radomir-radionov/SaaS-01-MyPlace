@@ -1,8 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { cn } from "@/shared/lib/utils";
+
+const GALLERY_THUMB_WIDTH = 240;
+const GALLERY_THUMB_HEIGHT = 180;
+const GALLERY_THUMB_SIZES = "(max-width: 1219px) 33vw, 20vw";
 
 type BusinessGalleryImageProps = Readonly<{
   src: string;
@@ -15,9 +19,8 @@ export function BusinessGalleryImage({
   alt,
   className,
 }: BusinessGalleryImageProps) {
-  const [failed, setFailed] = useState(() => src.trim().length === 0);
-
-  if (failed) {
+  const trimmed = src.trim();
+  if (!trimmed) {
     return (
       <CatalogMediaPlaceholder
         variant="gallery"
@@ -28,13 +31,20 @@ export function BusinessGalleryImage({
   }
 
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
+    <CatalogImage
+      src={trimmed}
       alt={alt}
-      loading="lazy"
-      onError={() => setFailed(true)}
+      width={GALLERY_THUMB_WIDTH}
+      height={GALLERY_THUMB_HEIGHT}
+      sizes={GALLERY_THUMB_SIZES}
       className={cn("h-full w-full object-cover", className)}
+      fallback={
+        <CatalogMediaPlaceholder
+          variant="gallery"
+          className={className}
+          iconClassName="size-8 opacity-50 sm:size-9"
+        />
+      }
     />
   );
 }

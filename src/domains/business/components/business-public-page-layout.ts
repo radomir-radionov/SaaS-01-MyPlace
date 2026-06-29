@@ -1,13 +1,22 @@
 /** Shared horizontal rhythm for public business pages (fills `--app-max-width` / 1920px). */
-const pageMainBaseClassName =
-  "relative w-full -mt-12 px-3 min-[375px]:px-4 sm:-mt-16 sm:px-5 md:px-6 lg:px-8 xl:px-10 2xl:px-12";
+const pageMainHorizontalClassName =
+  "px-2.5 min-[375px]:px-4 sm:px-5 md:px-6 lg:px-8 xl:px-10 2xl:px-12";
+
+/** Pulls main content over the profile banner — only on `/business/[slug]`. */
+const pageMainHeroOverlapClassName = "-mt-12 sm:-mt-16";
+
+const pageMainBaseClassName = `relative w-full min-w-0 ${pageMainHorizontalClassName}`;
 
 export function pageMainClassName(embedded: boolean) {
-  return embedded
-    ? `${pageMainBaseClassName} pb-8`
-    : `${pageMainBaseClassName} pb-10`;
+  const overlap = `${pageMainHeroOverlapClassName} ${pageMainBaseClassName}`;
+  return embedded ? `${overlap} pb-8` : `${overlap} pb-10`;
+}
+
+/** Item detail pages have no banner — skip hero overlap negative margin. */
+export function catalogItemPageMainClassName(padBottom = false) {
+  return padBottom ? `${pageMainBaseClassName} pb-10` : pageMainBaseClassName;
 }
 
 export function pageMainReviewsClassName() {
-  return `${pageMainBaseClassName} pb-20`;
+  return `${pageMainHeroOverlapClassName} ${pageMainBaseClassName} overflow-x-clip pb-20 min-[375px]:pb-24`;
 }

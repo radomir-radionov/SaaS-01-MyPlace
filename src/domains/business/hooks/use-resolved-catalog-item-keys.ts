@@ -9,14 +9,12 @@ import {
 } from "@/domains/business/catalog-item-storage-key";
 import type { BusinessPublic, Product, Service } from "@/domains/business/schemas";
 import { fetchAPI } from "@/domains/business/queries/api-client";
+import {
+  resolvedCatalogItemsQueryKey,
+  type ResolvedCatalogBusinessPayload,
+} from "@/domains/business/queries/resolved-catalog-item-query";
 
 const MAX_BUSINESSES = 20;
-
-type BusinessCatalogPayload = Readonly<{
-  business: BusinessPublic;
-  services: Service[];
-  products: Product[];
-}>;
 
 function groupRefsByBusiness(
   keys: readonly string[],
@@ -33,7 +31,7 @@ function groupRefsByBusiness(
 }
 
 function findCatalogueItem(
-  payload: BusinessCatalogPayload,
+  payload: ResolvedCatalogBusinessPayload,
   ref: CatalogItemStorageRef,
 ): CatalogueItem | null {
   if (ref.kind === "service") {
@@ -44,7 +42,12 @@ function findCatalogueItem(
   return item ? { kind: "product", item } : null;
 }
 
-export function useResolvedCatalogItemKeys(keys: readonly string[]) {
+export function useResolvedCatalogItemKeys(
+  keys: readonly string[],
+  initialPayloadsByBusinessId?: Readonly<
+    Record<number, ResolvedCatalogBusinessPayload>
+  >,
+) {
   const parsedCount = useMemo(
     () => keys.filter((k) => parseCatalogItemStorageKey(k) != null).length,
     [keys],
@@ -57,8 +60,8 @@ export function useResolvedCatalogItemKeys(keys: readonly string[]) {
 
   const queries = useQueries({
     queries: businessIds.map((businessId) => ({
-      queryKey: ["resolved-catalog-items", businessId] as const,
-      queryFn: async (): Promise<BusinessCatalogPayload> => {
+      queryKey: resolvedCatalogItemsQueryKey(businessId),
+      queryFn: async (): Promise<ResolvedCatalogBusinessPayload> => {
         const [business, services, products] = await Promise.all([
           fetchAPI<BusinessPublic>(`/businesses/${businessId}`),
           fetchAPI<Service[]>(`/services?businessId=${businessId}`),
@@ -66,6 +69,7 @@ export function useResolvedCatalogItemKeys(keys: readonly string[]) {
         ]);
         return { business, services, products };
       },
+      initialData: initialPayloadsByBusinessId?.[businessId],
       enabled: businessIds.length > 0,
       staleTime: 60_000,
     })),
@@ -79,7 +83,7 @@ export function useResolvedCatalogItemKeys(keys: readonly string[]) {
   }, [queries]);
 
   const { entries, missingCount } = useMemo(() => {
-    const payloadById = new Map<number, BusinessCatalogPayload>();
+    const payloadById = new Map<number, ResolvedCatalogBusinessPayload>();
     for (let i = 0; i < businessIds.length; i++) {
       const data = queries[i]?.data;
       if (data) payloadById.set(businessIds[i]!, data);

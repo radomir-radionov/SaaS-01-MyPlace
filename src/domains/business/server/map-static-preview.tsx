@@ -5,6 +5,12 @@ import {
   latLonToWorldPixel,
   TILE_SIZE,
 } from "@/domains/business/server/map-tile";
+import { encodeMapPreviewWebp } from "@/domains/business/server/map-static-encoding";
+import {
+  STATIC_MAP_DEFAULT_HEIGHT,
+  STATIC_MAP_DEFAULT_WIDTH,
+  STATIC_MAP_DEFAULT_ZOOM,
+} from "@/domains/business/lib/map-embed";
 
 export type StaticMapPreviewOptions = {
   lat: number;
@@ -106,12 +112,17 @@ async function buildCartoStaticMap(
 export async function renderStaticMapPreview(
   options: StaticMapPreviewOptions,
 ): Promise<{ buffer: ArrayBuffer; provider: StaticMapProvider } | null> {
-  const width = options.width ?? 640;
-  const height = options.height ?? 400;
-  const zoom = options.zoom ?? 16;
+  const width = options.width ?? STATIC_MAP_DEFAULT_WIDTH;
+  const height = options.height ?? STATIC_MAP_DEFAULT_HEIGHT;
+  const zoom = options.zoom ?? STATIC_MAP_DEFAULT_ZOOM;
   const { lat, lon } = options;
 
-  const cartoBuffer = await buildCartoStaticMap(lat, lon, width, height, zoom);
-  if (!cartoBuffer) return null;
-  return { buffer: cartoBuffer, provider: "carto" };
+  const pngBuffer = await buildCartoStaticMap(lat, lon, width, height, zoom);
+  if (!pngBuffer) return null;
+
+  const webpBuffer = await encodeMapPreviewWebp(pngBuffer);
+  return {
+    buffer: webpBuffer.buffer as ArrayBuffer,
+    provider: "carto",
+  };
 }

@@ -146,7 +146,6 @@ export type CatalogSearchToolbarProps = Readonly<{
   showCategoryLocation?: boolean;
   filterFields?: CatalogFilterFieldsProps;
   filtersToggleLabel?: string;
-  activeFiltersCountLabel?: string;
 
   showKindToggle?: boolean;
   kind?: CatalogToolbarBrowseKind;
@@ -177,7 +176,6 @@ export function CatalogSearchToolbar({
   showCategoryLocation = false,
   filterFields,
   filtersToggleLabel,
-  activeFiltersCountLabel,
   showKindToggle = false,
   kind,
   onKindChange,
@@ -194,15 +192,11 @@ export function CatalogSearchToolbar({
         (filterFields.location.length > 0 ? 1 : 0)
       : 0;
 
-  const hasActiveCategoryLocationFilters = activeFilterCount > 0;
   const showMobileFiltersMenu = showCategoryLocation && filterFields != null;
   const showDesktopFilterRow =
     showMobileFiltersMenu || (showKindToggle && kind != null && onKindChange != null);
 
-  const hasRowsBelowSearch =
-    showDesktopFilterRow ||
-    secondaryRow != null ||
-    (hasActiveCategoryLocationFilters && Boolean(activeFiltersCountLabel));
+  const hasRowsBelowSearch = showDesktopFilterRow || secondaryRow != null;
 
   return (
     <div className="flex w-full min-w-0 flex-col gap-2.5 rounded-lg border border-border bg-card p-2.5 shadow-xs min-[375px]:p-3 md:p-4">
@@ -305,12 +299,6 @@ export function CatalogSearchToolbar({
                 />
               ) : null}
             </div>
-          ) : null}
-
-          {hasActiveCategoryLocationFilters && activeFiltersCountLabel ? (
-            <p className="text-xs text-muted-foreground lg:hidden">
-              {activeFiltersCountLabel}
-            </p>
           ) : null}
 
           {secondaryRow ? <div className="min-w-0">{secondaryRow}</div> : null}

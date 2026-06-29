@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
-import { ConsumerFollowingPageClient } from "@/domains/business/components/consumer-following-page-client";
+import { FollowingPrefetchedShell } from "@/domains/business/components/following-prefetched-shell";
+import { CatalogResultGridSkeleton } from "@/domains/business/components/catalog-search-card-skeleton";
 import { buildPrivateShellMetadata } from "@/shared/lib/seo/private-page-metadata";
 
 type PageProps = Readonly<{
@@ -24,5 +26,15 @@ export default async function FollowingPage({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
 
-  return <ConsumerFollowingPageClient />;
+  return (
+    <Suspense
+      fallback={
+        <div className="w-full">
+          <CatalogResultGridSkeleton kind="businesses" count={6} />
+        </div>
+      }
+    >
+      <FollowingPrefetchedShell />
+    </Suspense>
+  );
 }

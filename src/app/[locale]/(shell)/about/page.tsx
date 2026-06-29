@@ -3,7 +3,8 @@ import {getTranslations, setRequestLocale} from "next-intl/server";
 import {AboutPageContent} from "@/domains/marketing/components/about-page-content";
 import {buildLocalizedMetadata} from "@/shared/lib/seo/metadata";
 
-export const dynamic = "force-static";
+/** ISR so canonical/hreflang use the request host in dev (see getMetadataSiteUrl). */
+export const revalidate = 86_400;
 
 type Props = Readonly<{
   params: Promise<{locale: string}>;
@@ -11,6 +12,7 @@ type Props = Readonly<{
 
 export async function generateMetadata({params}: Props): Promise<Metadata> {
   const {locale} = await params;
+  setRequestLocale(locale);
   const t = await getTranslations({locale, namespace: "about"});
 
   return buildLocalizedMetadata({

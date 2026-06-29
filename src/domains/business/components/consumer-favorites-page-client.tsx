@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link, useRouter } from "@/shared/i18n/navigation";
@@ -22,7 +22,6 @@ import {
 import {
   CatalogSearchToolbar,
   type CatalogResultSort,
-  type CatalogToolbarBrowseKind,
 } from "@/domains/business/components/catalog-search-toolbar";
 import {
   CatalogResultGridSkeleton,
@@ -34,11 +33,11 @@ import {
   itemPriceMatchesRange,
   parsePriceRangeInput,
 } from "@/domains/business/lib/catalog-price-filter";
-import { useBusinessById } from "@/domains/business/queries";
 import { SegmentedControl } from "@/shared/components/segmented-control";
 import { Button } from "@/shared/components/ui/button";
 import { DataLoadError } from "@/shared/components/data-load-error";
 import {
+  CATALOG_LCP_FETCH_PRIORITY_INDEX,
   CATALOG_SEARCH_GRID_CELL_CLASS,
   CATALOG_SEARCH_ITEM_GRID_CLASS,
 } from "@/domains/business/components/business-catalogue-grid";
@@ -47,6 +46,7 @@ import type {
   CatalogSearchProductHit,
   CatalogSearchServiceHit,
 } from "@/domains/business/schemas";
+import type { ResolvedCatalogBusinessPayload } from "@/domains/business/queries/resolved-catalog-item-query";
 
 type CatalogItemDetailTarget = Readonly<{
   entry: CatalogueItem;
@@ -56,9 +56,24 @@ type CatalogItemDetailTarget = Readonly<{
 }>;
 type FavoriteSort = CatalogResultSort;
 const FAVORITE_SORTS = ["newest", "highest", "lowest"] as const satisfies readonly FavoriteSort[];
-const FAVORITE_KIND_OPTIONS = ["services", "products"] as const satisfies readonly CatalogToolbarBrowseKind[];
+const FAVORITE_KIND_OPTIONS = ["services", "products"] as const;
 
 type FavoriteKind = (typeof FAVORITE_KIND_OPTIONS)[number];
+
+type ConsumerFavoritesPageClientProps = Readonly<{
+  initialItemKeys?: readonly string[];
+  initialPayloadsByBusinessId?: Readonly<
+    Record<number, ResolvedCatalogBusinessPayload>
+  >;
+}>;
+
+function useHasHydrated() {
+  return useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
+  );
+}
 
 function parseFavoriteSortParam(value: string | null): FavoriteSort {
   if (value && (FAVORITE_SORTS as readonly string[]).includes(value)) {
@@ -132,15 +147,21 @@ function FavoriteCatalogItemUnresolvedCard({
 
 function FavoriteCatalogItemCell({
   entry,
+  business,
+  isBusinessLoading,
   onRemove,
   onOpenDetail,
+  priority,
+  fetchPriority,
 }: Readonly<{
   entry: CatalogueItem;
+  business: BusinessPublic | null;
+  isBusinessLoading: boolean;
   onRemove: (entry: CatalogueItem) => void;
   onOpenDetail: (entry: CatalogueItem, business: BusinessPublic) => void;
+  priority?: boolean;
+  fetchPriority?: "high" | "low" | "auto";
 }>) {
-  const { data: business, isLoading } = useBusinessById(entry.item.businessId);
-
   return (
     <li className={CATALOG_SEARCH_GRID_CELL_CLASS}>
       {business ? (
@@ -149,8 +170,10 @@ function FavoriteCatalogItemCell({
           entry={entry}
           onRemove={() => onRemove(entry)}
           onOpenDetail={() => onOpenDetail(entry, business)}
+          priority={priority}
+          fetchPriority={fetchPriority}
         />
-      ) : isLoading ? (
+      ) : isBusinessLoading ? (
         <CatalogSearchItemCardSkeleton />
       ) : (
         <FavoriteCatalogItemUnresolvedCard
@@ -167,16 +190,22 @@ function FavoriteCatalogItemCard({
   entry,
   onRemove,
   onOpenDetail,
+  priority,
+  fetchPriority,
 }: Readonly<{
   business: BusinessPublic;
   entry: CatalogueItem;
   onRemove: () => void;
   onOpenDetail: () => void;
+  priority?: boolean;
+  fetchPriority?: "high" | "low" | "auto";
 }>) {
   return (
     <CatalogSearchItemCard
       hit={toCatalogSearchItemHit(entry, business)}
       onSelect={onOpenDetail}
+      priority={priority}
+      fetchPriority={fetchPriority}
       favoriteAction={{
         isFavorite: true,
         onToggle: onRemove,
@@ -233,18 +262,44 @@ function toCatalogSearchItemHit(
   };
 }
 
-export function ConsumerFavoritesPageClient() {
+export function ConsumerFavoritesPageClient({
+  initialItemKeys = [],
+  initialPayloadsByBusinessId = {},
+}: ConsumerFavoritesPageClientProps) {
   const t = useTranslations("dashboard.consumer.favorites");
   const tHome = useTranslations("home");
   const tBusiness = useTranslations("business");
   const router = useRouter();
   const access = useConsumerAccess();
+  const hasHydrated = useHasHydrated();
   const clientFavorites = useClientFavorites();
   const clientRequests = useClientRequests();
   const tRetry = useTranslations("errorPage");
-  const { entries, isLoading, isError, refetch } = useResolvedCatalogItemKeys(
-    access.canAddToFavorites ? clientFavorites.itemKeys : [],
-  );
+  const itemKeys = hasHydrated
+    ? clientFavorites.itemKeys.length > 0
+      ? clientFavorites.itemKeys
+      : [...initialItemKeys]
+    : [...initialItemKeys];
+  const { entries, isLoading, isError, refetch, businessesById } =
+    useResolvedCatalogItemKeys(
+      access.canAddToFavorites ? itemKeys : [],
+      initialPayloadsByBusinessId,
+    );
+
+  useEffect(() => {
+    if (
+      hasHydrated &&
+      initialItemKeys.length === 0 &&
+      clientFavorites.itemKeys.length > 0
+    ) {
+      router.refresh();
+    }
+  }, [
+    clientFavorites.itemKeys.length,
+    hasHydrated,
+    initialItemKeys.length,
+    router,
+  ]);
 
   const [searchQuery, setSearchQuery] = useState(
     () => getInitialFavoritesSearchState().searchQuery,
@@ -260,11 +315,11 @@ export function ConsumerFavoritesPageClient() {
   );
   const addedOrderByKey = useMemo(() => {
     const indexByKey = new Map<string, number>();
-    clientFavorites.itemKeys.forEach((key, index) => {
+    itemKeys.forEach((key, index) => {
       indexByKey.set(key, index);
     });
     return indexByKey;
-  }, [clientFavorites.itemKeys]);
+  }, [itemKeys]);
 
   const [catalogDetail, setCatalogDetail] = useState<CatalogItemDetailTarget | null>(
     null,
@@ -300,13 +355,11 @@ export function ConsumerFavoritesPageClient() {
       if (!access.canAddToFavorites) return;
       if (clientFavorites.isFavorite(entry)) {
         clientFavorites.removeFromFavorites(entry);
-        toast.success(tBusiness("catalogue.removedFromFavorites"));
         return;
       }
       clientFavorites.addToFavorites(entry);
-      toast.success(tBusiness("catalogue.addedToFavorites"));
     },
-    [access.canAddToFavorites, clientFavorites, tBusiness],
+    [access.canAddToFavorites, clientFavorites],
   );
 
   const handleAddToRequest = useCallback(
@@ -333,8 +386,7 @@ export function ConsumerFavoritesPageClient() {
     setKind("services");
   }, []);
 
-  const browseKindLabels: Record<CatalogToolbarBrowseKind, string> = {
-    businesses: tHome("filters.typePages"),
+  const favoriteKindLabels: Record<FavoriteKind, string> = {
     services: tHome("filters.typeServices"),
     products: tHome("filters.typeProducts"),
   };
@@ -415,7 +467,7 @@ export function ConsumerFavoritesPageClient() {
             }}
             options={FAVORITE_KIND_OPTIONS.map((option) => ({
               value: option,
-              label: browseKindLabels[option],
+              label: favoriteKindLabels[option],
             }))}
             ariaLabel={tHome("filters.typeLabel")}
             size="md"
@@ -439,9 +491,8 @@ export function ConsumerFavoritesPageClient() {
     const { minPrice, maxPrice } = parsePriceRangeInput(priceRangeInput);
 
     let filtered = entries.filter((entry) => {
-      if (kind === "services" && entry.kind !== "service") return false;
-      if (kind === "products" && entry.kind !== "product") return false;
-      return true;
+      if (kind === "services") return entry.kind === "service";
+      return entry.kind === "product";
     });
 
     if (query.length > 0) {
@@ -487,6 +538,20 @@ export function ConsumerFavoritesPageClient() {
     sort,
   ]);
 
+  const firstImageCardIndex = useMemo(
+    () => filteredEntries.findIndex((entry) => Boolean(entry.item.image)),
+    [filteredEntries],
+  );
+  const lcpCardIndex =
+    firstImageCardIndex === -1
+      ? CATALOG_LCP_FETCH_PRIORITY_INDEX
+      : firstImageCardIndex;
+
+  const hasPrefetchedPayloads =
+    Object.keys(initialPayloadsByBusinessId).length > 0;
+  const showResolveSkeleton =
+    isLoading && itemKeys.length > 0 && !hasPrefetchedPayloads;
+
   const handleRemove = useCallback(
     (entry: CatalogueItem) => {
       clientFavorites.removeFromFavorites(entry);
@@ -498,7 +563,7 @@ export function ConsumerFavoritesPageClient() {
   if (access.isLoading) {
     return (
       <div className="w-full">
-        <CatalogResultGridSkeleton kind="all" count={8} />
+        <CatalogResultGridSkeleton kind="services" count={8} />
       </div>
     );
   }
@@ -528,7 +593,7 @@ export function ConsumerFavoritesPageClient() {
 
   return (
     <div className="w-full space-y-6">
-      {clientFavorites.itemKeys.length === 0 ? (
+      {itemKeys.length === 0 ? (
         <ConsumerSavedEmptyPage>
           <ConsumerSavedEmptyState
             title={t("emptyTitle")}
@@ -540,6 +605,11 @@ export function ConsumerFavoritesPageClient() {
             }
           />
         </ConsumerSavedEmptyPage>
+      ) : showResolveSkeleton ? (
+        <>
+          {filtersPanel}
+          <CatalogResultGridSkeleton kind={kind} count={8} />
+        </>
       ) : isError ? (
         <ConsumerSavedEmptyPage>
           <DataLoadError
@@ -548,11 +618,6 @@ export function ConsumerFavoritesPageClient() {
             onRetry={refetch}
           />
         </ConsumerSavedEmptyPage>
-      ) : isLoading ? (
-        <>
-          {filtersPanel}
-          <CatalogResultGridSkeleton kind={kind} count={8} />
-        </>
       ) : entries.length === 0 ? (
         <ConsumerSavedEmptyPage>
           <ConsumerSavedEmptyState
@@ -578,12 +643,19 @@ export function ConsumerFavoritesPageClient() {
             </div>
           ) : (
             <ul className={CATALOG_SEARCH_ITEM_GRID_CLASS}>
-              {filteredEntries.map((entry) => (
+              {filteredEntries.map((entry, index) => (
                 <FavoriteCatalogItemCell
                   key={catalogItemStorageKey(entry)}
                   entry={entry}
+                  business={businessesById.get(entry.item.businessId) ?? null}
+                  isBusinessLoading={
+                    isLoading &&
+                    !businessesById.has(entry.item.businessId)
+                  }
                   onRemove={handleRemove}
                   onOpenDetail={handleOpenItemDetail}
+                  priority={index === lcpCardIndex}
+                  fetchPriority={index === lcpCardIndex ? "high" : undefined}
                 />
               ))}
             </ul>

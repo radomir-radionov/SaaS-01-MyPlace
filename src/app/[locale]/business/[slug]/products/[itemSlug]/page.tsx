@@ -71,6 +71,7 @@ export default async function BusinessProductPage({ params }: PageProps) {
         business={data.business}
         item={data.item}
         kind="product"
+        reviewStats={data.reviewStats}
       />
     </>
   );

@@ -103,7 +103,10 @@
       "viewBusiness": "View {name} business page",
       "viewBusinessPage": "View {name} page",
       "openImage": "Open image {index}",
-      "moreImages": "{count} more images"
+      "moreImages": "{count} more images",
+      "moreFromSeller": "More from {name}",
+      "sellerLabel": "Seller",
+      "galleryLabel": "Additional photos"
     }
   },
   "selection": {
@@ -139,6 +142,7 @@
     "title": "Reviews",
     "subtitle": "What visitors say about this business.",
     "pageSubtitle": "Reviews and ratings",
+    "itemFilterSubtitle": "Reviews for this listing",
     "backToProfile": "Back to profile",
     "discussionCta": "Start a discussion!",
     "sortLabel": "Sort reviews",
@@ -185,7 +189,13 @@
     "showLess": "Show less",
     "copyLinkLabel": "Copy review link",
     "copyLinkSuccess": "Review link copied.",
-    "copyLinkError": "Could not copy the review link."
+    "copyLinkError": "Could not copy the review link.",
+    "editReview": "Edit review",
+    "editTitle": "Edit your review",
+    "saveChanges": "Save changes",
+    "toastUpdated": "Your review was updated.",
+    "toastUpdateError": "Could not update your review. Please try again.",
+    "toastEditExpired": "The 10-minute edit window has ended."
   },
   "seo": {
     "businessTitle": "{name} — {category}",

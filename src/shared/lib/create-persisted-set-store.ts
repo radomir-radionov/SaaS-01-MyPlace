@@ -40,8 +40,15 @@ export type PersistedSetStore = {
   replace: (next: Set<string>) => void;
 };
 
+type PersistedSetStoreOptions = Readonly<{
+  onAfterWrite?: (values: Set<string>) => void;
+}>;
+
 /** Syncs localStorage-backed string sets across all hook instances in the tab. */
-export function createPersistedSetStore(storageKey: string): PersistedSetStore {
+export function createPersistedSetStore(
+  storageKey: string,
+  options: PersistedSetStoreOptions = {},
+): PersistedSetStore {
   let snapshot =
     typeof window === "undefined" ? SERVER_SNAPSHOT : readPersistedSet(storageKey);
   const listeners = new Set<Listener>();
@@ -56,6 +63,7 @@ export function createPersistedSetStore(storageKey: string): PersistedSetStore {
     if (setsEqual(snapshot, next)) return;
     snapshot = next;
     writePersistedSet(storageKey, next);
+    options.onAfterWrite?.(next);
     emit();
   };
 

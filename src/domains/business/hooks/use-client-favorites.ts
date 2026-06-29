@@ -1,9 +1,21 @@
 "use client";
 
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { catalogItemStorageKey } from "@/domains/business/catalog-item-storage-key";
+import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { createPersistedSetStore } from "@/shared/lib/create-persisted-set-store";
+import { writeFavoriteCatalogItemKeysCookie } from "@/shared/lib/favorite-catalog-item-keys-cookie";
+import {
+  pushPersistedSetToServer,
+  schedulePersistedSetServerSync,
+} from "@/shared/lib/sync-consumer-saved-set";
 
 const LEGACY_STORAGE_KEY = "myplace-client-cart-items";
 const STORAGE_KEY = "myplace-client-favorite-items";
@@ -22,10 +34,36 @@ function migrateLegacyFavoritesStorage(): void {
 }
 
 migrateLegacyFavoritesStorage();
-const favoritesStore = createPersistedSetStore(STORAGE_KEY);
+const baseFavoritesStore = createPersistedSetStore(STORAGE_KEY, {
+  onAfterWrite: writeFavoriteCatalogItemKeysCookie,
+});
 
-/** Client favorites for catalog services/products (localStorage until API exists). */
+const favoritesStore = {
+  ...baseFavoritesStore,
+  getSnapshot() {
+    const snapshot = baseFavoritesStore.getSnapshot();
+    if (typeof window !== "undefined" && snapshot.size > 0) {
+      writeFavoriteCatalogItemKeysCookie(snapshot);
+    }
+    return snapshot;
+  },
+};
+
+const FAVORITES_SYNC_OPTIONS = {
+  store: favoritesStore,
+  endpoint: "/consumer/favorites",
+  bodyKey: "keys" as const,
+  preserveLocalOrder: true,
+};
+
+/** Client favorites for catalog services/products (synced across devices when signed in). */
 export function useClientFavorites() {
+  const { data: user } = useCurrentUser();
+  const userId = user?.id ?? null;
+  const syncedUserRef = useRef<string | null>(null);
+  const userIdRef = useRef<string | null>(null);
+  userIdRef.current = userId;
+
   const keys = useSyncExternalStore(
     favoritesStore.subscribe,
     favoritesStore.getSnapshot,
@@ -34,6 +72,25 @@ export function useClientFavorites() {
 
   // Preserve insertion order so UI can sort by when an item was favorited.
   const itemKeys = useMemo(() => [...keys], [keys]);
+
+  useEffect(() => {
+    if (!userId) {
+      syncedUserRef.current = null;
+      return;
+    }
+    if (syncedUserRef.current === userId) return;
+    syncedUserRef.current = userId;
+    schedulePersistedSetServerSync(FAVORITES_SYNC_OPTIONS);
+  }, [userId]);
+
+  useEffect(() => {
+    writeFavoriteCatalogItemKeysCookie(keys);
+  }, [keys]);
+
+  const pushToServer = useCallback(() => {
+    if (!userIdRef.current) return;
+    pushPersistedSetToServer(FAVORITES_SYNC_OPTIONS);
+  }, []);
 
   const isFavorite = useCallback(
     (entry: CatalogueItem) => keys.has(catalogItemStorageKey(entry)),
@@ -50,8 +107,9 @@ export function useClientFavorites() {
       added = true;
       return next;
     });
+    if (added) pushToServer();
     return added;
-  }, []);
+  }, [pushToServer]);
 
   const removeFromFavorites = useCallback((entry: CatalogueItem): void => {
     const key = catalogItemStorageKey(entry);
@@ -61,7 +119,8 @@ export function useClientFavorites() {
       next.delete(key);
       return next;
     });
-  }, []);
+    pushToServer();
+  }, [pushToServer]);
 
   const toggleFavorite = useCallback((entry: CatalogueItem): boolean => {
     const key = catalogItemStorageKey(entry);
@@ -77,12 +136,14 @@ export function useClientFavorites() {
       }
       return next;
     });
+    pushToServer();
     return nextState;
-  }, []);
+  }, [pushToServer]);
 
   const clearFavorites = useCallback(() => {
     favoritesStore.replace(new Set());
-  }, []);
+    pushToServer();
+  }, [pushToServer]);
 
   return {
     itemKeys,

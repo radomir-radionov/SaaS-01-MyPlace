@@ -103,7 +103,10 @@
       "viewBusiness": "Открыть страницу бизнеса {name}",
       "viewBusinessPage": "Страница «{name}»",
       "openImage": "Открыть изображение {index}",
-      "moreImages": "Ещё {count} изображений"
+      "moreImages": "Ещё {count} изображений",
+      "moreFromSeller": "Ещё от {name}",
+      "sellerLabel": "Продавец",
+      "galleryLabel": "Дополнительные фото"
     }
   },
   "selection": {
@@ -139,6 +142,7 @@
     "title": "Отзывы",
     "subtitle": "Что говорят посетители об этом бизнесе.",
     "pageSubtitle": "Отзывы и оценки",
+    "itemFilterSubtitle": "Отзывы об этом предложении",
     "backToProfile": "Назад к профилю",
     "discussionCta": "Начать обсуждение!",
     "sortLabel": "Сортировка отзывов",
@@ -185,7 +189,13 @@
     "showLess": "Свернуть",
     "copyLinkLabel": "Скопировать ссылку на отзыв",
     "copyLinkSuccess": "Ссылка на отзыв скопирована.",
-    "copyLinkError": "Не удалось скопировать ссылку на отзыв."
+    "copyLinkError": "Не удалось скопировать ссылку на отзыв.",
+    "editReview": "Редактировать отзыв",
+    "editTitle": "Редактировать отзыв",
+    "saveChanges": "Сохранить",
+    "toastUpdated": "Отзыв обновлён.",
+    "toastUpdateError": "Не удалось обновить отзыв. Попробуйте ещё раз.",
+    "toastEditExpired": "10 минут на редактирование истекли."
   },
   "seo": {
     "businessTitle": "{name} — {category}",

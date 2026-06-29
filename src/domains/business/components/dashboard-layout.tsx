@@ -99,11 +99,13 @@ type DashboardNavItem = {
 };
 
 function formatNavBadgeCount(count: number): string {
-  return count > 9 ? "9+" : String(count);
+  if (count > 99) return "+99";
+  return String(count);
 }
 
 function formatNavBadgeIncrement(count: number): string {
-  return `+${count > 9 ? "9+" : count}`;
+  if (count > 99) return "+99";
+  return `+${count}`;
 }
 
 type DashboardNavSection = {

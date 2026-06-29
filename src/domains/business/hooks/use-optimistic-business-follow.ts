@@ -87,9 +87,6 @@ export function useOptimisticBusinessFollow({
 
       try {
         await syncBusinessFollow.mutateAsync({ follow: added });
-        toast.success(
-          added ? t("toast.followAdded") : t("toast.followRemoved"),
-        );
       } catch (error: unknown) {
         toggleFollow(slug);
         addOptimistic({ follow: !nextFollow });

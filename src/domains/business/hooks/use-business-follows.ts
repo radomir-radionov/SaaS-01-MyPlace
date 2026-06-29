@@ -1,13 +1,52 @@
 "use client";
 
-import { useCallback, useMemo, useSyncExternalStore } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from "react";
+import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { createPersistedSetStore } from "@/shared/lib/create-persisted-set-store";
+import { writeFollowedBusinessSlugsCookie } from "@/shared/lib/followed-business-slugs-cookie";
+import {
+  pushPersistedSetToServer,
+  schedulePersistedSetServerSync,
+} from "@/shared/lib/sync-consumer-saved-set";
 
 const STORAGE_KEY = "myplace-followed-business-slugs";
-const followsStore = createPersistedSetStore(STORAGE_KEY);
+const baseFollowsStore = createPersistedSetStore(STORAGE_KEY, {
+  onAfterWrite: writeFollowedBusinessSlugsCookie,
+});
 
-/** Saved follows for seller pages (localStorage until API exists). */
+const followsStore = {
+  ...baseFollowsStore,
+  getSnapshot() {
+    const snapshot = baseFollowsStore.getSnapshot();
+    if (typeof window !== "undefined" && snapshot.size > 0) {
+      writeFollowedBusinessSlugsCookie(snapshot);
+    }
+    return snapshot;
+  },
+};
+
+const FOLLOWS_SYNC_OPTIONS = {
+  store: followsStore,
+  endpoint: "/consumer/follows",
+  bodyKey: "slugs" as const,
+  sortMerged: (values: string[]) =>
+    [...values].sort((a, b) => a.localeCompare(b)),
+};
+
+/** Saved follows for seller pages (synced across devices when signed in). */
 export function useBusinessFollows() {
+  const { data: user } = useCurrentUser();
+  const userId = user?.id ?? null;
+  const syncedUserRef = useRef<string | null>(null);
+  const userIdRef = useRef<string | null>(null);
+  userIdRef.current = userId;
+
   const slugs = useSyncExternalStore(
     followsStore.subscribe,
     followsStore.getSnapshot,
@@ -18,6 +57,25 @@ export function useBusinessFollows() {
     () => [...slugs].sort((a, b) => a.localeCompare(b)),
     [slugs],
   );
+
+  useEffect(() => {
+    if (!userId) {
+      syncedUserRef.current = null;
+      return;
+    }
+    if (syncedUserRef.current === userId) return;
+    syncedUserRef.current = userId;
+    schedulePersistedSetServerSync(FOLLOWS_SYNC_OPTIONS);
+  }, [userId]);
+
+  useEffect(() => {
+    writeFollowedBusinessSlugsCookie(slugs);
+  }, [slugs]);
+
+  const pushToServer = useCallback(() => {
+    if (!userIdRef.current) return;
+    pushPersistedSetToServer(FOLLOWS_SYNC_OPTIONS);
+  }, []);
 
   const isFollowing = useCallback((slug: string) => slugs.has(slug), [slugs]);
 
@@ -34,8 +92,9 @@ export function useBusinessFollows() {
       }
       return next;
     });
+    pushToServer();
     return nextState;
-  }, []);
+  }, [pushToServer]);
 
   const removeFollows = useCallback((slugs: readonly string[]): void => {
     if (slugs.length === 0) return;
@@ -47,7 +106,8 @@ export function useBusinessFollows() {
       }
       return changed ? next : prev;
     });
-  }, []);
+    pushToServer();
+  }, [pushToServer]);
 
   return { followedSlugs, isFollowing, toggleFollow, removeFollows };
 }

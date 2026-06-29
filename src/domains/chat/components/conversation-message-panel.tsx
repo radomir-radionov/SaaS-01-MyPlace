@@ -235,13 +235,11 @@ export function ConversationMessagePanel({
       if (!access.canAddToFavorites) return;
       if (clientFavorites.isFavorite(entry)) {
         clientFavorites.removeFromFavorites(entry);
-        toast.success(tBusiness("catalogue.removedFromFavorites"));
         return;
       }
       clientFavorites.addToFavorites(entry);
-      toast.success(tBusiness("catalogue.addedToFavorites"));
     },
-    [access.canAddToFavorites, clientFavorites, tBusiness],
+    [access.canAddToFavorites, clientFavorites],
   );
 
   const handleAddToRequest = useCallback(
