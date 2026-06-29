@@ -20,6 +20,10 @@ import type { BusinessBasicsDraft } from "@/domains/business/hooks/use-dashboard
 import { BusinessProfileFollowersStat } from "@/domains/business/components/business-profile-followers-stat";
 import { BusinessProfileRatingStat } from "@/domains/business/components/business-profile-rating-stat";
 import { getBusinessCategoryIconClassName } from "@/domains/business/business-category-icons";
+import {
+  DESCRIPTION_PREVIEW_LIMIT,
+  trimDisplayDescription,
+} from "@/domains/business/lib/trim-display-description";
 
 export const PROFILE_AVATAR_SIZE_PX = 160;
 
@@ -125,7 +129,6 @@ export function BusinessProfileCard({
   logoUrl,
   editLabel,
 }: BusinessProfileCardProps) {
-  const DESCRIPTION_PREVIEW_LIMIT = 170;
   const t = useTranslations("business");
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
 
@@ -134,7 +137,7 @@ export function BusinessProfileCard({
     editable && basicsDraft ? basicsDraft.category : business.category;
   const descriptionSource =
     editable && basicsDraft ? basicsDraft.description : business.description;
-  const description = descriptionSource.trim();
+  const description = trimDisplayDescription(descriptionSource);
   const hasLongDescription = description.length > DESCRIPTION_PREVIEW_LIMIT;
   const [prevDescription, setPrevDescription] = useState(description);
 

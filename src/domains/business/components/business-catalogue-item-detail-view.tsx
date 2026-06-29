@@ -20,8 +20,10 @@ import {
   popupDialogFooterClass,
 } from "@/shared/components/ui/popup-layout";
 import { cn } from "@/shared/lib/utils";
-
-const DESCRIPTION_PREVIEW_LIMIT = 170;
+import {
+  DESCRIPTION_PREVIEW_LIMIT,
+  trimDisplayDescription,
+} from "@/domains/business/lib/trim-display-description";
 export const DETAIL_DIALOG_BTN = "!h-8 text-xs sm:!h-9 sm:text-sm";
 
 export function CatalogueTagPill({
@@ -232,7 +234,7 @@ export function BusinessCatalogueItemDetailView({
   const typeLabel = isService
     ? t("catalogue.detail.typeService")
     : t("catalogue.detail.typeProduct");
-  const description = item.description?.trim() ?? "";
+  const description = trimDisplayDescription(item.description);
   const formattedPrice = formatCataloguePriceDisplay(
     item.price,
     t("catalogue.priceOnRequest"),
@@ -360,19 +362,21 @@ export function BusinessCatalogueItemDetailView({
         trailingAction={reviewsTrailingAction}
       />
       {description ? (
-        <p className="text-sm leading-relaxed text-brand-muted">
-          {descriptionText}{" "}
+        <p className="text-sm leading-normal text-brand-muted">
+          {descriptionText}
           {hasLongDescription ? (
-            <Button
-              type="button"
-              variant="ghost"
-              className="inline h-auto px-0 text-sm font-medium text-primary hover:bg-transparent hover:text-primary/80"
-              onClick={() => setIsDescriptionExpanded((current) => !current)}
-            >
-              {isDescriptionExpanded
-                ? t("catalogue.detail.showLess")
-                : t("catalogue.detail.showMore")}
-            </Button>
+            <>
+              {" "}
+              <button
+                type="button"
+                className="inline h-auto border-0 bg-transparent p-0 text-sm font-medium text-primary transition-colors hover:text-primary/80"
+                onClick={() => setIsDescriptionExpanded((current) => !current)}
+              >
+                {isDescriptionExpanded
+                  ? t("catalogue.detail.showLess")
+                  : t("catalogue.detail.showMore")}
+              </button>
+            </>
           ) : null}
         </p>
       ) : null}
@@ -382,8 +386,8 @@ export function BusinessCatalogueItemDetailView({
   const detailContent = (
     <div
       className={cn(
-        "flex min-h-0 flex-col pb-4",
-        isPage ? "gap-4" : "gap-3",
+        "flex min-h-0 flex-col",
+        isPage ? "gap-4 pb-4" : "gap-3",
       )}
     >
       {detailGallery}
@@ -417,7 +421,13 @@ export function BusinessCatalogueItemDetailView({
   }
 
   return (
-    <div className={cn("flex min-h-0 flex-col gap-4 pb-4", className)}>
+    <div
+      className={cn(
+        "flex min-h-0 flex-col gap-4",
+        showInlineCtas || isPage ? "pb-4" : null,
+        className,
+      )}
+    >
       {detailContent}
       {showInlineCtas ? actions : null}
     </div>
