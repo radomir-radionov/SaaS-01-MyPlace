@@ -17,3 +17,4 @@ cypress/screenshots
 cypress/videos
 coverage
 docs/
+business_doc/
