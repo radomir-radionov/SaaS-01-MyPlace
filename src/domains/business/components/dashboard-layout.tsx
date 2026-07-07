@@ -28,6 +28,7 @@ import {
   dashboardSidebarItemShellClassName,
 } from "@/domains/business/components/dashboard-sidebar-hover-label";
 import { DashboardWorkspaceProvider } from "@/domains/business/components/dashboard-workspace-context";
+import { SiteLegalFooter } from "@/domains/marketing/components/site-legal-footer";
 import { AppLogo } from "@/shared/components/app-logo";
 import { isProtectedPath } from "@/shared/i18n/auth-paths";
 import { cn } from "@/shared/lib/utils";
@@ -778,6 +779,9 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
         >
           {children}
         </div>
+        {!isFullHeightWorkspace(pathname) ? (
+          <SiteLegalFooter compact className="shrink-0" />
+        ) : null}
       </main>
     </div>
   );

@@ -13,6 +13,7 @@ const STATIC_PATHS = [
   "/monetization",
   "/help/faq",
   "/help/contact",
+  "/privacy",
 ] as const;
 
 const SITEMAP_PAGE_SIZE = 100;

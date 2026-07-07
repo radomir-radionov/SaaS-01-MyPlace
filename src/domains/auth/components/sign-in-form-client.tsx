@@ -9,6 +9,7 @@ import {
   AuthFormShell,
 } from "@/domains/auth/components/auth-form-shell";
 import { authLinkClassName } from "@/domains/auth/components/auth-control-styles";
+import { AuthLegalFooter } from "@/domains/auth/components/auth-legal";
 import { GoogleSignInButton } from "@/domains/auth/components/google-sign-in-button";
 import { PasswordInput } from "@/domains/auth/components/password-input";
 import { useSignInWithGoogle } from "@/domains/auth/mutations/use-sign-in-with-google";
@@ -142,6 +143,7 @@ export function SignInFormClient({
       >
         {isGoogleLoading ? t("oauthRedirecting") : t("continueWithGoogle")}
       </GoogleSignInButton>
+      <AuthLegalFooter />
     </AuthFormShell>
   );
 }

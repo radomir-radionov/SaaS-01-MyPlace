@@ -1,6 +1,12 @@
 import { cookies } from "next/headers";
 
 import { signInGoogleSchema } from "@/domains/auth/schemas";
+import {
+  PRIVACY_CONSENT_COOKIE_MAX_AGE_SECONDS,
+  PRIVACY_CONSENT_PENDING_COOKIE,
+  serializePendingPrivacyConsent,
+} from "@/domains/auth/server/privacy-consent";
+import { PRIVACY_POLICY_VERSION } from "@/domains/marketing/lib/legal";
 import { sanitizeNextPath, withLocalePrefix } from "@/shared/i18n/auth-paths";
 import { createClient } from "@/shared/lib/supabase/auth/server";
 
@@ -28,7 +34,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const { locale, next } = parsed.data;
+  const { locale, next, acceptedPrivacyPolicy } = parsed.data;
   const origin = requestOrigin(request);
   const redirectUrl = new URL(
     withLocalePrefix(locale, "/auth/callback"),
@@ -55,6 +61,23 @@ export async function POST(request: Request) {
     return Response.json(
       { error: error?.message || "Could not start Google sign-in" },
       { status: 400 },
+    );
+  }
+
+  if (acceptedPrivacyPolicy) {
+    cookieStore.set(
+      PRIVACY_CONSENT_PENDING_COOKIE,
+      serializePendingPrivacyConsent({
+        version: PRIVACY_POLICY_VERSION,
+        consentedAt: new Date().toISOString(),
+      }),
+      {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax",
+        path: "/",
+        maxAge: PRIVACY_CONSENT_COOKIE_MAX_AGE_SECONDS,
+      },
     );
   }
 

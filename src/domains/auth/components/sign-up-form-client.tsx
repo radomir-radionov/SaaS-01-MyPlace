@@ -13,6 +13,10 @@ import {
   AuthFormShell,
 } from "@/domains/auth/components/auth-form-shell";
 import { authLinkClassName } from "@/domains/auth/components/auth-control-styles";
+import {
+  AuthLegalFooter,
+  PrivacyConsentField,
+} from "@/domains/auth/components/auth-legal";
 import { GoogleSignInButton } from "@/domains/auth/components/google-sign-in-button";
 import { PasswordInput } from "@/domains/auth/components/password-input";
 import { PasswordSuggestButton } from "@/domains/auth/components/password-suggestions";
@@ -29,6 +33,7 @@ type SignUpFormClientProps = Readonly<{
 }>;
 
 export function SignUpFormClient({ nextHref }: SignUpFormClientProps) {
+  const [acceptedPrivacyPolicy, setAcceptedPrivacyPolicy] = React.useState(false);
   const [form, setForm] = React.useState({
     name: "",
     email: "",
@@ -54,6 +59,7 @@ export function SignUpFormClient({ nextHref }: SignUpFormClientProps) {
       password: form.password,
       locale,
       accountKind: form.accountKind,
+      acceptedPrivacyPolicy: true,
     };
 
     signUpMutation.mutate(payload, {
@@ -71,8 +77,17 @@ export function SignUpFormClient({ nextHref }: SignUpFormClientProps) {
   }
 
   function handleGoogleSignUp() {
+    if (!acceptedPrivacyPolicy) {
+      toast.error(t("privacyConsentRequired"));
+      return;
+    }
+
     googleMutation.mutate(
-      { locale, next: nextHref === "/" ? undefined : nextHref },
+      {
+        locale,
+        next: nextHref === "/" ? undefined : nextHref,
+        acceptedPrivacyPolicy: true,
+      },
       {
         onError: (err) => {
           toast.error(err instanceof Error ? err.message : t("authErrorGeneric"));
@@ -83,6 +98,7 @@ export function SignUpFormClient({ nextHref }: SignUpFormClientProps) {
 
   const isSubmitting = signUpMutation.isPending;
   const isGoogleLoading = googleMutation.isPending;
+  const consentBlocked = !acceptedPrivacyPolicy;
 
   return (
     <AuthFormShell
@@ -174,7 +190,17 @@ export function SignUpFormClient({ nextHref }: SignUpFormClientProps) {
           disabled={isSubmitting || isGoogleLoading}
         />
 
-        <Button type="submit" className="w-full" disabled={isSubmitting || isGoogleLoading}>
+        <PrivacyConsentField
+          checked={acceptedPrivacyPolicy}
+          onCheckedChange={setAcceptedPrivacyPolicy}
+          disabled={isSubmitting || isGoogleLoading}
+        />
+
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={isSubmitting || isGoogleLoading || consentBlocked}
+        >
           {isSubmitting ? t("signingUp") : t("signUpSubmit")}
         </Button>
       </form>
@@ -183,13 +209,14 @@ export function SignUpFormClient({ nextHref }: SignUpFormClientProps) {
 
       <GoogleSignInButton
         onClick={handleGoogleSignUp}
-        disabled={isGoogleLoading || isSubmitting}
+        disabled={isGoogleLoading || isSubmitting || consentBlocked}
       >
         {isGoogleLoading ? t("oauthRedirecting") : t("continueWithGoogle")}
       </GoogleSignInButton>
       <p className="mt-2 text-center text-xs text-muted-foreground">
         {t("googleSignUpAccountKindNote")}
       </p>
+      <AuthLegalFooter />
     </AuthFormShell>
   );
 }

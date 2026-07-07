@@ -18,6 +18,9 @@ const signUpBase = z.object({
 /** `client` = buy/browse; `owner` = sell services & products (listing owner). */
 export const signUpSchema = signUpBase.extend({
   accountKind: z.enum(["client", "owner"]),
+  acceptedPrivacyPolicy: z.literal(true, {
+    errorMap: () => ({ message: "Privacy consent is required" }),
+  }),
 });
 
 export type SignUpRequestBody = z.infer<typeof signUpSchema>;
@@ -30,6 +33,7 @@ export const signInPasswordSchema = z.object({
 export const signInGoogleSchema = z.object({
   locale: localeEnum,
   next: z.string().optional(),
+  acceptedPrivacyPolicy: z.literal(true).optional(),
 });
 
 export const forgotPasswordSchema = z.object({

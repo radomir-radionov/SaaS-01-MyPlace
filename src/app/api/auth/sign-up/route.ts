@@ -3,6 +3,10 @@ import { cookies } from "next/headers";
 import { signUpSchema } from "@/domains/auth/schemas";
 import { accountKindToUserRole } from "@/domains/auth/schemas/user-profile";
 import { USER_METADATA_DISPLAY_NAME } from "@/domains/auth/profile-metadata-keys";
+import {
+  PRIVACY_POLICY_VERSION,
+  recordPrivacyConsent,
+} from "@/domains/auth/server/privacy-consent";
 import { ACCOUNT_KIND_USER_METADATA_KEY } from "@/domains/auth/server/user-profile-keys";
 import { upsertUserProfile } from "@/domains/auth/server/user-profile";
 import { withLocalePrefix } from "@/shared/i18n/auth-paths";
@@ -67,6 +71,10 @@ export async function POST(request: Request) {
     const role = accountKindToUserRole(parsed.data.accountKind);
     try {
       await upsertUserProfile(data.user.id, role);
+      await recordPrivacyConsent(data.user.id, {
+        version: PRIVACY_POLICY_VERSION,
+        consentedAt: new Date().toISOString(),
+      });
     } catch (profileError) {
       console.error("[sign-up] Failed to create profile:", profileError);
     }

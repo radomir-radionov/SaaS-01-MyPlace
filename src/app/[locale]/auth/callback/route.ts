@@ -2,7 +2,15 @@ import { cookies } from "next/headers";
 import { hasLocale } from "next-intl";
 import { NextResponse } from "next/server";
 
+import {
+  getPrivacyConsent,
+  isRecentlyCreatedAuthUser,
+  parsePendingPrivacyConsent,
+  PRIVACY_CONSENT_PENDING_COOKIE,
+  recordPrivacyConsent,
+} from "@/domains/auth/server/privacy-consent";
 import { syncOAuthDisplayNameIfMissing } from "@/domains/auth/server/profile-metadata";
+import { getOrCreateUserProfile } from "@/domains/auth/server/user-profile";
 import { sanitizeNextPath, withLocalePrefix } from "@/shared/i18n/auth-paths";
 import { routing } from "@/shared/i18n/routing";
 import { createClient } from "@/shared/lib/supabase/auth/server";
@@ -61,11 +69,39 @@ export async function GET(
   const {
     data: { user: sessionUser },
   } = await supabase.auth.getUser();
+
   if (sessionUser) {
     try {
       await syncOAuthDisplayNameIfMissing(supabase, sessionUser);
     } catch (syncError) {
       console.error("[auth/callback] syncOAuthDisplayNameIfMissing failed:", syncError);
+    }
+
+    const pendingConsentRaw = cookieStore.get(PRIVACY_CONSENT_PENDING_COOKIE)?.value;
+    const pendingConsent = parsePendingPrivacyConsent(pendingConsentRaw);
+    if (pendingConsentRaw) {
+      cookieStore.delete(PRIVACY_CONSENT_PENDING_COOKIE);
+    }
+
+    try {
+      await getOrCreateUserProfile(sessionUser.id);
+      const existingConsent = await getPrivacyConsent(sessionUser.id);
+
+      if (pendingConsent && !existingConsent) {
+        await recordPrivacyConsent(sessionUser.id, pendingConsent);
+      } else if (
+        !existingConsent &&
+        isRecentlyCreatedAuthUser(sessionUser.created_at)
+      ) {
+        return NextResponse.redirect(
+          new URL(
+            `${withLocalePrefix(locale, "/privacy")}?consent=required`,
+            origin,
+          ),
+        );
+      }
+    } catch (consentError) {
+      console.error("[auth/callback] privacy consent handling failed:", consentError);
     }
   }
 

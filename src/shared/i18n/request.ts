@@ -18,6 +18,7 @@ const namespaces = [
   "business",
   "cookieConsent",
   "custom",
+  "privacy",
 ] as const;
 
 /**
@@ -41,6 +42,7 @@ async function loadEnMessages() {
     business,
     cookieConsent,
     custom,
+    privacy,
   ] = await Promise.all([
     import("../messages/en/common.json").then((m) => m.default),
     import("../messages/en/home.json").then((m) => m.default),
@@ -57,6 +59,7 @@ async function loadEnMessages() {
     import("../messages/en/business.json").then((m) => m.default),
     import("../messages/en/cookieConsent.json").then((m) => m.default),
     import("../messages/en/custom.json").then((m) => m.default),
+    import("../messages/en/privacy.json").then((m) => m.default),
   ]);
 
   return {
@@ -75,6 +78,7 @@ async function loadEnMessages() {
     business,
     cookieConsent,
     custom,
+    privacy,
   };
 }
 
@@ -103,6 +107,7 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
     business,
     cookieConsent,
     custom,
+    privacy,
   ] = await Promise.all([
     loadEnMessages(),
     import("../messages/ru/common.json").then((m) => m.default),
@@ -120,6 +125,7 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
     import("../messages/ru/business.json").then((m) => m.default),
     import("../messages/ru/cookieConsent.json").then((m) => m.default),
     import("../messages/ru/custom.json").then((m) => m.default),
+    import("../messages/ru/privacy.json").then((m) => m.default),
   ]);
 
   const ruRaw = {
@@ -138,6 +144,7 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
     business,
     cookieConsent,
     custom,
+    privacy,
   };
 
   return {
@@ -162,6 +169,7 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
       ruRaw.cookieConsent,
     ),
     custom: mergeMessages(en.custom as Record<string, unknown>, ruRaw.custom),
+    privacy: mergeMessages(en.privacy as Record<string, unknown>, ruRaw.privacy),
   } as EnMessages;
 }
 

@@ -1,0 +1,47 @@
+{
+  "metaTitle": "Privacy Policy",
+  "metaDescription": "How MyPlace collects, uses, and protects your personal data.",
+  "title": "Privacy Policy",
+  "lastUpdated": "Last updated: July 7, 2026",
+  "versionLabel": "Policy version: {version}",
+  "lawyerDisclaimer": "This is a template for legal review. Replace placeholders in square brackets before production launch in Belarus.",
+  "consentRequiredBanner": "To create an account you must accept the privacy policy on the sign-up page.",
+  "sections": {
+    "operator": {
+      "title": "1. Data operator",
+      "body": "The operator of personal data processed in the MyPlace application is [OPERATOR NAME], registered at [ADDRESS], email: [EMAIL].\n\nIf required by Belarus law, the operator notifies the National Center for Personal Data Protection (НЦЗПД): https://cpd.by/"
+    },
+    "dataCollected": {
+      "title": "2. Personal data we process",
+      "body": "Depending on how you use MyPlace, we may process:\n\n• Account data: name, email address, profile photo, account type (client or owner).\n• Messaging: text messages and images you send in conversations with businesses.\n• Reviews: rating, comment, optional images, display name.\n• Business listings (owners): business name, description, address, contact details, images.\n• Technical data: IP address, browser type, session cookies required for authentication, and optional analytics cookies (only with your cookie consent)."
+    },
+    "purposes": {
+      "title": "3. Purposes and legal grounds",
+      "body": "We process personal data to:\n\n• Create and manage your account.\n• Enable messaging between clients and businesses.\n• Display catalog listings, reviews, and public business pages.\n• Provide customer support.\n• Improve security and prevent abuse.\n\nProcessing is based on your consent (at registration), performance of the user agreement, and legitimate interests where applicable under the Law of the Republic of Belarus No. 99-Z «On Personal Data Protection»."
+    },
+    "processors": {
+      "title": "4. Third-party processors",
+      "body": "We use trusted service providers that may process data on our behalf:\n\n• Supabase — authentication, database, and file storage.\n• Google — optional sign-in via Google OAuth.\n\nThese providers process data only as needed to deliver the service and under appropriate agreements."
+    },
+    "retention": {
+      "title": "5. Retention",
+      "body": "We retain personal data for as long as your account is active and as needed to provide the service. After account deletion, data is removed or anonymized within a reasonable period, except where longer retention is required by law or for dispute resolution."
+    },
+    "rights": {
+      "title": "6. Your rights",
+      "body": "Under Belarus law you have the right to:\n\n• Know what personal data we process about you.\n• Request correction of inaccurate data.\n• Withdraw consent to processing (where processing is consent-based).\n• Request deletion of your data, subject to legal exceptions.\n\nTo exercise your rights, contact us at [EMAIL]."
+    },
+    "contact": {
+      "title": "7. Contact",
+      "body": "For questions about this policy or your personal data, email [EMAIL] or write to [ADDRESS]."
+    },
+    "changes": {
+      "title": "8. Changes to this policy",
+      "body": "We may update this policy. The current version and date are shown at the top of this page. For material changes we will notify registered users by email or in-app notice."
+    },
+    "nextSteps": {
+      "title": "9. Operator next steps (not part of the legal text)",
+      "body": "Before launch in Belarus you should also: register with НЦЗПД if required; implement content moderation for user-generated messages and profiles; and ensure server infrastructure complies with Decree No. 60 if your service targets Belarus users."
+    }
+  }
+}

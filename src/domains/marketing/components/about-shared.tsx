@@ -6,6 +6,7 @@ import {useTranslations} from "next-intl";
 import {Button} from "@/shared/components/ui/button";
 import {Link} from "@/shared/i18n/navigation";
 import {aboutCtaButtonClass} from "@/domains/marketing/components/about-layout";
+import {SiteLegalFooter} from "@/domains/marketing/components/site-legal-footer";
 import {cn} from "@/shared/lib/utils";
 
 /** Solid brand accent for hero emphasis — color comes from scoped marketing tokens. */
@@ -148,15 +149,7 @@ export function AboutCtaBandGroup({
 }
 
 export function AboutFooter() {
-  const tc = useTranslations("common");
-
-  return (
-    <footer className="border-t border-slate-100 bg-slate-50 py-5 sm:py-6">
-      <div className="mx-auto w-full max-w-full px-4 text-center text-xs text-slate-500 sm:px-6 sm:text-sm">
-        <p>{tc("footer.copyright")}</p>
-      </div>
-    </footer>
-  );
+  return <SiteLegalFooter />;
 }
 
 export function AboutPreviewMockup({

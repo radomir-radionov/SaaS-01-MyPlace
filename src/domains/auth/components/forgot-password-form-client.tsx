@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { AuthFormShell } from "@/domains/auth/components/auth-form-shell";
 import { authLinkClassName } from "@/domains/auth/components/auth-control-styles";
+import { AuthLegalFooter } from "@/domains/auth/components/auth-legal";
 import { useForgotPassword } from "@/domains/auth/mutations/use-forgot-password";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -74,6 +75,7 @@ export function ForgotPasswordFormClient() {
           </Button>
         </form>
       )}
+      <AuthLegalFooter />
     </AuthFormShell>
   );
 }
