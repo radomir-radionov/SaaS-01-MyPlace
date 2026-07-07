@@ -8,15 +8,11 @@ export const subscriptionTiers = ["free", "pro", "pro_plus"] as const;
 export type SubscriptionTier = (typeof subscriptionTiers)[number];
 export const subscriptionTierSchema = z.enum(subscriptionTiers);
 
+/** Internal DB profile row — subscription tier column remains but is unused by the app. */
 export type UserProfile = {
   userId: string;
   role: UserRole;
   subscriptionTier: SubscriptionTier;
-  bepaidCustomerId?: string | null;
-  bepaidSubscriptionId?: string | null;
-  bepaidSubscriptionState?: string | null;
-  bepaidPlanId?: string | null;
-  bepaidActiveTo?: string | null;
   createdAt: string;
   updatedAt: string;
 };

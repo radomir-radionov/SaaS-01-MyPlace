@@ -11,7 +11,6 @@ const domainMocks = vi.hoisted(() => ({
   getBusinessById: vi.fn(),
   updateBusiness: vi.fn(),
   deleteBusiness: vi.fn(),
-  getOwnerSubscriptionSummary: vi.fn(),
 }));
 
 vi.mock("@/app/api/_lib/business-access-auth", () => ({
@@ -21,9 +20,6 @@ vi.mock("@/domains/business/server", () => ({
   getBusinessById: domainMocks.getBusinessById,
   updateBusiness: domainMocks.updateBusiness,
   deleteBusiness: domainMocks.deleteBusiness,
-}));
-vi.mock("@/domains/auth/server/owner-subscription", () => ({
-  getOwnerSubscriptionSummary: domainMocks.getOwnerSubscriptionSummary,
 }));
 
 import { DELETE, GET, PUT } from "./route";
@@ -132,14 +128,10 @@ describe("PUT /api/businesses/:id", () => {
     expect(response.status).toBe(500);
   });
 
-  test("returns 403 when category limit is exceeded", async () => {
+  test("updates catalog categories without limits", async () => {
     domainMocks.getBusinessById.mockResolvedValue({
       ...business,
       catalogCategories: { services: ["A"], products: [] },
-    });
-    domainMocks.getOwnerSubscriptionSummary.mockResolvedValue({
-      limits: { maxCategories: 1 },
-      usage: { categories: 1 },
     });
 
     const response = await PUT(
@@ -148,7 +140,7 @@ describe("PUT /api/businesses/:id", () => {
       }),
       ctx,
     );
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(200);
   });
 });
 

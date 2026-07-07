@@ -6,7 +6,7 @@ import {
   type OwnerSubscriptionSummary,
   type OwnerUsage,
 } from "@/domains/auth/owner-subscription-limits";
-import { getOwnerCatalogUsage } from "@/domains/business/server/owner-usage";
+import { getOwnerCatalogUsage } from "./owner-usage";
 import { getOrCreateUserProfile } from "@/domains/auth/server/user-profile";
 
 export type OwnerLimitViolation = Readonly<{

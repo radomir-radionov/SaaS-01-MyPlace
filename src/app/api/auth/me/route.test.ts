@@ -29,7 +29,6 @@ describe("GET /api/auth/me", () => {
       user_metadata: {},
       created_at: "2026-01-01T00:00:00.000Z",
       role: "client",
-      subscriptionTier: "free",
     });
     const response = await GET();
     expect(response.status).toBe(200);

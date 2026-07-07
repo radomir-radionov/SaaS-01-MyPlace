@@ -41,12 +41,6 @@ export async function PATCH(request: Request) {
       { status: 400 },
     );
   }
-  if (parsed.data.subscriptionTier !== undefined) {
-    return Response.json(
-      { error: "Subscription changes are managed through billing" },
-      { status: 403 },
-    );
-  }
 
   const cookieStore = await cookies();
   const supabase = createClient(cookieStore);
@@ -73,10 +67,6 @@ export async function PATCH(request: Request) {
   }
 
   if (parsed.data.accountKind !== undefined) {
-    const existingProfile = await getOrCreateUserProfile(
-      authUser.id,
-      readRoleFromUserMetadata(authUser.user_metadata) ?? "client",
-    );
     const result = await updateAuthUserMetadata(supabase, authUser, {
       [ACCOUNT_KIND_USER_METADATA_KEY]: parsed.data.accountKind,
     });
@@ -88,7 +78,6 @@ export async function PATCH(request: Request) {
       await upsertUserProfile(
         authUser.id,
         accountKindToUserRole(parsed.data.accountKind),
-        existingProfile.subscriptionTier,
       );
     } catch (profileError) {
       console.error("[profile] Failed to update account kind:", profileError);

@@ -2,7 +2,7 @@
   "metaTitle": "Dashboard — MyPlace",
   "metaDescription": "Manage your seller page and presence.",
   "limits": {
-    "businesses": "You've reached the active page limit on your plan. Upgrade to Pro for more active pages.",
+    "businesses": "You can have at most {limit} pages.",
     "categories": "You've reached the catalog category limit on your plan. Upgrade to Pro for more categories.",
     "services": "You've reached the service limit on your plan. Upgrade to Pro for a larger catalog.",
     "products": "You've reached the product limit on your plan. Upgrade to Pro for a larger catalog.",
@@ -40,8 +40,7 @@
     "userMenu": {
       "openMenu": "Account menu",
       "unnamedAccount": "Your account",
-      "upgradeTo": "Upgrade to {plan}",
-      "changePlan": "Change plan"
+      "donation": "Support"
     },
     "subscription": {
       "free": "Free",

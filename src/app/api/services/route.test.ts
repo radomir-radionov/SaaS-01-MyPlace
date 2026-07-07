@@ -13,15 +13,8 @@ const domainMocks = vi.hoisted(() => ({
   getBusinessById: vi.fn(),
 }));
 
-const guardMocks = vi.hoisted(() => ({
-  requireOwnerWithinServiceLimit: vi.fn(),
-}));
-
 vi.mock("@/app/api/_lib/business-access-auth", () => ({
   requireBusinessAccess: accessMocks.requireBusinessAccess,
-}));
-vi.mock("@/app/api/_lib/owner-subscription-guards", () => ({
-  requireOwnerWithinServiceLimit: guardMocks.requireOwnerWithinServiceLimit,
 }));
 vi.mock("@/domains/business/server", () => ({
   getServicesByBusinessId: domainMocks.getServicesByBusinessId,
@@ -87,7 +80,6 @@ describe("POST /api/services", () => {
       userId: "user-1",
       role: "owner",
     });
-    guardMocks.requireOwnerWithinServiceLimit.mockResolvedValue({ ok: true });
     domainMocks.createService.mockResolvedValue(service);
     domainMocks.getBusinessById.mockResolvedValue({ id: 1, slug: "demo-cafe" });
   });
@@ -132,22 +124,6 @@ describe("POST /api/services", () => {
       }),
     );
     expect(response.status).toBe(200);
-  });
-
-  test("returns 403 when service limit is reached", async () => {
-    guardMocks.requireOwnerWithinServiceLimit.mockResolvedValue({
-      ok: false,
-      response: Response.json({ error: "Service limit reached" }, { status: 403 }),
-    });
-    const response = await POST(
-      nextJsonRequest("/api/services", "POST", {
-        businessId: 1,
-        name: "Haircut",
-        description: "Standard cut",
-        price: "25",
-      }),
-    );
-    expect(response.status).toBe(403);
   });
 
   test("returns 500 when create fails", async () => {

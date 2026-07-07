@@ -10,7 +10,7 @@ import { getMetadataSiteUrl, joinSitePath } from "@/shared/lib/site-url";
 const STATIC_PATHS = [
   "/",
   "/about",
-  "/pricing",
+  "/monetization",
   "/help/faq",
   "/help/contact",
 ] as const;

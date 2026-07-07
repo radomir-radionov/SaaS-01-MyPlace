@@ -1,0 +1,15 @@
+{
+  "metaTitle": "Donation — MyPlace",
+  "metaDescription": "Support MyPlace with a voluntary donation.",
+  "title": "Support",
+  "subtitle": "MyPlace is free for all users.",
+  "body": "If the platform helps you, consider a voluntary donation to support hosting, development, and community support.",
+  "cardLabel": "Card number",
+  "cardHint": "Transfer any amount in your banking app. Thank you for your support.",
+  "cardCopy": "Copy card number",
+  "cardCopyFor": "Copy {bank} card number",
+  "cardCopied": "Card number copied",
+  "cardCopyFailed": "Could not copy card number",
+  "cta": "Contact us",
+  "ctaHint": "We will reply with payment details."
+}

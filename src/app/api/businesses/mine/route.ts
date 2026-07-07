@@ -3,33 +3,43 @@ import {
   getDemoPageClaimStatus,
   listBusinessesOwnedByUser,
 } from "@/domains/business/server/ownership";
-import { isOwnerProTier } from "@/domains/auth/owner-subscription-limits";
-import { getOrCreateUserProfile } from "@/domains/auth/server/user-profile";
-import { enforceSingleActivePageForFreeTier } from "@/domains/business/server/page-active";
 import { requireSessionUser } from "@/app/api/_lib/business-access-auth";
-import { getOwnerSubscriptionForMine } from "@/app/api/_lib/owner-subscription-guards";
+import { getOwnerPageLimitsForUser } from "@/app/api/_lib/owner-page-limit";
+import {
+  getOrCreateUserProfile,
+  readRoleFromUserMetadata,
+} from "@/domains/auth/server/user-profile";
+import { getSessionUser } from "@/domains/auth/server/get-session-user";
 
 export async function GET() {
   try {
     const session = await requireSessionUser();
     if (!session.ok) return session.response;
-    const profile = await getOrCreateUserProfile(session.userId, "client");
-    if (profile.role === "owner" && !isOwnerProTier(profile.subscriptionTier)) {
-      await enforceSingleActivePageForFreeTier(session.userId);
-    }
 
-    const [list, demoClaimStatus, subscription] = await Promise.all([
+    const [list, demoClaimStatus, sessionUser] = await Promise.all([
       listBusinessesOwnedByUser(session.userId),
       getDemoPageClaimStatus(session.userId),
-      getOwnerSubscriptionForMine(session.userId),
+      getSessionUser(),
     ]);
+    const fromMeta =
+      sessionUser?.id === session.userId
+        ? readRoleFromUserMetadata(sessionUser.user_metadata)
+        : null;
+    const profile = await getOrCreateUserProfile(
+      session.userId,
+      fromMeta ?? "client",
+    );
+    const pageLimits = await getOwnerPageLimitsForUser(
+      session.userId,
+      profile.role,
+    );
     return Response.json({
       businesses: list,
       demoPage: {
         slug: CLAIMABLE_DEMO_SLUG,
         claimStatus: demoClaimStatus,
       },
-      subscription,
+      pageLimits,
     });
   } catch {
     return Response.json({ error: "Failed to load businesses" }, { status: 500 });

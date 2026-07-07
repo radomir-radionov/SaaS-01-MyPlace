@@ -34,7 +34,7 @@ import { cn } from "@/shared/lib/utils";
 import { useTranslations } from "next-intl";
 import {
   ClipboardList,
-  CreditCard,
+  Coins,
   Home,
   Info,
   LayoutDashboard,
@@ -159,6 +159,7 @@ function browseShellNavSections(
     showProfile: boolean;
     showPages: boolean;
     showOverview: boolean;
+    showMonetization: boolean;
     showFollowingNav: boolean;
     showFavoritesNav: boolean;
     showRequestsNav: boolean;
@@ -220,6 +221,14 @@ function browseShellNavSections(
       href: "/overview",
       label: t("layout.overview"),
       icon: LayoutDashboard,
+    });
+  }
+
+  if (options.showMonetization) {
+    items.push({
+      href: "/monetization",
+      label: t("layout.navSections.monetization"),
+      icon: Coins,
     });
   }
 
@@ -481,7 +490,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
         hasOwnerNavAccess(user) &&
         !showOwnerOverview
       ) {
-        router.replace("/pricing");
+        router.replace("/");
         return;
       }
       if (!user && isProtectedPath(pathname)) {
@@ -535,6 +544,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
         showProfile: !sessionLoading && user != null,
         showPages: !sessionLoading && showOwnerMyPage,
         showOverview: !sessionLoading && showOwnerOverview,
+        showMonetization: !sessionLoading,
         ...browseNavOptions,
       });
     }
@@ -574,9 +584,9 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
         label: t("layout.navSections.monetization"),
         items: [
           {
-            href: "/pricing",
-            label: tCommon("nav.pricing"),
-            icon: CreditCard,
+            href: "/monetization",
+            label: t("layout.navSections.monetization"),
+            icon: Coins,
           },
         ],
       },

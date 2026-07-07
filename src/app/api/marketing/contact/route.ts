@@ -13,6 +13,7 @@ import {
   insertSupportMessage,
   patchSupportMessageAttachments,
 } from "@/domains/marketing/server/support-messages";
+import { sendSupportContactNotification } from "@/domains/marketing/server/support-contact-notify";
 import {
   isAllowedSupportContactMime,
   uploadSupportContactFiles,
@@ -173,18 +174,34 @@ async function persistContact(
       userId,
     });
 
+    let storedAttachments: Awaited<
+      ReturnType<typeof uploadSupportContactFiles>
+    > = [];
+
     if (validatedFiles.length > 0) {
       const supabase = getSupabaseAdmin();
       if (!supabase) {
         throw new Error("support_messages table is not available");
       }
 
-      const metas = await uploadSupportContactFiles(
+      storedAttachments = await uploadSupportContactFiles(
         supabase,
         id,
         validatedFiles,
       );
-      await patchSupportMessageAttachments(id, metas);
+      await patchSupportMessageAttachments(id, storedAttachments);
+    }
+
+    try {
+      await sendSupportContactNotification({
+        messageId: id,
+        fromEmail: fields.email,
+        message: fields.message,
+        locale: fields.locale,
+        attachments: storedAttachments,
+      });
+    } catch (notifyError) {
+      console.error("[marketing/contact] email notification failed", notifyError);
     }
 
     return Response.json({ ok: true, id });

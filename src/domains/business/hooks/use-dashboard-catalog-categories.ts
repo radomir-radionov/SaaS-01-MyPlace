@@ -16,8 +16,6 @@ import {
   UNCATEGORIZED,
   type CatalogueTab,
 } from "@/domains/business/components/business-catalogue-utils";
-import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
-import { countDefinedCatalogCategorySlots } from "@/domains/business/lib/catalog-category-slots";
 import {
   useUpdateBusiness,
   useUpdateProduct,
@@ -29,7 +27,6 @@ import type {
   Product,
   Service,
 } from "@/domains/business/schemas";
-import { useRouter } from "@/shared/i18n/navigation";
 
 export type CatalogCategoryDraftRow = Readonly<{
   originalName: string | null;
@@ -76,9 +73,6 @@ export function useDashboardCatalogCategories(
   previewOnly = false,
 ) {
   const t = useTranslations("dashboard.pages.workspace");
-  const tLimits = useTranslations("dashboard.limits");
-  const router = useRouter();
-  const { subscription } = useDashboardWorkspace();
   const updateBusiness = useUpdateBusiness(business.id, slug);
   const updateService = useUpdateService(business.id);
   const updateProduct = useUpdateProduct(business.id);
@@ -191,23 +185,6 @@ export function useDashboardCatalogCategories(
         ...current,
         [key]: nextStored,
       };
-      const currentTotal = countDefinedCatalogCategorySlots(current);
-      const nextTotal = countDefinedCatalogCategorySlots(nextCatalog);
-      const netNewSlots = nextTotal - currentTotal;
-
-      if (
-        netNewSlots > 0 &&
-        subscription &&
-        subscription.usage.categories + netNewSlots > subscription.limits.maxCategories
-      ) {
-        toast.error(tLimits("categories"), {
-          action: {
-            label: tLimits("upgradeCta"),
-            onClick: () => router.push("/pricing"),
-          },
-        });
-        return;
-      }
 
       if (previewOnly) {
         toast.info(t("previewSaveNotice"));
@@ -253,11 +230,8 @@ export function useDashboardCatalogCategories(
       pendingTab,
       previewOnly,
       products,
-      router,
       services,
-      subscription,
       t,
-      tLimits,
       updateBusiness,
       updateProduct,
       updateService,
@@ -292,21 +266,6 @@ export function useDashboardCatalogCategories(
         sourceApiName != null &&
         stored.some((name) => name.toLowerCase() === sourceApiName.toLowerCase());
       const needsOtherCategory = !stored.some((name) => isCatalogOtherCategory(name));
-      const increasesCategorySlots = needsOtherCategory && !removesDefined;
-
-      if (
-        increasesCategorySlots &&
-        subscription &&
-        subscription.usage.categories >= subscription.limits.maxCategories
-      ) {
-        toast.error(tLimits("categories"), {
-          action: {
-            label: tLimits("upgradeCta"),
-            onClick: () => router.push("/pricing"),
-          },
-        });
-        return false;
-      }
 
       const confirmMessage = t("deleteAllItemsInCategoryConfirm", {
         category: categoryLabel,
@@ -361,10 +320,7 @@ export function useDashboardCatalogCategories(
     [
       business.catalogCategories,
       previewOnly,
-      router,
-      subscription,
       t,
-      tLimits,
       updateBusiness,
       updateProduct,
       updateService,

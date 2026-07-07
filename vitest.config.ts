@@ -11,6 +11,7 @@ export default defineConfig({
   test: {
     environment: "node",
     setupFiles: ["./src/test/vitest-setup.ts"],
+    exclude: ["**/node_modules/**", "src/_archive/**"],
     coverage: {
       provider: "v8",
       include: [

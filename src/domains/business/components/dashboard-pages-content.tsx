@@ -25,7 +25,6 @@ import { useRouter } from "@/shared/i18n/navigation";
 export function DashboardPagesContent() {
   const t = useTranslations("dashboard");
   const tPages = useTranslations("dashboard.pages");
-  const tLimits = useTranslations("dashboard.limits");
   const router = useRouter();
   const { data: user, isLoading: sessionLoading } = useCurrentUser();
   const {
@@ -33,7 +32,7 @@ export function DashboardPagesContent() {
     demoPageClaimStatus,
     isLoading: workspaceLoading,
     refetch,
-    subscription,
+    pageLimits,
   } = useDashboardWorkspace();
   const [createOpen, setCreateOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{
@@ -84,16 +83,10 @@ export function DashboardPagesContent() {
   );
   const demoClaimedByOther =
     showsExamplePage && demoPageClaimStatus === "taken";
-  const canCreateBusiness = subscription?.canCreateBusiness ?? true;
 
   function handleCreateClick() {
-    if (!canCreateBusiness) {
-      toast.error(tLimits("businesses"), {
-        action: {
-          label: tLimits("upgradeCta"),
-          onClick: () => router.push("/pricing"),
-        },
-      });
+    if (!pageLimits.canCreateBusiness) {
+      toast.error(t("limits.businesses", { limit: pageLimits.maxBusinesses }));
       return;
     }
     setCreateOpen(true);
@@ -176,7 +169,7 @@ export function DashboardPagesContent() {
           />
           );
         })}
-        {canCreateBusiness ? (
+        {pageLimits.canCreateBusiness ? (
           <DashboardPageCreateCard
             ariaLabel={t("layout.createPage")}
             onClick={handleCreateClick}

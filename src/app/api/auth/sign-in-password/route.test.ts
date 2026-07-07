@@ -88,7 +88,6 @@ describe("POST /api/auth/sign-in-password", () => {
         id: string;
         email: string;
         role: string;
-        subscriptionTier: string;
       };
     };
 
@@ -97,7 +96,6 @@ describe("POST /api/auth/sign-in-password", () => {
       id: "user-1",
       email: "owner@example.com",
       role: "owner",
-      subscriptionTier: "free",
     });
   });
 

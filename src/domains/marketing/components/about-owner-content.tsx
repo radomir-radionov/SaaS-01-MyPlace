@@ -224,7 +224,7 @@ export function AboutOwnerContent({
             title: tExplore("title"),
             subtitle: tExplore("subtitle"),
             buttonLabel: tExplore("button"),
-            buttonHref: "/pricing",
+            buttonHref: "/pages",
             variant: "outline",
           },
         ]}

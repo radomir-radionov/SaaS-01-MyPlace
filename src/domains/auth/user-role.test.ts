@@ -5,17 +5,13 @@ import {
   accountKindFromPublicUser,
   canAccessMessages,
   canAccessOwnerOverview,
-  canAccessPricing,
   canAddToFavorites,
   canAddToRequest,
   canEditCatalog,
   canFollowBusiness,
   canSendMessage,
   canSubmitReview,
-  canSubscribe,
   hasOwnerNavAccess,
-  hasSellerOverviewAccess,
-  hasSubscriptionProduct,
   isBrowseShellUser,
   isGuestUser,
   resolveUserRoleFromPublicUser,
@@ -31,7 +27,6 @@ function user(
     user_metadata: {},
     created_at: "2026-01-01T00:00:00.000Z",
     role,
-    subscriptionTier: "free",
     ...overrides,
   };
 }
@@ -51,7 +46,6 @@ describe("resolveUserRoleFromPublicUser", () => {
       email: "x@example.com",
       user_metadata: { account_kind: "owner" },
       created_at: "2026-01-01T00:00:00.000Z",
-      subscriptionTier: "free",
     } as unknown as PublicUser;
     expect(resolveUserRoleFromPublicUser(withoutRole)).toBe("owner");
   });
@@ -95,25 +89,11 @@ describe("role helpers", () => {
     expect(canFollowBusiness(user("admin"))).toBe(false);
   });
 
-  test("subscription and pricing", () => {
-    expect(canSubscribe(user("owner"))).toBe(true);
-    expect(canSubscribe(user("client"))).toBe(false);
-    expect(hasSubscriptionProduct(user("client"))).toBe(true);
-    expect(hasSubscriptionProduct(null)).toBe(false);
-    expect(canAccessPricing(null)).toBe(true);
-    expect(canAccessPricing(user("client"))).toBe(false);
-    expect(canAccessPricing(user("owner"))).toBe(true);
-  });
-
-  test("owner overview requires pro tier", () => {
-    expect(canAccessOwnerOverview(user("owner", { subscriptionTier: "free" }))).toBe(
-      false,
-    );
-    expect(
-      canAccessOwnerOverview(user("owner", { subscriptionTier: "pro" })),
-    ).toBe(true);
+  test("owner overview is available to owners and admins", () => {
+    expect(canAccessOwnerOverview(user("owner"))).toBe(true);
     expect(canAccessOwnerOverview(user("admin"))).toBe(true);
-    expect(hasSellerOverviewAccess(user("admin"))).toBe(true);
+    expect(canAccessOwnerOverview(user("client"))).toBe(false);
+    expect(canAccessOwnerOverview(null)).toBe(false);
   });
 
   test("accountKindFromPublicUser", () => {
@@ -128,7 +108,6 @@ describe("role helpers", () => {
       email: "x@example.com",
       user_metadata: { account_kind: "owner" },
       created_at: "2026-01-01T00:00:00.000Z",
-      subscriptionTier: "free",
     } as unknown as PublicUser;
 
     expect(canSubmitReview(metadataOwner)).toBe(false);
@@ -139,19 +118,11 @@ describe("role helpers", () => {
     expect(canAccessMessages(metadataOwner)).toBe(false);
   });
 
-  test("owner overview denies clients and guests", () => {
-    expect(canAccessOwnerOverview(user("client"))).toBe(false);
-    expect(canAccessOwnerOverview(null)).toBe(false);
-    expect(canAccessPricing(user("admin"))).toBe(true);
-  });
-
   test("guest and admin deny consumer helpers", () => {
     expect(canSendMessage(null)).toBe(false);
     expect(canAccessMessages(user("admin"))).toBe(false);
     expect(canAddToFavorites(user("admin"))).toBe(false);
     expect(canAddToRequest(null)).toBe(false);
-    expect(canSubscribe(user("admin"))).toBe(false);
-    expect(hasSubscriptionProduct(user("admin"))).toBe(false);
     expect(canAccessOwnerOverview(null)).toBe(false);
     expect(hasOwnerNavAccess(user("admin"))).toBe(false);
   });

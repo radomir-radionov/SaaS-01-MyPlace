@@ -6,10 +6,11 @@ import {
   useMemo,
   type ReactNode,
 } from "react";
+import type { OwnerPageLimits } from "@/domains/auth/owner-page-limits";
+import { ownerPageLimitsFromCount } from "@/domains/auth/owner-page-limits";
 import { canEditCatalog, hasOwnerNavAccess } from "@/domains/auth/user-role";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import type { MyBusinessRow } from "@/domains/business/schemas";
-import type { OwnerSubscriptionSummary } from "@/domains/auth/owner-subscription-limits";
 import {
   type DemoPageClaimStatus,
   useMyBusinesses,
@@ -28,8 +29,8 @@ export type DashboardWorkspaceContextValue = {
   canManageListings: boolean;
   /** First owned business (for default slug / preview). */
   firstOwnedBusiness: MyBusinessRow | null;
-  /** Owner plan limits and usage (null for clients/admins). */
-  subscription: OwnerSubscriptionSummary | null;
+  /** Owner page quota (max 2 pages for all owners). */
+  pageLimits: OwnerPageLimits;
 };
 
 const DashboardWorkspaceContext =
@@ -43,7 +44,10 @@ export function DashboardWorkspaceProvider({ children }: { children: ReactNode }
     [data],
   );
   const demoPageClaimStatus = data?.demoPage.claimStatus ?? "available";
-  const subscription = data?.subscription ?? null;
+  const pageLimits = useMemo(
+    () => data?.pageLimits ?? ownerPageLimitsFromCount(ownedBusinesses.length),
+    [data?.pageLimits, ownedBusinesses.length],
+  );
 
   const value = useMemo((): DashboardWorkspaceContextValue => {
     const canManageListings =
@@ -59,7 +63,7 @@ export function DashboardWorkspaceProvider({ children }: { children: ReactNode }
       canEditCatalog: canEditCatalog(user),
       canManageListings,
       firstOwnedBusiness,
-      subscription,
+      pageLimits,
     };
   }, [
     ownedBusinesses,
@@ -68,7 +72,7 @@ export function DashboardWorkspaceProvider({ children }: { children: ReactNode }
     error,
     refetch,
     user,
-    subscription,
+    pageLimits,
   ]);
 
   return (

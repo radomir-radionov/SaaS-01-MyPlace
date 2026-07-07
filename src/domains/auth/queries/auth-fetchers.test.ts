@@ -17,7 +17,6 @@ describe("fetchAuthMe", () => {
       user_metadata: {},
       created_at: "2026-01-01T00:00:00.000Z",
       role: "client" as const,
-      subscriptionTier: "free" as const,
     };
     vi.stubGlobal(
       "fetch",

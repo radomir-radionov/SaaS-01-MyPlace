@@ -4,9 +4,6 @@ import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { useRouter } from "@/shared/i18n/navigation";
-
-import { getOwnerLimitCodeFromError } from "@/domains/auth/owner-limit-error";
 import {
   DEFAULT_CATALOG_CURRENCY,
   normalizeCatalogCurrency,
@@ -49,8 +46,6 @@ export function useDashboardPageCatalogEdit(
   previewOnly = false,
 ) {
   const t = useTranslations("dashboard.pages.workspace");
-  const tLimits = useTranslations("dashboard.limits");
-  const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [kind, setKind] = useState<CatalogKind>("service");
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -144,26 +139,7 @@ export function useDashboardPageCatalogEdit(
         }
         toast.success(t("saveSuccess"));
         setDialogOpen(false);
-      } catch (error) {
-        const limitCode = getOwnerLimitCodeFromError(error);
-        if (limitCode === "OWNER_LIMIT_SERVICES") {
-          toast.error(tLimits("services"), {
-            action: {
-              label: tLimits("upgradeCta"),
-              onClick: () => router.push("/pricing"),
-            },
-          });
-          return;
-        }
-        if (limitCode === "OWNER_LIMIT_PRODUCTS") {
-          toast.error(tLimits("products"), {
-            action: {
-              label: tLimits("upgradeCta"),
-              onClick: () => router.push("/pricing"),
-            },
-          });
-          return;
-        }
+      } catch {
         toast.error(t("saveError"));
       }
     },
@@ -175,9 +151,7 @@ export function useDashboardPageCatalogEdit(
       form,
       kind,
       previewOnly,
-      router,
       t,
-      tLimits,
       updateProduct,
       updateService,
     ],

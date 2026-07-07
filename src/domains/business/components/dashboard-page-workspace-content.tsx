@@ -5,7 +5,6 @@ import { Copy, ExternalLink, Info } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { getOwnerLimitCodeFromError } from "@/domains/auth/owner-limit-error";
 import { hasOwnerNavAccess } from "@/domains/auth/user-role";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { BusinessPublicPageContent } from "@/domains/business/components/business-public-page-content";
@@ -16,6 +15,7 @@ import {
 } from "@/domains/business/mutations";
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 import { useBusinessBySlug } from "@/domains/business/queries";
+import { ApiError } from "@/domains/business/queries/api-client";
 import type { BusinessPublic, Product, Service } from "@/domains/business/schemas";
 import { Button } from "@/shared/components/ui/button";
 import { ScrollToTopButton } from "@/shared/components/scroll-to-top-button";
@@ -41,7 +41,6 @@ export function DashboardPageWorkspaceContent({
   const t = useTranslations("dashboard");
   const tPages = useTranslations("dashboard.pages");
   const tWs = useTranslations("dashboard.pages.workspace");
-  const tLimits = useTranslations("dashboard.limits");
   const router = useRouter();
   const { data: user, isLoading: sessionLoading } = useCurrentUser();
   const {
@@ -49,7 +48,7 @@ export function DashboardPageWorkspaceContent({
     demoPageClaimStatus,
     isLoading: workspaceLoading,
     refetch,
-    subscription,
+    pageLimits,
   } = useDashboardWorkspace();
   const { data: business, isLoading, error } = useBusinessBySlug(slug, {
     initialData: initialBusiness,
@@ -75,7 +74,7 @@ export function DashboardPageWorkspaceContent({
     setPreviewBannerSession(demoPreviewSession);
     setPreviewBannerExpanded(demoPreviewSession != null);
   }
-  const canClaimDemo = subscription?.canCreateBusiness ?? true;
+  const canClaimDemo = pageLimits.canCreateBusiness;
 
   useEffect(() => {
     if (!isDemoPreview) return;
@@ -156,29 +155,13 @@ export function DashboardPageWorkspaceContent({
   }
 
   async function handleClaimDemo() {
-    if (!canClaimDemo) {
-      toast.error(tLimits("businesses"), {
-        action: {
-          label: tLimits("upgradeCta"),
-          onClick: () => router.push("/pricing"),
-        },
-      });
-      return;
-    }
-
     try {
       await claimDemo.mutateAsync();
       await refetch();
       toast.success(tWs("claimDemoSuccess"));
     } catch (err) {
-      const limitCode = getOwnerLimitCodeFromError(err);
-      if (limitCode === "OWNER_LIMIT_BUSINESSES") {
-        toast.error(tLimits("businesses"), {
-          action: {
-            label: tLimits("upgradeCta"),
-            onClick: () => router.push("/pricing"),
-          },
-        });
+      if (err instanceof ApiError && err.code === "OWNER_LIMIT_BUSINESSES") {
+        toast.error(t("limits.businesses", { limit: err.limit ?? pageLimits.maxBusinesses }));
         return;
       }
       const message = err instanceof Error ? err.message : "";

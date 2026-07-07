@@ -12,8 +12,6 @@ import {
 } from "@/domains/business/components/dashboard-sidebar-hover-label";
 import { getProfileDisplayName } from "@/domains/auth/profile-display";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
-import { resolveSubscriptionTier } from "@/domains/auth/subscription-tier";
-import { resolveUserRoleFromPublicUser } from "@/domains/auth/user-role";
 import { Button } from "@/shared/components/ui/button";
 import { Link } from "@/shared/i18n/navigation";
 import { cn } from "@/shared/lib/utils";
@@ -32,7 +30,6 @@ export function DashboardSidebarUserMenu({
   onNavigate,
 }: DashboardSidebarUserMenuProps) {
   const t = useTranslations("dashboard.layout");
-  const tSubscription = useTranslations("dashboard.layout.subscription");
   const { data: user, isLoading } = useCurrentUser();
 
   if (isLoading || !user) {
@@ -41,14 +38,8 @@ export function DashboardSidebarUserMenu({
 
   const displayName =
     getProfileDisplayName(user) || t("userMenu.unnamedAccount");
-  const role = resolveUserRoleFromPublicUser(user);
   const accountEmail = user.email?.trim() ?? "";
-  const tier = resolveSubscriptionTier(user);
-  const displayTier = tier === "pro_plus" ? "pro" : tier;
-  const subtitle =
-    role === "client"
-      ? accountEmail
-      : tSubscription(displayTier);
+  const subtitle = accountEmail;
 
   const openMenuLabel = t("userMenu.openMenu");
 

@@ -7,19 +7,19 @@ const accessMocks = vi.hoisted(() => ({
 const domainMocks = vi.hoisted(() => ({
   listBusinessesOwnedByUser: vi.fn(),
   getDemoPageClaimStatus: vi.fn(),
-  getOrCreateUserProfile: vi.fn(),
-  enforceSingleActivePageForFreeTier: vi.fn(),
 }));
 
-const guardMocks = vi.hoisted(() => ({
-  getOwnerSubscriptionForMine: vi.fn(),
+const profileMocks = vi.hoisted(() => ({
+  getOrCreateUserProfile: vi.fn(),
+  readRoleFromUserMetadata: vi.fn(),
+}));
+
+const sessionMocks = vi.hoisted(() => ({
+  getSessionUser: vi.fn(),
 }));
 
 vi.mock("@/app/api/_lib/business-access-auth", () => ({
   requireSessionUser: accessMocks.requireSessionUser,
-}));
-vi.mock("@/app/api/_lib/owner-subscription-guards", () => ({
-  getOwnerSubscriptionForMine: guardMocks.getOwnerSubscriptionForMine,
 }));
 vi.mock("@/domains/business/server/ownership", () => ({
   listBusinessesOwnedByUser: domainMocks.listBusinessesOwnedByUser,
@@ -27,10 +27,11 @@ vi.mock("@/domains/business/server/ownership", () => ({
   CLAIMABLE_DEMO_SLUG: "demo-cafe",
 }));
 vi.mock("@/domains/auth/server/user-profile", () => ({
-  getOrCreateUserProfile: domainMocks.getOrCreateUserProfile,
+  getOrCreateUserProfile: profileMocks.getOrCreateUserProfile,
+  readRoleFromUserMetadata: profileMocks.readRoleFromUserMetadata,
 }));
-vi.mock("@/domains/business/server/page-active", () => ({
-  enforceSingleActivePageForFreeTier: domainMocks.enforceSingleActivePageForFreeTier,
+vi.mock("@/domains/auth/server/get-session-user", () => ({
+  getSessionUser: sessionMocks.getSessionUser,
 }));
 
 import { GET } from "./route";
@@ -42,17 +43,16 @@ describe("GET /api/businesses/mine", () => {
       ok: true,
       userId: "user-1",
     });
-    domainMocks.getOrCreateUserProfile.mockResolvedValue({
-      userId: "user-1",
-      role: "owner",
-      subscriptionTier: "free",
-      createdAt: "",
-      updatedAt: "",
-    });
     domainMocks.listBusinessesOwnedByUser.mockResolvedValue([]);
-    domainMocks.getDemoPageClaimStatus.mockResolvedValue("unclaimed");
-    guardMocks.getOwnerSubscriptionForMine.mockResolvedValue({ tier: "free" });
-    domainMocks.enforceSingleActivePageForFreeTier.mockResolvedValue(undefined);
+    domainMocks.getDemoPageClaimStatus.mockResolvedValue("available");
+    sessionMocks.getSessionUser.mockResolvedValue({
+      id: "user-1",
+      user_metadata: { role: "owner" },
+    });
+    profileMocks.readRoleFromUserMetadata.mockReturnValue("owner");
+    profileMocks.getOrCreateUserProfile.mockResolvedValue({
+      role: "owner",
+    });
   });
 
   test("returns 401 without session", async () => {
@@ -64,19 +64,28 @@ describe("GET /api/businesses/mine", () => {
     expect(response.status).toBe(401);
   });
 
-  test("returns owned businesses", async () => {
+  test("returns owned businesses and page limits", async () => {
+    domainMocks.listBusinessesOwnedByUser.mockResolvedValue([
+      { businessId: 1, slug: "cafe-a", name: "Cafe A", pageActive: true },
+      { businessId: 2, slug: "cafe-b", name: "Cafe B", pageActive: true },
+    ]);
     const response = await GET();
     expect(response.status).toBe(200);
-    const body = (await response.json()) as { businesses: unknown[] };
+    const body = (await response.json()) as {
+      businesses: unknown[];
+      pageLimits: {
+        maxBusinesses: number;
+        ownedBusinesses: number;
+        canCreateBusiness: boolean;
+      };
+    };
     expect(Array.isArray(body.businesses)).toBe(true);
-  });
-
-  test("enforces single active page for free-tier owners", async () => {
-    const response = await GET();
-    expect(response.status).toBe(200);
-    expect(domainMocks.enforceSingleActivePageForFreeTier).toHaveBeenCalledWith(
-      "user-1",
-    );
+    expect(body.pageLimits).toEqual({
+      maxBusinesses: 2,
+      ownedBusinesses: 2,
+      canCreateBusiness: false,
+    });
+    expect(body).not.toHaveProperty("subscription");
   });
 
   test("returns 500 when loading fails", async () => {

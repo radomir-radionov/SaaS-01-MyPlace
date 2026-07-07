@@ -11,7 +11,6 @@ const mocks = vi.hoisted(() => ({
   upsertUserProfile: vi.fn(),
   updateAuthUserProfileMetadata: vi.fn(),
   updateAuthUserMetadata: vi.fn(),
-  syncActivePagesForSubscriptionTier: vi.fn(),
   toPublicUser: vi.fn(),
 }));
 
@@ -36,9 +35,6 @@ vi.mock("@/domains/auth/server/profile-metadata", () => ({
 }));
 vi.mock("@/domains/auth/server/public-user", () => ({
   toPublicUser: mocks.toPublicUser,
-}));
-vi.mock("@/domains/business/server/page-active", () => ({
-  syncActivePagesForSubscriptionTier: mocks.syncActivePagesForSubscriptionTier,
 }));
 
 import { PATCH } from "./route";
@@ -124,31 +120,11 @@ describe("PATCH /api/auth/profile", () => {
     expect(mocks.upsertUserProfile).toHaveBeenCalled();
   });
 
-  test("forbids subscription tier changes for clients", async () => {
+  test("rejects unknown subscription tier field", async () => {
     const response = await PATCH(
       nextJsonRequest("/api/auth/profile", "PATCH", { subscriptionTier: "pro" }),
     );
-    expect(response.status).toBe(403);
-  });
-
-  test("forbids direct subscription tier changes for owners", async () => {
-    mocks.readRoleFromUserMetadata.mockReturnValue("owner");
-    mocks.getOrCreateUserProfile.mockResolvedValue({
-      userId: "user-1",
-      role: "owner",
-      subscriptionTier: "free",
-      createdAt: "",
-      updatedAt: "",
-    });
-    mocks.upsertUserProfile.mockResolvedValue(undefined);
-    mocks.syncActivePagesForSubscriptionTier.mockResolvedValue(undefined);
-
-    const response = await PATCH(
-      nextJsonRequest("/api/auth/profile", "PATCH", { subscriptionTier: "pro" }),
-    );
-    expect(response.status).toBe(403);
-    expect(mocks.upsertUserProfile).not.toHaveBeenCalled();
-    expect(mocks.syncActivePagesForSubscriptionTier).not.toHaveBeenCalled();
+    expect(response.status).toBe(400);
   });
 
   test("returns 400 when metadata update fails", async () => {
@@ -179,5 +155,4 @@ describe("PATCH /api/auth/profile", () => {
     );
     expect(response.status).toBe(500);
   });
-
 });

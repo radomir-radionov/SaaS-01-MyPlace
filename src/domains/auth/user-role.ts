@@ -1,8 +1,6 @@
 import type { UserRole } from "@/domains/auth/schemas/user-profile";
 import { readRoleFromUserMetadata } from "@/domains/auth/read-role-from-user-metadata";
 import type { PublicUser } from "@/domains/auth/types/public-user";
-import { isOwnerProTier } from "@/domains/auth/owner-subscription-limits";
-import { resolveSubscriptionTier } from "@/domains/auth/subscription-tier";
 
 export type { UserRole };
 
@@ -35,21 +33,13 @@ export function canEditCatalog(user: PublicUser | null | undefined): boolean {
   return role === "owner" || role === "admin";
 }
 
-/** Seller overview dashboard — Pro owners and platform admins. */
+/** Seller overview dashboard — owners and platform admins. */
 export function canAccessOwnerOverview(
   user: PublicUser | null | undefined,
 ): boolean {
   if (user == null) return false;
   if (user.role === "admin") return true;
-  if (user.role !== "owner") return false;
-  return isOwnerProTier(resolveSubscriptionTier(user));
-}
-
-/** @deprecated Use canAccessOwnerOverview for tier-gated overview; kept for admin shell. */
-export function hasSellerOverviewAccess(
-  user: PublicUser | null | undefined,
-): boolean {
-  return canAccessOwnerOverview(user);
+  return user.role === "owner";
 }
 
 /**
@@ -117,26 +107,4 @@ export function canAccessMessages(
 ): boolean {
   if (user == null) return false;
   return user.role === "client" || user.role === "owner";
-}
-
-/** Change subscription plan on pricing / profile (signed-in owner only). */
-export function canSubscribe(
-  user: PublicUser | null | undefined,
-): boolean {
-  return user != null && user.role === "owner";
-}
-
-/** Pricing page and nav — clients use free features only; owners/admins/guests may view seller pricing. */
-export function canAccessPricing(
-  user: PublicUser | null | undefined,
-): boolean {
-  if (user == null) return true;
-  return resolveUserRoleFromPublicUser(user) !== "client";
-}
-
-/** Account has a `profiles.subscription_tier` row (client and owner; not guest/admin). */
-export function hasSubscriptionProduct(
-  user: PublicUser | null | undefined,
-): boolean {
-  return user != null && (user.role === "client" || user.role === "owner");
 }

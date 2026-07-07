@@ -5,7 +5,7 @@ import {
   requireOwnerRole,
   requireSessionUser,
 } from "@/app/api/_lib/business-access-auth";
-import { requireOwnerWithinBusinessLimit } from "@/app/api/_lib/owner-subscription-guards";
+import { requireOwnerWithinPageLimit } from "@/app/api/_lib/owner-page-limit";
 import { revalidateBusinessPublicPages } from "@/shared/lib/revalidation/public-catalog";
 import { z } from "zod";
 
@@ -20,11 +20,11 @@ export async function POST(request: NextRequest) {
       return Response.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const limitCheck = await requireOwnerWithinBusinessLimit(
+    const pageLimit = await requireOwnerWithinPageLimit(
       session.userId,
       ownerCheck.role,
     );
-    if (!limitCheck.ok) return limitCheck.response;
+    if (!pageLimit.ok) return pageLimit.response;
 
     const body = await request.json();
     const validatedData = insertBusinessSchema.parse(body);
