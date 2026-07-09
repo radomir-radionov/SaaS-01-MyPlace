@@ -87,6 +87,12 @@ export async function MonetizationPageContent() {
               </div>
             ) : null}
 
+            {showCards ? (
+              <p className="mt-4 text-xs leading-relaxed text-muted-foreground">
+                {tDonation("disclaimer")}
+              </p>
+            ) : null}
+
             <div className="mt-6 flex w-full flex-col items-center gap-2">
               <Button
                 variant={showCards ? "outline" : "gradient"}

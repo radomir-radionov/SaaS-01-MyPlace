@@ -4,6 +4,7 @@ import {
   nextParamToAppHref,
   sanitizeNextPath,
 } from "@/shared/i18n/auth-paths";
+import { createFormTimingToken } from "@/shared/lib/abuse/form-timing";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -30,10 +31,12 @@ function nextHrefFromSearchParams(searchParams: SearchParams, locale: string) {
 export default async function SignUpPage({ params, searchParams }: Props) {
   const { locale } = await params;
   const resolvedSearchParams = await searchParams;
+  const formToken = createFormTimingToken();
 
   return (
     <SignUpFormClient
       nextHref={nextHrefFromSearchParams(resolvedSearchParams, locale)}
+      formToken={formToken}
     />
   );
 }

@@ -17,6 +17,8 @@ describe("signUpSchema", () => {
       locale: "en",
       accountKind: "client",
       acceptedPrivacyPolicy: true,
+      acceptedTermsOfService: true,
+      formToken: "token",
     });
     expect(result.success).toBe(true);
   });
@@ -29,8 +31,24 @@ describe("signUpSchema", () => {
       locale: "ru",
       accountKind: "owner",
       acceptedPrivacyPolicy: true,
+      acceptedTermsOfService: true,
+      formToken: "token",
     });
     expect(result.success).toBe(true);
+  });
+
+  test("rejects sign-up without form token", () => {
+    expect(
+      signUpSchema.safeParse({
+        name: "Alex",
+        email: "alex@example.com",
+        password: "password123",
+        locale: "en",
+        accountKind: "client",
+        acceptedPrivacyPolicy: true,
+        acceptedTermsOfService: true,
+      }).success,
+    ).toBe(false);
   });
 
   test("rejects sign-up without privacy consent", () => {
@@ -45,6 +63,19 @@ describe("signUpSchema", () => {
     ).toBe(false);
   });
 
+  test("rejects sign-up without terms acceptance", () => {
+    expect(
+      signUpSchema.safeParse({
+        name: "Alex",
+        email: "alex@example.com",
+        password: "password123",
+        locale: "en",
+        accountKind: "client",
+        acceptedPrivacyPolicy: true,
+      }).success,
+    ).toBe(false);
+  });
+
   test("rejects short password and invalid email", () => {
     expect(
       signUpSchema.safeParse({
@@ -54,6 +85,7 @@ describe("signUpSchema", () => {
         locale: "en",
         accountKind: "client",
         acceptedPrivacyPolicy: true,
+        acceptedTermsOfService: true,
       }).success,
     ).toBe(false);
   });
@@ -67,6 +99,7 @@ describe("signUpSchema", () => {
         locale: "en",
         accountKind: "client",
         acceptedPrivacyPolicy: true,
+        acceptedTermsOfService: true,
       }).success,
     ).toBe(false);
   });
@@ -99,11 +132,12 @@ describe("signInGoogleSchema", () => {
     ).toBe(true);
   });
 
-  test("accepts optional privacy consent for sign-up OAuth", () => {
+  test("accepts optional privacy and terms consent for sign-up OAuth", () => {
     expect(
       signInGoogleSchema.safeParse({
         locale: "ru",
         acceptedPrivacyPolicy: true,
+        acceptedTermsOfService: true,
       }).success,
     ).toBe(true);
   });

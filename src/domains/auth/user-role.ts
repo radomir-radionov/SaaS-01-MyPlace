@@ -19,16 +19,23 @@ export function accountKindFromPublicUser(
   return resolveUserRoleFromPublicUser(user) === "owner" ? "owner" : "client";
 }
 
+/** True when the signed-in profile is banned from writes. */
+export function isBannedUser(user: PublicUser | null | undefined): boolean {
+  return user?.status === "banned";
+}
+
 /** True when the sidebar should show owner routes such as My page. */
 export function hasOwnerNavAccess(
   user: PublicUser | null | undefined,
 ): boolean {
+  if (isBannedUser(user)) return false;
   const role = resolveUserRoleFromPublicUser(user);
   return role === "owner";
 }
 
 /** True when the user can edit catalog (services/products) somewhere. */
 export function canEditCatalog(user: PublicUser | null | undefined): boolean {
+  if (isBannedUser(user)) return false;
   const role = resolveUserRoleFromPublicUser(user);
   return role === "owner" || role === "admin";
 }
@@ -37,7 +44,7 @@ export function canEditCatalog(user: PublicUser | null | undefined): boolean {
 export function canAccessOwnerOverview(
   user: PublicUser | null | undefined,
 ): boolean {
-  if (user == null) return false;
+  if (user == null || isBannedUser(user)) return false;
   if (user.role === "admin") return true;
   return user.role === "owner";
 }
@@ -65,7 +72,7 @@ export function isGuestUser(
 export function canSubmitReview(
   user: PublicUser | null | undefined,
 ): boolean {
-  if (user == null) return false;
+  if (user == null || isBannedUser(user)) return false;
   return user.role === "client" || user.role === "owner";
 }
 
@@ -73,7 +80,7 @@ export function canSubmitReview(
 export function canFollowBusiness(
   user: PublicUser | null | undefined,
 ): boolean {
-  if (user == null) return false;
+  if (user == null || isBannedUser(user)) return false;
   return user.role === "client" || user.role === "owner";
 }
 
@@ -81,7 +88,7 @@ export function canFollowBusiness(
 export function canAddToFavorites(
   user: PublicUser | null | undefined,
 ): boolean {
-  if (user == null) return false;
+  if (user == null || isBannedUser(user)) return false;
   return user.role === "client" || user.role === "owner";
 }
 
@@ -89,7 +96,7 @@ export function canAddToFavorites(
 export function canAddToRequest(
   user: PublicUser | null | undefined,
 ): boolean {
-  if (user == null) return false;
+  if (user == null || isBannedUser(user)) return false;
   return user.role === "client" || user.role === "owner";
 }
 
@@ -97,7 +104,7 @@ export function canAddToRequest(
 export function canSendMessage(
   user: PublicUser | null | undefined,
 ): boolean {
-  if (user == null) return false;
+  if (user == null || isBannedUser(user)) return false;
   return user.role === "client" || user.role === "owner";
 }
 

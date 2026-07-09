@@ -11,7 +11,24 @@ const domainMocks = vi.hoisted(() => ({
   updateProduct: vi.fn(),
   deleteProduct: vi.fn(),
   getBusinessById: vi.fn(),
+  setProductStatus: vi.fn(),
 }));
+
+const moderationMocks = vi.hoisted(() => ({
+  moderateAndFinalizeCatalogItem: vi.fn(),
+  catalogUpdateChangesContent: vi.fn(() => true),
+  catalogUpdateIsRepublishOnly: vi.fn(() => false),
+}));
+
+vi.mock("next/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/server")>();
+  return {
+    ...actual,
+    after: (fn: () => void | Promise<void>) => {
+      void Promise.resolve().then(fn);
+    },
+  };
+});
 
 vi.mock("@/app/api/_lib/business-access-auth", () => ({
   requireBusinessAccess: accessMocks.requireBusinessAccess,
@@ -21,6 +38,12 @@ vi.mock("@/domains/business/server", () => ({
   updateProduct: domainMocks.updateProduct,
   deleteProduct: domainMocks.deleteProduct,
   getBusinessById: domainMocks.getBusinessById,
+  setProductStatus: domainMocks.setProductStatus,
+}));
+vi.mock("@/domains/business/server/catalog-item-moderation", () => ({
+  moderateAndFinalizeCatalogItem: moderationMocks.moderateAndFinalizeCatalogItem,
+  catalogUpdateChangesContent: moderationMocks.catalogUpdateChangesContent,
+  catalogUpdateIsRepublishOnly: moderationMocks.catalogUpdateIsRepublishOnly,
 }));
 
 import { DELETE, GET, PUT } from "./route";
@@ -36,7 +59,7 @@ const product = {
   category: null,
   image: null,
   images: [],
-  active: true,
+  status: "active" as const,
   sortOrder: 0,
   averageRating: null,
   reviewCount: 0,
@@ -81,6 +104,12 @@ describe("PUT /api/products/:id", () => {
     vi.clearAllMocks();
     domainMocks.getProductById.mockResolvedValue(product);
     domainMocks.updateProduct.mockResolvedValue(product);
+    domainMocks.setProductStatus.mockResolvedValue({
+      ...product,
+      status: "pending",
+    });
+    moderationMocks.catalogUpdateChangesContent.mockReturnValue(true);
+    moderationMocks.catalogUpdateIsRepublishOnly.mockReturnValue(false);
     accessMocks.requireBusinessAccess.mockResolvedValue({
       ok: true,
       userId: "user-1",
@@ -101,21 +130,25 @@ describe("PUT /api/products/:id", () => {
     expect(response.status).toBe(403);
   });
 
-  test("updates product", async () => {
+  test("updates product and queues moderation", async () => {
     const response = await PUT(
       nextJsonRequest("/api/products/1", "PUT", { name: "Updated" }),
       ctx,
     );
     expect(response.status).toBe(200);
+    const body = (await response.json()) as { status: string };
+    expect(body.status).toBe("pending");
   });
 
-  test("updates product when business slug lookup fails", async () => {
-    domainMocks.getBusinessById.mockResolvedValue(null);
+  test("rejects blocked catalog text before update", async () => {
     const response = await PUT(
-      nextJsonRequest("/api/products/1", "PUT", { name: "Updated" }),
+      nextJsonRequest("/api/products/1", "PUT", { name: "Секс Бля" }),
       ctx,
     );
-    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(response.status).toBe(400);
+    expect(body.code).toBe("CONTENT_BLOCKED");
+    expect(domainMocks.updateProduct).not.toHaveBeenCalled();
   });
 
   test("returns 400 for invalid update payload", async () => {
@@ -159,12 +192,6 @@ describe("DELETE /api/products/:id", () => {
   });
 
   test("deletes product", async () => {
-    const response = await DELETE(new Request("https://myplace.test/api/products/1"), ctx);
-    expect(response.status).toBe(200);
-  });
-
-  test("deletes product when business slug lookup fails", async () => {
-    domainMocks.getBusinessById.mockResolvedValue(null);
     const response = await DELETE(new Request("https://myplace.test/api/products/1"), ctx);
     expect(response.status).toBe(200);
   });

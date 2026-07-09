@@ -2,6 +2,10 @@ import { NextRequest } from "next/server";
 import { updateReviewBodySchema } from "@/domains/business/schemas";
 import { requireShopperRole } from "@/app/api/_lib/business-access-auth";
 import {
+  assertReviewImageUrlsAllowed,
+  INVALID_REVIEW_IMAGE_URL_ERROR,
+} from "@/domains/business/review-image-constants";
+import {
   getBusinessById,
   REVIEW_EDIT_EXPIRED_ERROR,
   REVIEW_FORBIDDEN_ERROR,
@@ -9,6 +13,10 @@ import {
   updateReviewForBusiness,
 } from "@/domains/business/server";
 import { revalidateBusinessPublicPages } from "@/shared/lib/revalidation/public-catalog";
+import {
+  assertTextAllowed,
+  contentModerationErrorResponse,
+} from "@/shared/lib/moderation";
 import { z } from "zod";
 
 type RouteContext = { params: Promise<{ id: string; reviewId: string }> };
@@ -32,6 +40,11 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
 
     const body = await request.json();
     const data = updateReviewBodySchema.parse(body);
+    assertReviewImageUrlsAllowed(data.imageUrls, businessId);
+    await assertTextAllowed({
+      surface: "review",
+      fields: [{ name: "review comment", text: data.comment }],
+    });
     const review = await updateReviewForBusiness(
       businessId,
       reviewId,
@@ -47,6 +60,18 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         { status: 400 },
       );
     }
+    if (
+      error instanceof Error &&
+      error.message === INVALID_REVIEW_IMAGE_URL_ERROR
+    ) {
+      return Response.json(
+        {
+          error:
+            "Review images must be uploaded through MyPlace (invalid image URL).",
+        },
+        { status: 400 },
+      );
+    }
     if (error instanceof Error && error.message === REVIEW_NOT_FOUND_ERROR) {
       return Response.json({ error: "Review not found" }, { status: 404 });
     }
@@ -59,6 +84,8 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
         { status: 403 },
       );
     }
+    const moderationResponse = contentModerationErrorResponse(error);
+    if (moderationResponse) return moderationResponse;
     return Response.json({ error: "Failed to update review" }, { status: 500 });
   }
 }

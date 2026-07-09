@@ -1,5 +1,5 @@
 import { requireShopperRole } from "@/app/api/_lib/business-access-auth";
-import { extForReviewImageMime } from "@/domains/business/review-image-constants";
+import { REVIEW_IMAGE_MAX_BYTES } from "@/domains/business/review-image-constants";
 import {
   getBusinessById,
   uploadReviewImage,
@@ -9,6 +9,11 @@ import {
   assertImageAllowed,
   contentModerationErrorResponse,
 } from "@/shared/lib/moderation";
+import { enforceImageUploadRateLimits } from "@/shared/lib/abuse/content-abuse-guards";
+import {
+  INVALID_IMAGE_BYTES_ERROR,
+  assertSafeImageBuffer,
+} from "@/shared/lib/uploads/image-bytes";
 
 export const runtime = "nodejs";
 
@@ -18,6 +23,13 @@ export async function POST(request: Request, context: RouteContext) {
   try {
     const shopperCheck = await requireShopperRole();
     if (!shopperCheck.ok) return shopperCheck.response;
+
+    const rateLimited = await enforceImageUploadRateLimits(
+      request,
+      shopperCheck.userId,
+      "review",
+    );
+    if (rateLimited) return rateLimited;
 
     const { id } = await context.params;
     const businessId = parseInt(id, 10);
@@ -50,22 +62,21 @@ export async function POST(request: Request, context: RouteContext) {
       return Response.json({ error: "Missing file field" }, { status: 400 });
     }
 
-    const mime = file.type || "application/octet-stream";
-    if (!extForReviewImageMime(mime)) {
-      return Response.json(
-        { error: "Only JPEG, PNG, or WebP images are allowed" },
-        { status: 400 },
-      );
+    if (file.size > REVIEW_IMAGE_MAX_BYTES) {
+      return Response.json({ error: "Image must be 5 MB or smaller" }, { status: 400 });
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
+    const safe = assertSafeImageBuffer(buffer, {
+      claimedMime: file.type,
+    });
     await assertImageAllowed({
       surface: "review",
-      image: { buffer, mime },
+      image: { buffer, mime: safe.mime },
     });
     const publicUrl = await uploadReviewImage(supabase, businessId, {
       buffer,
-      mime,
+      mime: safe.mime,
       size: file.size,
     });
 
@@ -75,7 +86,10 @@ export async function POST(request: Request, context: RouteContext) {
     if (message === "IMAGE_TOO_LARGE") {
       return Response.json({ error: "Image must be 5 MB or smaller" }, { status: 400 });
     }
-    if (message === "INVALID_IMAGE_TYPE") {
+    if (
+      message === "INVALID_IMAGE_TYPE" ||
+      message === INVALID_IMAGE_BYTES_ERROR
+    ) {
       return Response.json(
         { error: "Only JPEG, PNG, or WebP images are allowed" },
         { status: 400 },

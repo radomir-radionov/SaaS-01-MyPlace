@@ -1,0 +1,26 @@
+{
+  "report": "Report",
+  "reportTitle": "Report content",
+  "reportDescription": "Tell us what is wrong. Our team will review this report.",
+  "reportReasonLabel": "Reason",
+  "reportDetailsLabel": "Additional details (optional)",
+  "reportDetailsPlaceholder": "Describe what concerns you…",
+  "reportSubmit": "Submit report",
+  "reportSubmitting": "Submitting…",
+  "reportCancel": "Cancel",
+  "reportSuccess": "Thanks — we received your report.",
+  "reportError": "Could not submit your report. Please try again.",
+  "reportSignInRequired": "Sign in to report content.",
+  "reportSignInCta": "Sign in",
+  "reportBusinessPage": "Report this page",
+  "reportMessage": "Report message",
+  "reportCatalogItem": "Complain",
+  "reportUser": "Complain about user",
+  "reasons": {
+    "spam": "Spam or misleading",
+    "fraud": "Fraud or scam",
+    "illegal": "Illegal or prohibited content",
+    "harassment": "Harassment or abuse",
+    "other": "Other"
+  }
+}

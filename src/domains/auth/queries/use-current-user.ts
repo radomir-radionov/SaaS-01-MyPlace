@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 
 import { useAuthSnapshot } from "@/domains/auth/components/auth-snapshot-provider";
+import { normalizeAuthMeCache } from "@/domains/auth/queries/auth-me-cache";
 import { meQueryOptions } from "@/domains/auth/queries/me-query-options";
 import type { PublicUser } from "@/domains/auth/types/public-user";
 
@@ -16,18 +17,23 @@ export function useCurrentUser() {
   );
   const query = useQuery(options);
 
-  const hasQueryData = query.data !== undefined;
+  const cachedMe = normalizeAuthMeCache(query.data);
+  const hasQueryData = cachedMe !== undefined;
   const hasSignedInSnapshot = hydratedFromServer && snapshot?.user != null;
   const hasKnownSession = hasQueryData || hasSignedInSnapshot;
   const data: PublicUser | null | undefined = hasQueryData
-    ? query.data
+    ? cachedMe.user
     : hasSignedInSnapshot
       ? snapshot?.user
       : undefined;
+  const needsPrivacyConsent = hasQueryData
+    ? cachedMe.needsPrivacyConsent
+    : false;
 
   return {
     ...query,
     data,
+    needsPrivacyConsent,
     /** True only when session is still unknown (no RSC hint and no cache). */
     isSessionLoading: !hasKnownSession && query.isPending,
     isLoading: !hasKnownSession && query.isPending,

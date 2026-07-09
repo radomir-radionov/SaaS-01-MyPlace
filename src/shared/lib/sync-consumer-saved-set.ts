@@ -63,14 +63,21 @@ export async function syncPersistedSetWithServer({
 }: SyncPersistedSetWithServerOptions): Promise<void> {
   const generation = ++syncGeneration;
 
-  const localSnapshot = store.getSnapshot();
+  const localSnapshotAtStart = store.getSnapshot();
   const remotePayload = await fetchAPI<Record<string, string[]>>(
     endpoint,
     { method: "GET" },
   );
   if (generation !== syncGeneration) return;
 
-  const remoteKeys = remotePayload[bodyKey] ?? [];
+  // Re-read after await — local removals must not be re-merged from remote.
+  const localSnapshot = store.getSnapshot();
+  const removedDuringSync = new Set(
+    [...localSnapshotAtStart].filter((key) => !localSnapshot.has(key)),
+  );
+  const remoteKeys = (remotePayload[bodyKey] ?? []).filter(
+    (key) => !removedDuringSync.has(key),
+  );
   let merged = mergeConsumerKeySets({
     localKeys: localSnapshot,
     remoteKeys,
@@ -94,6 +101,8 @@ export async function syncPersistedSetWithServer({
     merged = saved[bodyKey] ?? merged;
   }
 
+  if (generation !== syncGeneration) return;
+
   if (needsLocalReplace || needsUpload) {
     store.replace(new Set(merged));
   }
@@ -110,6 +119,9 @@ export function schedulePersistedSetServerSync(
 export function pushPersistedSetToServer(
   options: SyncPersistedSetWithServerOptions,
 ): void {
+  // Invalidate in-flight pull/merge so a stale GET cannot re-add removed values.
+  syncGeneration += 1;
+
   const snapshot = options.store.getSnapshot();
   const values = options.sortMerged
     ? options.sortMerged([...snapshot])

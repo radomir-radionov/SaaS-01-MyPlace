@@ -19,6 +19,7 @@ import {
   CONVERSATIONS_POLL_IDLE_MS,
   useConversations,
 } from "@/domains/chat/queries";
+import { AccountBannedBanner } from "@/domains/auth/components/account-banned-banner";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { Button } from "@/shared/components/ui/button";
 import { DashboardSidebarAuth } from "@/domains/business/components/dashboard-sidebar-auth";
@@ -706,7 +707,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
           "min-w-0 flex-1",
           isFullHeightWorkspace(pathname)
             ? "flex h-svh max-h-svh min-h-0 flex-col overflow-hidden"
-            : "min-h-screen",
+            : "flex min-h-screen flex-col",
         )}
       >
         <div
@@ -774,13 +775,14 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
               ? "flex min-h-0 flex-1 flex-col px-3 pb-4 pt-0 sm:px-4 md:px-5 md:pb-6 md:pt-0 lg:px-6"
               : isRequestsWorkspace(pathname)
                 ? "flex min-h-0 flex-1 flex-col p-0"
-                : "px-3 py-4 sm:px-4 md:px-5 md:py-6 lg:px-6",
+                : "flex-1 px-3 py-4 sm:px-4 md:px-5 md:py-6 lg:px-6",
           )}
         >
+          <AccountBannedBanner />
           {children}
         </div>
         {!isFullHeightWorkspace(pathname) ? (
-          <SiteLegalFooter compact className="shrink-0" />
+          <SiteLegalFooter compact className="mt-auto shrink-0" />
         ) : null}
       </main>
     </div>

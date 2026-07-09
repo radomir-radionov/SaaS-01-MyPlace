@@ -16,7 +16,7 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, X } from "lucide-react";
+import { GripVertical, Trash2 } from "lucide-react";
 
 import type { CatalogKind } from "@/domains/business/hooks/use-dashboard-page-catalog-edit";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
@@ -221,7 +221,7 @@ function SortableSecondaryImageSlot({
           disabled={disabled}
           aria-label={removeLabel}
         >
-          <X className="h-3.5 w-3.5" aria-hidden />
+          <Trash2 className="size-3.5" aria-hidden />
         </button>
       ) : null}
     </div>

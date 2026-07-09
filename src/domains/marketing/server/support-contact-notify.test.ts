@@ -2,8 +2,10 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 import {
   DEFAULT_SUPPORT_CONTACT_TO_EMAIL,
+  buildContentReportEmailText,
   buildSupportContactEmailText,
   getSupportContactToEmail,
+  sendContentReportNotification,
   sendSupportContactNotification,
 } from "./support-contact-notify";
 
@@ -74,5 +76,36 @@ describe("support-contact-notify", () => {
     });
 
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("builds content report notification body", () => {
+    const text = buildContentReportEmailText({
+      messageId: 99,
+      fromEmail: "reporter@example.com",
+      message: "Reported spam profile",
+      locale: "ru",
+    });
+
+    expect(text).toContain("content report");
+    expect(text).toContain("Message ID: 99");
+    expect(text).toContain("reporter@example.com");
+  });
+
+  test("sends content report email when configured", async () => {
+    vi.stubEnv("RESEND_API_KEY", "re_test_key");
+
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(JSON.stringify({ id: "email-2" }), { status: 200 }),
+    );
+
+    await sendContentReportNotification({
+      messageId: 42,
+      fromEmail: "reporter@example.com",
+      message: "formatted report",
+    });
+
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const body = JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body));
+    expect(body.subject).toBe("MyPlace report #42");
   });
 });

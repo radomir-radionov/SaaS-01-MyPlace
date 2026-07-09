@@ -14,6 +14,7 @@ vi.mock("@/domains/auth/server/get-session-user", () => ({
 
 vi.mock("@/domains/auth/server/user-profile", () => ({
   getOrCreateUserProfile: mocks.getOrCreateUserProfile,
+  getUserProfile: mocks.getOrCreateUserProfile,
   readRoleFromUserMetadata: mocks.readRoleFromUserMetadata,
 }));
 
@@ -26,6 +27,7 @@ vi.mock("@/domains/business/server/page-active", () => ({
 }));
 
 import {
+  requireActiveSessionUser,
   requireBusinessAccess,
   requireClientRole,
   requireOwnerRole,
@@ -47,6 +49,7 @@ function profile(role: "client" | "owner" | "admin") {
     userId: "user-1",
     role,
     subscriptionTier: "free" as const,
+    status: "active" as const,
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
   };
@@ -132,6 +135,45 @@ describe("requireShopperRole", () => {
     const result = await requireShopperRole();
     expect(result.ok).toBe(false);
   });
+
+  test("blocks banned profiles", async () => {
+    mocks.getOrCreateUserProfile.mockResolvedValue({
+      ...profile("client"),
+      status: "banned" as const,
+    });
+    const result = await requireShopperRole();
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.response.status).toBe(403);
+      const body = (await result.response.json()) as { code?: string };
+      expect(body.code).toBe("PROFILE_BANNED");
+    }
+  });
+});
+
+describe("requireActiveSessionUser", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getSessionUser.mockResolvedValue(sessionUser());
+    mocks.getOrCreateUserProfile.mockResolvedValue(profile("client"));
+  });
+
+  test("allows active profiles", async () => {
+    expect((await requireActiveSessionUser()).ok).toBe(true);
+  });
+
+  test("blocks banned profiles", async () => {
+    mocks.getOrCreateUserProfile.mockResolvedValue({
+      ...profile("client"),
+      status: "banned" as const,
+    });
+    const result = await requireActiveSessionUser();
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      const body = (await result.response.json()) as { code?: string };
+      expect(body.code).toBe("PROFILE_BANNED");
+    }
+  });
 });
 
 describe("requireBusinessAccess", () => {
@@ -140,6 +182,20 @@ describe("requireBusinessAccess", () => {
     mocks.getSessionUser.mockResolvedValue(sessionUser());
     mocks.isBusinessOwnedByUser.mockResolvedValue(true);
     mocks.isBusinessPageActive.mockResolvedValue(true);
+  });
+
+  test("mutate_catalog blocks banned profiles", async () => {
+    mocks.getOrCreateUserProfile.mockResolvedValue({
+      ...profile("owner"),
+      status: "banned" as const,
+    });
+    const result = await requireBusinessAccess(1, "mutate_catalog");
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.response.status).toBe(403);
+      const body = (await result.response.json()) as { code?: string };
+      expect(body.code).toBe("PROFILE_BANNED");
+    }
   });
 
   test("mutate_catalog allows admin without ownership", async () => {

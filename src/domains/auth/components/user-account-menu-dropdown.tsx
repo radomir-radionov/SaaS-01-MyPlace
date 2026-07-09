@@ -160,7 +160,6 @@ export function UserAccountMenuDropdown({
     signOut.mutate(undefined, {
       onSuccess: () => {
         onAfterSignOut?.();
-        router.replace("/");
         router.refresh();
       },
     });

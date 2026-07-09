@@ -12,8 +12,11 @@ export type NsfwPrediction = {
 const DEFAULT_PORN_THRESHOLD = 0.4;
 const DEFAULT_HENTAI_THRESHOLD = 0.4;
 const DEFAULT_SEXY_THRESHOLD = 0.3;
-/** Block when Porn + Sexy + Hentai together exceed this (borderline suggestive). */
-const DEFAULT_COMBINED_THRESHOLD = 0.5;
+/**
+ * Block when Porn + Sexy + Hentai together exceed this (borderline suggestive).
+ * 0.35 catches Mid-model false negatives like sheer clothing (~0.37 sum).
+ */
+const DEFAULT_COMBINED_THRESHOLD = 0.35;
 
 const NSFW_CATEGORY_BY_CLASS: Partial<Record<NsfwClassName, string>> = {
   Porn: "nsfw/porn",

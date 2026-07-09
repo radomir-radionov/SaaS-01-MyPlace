@@ -7,6 +7,10 @@ import {
 } from "@/app/api/_lib/business-access-auth";
 import { requireOwnerWithinPageLimit } from "@/app/api/_lib/owner-page-limit";
 import { revalidateBusinessPublicPages } from "@/shared/lib/revalidation/public-catalog";
+import {
+  assertTextAllowed,
+  contentModerationErrorResponse,
+} from "@/shared/lib/moderation";
 import { z } from "zod";
 
 export async function POST(request: NextRequest) {
@@ -28,6 +32,20 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const validatedData = insertBusinessSchema.parse(body);
+    await assertTextAllowed({
+      surface: "business",
+      fields: [
+        { name: "business name", text: validatedData.name },
+        { name: "business description", text: validatedData.description },
+        { name: "business category", text: validatedData.category },
+        { name: "business address", text: validatedData.address },
+        { name: "business hours", text: validatedData.businessHours },
+        ...(validatedData.socialLinks ?? []).map((link) => ({
+          name: "social link label",
+          text: link.name,
+        })),
+      ],
+    });
     const business = await createBusiness(validatedData, session.userId);
     revalidateBusinessPublicPages(business.slug, { includeHome: true });
     return Response.json(toBusinessPublic(business));
@@ -38,6 +56,8 @@ export async function POST(request: NextRequest) {
         { status: 400 }
       );
     }
+    const moderationResponse = contentModerationErrorResponse(error);
+    if (moderationResponse) return moderationResponse;
     return Response.json({ error: "Failed to create business" }, { status: 500 });
   }
 }

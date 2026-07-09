@@ -1,5 +1,6 @@
 export {
   forgotPasswordSchema,
+  privacyConsentSchema,
   signInGoogleSchema,
   signInPasswordSchema,
   signUpSchema,

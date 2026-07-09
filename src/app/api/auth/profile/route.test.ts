@@ -12,6 +12,7 @@ const mocks = vi.hoisted(() => ({
   updateAuthUserProfileMetadata: vi.fn(),
   updateAuthUserMetadata: vi.fn(),
   toPublicUser: vi.fn(),
+  assertTextAllowed: vi.fn(),
 }));
 
 vi.mock("next/headers", () => ({ cookies: mocks.cookies }));
@@ -36,6 +37,13 @@ vi.mock("@/domains/auth/server/profile-metadata", () => ({
 vi.mock("@/domains/auth/server/public-user", () => ({
   toPublicUser: mocks.toPublicUser,
 }));
+vi.mock("@/shared/lib/moderation", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/lib/moderation")>();
+  return {
+    ...actual,
+    assertTextAllowed: mocks.assertTextAllowed,
+  };
+});
 
 import { PATCH } from "./route";
 
@@ -59,11 +67,17 @@ describe("PATCH /api/auth/profile", () => {
       userId: "user-1",
       role: "client",
       subscriptionTier: "free",
+      status: "active",
       createdAt: "",
       updatedAt: "",
     });
     mocks.updateAuthUserProfileMetadata.mockResolvedValue({ user: authUser });
-    mocks.toPublicUser.mockReturnValue({ id: "user-1", role: "client" });
+    mocks.toPublicUser.mockReturnValue({
+      id: "user-1",
+      role: "client",
+      status: "active",
+    });
+    mocks.assertTextAllowed.mockResolvedValue(undefined);
   });
 
   test("returns 401 without session", async () => {
@@ -79,7 +93,40 @@ describe("PATCH /api/auth/profile", () => {
       nextJsonRequest("/api/auth/profile", "PATCH", { name: "Alex" }),
     );
     expect(response.status).toBe(200);
+    expect(mocks.assertTextAllowed).toHaveBeenCalledWith({
+      surface: "profile",
+      fields: [{ name: "display name", text: "Alex" }],
+    });
     expect(mocks.updateAuthUserProfileMetadata).toHaveBeenCalled();
+  });
+
+  test("rejects blocked display name", async () => {
+    const { ContentModerationError } = await import("@/shared/lib/moderation");
+    mocks.assertTextAllowed.mockRejectedValue(
+      new ContentModerationError({
+        reason: "local-policy",
+        surface: "profile",
+      }),
+    );
+    const response = await PATCH(
+      nextJsonRequest("/api/auth/profile", "PATCH", { name: "bad name" }),
+    );
+    expect(response.status).toBe(400);
+    expect(mocks.updateAuthUserProfileMetadata).not.toHaveBeenCalled();
+  });
+
+  test("returns 503 when moderation is unavailable", async () => {
+    const { ContentModerationUnavailableError } = await import(
+      "@/shared/lib/moderation"
+    );
+    mocks.assertTextAllowed.mockRejectedValue(
+      new ContentModerationUnavailableError("profile"),
+    );
+    const response = await PATCH(
+      nextJsonRequest("/api/auth/profile", "PATCH", { name: "Alex" }),
+    );
+    expect(response.status).toBe(503);
+    expect(mocks.updateAuthUserProfileMetadata).not.toHaveBeenCalled();
   });
 
   test("rejects empty patch body", async () => {

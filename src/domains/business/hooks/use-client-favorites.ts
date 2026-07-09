@@ -16,6 +16,12 @@ import {
   pushPersistedSetToServer,
   schedulePersistedSetServerSync,
 } from "@/shared/lib/sync-consumer-saved-set";
+import {
+  FAVORITE_ITEMS_OWNER_STORAGE_KEY,
+  isNewUserConsumerStorageCleanupWindow,
+  registerBrowserConsumerSavedStateReset,
+  resetConsumerStoreForUserChange,
+} from "@/shared/lib/user-scoped-consumer-storage";
 
 const LEGACY_STORAGE_KEY = "myplace-client-cart-items";
 const STORAGE_KEY = "myplace-client-favorite-items";
@@ -49,6 +55,10 @@ const favoritesStore = {
   },
 };
 
+registerBrowserConsumerSavedStateReset(() => {
+  favoritesStore.replace(new Set());
+});
+
 const FAVORITES_SYNC_OPTIONS = {
   store: favoritesStore,
   endpoint: "/consumer/favorites",
@@ -60,9 +70,8 @@ const FAVORITES_SYNC_OPTIONS = {
 export function useClientFavorites() {
   const { data: user } = useCurrentUser();
   const userId = user?.id ?? null;
+  const userCreatedAt = user?.created_at;
   const syncedUserRef = useRef<string | null>(null);
-  const userIdRef = useRef<string | null>(null);
-  userIdRef.current = userId;
 
   const keys = useSyncExternalStore(
     favoritesStore.subscribe,
@@ -78,19 +87,31 @@ export function useClientFavorites() {
       syncedUserRef.current = null;
       return;
     }
+    const resetLocalState = resetConsumerStoreForUserChange({
+      ownerStorageKey: FAVORITE_ITEMS_OWNER_STORAGE_KEY,
+      userId,
+      reset: () => favoritesStore.replace(new Set()),
+    });
     if (syncedUserRef.current === userId) return;
     syncedUserRef.current = userId;
+    if (
+      resetLocalState &&
+      isNewUserConsumerStorageCleanupWindow(userCreatedAt)
+    ) {
+      pushPersistedSetToServer(FAVORITES_SYNC_OPTIONS);
+      return;
+    }
     schedulePersistedSetServerSync(FAVORITES_SYNC_OPTIONS);
-  }, [userId]);
+  }, [userCreatedAt, userId]);
 
   useEffect(() => {
     writeFavoriteCatalogItemKeysCookie(keys);
   }, [keys]);
 
   const pushToServer = useCallback(() => {
-    if (!userIdRef.current) return;
+    if (!userId) return;
     pushPersistedSetToServer(FAVORITES_SYNC_OPTIONS);
-  }, []);
+  }, [userId]);
 
   const isFavorite = useCallback(
     (entry: CatalogueItem) => keys.has(catalogItemStorageKey(entry)),

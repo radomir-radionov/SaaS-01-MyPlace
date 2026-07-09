@@ -1,5 +1,9 @@
 import { cookies } from "next/headers";
 
+import {
+  PROFILE_BANNED_CODE,
+  assertProfileNotBanned,
+} from "@/app/api/_lib/business-access-auth";
 import { updatePasswordSchema } from "@/domains/auth/schemas";
 import { getSessionUser } from "@/domains/auth/server/get-session-user";
 import { createClient } from "@/shared/lib/supabase/auth/server";
@@ -10,6 +14,21 @@ export async function POST(request: Request) {
   const sessionUser = await getSessionUser();
   if (!sessionUser) {
     return Response.json({ error: "Not authenticated" }, { status: 401 });
+  }
+
+  const ban = await assertProfileNotBanned(sessionUser.id);
+  if (!ban.ok) {
+    const body = (await ban.response.json()) as {
+      error?: string;
+      code?: string;
+    };
+    return Response.json(
+      {
+        error: body.error ?? "Your account is banned.",
+        code: body.code ?? PROFILE_BANNED_CODE,
+      },
+      { status: 403 },
+    );
   }
 
   let body: unknown;

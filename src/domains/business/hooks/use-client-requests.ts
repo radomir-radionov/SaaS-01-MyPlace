@@ -17,6 +17,12 @@ import {
   pushConsumerRequestsToServer,
   scheduleConsumerRequestsServerSync,
 } from "@/shared/lib/sync-consumer-requests";
+import {
+  isNewUserConsumerStorageCleanupWindow,
+  registerBrowserConsumerSavedStateReset,
+  REQUEST_ITEMS_OWNER_STORAGE_KEY,
+  resetConsumerStoreForUserChange,
+} from "@/shared/lib/user-scoped-consumer-storage";
 
 const STORAGE_KEY = "myplace-client-request-items";
 const ACTIVE_STORAGE_KEY = "myplace-active-request-item";
@@ -36,6 +42,11 @@ const requestsStore = {
 };
 const activeRequestStore = createPersistedValueStore(ACTIVE_STORAGE_KEY);
 
+registerBrowserConsumerSavedStateReset(() => {
+  requestsStore.replace(new Set());
+  activeRequestStore.set(null);
+});
+
 const requestsSyncStore = {
   getKeysSnapshot: () => requestsStore.getSnapshot(),
   replaceKeys: (next: Set<string>) => {
@@ -51,9 +62,8 @@ const requestsSyncStore = {
 export function useClientRequests() {
   const { data: user } = useCurrentUser();
   const userId = user?.id ?? null;
+  const userCreatedAt = user?.created_at;
   const syncedUserRef = useRef<string | null>(null);
-  const userIdRef = useRef<string | null>(null);
-  userIdRef.current = userId;
 
   const keys = useSyncExternalStore(
     requestsStore.subscribe,
@@ -77,19 +87,34 @@ export function useClientRequests() {
       syncedUserRef.current = null;
       return;
     }
+    const resetLocalState = resetConsumerStoreForUserChange({
+      ownerStorageKey: REQUEST_ITEMS_OWNER_STORAGE_KEY,
+      userId,
+      reset: () => {
+        requestsStore.replace(new Set());
+        activeRequestStore.set(null);
+      },
+    });
     if (syncedUserRef.current === userId) return;
     syncedUserRef.current = userId;
+    if (
+      resetLocalState &&
+      isNewUserConsumerStorageCleanupWindow(userCreatedAt)
+    ) {
+      pushConsumerRequestsToServer(requestsSyncStore);
+      return;
+    }
     scheduleConsumerRequestsServerSync(requestsSyncStore);
-  }, [userId]);
+  }, [userCreatedAt, userId]);
 
   useEffect(() => {
     writeRequestCatalogItemKeysCookie(keys);
   }, [keys]);
 
   const pushToServer = useCallback(() => {
-    if (!userIdRef.current) return;
+    if (!userId) return;
     pushConsumerRequestsToServer(requestsSyncStore);
-  }, []);
+  }, [userId]);
 
   const isInRequest = useCallback(
     (entry: CatalogueItem) => keys.has(catalogItemStorageKey(entry)),
@@ -144,6 +169,30 @@ export function useClientRequests() {
     pushToServer();
   }, [pushToServer]);
 
+  const removeRequestKeys = useCallback(
+    (keysToRemove: readonly string[]): void => {
+      if (keysToRemove.length === 0) return;
+      const removalSet = new Set(keysToRemove);
+      let removed = false;
+      requestsStore.mutate((prev) => {
+        const next = new Set(prev);
+        for (const key of removalSet) {
+          removed = next.delete(key) || removed;
+        }
+        return removed ? next : prev;
+      });
+      if (!removed) return;
+      if (activeRequestStore.getSnapshot() != null) {
+        const activeKey = activeRequestStore.getSnapshot();
+        if (activeKey != null && removalSet.has(activeKey)) {
+          activeRequestStore.set(null);
+        }
+      }
+      pushToServer();
+    },
+    [pushToServer],
+  );
+
   const toggleInRequest = useCallback((entry: CatalogueItem): boolean => {
     const key = catalogItemStorageKey(entry);
     let nextState = false;
@@ -181,6 +230,7 @@ export function useClientRequests() {
     clearActiveRequest,
     addToRequest,
     removeFromRequest,
+    removeRequestKeys,
     toggleInRequest,
     clearRequests,
   };

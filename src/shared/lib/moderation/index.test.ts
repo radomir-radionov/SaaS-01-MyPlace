@@ -37,6 +37,39 @@ describe("content moderation", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  test("blocks adult solicitation and RU profanity in catalog titles", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+
+    await expect(
+      assertTextAllowed({
+        surface: "catalog",
+        fields: [{ name: "product name", text: "Секс Бля" }],
+      }),
+    ).rejects.toBeInstanceOf(ContentModerationError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("blocks obfuscated RU profanity (digit/lookalike evasion)", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch");
+
+    await expect(
+      assertTextAllowed({
+        surface: "catalog",
+        fields: [{ name: "product name", text: "П1изда" }],
+      }),
+    ).rejects.toMatchObject({
+      name: "ContentModerationError",
+      categories: ["obscene"],
+    });
+    await expect(
+      assertTextAllowed({
+        surface: "catalog",
+        fields: [{ name: "product name", text: "п*и*з*д*а" }],
+      }),
+    ).rejects.toBeInstanceOf(ContentModerationError);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   test("uses OpenAI moderation when an OpenAI key is configured", async () => {
     vi.stubEnv("OPENAI_API_KEY", "sk-test");
     vi.spyOn(globalThis, "fetch").mockResolvedValue(

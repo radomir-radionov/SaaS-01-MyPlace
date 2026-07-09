@@ -16,6 +16,7 @@ import { authLinkClassName } from "@/domains/auth/components/auth-control-styles
 import {
   AuthLegalFooter,
   PrivacyConsentField,
+  TermsConsentField,
 } from "@/domains/auth/components/auth-legal";
 import { GoogleSignInButton } from "@/domains/auth/components/google-sign-in-button";
 import { PasswordInput } from "@/domains/auth/components/password-input";
@@ -30,16 +31,19 @@ import { Link, useRouter } from "@/shared/i18n/navigation";
 
 type SignUpFormClientProps = Readonly<{
   nextHref: string;
+  formToken: string;
 }>;
 
-export function SignUpFormClient({ nextHref }: SignUpFormClientProps) {
+export function SignUpFormClient({ nextHref, formToken }: SignUpFormClientProps) {
   const [acceptedPrivacyPolicy, setAcceptedPrivacyPolicy] = React.useState(false);
+  const [acceptedTermsOfService, setAcceptedTermsOfService] = React.useState(false);
   const [form, setForm] = React.useState({
     name: "",
     email: "",
     password: "",
     confirmPassword: "",
     accountKind: "client" as AccountKind,
+    companyWebsite: "",
   });
   const t = useTranslations("Auth");
   const locale = useLocale();
@@ -53,6 +57,10 @@ export function SignUpFormClient({ nextHref }: SignUpFormClientProps) {
       toast.error(t("passwordMismatch"));
       return;
     }
+    if (!acceptedPrivacyPolicy || !acceptedTermsOfService) {
+      toast.error(t("privacyConsentRequired"));
+      return;
+    }
     const payload: SignUpRequestBody = {
       name: form.name.trim(),
       email: form.email.trim(),
@@ -60,10 +68,13 @@ export function SignUpFormClient({ nextHref }: SignUpFormClientProps) {
       locale,
       accountKind: form.accountKind,
       acceptedPrivacyPolicy: true,
+      acceptedTermsOfService: true,
+      companyWebsite: form.companyWebsite,
+      formToken,
     };
 
     signUpMutation.mutate(payload, {
-      onSuccess: (hasSession) => {
+      onSuccess: ({ hasSession }) => {
         if (hasSession) {
           router.replace(nextHref);
           return;
@@ -77,7 +88,7 @@ export function SignUpFormClient({ nextHref }: SignUpFormClientProps) {
   }
 
   function handleGoogleSignUp() {
-    if (!acceptedPrivacyPolicy) {
+    if (!acceptedPrivacyPolicy || !acceptedTermsOfService) {
       toast.error(t("privacyConsentRequired"));
       return;
     }
@@ -87,6 +98,7 @@ export function SignUpFormClient({ nextHref }: SignUpFormClientProps) {
         locale,
         next: nextHref === "/" ? undefined : nextHref,
         acceptedPrivacyPolicy: true,
+        acceptedTermsOfService: true,
       },
       {
         onError: (err) => {
@@ -98,7 +110,7 @@ export function SignUpFormClient({ nextHref }: SignUpFormClientProps) {
 
   const isSubmitting = signUpMutation.isPending;
   const isGoogleLoading = googleMutation.isPending;
-  const consentBlocked = !acceptedPrivacyPolicy;
+  const consentBlocked = !acceptedPrivacyPolicy || !acceptedTermsOfService;
 
   return (
     <AuthFormShell
@@ -142,6 +154,25 @@ export function SignUpFormClient({ nextHref }: SignUpFormClientProps) {
             required
           />
         </div>
+
+        <div
+          className="absolute -left-[9999px] h-0 w-0 overflow-hidden"
+          aria-hidden
+        >
+          <Label htmlFor="companyWebsite">Company website</Label>
+          <Input
+            id="companyWebsite"
+            name="companyWebsite"
+            type="text"
+            tabIndex={-1}
+            autoComplete="off"
+            value={form.companyWebsite}
+            onChange={(e) =>
+              setForm((prev) => ({ ...prev, companyWebsite: e.target.value }))
+            }
+          />
+        </div>
+
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <Label htmlFor="password">{t("password")}</Label>
@@ -193,6 +224,12 @@ export function SignUpFormClient({ nextHref }: SignUpFormClientProps) {
         <PrivacyConsentField
           checked={acceptedPrivacyPolicy}
           onCheckedChange={setAcceptedPrivacyPolicy}
+          disabled={isSubmitting || isGoogleLoading}
+        />
+
+        <TermsConsentField
+          checked={acceptedTermsOfService}
+          onCheckedChange={setAcceptedTermsOfService}
           disabled={isSubmitting || isGoogleLoading}
         />
 

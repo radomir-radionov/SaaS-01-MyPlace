@@ -12,6 +12,7 @@ import {
   canSendMessage,
   canSubmitReview,
   hasOwnerNavAccess,
+  isBannedUser,
   isBrowseShellUser,
   isGuestUser,
   resolveUserRoleFromPublicUser,
@@ -27,6 +28,7 @@ function user(
     user_metadata: {},
     created_at: "2026-01-01T00:00:00.000Z",
     role,
+    status: "active",
     ...overrides,
   };
 }
@@ -87,6 +89,22 @@ describe("role helpers", () => {
     expect(canSendMessage(user("client"))).toBe(true);
     expect(canAccessMessages(user("owner"))).toBe(true);
     expect(canFollowBusiness(user("admin"))).toBe(false);
+  });
+
+  test("banned users lose write capabilities", () => {
+    const banned = user("client", { status: "banned" });
+    expect(isBannedUser(banned)).toBe(true);
+    expect(canSubmitReview(banned)).toBe(false);
+    expect(canFollowBusiness(banned)).toBe(false);
+    expect(canAddToFavorites(banned)).toBe(false);
+    expect(canAddToRequest(banned)).toBe(false);
+    expect(canSendMessage(banned)).toBe(false);
+    expect(canEditCatalog(user("owner", { status: "banned" }))).toBe(false);
+    expect(hasOwnerNavAccess(user("owner", { status: "banned" }))).toBe(false);
+    expect(canAccessOwnerOverview(user("owner", { status: "banned" }))).toBe(
+      false,
+    );
+    expect(canAccessMessages(banned)).toBe(true);
   });
 
   test("owner overview is available to owners and admins", () => {

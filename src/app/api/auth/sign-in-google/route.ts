@@ -34,7 +34,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const { locale, next, acceptedPrivacyPolicy } = parsed.data;
+  const { locale, next, acceptedPrivacyPolicy, acceptedTermsOfService } =
+    parsed.data;
   const origin = requestOrigin(request);
   const redirectUrl = new URL(
     withLocalePrefix(locale, "/auth/callback"),
@@ -65,6 +66,13 @@ export async function POST(request: Request) {
   }
 
   if (acceptedPrivacyPolicy) {
+    if (!acceptedTermsOfService) {
+      return Response.json(
+        { error: "Terms of service acceptance is required" },
+        { status: 400 },
+      );
+    }
+
     cookieStore.set(
       PRIVACY_CONSENT_PENDING_COOKIE,
       serializePendingPrivacyConsent({

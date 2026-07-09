@@ -1,7 +1,7 @@
 'use client';
 
 import type React from "react";
-import { X } from "lucide-react";
+import { CircleAlert, X } from "lucide-react";
 import { Toaster as Sonner } from "sonner";
 
 type ToasterProps = React.ComponentProps<typeof Sonner>;
@@ -18,6 +18,7 @@ const Toaster = ({ style, ...props }: ToasterProps) => (
     className="toaster group"
     style={{ ...toasterStyle, ...style }}
     icons={{
+      error: <CircleAlert className="h-5 w-5 text-destructive" aria-hidden />,
       close: <X className="h-3.5 w-3.5" />,
     }}
     toastOptions={{

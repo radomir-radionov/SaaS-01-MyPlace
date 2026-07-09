@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 import { mockRouteContext, nextJsonRequest } from "@/test/route-handler-helpers";
@@ -28,6 +28,10 @@ vi.mock("@/domains/business/server", () => ({
 import { GET, POST } from "./route";
 
 const ctx = mockRouteContext({ id: "1" });
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 const business = {
   id: 1,
@@ -174,6 +178,49 @@ describe("POST /api/businesses/:id/reviews", () => {
     );
     expect(response.status).toBe(200);
     expect(domainMocks.createReviewForBusiness).toHaveBeenCalled();
+  });
+
+  test("rejects external review imageUrls", async () => {
+    const response = await POST(
+      nextJsonRequest("/api/businesses/1/reviews", "POST", {
+        rating: 5,
+        comment: "Great experience overall!",
+        imageUrls: ["https://evil.example/photo.jpg"],
+      }),
+      ctx,
+    );
+    expect(response.status).toBe(400);
+    expect(domainMocks.createReviewForBusiness).not.toHaveBeenCalled();
+  });
+
+  test("accepts review-images bucket URLs for this business", async () => {
+    const response = await POST(
+      nextJsonRequest("/api/businesses/1/reviews", "POST", {
+        rating: 5,
+        comment: "Great experience overall!",
+        imageUrls: [
+          "https://xyz.supabase.co/storage/v1/object/public/review-images/1/abc.jpg",
+        ],
+      }),
+      ctx,
+    );
+    expect(response.status).toBe(200);
+    expect(domainMocks.createReviewForBusiness).toHaveBeenCalled();
+  });
+
+  test("blocks locally prohibited review text before create", async () => {
+    const response = await POST(
+      nextJsonRequest("/api/businesses/1/reviews", "POST", {
+        rating: 5,
+        comment: "This place is сука awful",
+      }),
+      ctx,
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body.code).toBe("CONTENT_BLOCKED");
+    expect(domainMocks.createReviewForBusiness).not.toHaveBeenCalled();
   });
 
   test("returns 404 when business is missing", async () => {

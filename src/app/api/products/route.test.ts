@@ -5,21 +5,40 @@ import { nextJsonRequest } from "@/test/route-handler-helpers";
 
 const accessMocks = vi.hoisted(() => ({
   requireBusinessAccess: vi.fn(),
+  requireSessionUser: vi.fn(),
 }));
 
 const domainMocks = vi.hoisted(() => ({
   getProductsByBusinessId: vi.fn(),
   createProduct: vi.fn(),
-  getBusinessById: vi.fn(),
 }));
+
+const moderationMocks = vi.hoisted(() => ({
+  moderateAndFinalizeCatalogItem: vi.fn(),
+  catalogUpdateIsHideOnly: vi.fn(() => false),
+}));
+
+vi.mock("next/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/server")>();
+  return {
+    ...actual,
+    after: (fn: () => void | Promise<void>) => {
+      void Promise.resolve().then(fn);
+    },
+  };
+});
 
 vi.mock("@/app/api/_lib/business-access-auth", () => ({
   requireBusinessAccess: accessMocks.requireBusinessAccess,
+  requireSessionUser: accessMocks.requireSessionUser,
 }));
 vi.mock("@/domains/business/server", () => ({
   getProductsByBusinessId: domainMocks.getProductsByBusinessId,
   createProduct: domainMocks.createProduct,
-  getBusinessById: domainMocks.getBusinessById,
+}));
+vi.mock("@/domains/business/server/catalog-item-moderation", () => ({
+  moderateAndFinalizeCatalogItem: moderationMocks.moderateAndFinalizeCatalogItem,
+  catalogUpdateIsHideOnly: moderationMocks.catalogUpdateIsHideOnly,
 }));
 
 import { GET, POST } from "./route";
@@ -35,7 +54,7 @@ const product = {
   category: null,
   image: null,
   images: [],
-  active: true,
+  status: "pending" as const,
   sortOrder: 0,
   averageRating: null,
   reviewCount: 0,
@@ -44,7 +63,13 @@ const product = {
 describe("GET /api/products", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    domainMocks.getProductsByBusinessId.mockResolvedValue([product]);
+    accessMocks.requireSessionUser.mockResolvedValue({
+      ok: false,
+      response: Response.json({ error: "Unauthorized" }, { status: 401 }),
+    });
+    domainMocks.getProductsByBusinessId.mockResolvedValue([
+      { ...product, status: "active" },
+    ]);
   });
 
   test("requires businessId", async () => {
@@ -57,6 +82,11 @@ describe("GET /api/products", () => {
       new NextRequest("http://localhost/api/products?businessId=1"),
     );
     expect(response.status).toBe(200);
+    expect(domainMocks.getProductsByBusinessId).toHaveBeenCalledWith(1, {
+      limit: undefined,
+      offset: undefined,
+      visibility: "public",
+    });
   });
 
   test("returns 500 when listing fails", async () => {
@@ -71,13 +101,13 @@ describe("GET /api/products", () => {
 describe("POST /api/products", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    moderationMocks.catalogUpdateIsHideOnly.mockReturnValue(false);
     accessMocks.requireBusinessAccess.mockResolvedValue({
       ok: true,
       userId: "user-1",
       role: "owner",
     });
     domainMocks.createProduct.mockResolvedValue(product);
-    domainMocks.getBusinessById.mockResolvedValue({ id: 1, slug: "demo-cafe" });
   });
 
   test("returns 401 when unauthorized", async () => {
@@ -96,7 +126,7 @@ describe("POST /api/products", () => {
     expect(response.status).toBe(401);
   });
 
-  test("creates product", async () => {
+  test("creates product as pending and schedules moderation", async () => {
     const response = await POST(
       nextJsonRequest("/api/products", "POST", {
         businessId: 1,
@@ -106,19 +136,24 @@ describe("POST /api/products", () => {
       }),
     );
     expect(response.status).toBe(200);
+    await vi.waitFor(() => {
+      expect(moderationMocks.moderateAndFinalizeCatalogItem).toHaveBeenCalled();
+    });
   });
 
-  test("creates product when business slug lookup fails", async () => {
-    domainMocks.getBusinessById.mockResolvedValue(null);
+  test("rejects blocked catalog text before create", async () => {
     const response = await POST(
       nextJsonRequest("/api/products", "POST", {
         businessId: 1,
-        name: "Shampoo",
+        name: "Секс Бля",
         description: "Organic shampoo",
-        price: 12.5,
+        price: 1,
       }),
     );
-    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(response.status).toBe(400);
+    expect(body.code).toBe("CONTENT_BLOCKED");
+    expect(domainMocks.createProduct).not.toHaveBeenCalled();
   });
 
   test("returns 500 when create fails", async () => {

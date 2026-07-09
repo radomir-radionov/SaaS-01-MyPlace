@@ -40,6 +40,16 @@ export function toBusinessPublic(business: Business): BusinessPublic {
   return rest;
 }
 
+/** Catalog item lifecycle: pending moderation, public, blocked, or seller-hidden. */
+export const catalogItemStatusSchema = z.enum([
+  "pending",
+  "active",
+  "rejected",
+  "hidden",
+]);
+
+export type CatalogItemStatus = z.infer<typeof catalogItemStatusSchema>;
+
 export type Service = {
   id: number;
   businessId: number;
@@ -51,7 +61,7 @@ export type Service = {
   category: string | null;
   image: string | null;
   images: string[];
-  active: boolean;
+  status: CatalogItemStatus;
   sortOrder: number;
   averageRating: number | null;
   reviewCount: number;
@@ -68,7 +78,7 @@ export type Product = {
   category: string | null;
   image: string | null;
   images: string[];
-  active: boolean;
+  status: CatalogItemStatus;
   sortOrder: number;
   averageRating: number | null;
   reviewCount: number;
@@ -133,7 +143,8 @@ export const insertServiceSchema = z.object({
   category: z.string().optional().nullable(),
   image: z.string().optional().nullable(),
   images: catalogImagesField.optional(),
-  active: z.boolean().optional(),
+  /** Seller intent only: `hidden` or republish as `active` (server may coerce to `pending`). */
+  status: z.enum(["active", "hidden"]).optional(),
   sortOrder: z.number().int().min(0).optional(),
 });
 
@@ -149,7 +160,8 @@ export const insertProductSchema = z.object({
   category: z.string().optional().nullable(),
   image: z.string().optional().nullable(),
   images: catalogImagesField.optional(),
-  active: z.boolean().optional(),
+  /** Seller intent only: `hidden` or republish as `active` (server may coerce to `pending`). */
+  status: z.enum(["active", "hidden"]).optional(),
   sortOrder: z.number().int().min(0).optional(),
 });
 

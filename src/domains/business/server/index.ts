@@ -174,7 +174,7 @@ type ServiceRow = {
   category: string | null;
   image: string | null;
   images?: unknown;
-  active: boolean;
+  status: Service["status"];
   sort_order?: number | null;
   average_rating?: string | number | null;
   review_count?: number | null;
@@ -236,7 +236,7 @@ function mapService(row: ServiceRow): Service {
     category: row.category,
     image: images[0] ?? null,
     images,
-    active: row.active,
+    status: row.status,
     sortOrder: row.sort_order ?? 0,
     averageRating,
     reviewCount,
@@ -254,7 +254,7 @@ type ProductRow = {
   category: string | null;
   image: string | null;
   images?: unknown;
-  active: boolean;
+  status: Product["status"];
   sort_order?: number | null;
   average_rating?: string | number | null;
   review_count?: number | null;
@@ -277,7 +277,7 @@ function mapProduct(row: ProductRow): Product {
     category: row.category,
     image: images[0] ?? null,
     images,
-    active: row.active,
+    status: row.status,
     sortOrder: row.sort_order ?? 0,
     averageRating,
     reviewCount,
@@ -539,7 +539,7 @@ const demoServices: Service[] = DEMO_CAFE_SERVICES.map((seed, index) => {
     category: seed.category,
     image: null,
     images: [],
-    active: true,
+    status: "active",
     sortOrder,
     averageRating: seed.averageRating ?? null,
     reviewCount: seed.reviewCount ?? 0,
@@ -609,7 +609,7 @@ const demoProducts: Product[] = DEMO_CAFE_PRODUCTS.map((seed, index) => {
     category: seed.category,
     image: null,
     images: [],
-    active: true,
+    status: "active",
     sortOrder,
     averageRating: seed.averageRating ?? null,
     reviewCount: seed.reviewCount ?? 0,
@@ -968,7 +968,7 @@ export async function createService(service: InsertService): Promise<Service> {
       category: service.category ?? null,
       image: media.image,
       images: media.images,
-      active: service.active ?? true,
+      status: service.status === "hidden" ? "hidden" : "pending",
       sortOrder,
       averageRating: null,
       reviewCount: 0,
@@ -993,21 +993,31 @@ export async function createService(service: InsertService): Promise<Service> {
     category: service.category ?? null,
     image: media.image,
     images: media.images,
-    active: service.active ?? true,
+    status: service.status === "hidden" ? "hidden" : "pending",
     sort_order: sortOrder,
   });
   return mapService(data as ServiceRow);
 }
 
+export type CatalogListVisibility = "public" | "manage";
+
 export async function getServicesByBusinessId(
   businessId: number,
-  options: { limit?: number; offset?: number } = {},
+  options: {
+    limit?: number;
+    offset?: number;
+    visibility?: CatalogListVisibility;
+  } = {},
 ): Promise<Service[]> {
-  const { limit, offset = 0 } = options;
+  const { limit, offset = 0, visibility = "public" } = options;
   const sb = getSupabaseAdmin();
   if (!sb) {
     const list = demoServices
-      .filter((s) => s.businessId === businessId && s.active)
+      .filter(
+        (s) =>
+          s.businessId === businessId &&
+          (visibility === "manage" || s.status === "active"),
+      )
       .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
     return limit ? list.slice(offset, offset + limit) : list;
   }
@@ -1017,6 +1027,9 @@ export async function getServicesByBusinessId(
     .eq("business_id", businessId)
     .order("sort_order", { ascending: true })
     .order("id", { ascending: true });
+  if (visibility === "public") {
+    query = query.eq("status", "active");
+  }
   if (limit) {
     query = query.range(offset, offset + limit - 1);
   }
@@ -1025,7 +1038,11 @@ export async function getServicesByBusinessId(
     if (isCatalogTablePermissionDenied(error.message)) {
       warnCatalogGrantMissingOnce();
       const list = demoServices
-        .filter((s) => s.businessId === businessId && s.active)
+        .filter(
+          (s) =>
+            s.businessId === businessId &&
+            (visibility === "manage" || s.status === "active"),
+        )
         .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
       return limit ? list.slice(offset, offset + limit) : list;
     }
@@ -1072,7 +1089,7 @@ export async function getServiceByBusinessSlug(
       (item) =>
         item.businessId === business.id &&
         item.slug === itemSlug &&
-        item.active,
+        item.status === "active",
     );
     return service ? { business, service } : undefined;
   }
@@ -1082,7 +1099,7 @@ export async function getServiceByBusinessSlug(
     .select("*")
     .eq("business_id", business.id)
     .eq("slug", itemSlug)
-    .eq("active", true)
+    .eq("status", "active")
     .maybeSingle();
   if (error) {
     if (isCatalogTablePermissionDenied(error.message)) {
@@ -1091,7 +1108,7 @@ export async function getServiceByBusinessSlug(
         (item) =>
           item.businessId === business.id &&
           item.slug === itemSlug &&
-          item.active,
+          item.status === "active",
       );
       return service ? { business, service } : undefined;
     }
@@ -1115,7 +1132,7 @@ export async function getProductByBusinessSlug(
       (item) =>
         item.businessId === business.id &&
         item.slug === itemSlug &&
-        item.active,
+        item.status === "active",
     );
     return product ? { business, product } : undefined;
   }
@@ -1125,7 +1142,7 @@ export async function getProductByBusinessSlug(
     .select("*")
     .eq("business_id", business.id)
     .eq("slug", itemSlug)
-    .eq("active", true)
+    .eq("status", "active")
     .maybeSingle();
   if (error) {
     if (isCatalogTablePermissionDenied(error.message)) {
@@ -1134,7 +1151,7 @@ export async function getProductByBusinessSlug(
         (item) =>
           item.businessId === business.id &&
           item.slug === itemSlug &&
-          item.active,
+          item.status === "active",
       );
       return product ? { business, product } : undefined;
     }
@@ -1195,8 +1212,24 @@ export async function updateService(
     row.image = media.image;
     row.images = media.images;
   }
-  if (updates.active !== undefined) row.active = updates.active;
+  if (updates.status !== undefined) row.status = updates.status;
   const data = await updateCatalogRow(sb, "services", id, row);
+  return mapService(data as ServiceRow);
+}
+
+/** Set any catalog status including pending/rejected (moderation finalize). */
+export async function setServiceStatus(
+  id: number,
+  status: Service["status"],
+): Promise<Service> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const index = demoServices.findIndex((s) => s.id === id);
+    if (index === -1) throw new Error("Service not found");
+    demoServices[index] = { ...demoServices[index]!, status };
+    return demoServices[index]!;
+  }
+  const data = await updateCatalogRow(sb, "services", id, { status });
   return mapService(data as ServiceRow);
 }
 
@@ -1245,7 +1278,7 @@ export async function createProduct(product: InsertProduct): Promise<Product> {
       category: product.category ?? null,
       image: media.image,
       images: media.images,
-      active: product.active ?? true,
+      status: product.status === "hidden" ? "hidden" : "pending",
       sortOrder,
       averageRating: null,
       reviewCount: 0,
@@ -1270,7 +1303,7 @@ export async function createProduct(product: InsertProduct): Promise<Product> {
     category: product.category ?? null,
     image: media.image,
     images: media.images,
-    active: product.active ?? true,
+    status: product.status === "hidden" ? "hidden" : "pending",
     sort_order: sortOrder,
   });
   return mapProduct(data as ProductRow);
@@ -1348,8 +1381,24 @@ export async function updateProduct(
     row.image = media.image;
     row.images = media.images;
   }
-  if (updates.active !== undefined) row.active = updates.active;
+  if (updates.status !== undefined) row.status = updates.status;
   const data = await updateCatalogRow(sb, "products", id, row);
+  return mapProduct(data as ProductRow);
+}
+
+/** Set any catalog status including pending/rejected (moderation finalize). */
+export async function setProductStatus(
+  id: number,
+  status: Product["status"],
+): Promise<Product> {
+  const sb = getSupabaseAdmin();
+  if (!sb) {
+    const index = demoProducts.findIndex((g) => g.id === id);
+    if (index === -1) throw new Error("Product not found");
+    demoProducts[index] = { ...demoProducts[index]!, status };
+    return demoProducts[index]!;
+  }
+  const data = await updateCatalogRow(sb, "products", id, { status });
   return mapProduct(data as ProductRow);
 }
 
@@ -1368,13 +1417,21 @@ export async function deleteProduct(id: number): Promise<void> {
 
 export async function getProductsByBusinessId(
   businessId: number,
-  options: { limit?: number; offset?: number } = {},
+  options: {
+    limit?: number;
+    offset?: number;
+    visibility?: CatalogListVisibility;
+  } = {},
 ): Promise<Product[]> {
-  const { limit, offset = 0 } = options;
+  const { limit, offset = 0, visibility = "public" } = options;
   const sb = getSupabaseAdmin();
   if (!sb) {
     const list = demoProducts
-      .filter((g) => g.businessId === businessId && g.active)
+      .filter(
+        (g) =>
+          g.businessId === businessId &&
+          (visibility === "manage" || g.status === "active"),
+      )
       .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
     return limit ? list.slice(offset, offset + limit) : list;
   }
@@ -1384,6 +1441,9 @@ export async function getProductsByBusinessId(
     .eq("business_id", businessId)
     .order("sort_order", { ascending: true })
     .order("id", { ascending: true });
+  if (visibility === "public") {
+    query = query.eq("status", "active");
+  }
   if (limit) {
     query = query.range(offset, offset + limit - 1);
   }
@@ -1392,7 +1452,11 @@ export async function getProductsByBusinessId(
     if (isCatalogTablePermissionDenied(error.message)) {
       warnCatalogGrantMissingOnce();
       const list = demoProducts
-        .filter((g) => g.businessId === businessId && g.active)
+        .filter(
+          (g) =>
+            g.businessId === businessId &&
+            (visibility === "manage" || g.status === "active"),
+        )
         .sort((a, b) => a.sortOrder - b.sortOrder || a.id - b.id);
       return limit ? list.slice(offset, offset + limit) : list;
     }
@@ -1418,10 +1482,10 @@ function resolveCatalogPageParams(options: {
 }
 
 const SERVICE_BROWSE_SELECT =
-  "id, business_id, slug, name, description, price, currency, category, image, images, active, businesses!inner(slug, name, logo, category, address, page_active)";
+  "id, business_id, slug, name, description, price, currency, category, image, images, status, businesses!inner(slug, name, logo, category, address, page_active)";
 
 const PRODUCT_BROWSE_SELECT =
-  "id, business_id, slug, name, description, price, currency, category, image, images, active, businesses!inner(slug, name, logo, category, address, page_active)";
+  "id, business_id, slug, name, description, price, currency, category, image, images, status, businesses!inner(slug, name, logo, category, address, page_active)";
 
 function escapeIlikePattern(raw: string): string {
   return raw.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
@@ -1590,7 +1654,7 @@ async function fetchActiveServiceBrowseHits(
     const { data, error } = await sb
       .from("services")
       .select(SERVICE_BROWSE_SELECT)
-      .eq("active", true)
+      .eq("status", "active")
       .eq("businesses.page_active", true)
       .order("name", { ascending: true })
       .range(from, from + CATALOG_BROWSE_FETCH_PAGE_SIZE - 1);
@@ -1648,7 +1712,7 @@ async function fetchActiveProductBrowseHits(
     const { data, error } = await sb
       .from("products")
       .select(PRODUCT_BROWSE_SELECT)
-      .eq("active", true)
+      .eq("status", "active")
       .eq("businesses.page_active", true)
       .order("name", { ascending: true })
       .range(from, from + CATALOG_BROWSE_FETCH_PAGE_SIZE - 1);
@@ -1768,7 +1832,7 @@ async function listPublicCatalogPagesDemo(
   if (browseIncludesKind(kind, "services")) {
     let skipped = 0;
     for (const s of demoServices) {
-      if (!s.active) continue;
+      if (!s.status || s.status !== "active") continue;
       const b = demoBusinesses.find((x) => x.id === s.businessId);
       if (!b || !businessMatchesCatalogFilters(b, filters)) continue;
       if (skipped < offset) {
@@ -1799,7 +1863,7 @@ async function listPublicCatalogPagesDemo(
   if (browseIncludesKind(kind, "products")) {
     let skipped = 0;
     for (const g of demoProducts) {
-      if (!g.active) continue;
+      if (!g.status || g.status !== "active") continue;
       const b = demoBusinesses.find((x) => x.id === g.businessId);
       if (!b || !businessMatchesCatalogFilters(b, filters)) continue;
       if (skipped < offset) {
@@ -1914,7 +1978,7 @@ async function searchPublicCatalogDemo(
   if (browseIncludesKind(kind, "services")) {
     let skipped = 0;
     for (const s of demoServices) {
-      if (!s.active) continue;
+      if (!s.status || s.status !== "active") continue;
       if (
         !fieldMatch(s.name) &&
         !fieldMatch(s.description) &&
@@ -1954,7 +2018,7 @@ async function searchPublicCatalogDemo(
   if (browseIncludesKind(kind, "products")) {
     let skipped = 0;
     for (const g of demoProducts) {
-      if (!g.active) continue;
+      if (!g.status || g.status !== "active") continue;
       if (
         !fieldMatch(g.name) &&
         !fieldMatch(g.description) &&
@@ -2050,7 +2114,7 @@ async function searchServiceCatalogHits(
     const { data, error } = await sb
       .from("services")
       .select(SERVICE_BROWSE_SELECT)
-      .eq("active", true)
+      .eq("status", "active")
       .eq("businesses.page_active", true)
       .or(orItem)
       .order("name", { ascending: true })
@@ -2110,7 +2174,7 @@ async function searchProductCatalogHits(
     const { data, error } = await sb
       .from("products")
       .select(PRODUCT_BROWSE_SELECT)
-      .eq("active", true)
+      .eq("status", "active")
       .eq("businesses.page_active", true)
       .or(orItem)
       .order("name", { ascending: true })
@@ -2608,6 +2672,7 @@ export async function updateReviewForBusiness(
 }
 
 export * from "./ownership";
+export * from "./catalog-item-moderation";
 export {
   followBusinessByFingerprint,
   getBusinessFollowersCount,

@@ -8,11 +8,16 @@ export const subscriptionTiers = ["free", "pro", "pro_plus"] as const;
 export type SubscriptionTier = (typeof subscriptionTiers)[number];
 export const subscriptionTierSchema = z.enum(subscriptionTiers);
 
+export const profileStatuses = ["active", "banned", "warning"] as const;
+export type ProfileStatus = (typeof profileStatuses)[number];
+export const profileStatusSchema = z.enum(profileStatuses);
+
 /** Internal DB profile row — subscription tier column remains but is unused by the app. */
 export type UserProfile = {
   userId: string;
   role: UserRole;
   subscriptionTier: SubscriptionTier;
+  status: ProfileStatus;
   createdAt: string;
   updatedAt: string;
 };

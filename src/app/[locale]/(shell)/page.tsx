@@ -3,6 +3,7 @@ import {Suspense} from "react";
 import {getTranslations, setRequestLocale} from "next-intl/server";
 import {HomeCatalogPrefetchedShell} from "@/domains/marketing/components/home-catalog-prefetched-shell";
 import {HomeCatalogStreamFallback} from "@/domains/marketing/components/home-catalog-stream-fallback";
+import {parseHomeCatalogPrefetchParams} from "@/domains/marketing/server/home-catalog-prefetch";
 import {JsonLd} from "@/shared/lib/seo/json-ld";
 import {buildHomeWebSiteJsonLd} from "@/shared/lib/seo/home-json-ld";
 import {buildLocalizedMetadata} from "@/shared/lib/seo/metadata";
@@ -49,12 +50,15 @@ export async function generateMetadata({params, searchParams}: Props): Promise<M
 
 export default async function HomePage({params, searchParams}: Props) {
   const {locale} = await params;
+  const resolvedSearchParams = await searchParams;
   setRequestLocale(locale);
+  const streamFallbackKind =
+    parseHomeCatalogPrefetchParams(resolvedSearchParams)?.kind ?? "businesses";
 
   return (
     <>
       <JsonLd data={buildHomeWebSiteJsonLd(locale)} />
-      <Suspense fallback={<HomeCatalogStreamFallback />}>
+      <Suspense fallback={<HomeCatalogStreamFallback kind={streamFallbackKind} />}>
         <HomeCatalogPrefetchedShell searchParams={searchParams} />
       </Suspense>
     </>

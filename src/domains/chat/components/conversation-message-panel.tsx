@@ -38,6 +38,8 @@ import { useSendConversationMessage } from "@/domains/chat/mutations";
 import type { ConversationMessage } from "@/domains/chat/schemas";
 import { ChatApiError } from "@/domains/chat/queries/api-client";
 import { ConversationImageLightbox } from "@/domains/chat/components/conversation-image-lightbox";
+import { ReportMessageButton } from "@/domains/marketing/components/report-message-button";
+import { ReportUserButton } from "@/domains/marketing/components/report-user-button";
 import {
   extForConversationImageMime,
   MAX_CONVERSATION_IMAGE_BYTES,
@@ -365,10 +367,12 @@ export function ConversationMessagePanel({
     [t],
   );
 
-  const canSend = draft.trim().length > 0 || attachedFile != null;
+  const canSend =
+    access.canSendMessage &&
+    (draft.trim().length > 0 || attachedFile != null);
 
   const handleSend = useCallback(() => {
-    if (!canSend || !thread) return;
+    if (!canSend || !thread || !access.canSendMessage) return;
 
     sendMessage.mutate(
       {
@@ -383,7 +387,16 @@ export function ConversationMessagePanel({
         onError: () => toast.error(t("sendError")),
       },
     );
-  }, [attachedFile, canSend, clearAttachment, draft, sendMessage, t, thread]);
+  }, [
+    access.canSendMessage,
+    attachedFile,
+    canSend,
+    clearAttachment,
+    draft,
+    sendMessage,
+    t,
+    thread,
+  ]);
 
   if (!thread) {
     return (
@@ -424,7 +437,15 @@ export function ConversationMessagePanel({
               {headerSubtitle}
             </p>
           </div>
-          {headerAction ? <div className="shrink-0">{headerAction}</div> : null}
+          <div className="flex shrink-0 items-center gap-2">
+            {thread.peer?.userId ? (
+              <ReportUserButton
+                userId={thread.peer.userId}
+                conversationId={thread.id}
+              />
+            ) : null}
+            {headerAction}
+          </div>
         </div>
         {requestedItem ? (
           <div className="mt-3 md:hidden">
@@ -487,20 +508,29 @@ export function ConversationMessagePanel({
                 <li
                   key={message.id}
                   className={cn(
-                    "flex",
-                    isOwn ? "justify-end" : "justify-start",
+                    "flex flex-col gap-1",
+                    isOwn ? "items-end" : "items-start",
                   )}
                 >
-                  <MessageBubble
-                    message={message}
-                    isOwn={isOwn}
-                    isRead={isRead}
-                    locale={locale}
-                    sentLabel={t("messageSent")}
-                    readLabel={t("messageRead")}
-                    imagePreviewLabel={t("imageOnlyPreview")}
-                    onImageClick={setLightboxImageUrl}
-                  />
+                  <div className={cn("flex", isOwn ? "justify-end" : "justify-start")}>
+                    <MessageBubble
+                      message={message}
+                      isOwn={isOwn}
+                      isRead={isRead}
+                      locale={locale}
+                      sentLabel={t("messageSent")}
+                      readLabel={t("messageRead")}
+                      imagePreviewLabel={t("imageOnlyPreview")}
+                      onImageClick={setLightboxImageUrl}
+                    />
+                  </div>
+                  {!isOwn && thread ? (
+                    <ReportMessageButton
+                      conversationId={thread.id}
+                      messageId={message.id}
+                      className="px-1"
+                    />
+                  ) : null}
                 </li>
               );
             })}

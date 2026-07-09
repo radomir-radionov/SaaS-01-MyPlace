@@ -20,6 +20,11 @@ import {
   type SupportContactValidatedFile,
 } from "@/domains/marketing/server/support-contact-upload";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
+import {
+  INVALID_ATTACHMENT_BYTES_ERROR,
+  INVALID_IMAGE_BYTES_ERROR,
+  assertSafeSupportAttachmentBuffer,
+} from "@/shared/lib/uploads/image-bytes";
 
 export const runtime = "nodejs";
 
@@ -138,8 +143,28 @@ async function parseMultipartContact(request: Request): Promise<
       );
     }
 
+    const buffer = Buffer.from(await file.arrayBuffer());
+    try {
+      assertSafeSupportAttachmentBuffer(buffer, contentType);
+    } catch (error) {
+      if (
+        error instanceof Error &&
+        (error.message === INVALID_ATTACHMENT_BYTES_ERROR ||
+          error.message === INVALID_IMAGE_BYTES_ERROR)
+      ) {
+        return Response.json(
+          {
+            error:
+              "That file content does not match a safe attachment type. Scripts and disguised files are blocked.",
+          },
+          { status: 400 },
+        );
+      }
+      throw error;
+    }
+
     validatedFiles.push({
-      buffer: Buffer.from(await file.arrayBuffer()),
+      buffer,
       originalFilename: typeof file.name === "string" ? file.name : "file",
       contentType,
       size: file.size,

@@ -15,6 +15,7 @@ import { CatalogueItemDetailGallery } from "@/domains/business/components/catalo
 import { CatalogueItemRating } from "@/domains/business/components/catalogue-item-rating";
 import { CatalogItemCardFavoriteAction } from "@/domains/business/components/catalog-item-card-favorite-action";
 import { BUSINESS_CATALOGUE_PAGE_DETAIL_CARD_CLASS } from "@/domains/business/components/business-catalogue-grid";
+import { ReportCatalogItemButton } from "@/domains/marketing/components/report-catalog-item-button";
 import { Button } from "@/shared/components/ui/button";
 import {
   popupDialogFooterClass,
@@ -380,6 +381,11 @@ export function BusinessCatalogueItemDetailView({
           ) : null}
         </p>
       ) : null}
+      <ReportCatalogItemButton
+        kind={entry.kind}
+        itemId={entry.item.id}
+        className="self-start"
+      />
     </div>
   );
 
@@ -462,8 +468,8 @@ export function CatalogueItemDetailActions({
   return (
     <div
       className={cn(
-        showDualActions && "flex flex-col gap-1.5 sm:flex-col",
-        isPage ? "inline-flex max-w-full items-center" : "w-full",
+        "flex flex-col gap-1.5",
+        isPage ? "inline-flex max-w-full items-stretch" : "w-full",
         className,
       )}
     >

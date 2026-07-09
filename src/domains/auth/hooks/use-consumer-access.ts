@@ -9,6 +9,7 @@ import {
   canFollowBusiness,
   canSendMessage,
   canSubmitReview,
+  isBannedUser,
   isGuestUser,
 } from "@/domains/auth/user-role";
 
@@ -16,6 +17,7 @@ export type ConsumerAccess = Readonly<{
   user: PublicUser | null | undefined;
   isLoading: boolean;
   isGuest: boolean;
+  isBanned: boolean;
   canSubmitReview: boolean;
   canFollowBusiness: boolean;
   canAddToFavorites: boolean;
@@ -32,6 +34,7 @@ export function useConsumerAccess(): ConsumerAccess {
     user,
     isLoading,
     isGuest: isGuestUser(user),
+    isBanned: isBannedUser(user),
     canSubmitReview: canSubmitReview(user),
     canFollowBusiness: canFollowBusiness(user),
     canAddToFavorites: canAddToFavorites(user),

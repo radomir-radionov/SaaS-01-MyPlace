@@ -17,6 +17,10 @@ const nsfwMocks = vi.hoisted(() => ({
   classifyImageBuffer: vi.fn(),
 }));
 
+const uploadRateLimitMocks = vi.hoisted(() => ({
+  enforceImageUploadRateLimits: vi.fn(),
+}));
+
 vi.mock("@/app/api/_lib/business-access-auth", () => ({
   requireSessionUser: accessMocks.requireSessionUser,
   assertProfileNotBanned: accessMocks.assertProfileNotBanned,
@@ -28,6 +32,9 @@ vi.mock("@/domains/chat/server", () => ({
 vi.mock("@/shared/lib/moderation/nsfw-image", () => ({
   classifyImageBuffer: nsfwMocks.classifyImageBuffer,
 }));
+vi.mock("@/shared/lib/abuse/content-abuse-guards", () => ({
+  enforceImageUploadRateLimits: uploadRateLimitMocks.enforceImageUploadRateLimits,
+}));
 
 import {
   CONVERSATION_NOT_FOUND_ERROR,
@@ -38,6 +45,15 @@ import {
 import { GET, POST } from "./route";
 
 const ctx = mockRouteContext({ id: "conv-1" });
+
+/** Minimal valid PNG signature so magic-byte checks pass. */
+const PNG_BYTES = new Uint8Array([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0,
+]);
+
+function pngFile(name = "photo.png") {
+  return new File([PNG_BYTES], name, { type: "image/png" });
+}
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -140,6 +156,7 @@ describe("POST /api/conversations/:id/messages", () => {
       userId: "user-1",
     });
     accessMocks.assertProfileNotBanned.mockResolvedValue({ ok: true });
+    uploadRateLimitMocks.enforceImageUploadRateLimits.mockResolvedValue(null);
     domainMocks.sendMessage.mockResolvedValue({
       id: 1,
       body: "Hello",
@@ -175,16 +192,18 @@ describe("POST /api/conversations/:id/messages", () => {
     expect(domainMocks.sendMessage).toHaveBeenCalled();
   });
 
-  test("does not pre-moderate private message text", async () => {
+  test("blocks locally prohibited chat text before send", async () => {
     const response = await POST(
       nextJsonRequest("/api/conversations/conv-1/messages", "POST", {
         body: "сука message",
       }),
       ctx,
     );
+    const body = await response.json();
 
-    expect(response.status).toBe(200);
-    expect(domainMocks.sendMessage).toHaveBeenCalled();
+    expect(response.status).toBe(400);
+    expect(body.code).toBe("CONTENT_BLOCKED");
+    expect(domainMocks.sendMessage).not.toHaveBeenCalled();
   });
 
   test("rejects empty message", async () => {
@@ -200,12 +219,7 @@ describe("POST /api/conversations/:id/messages", () => {
   test("sends multipart image message", async () => {
     const form = new FormData();
     form.append("body", "Photo attached");
-    form.append(
-      "file",
-      new File([new Uint8Array([1, 2, 3])], "photo.png", {
-        type: "image/png",
-      }),
-    );
+    form.append("file", pngFile());
 
     const response = await POST(
       new NextRequest("http://localhost/api/conversations/conv-1/messages", {
@@ -224,12 +238,7 @@ describe("POST /api/conversations/:id/messages", () => {
       categories: ["nsfw/porn"],
     });
     const form = new FormData();
-    form.append(
-      "file",
-      new File([new Uint8Array([1, 2, 3])], "photo.png", {
-        type: "image/png",
-      }),
-    );
+    form.append("file", pngFile());
 
     const response = await POST(
       new NextRequest("http://localhost/api/conversations/conv-1/messages", {

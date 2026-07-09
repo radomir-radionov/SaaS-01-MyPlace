@@ -6,7 +6,6 @@ import {useTranslations} from "next-intl";
 import {Button} from "@/shared/components/ui/button";
 import {Link} from "@/shared/i18n/navigation";
 import {aboutCtaButtonClass} from "@/domains/marketing/components/about-layout";
-import {SiteLegalFooter} from "@/domains/marketing/components/site-legal-footer";
 import {cn} from "@/shared/lib/utils";
 
 /** Solid brand accent for hero emphasis — color comes from scoped marketing tokens. */
@@ -140,16 +139,15 @@ export function AboutCtaBandGroup({
           )}
         >
           {items.map((item) => (
-            <AboutCtaBandCard key={item.buttonHref} {...item} />
+            <AboutCtaBandCard
+              key={`${item.title}-${item.buttonHref}-${item.variant ?? "primary"}`}
+              {...item}
+            />
           ))}
         </div>
       </div>
     </section>
   );
-}
-
-export function AboutFooter() {
-  return <SiteLegalFooter />;
 }
 
 export function AboutPreviewMockup({

@@ -19,6 +19,8 @@ const namespaces = [
   "cookieConsent",
   "custom",
   "privacy",
+  "terms",
+  "report",
 ] as const;
 
 /**
@@ -43,6 +45,8 @@ async function loadEnMessages() {
     cookieConsent,
     custom,
     privacy,
+    terms,
+    report,
   ] = await Promise.all([
     import("../messages/en/common.json").then((m) => m.default),
     import("../messages/en/home.json").then((m) => m.default),
@@ -60,6 +64,8 @@ async function loadEnMessages() {
     import("../messages/en/cookieConsent.json").then((m) => m.default),
     import("../messages/en/custom.json").then((m) => m.default),
     import("../messages/en/privacy.json").then((m) => m.default),
+    import("../messages/en/terms.json").then((m) => m.default),
+    import("../messages/en/report.json").then((m) => m.default),
   ]);
 
   return {
@@ -79,6 +85,8 @@ async function loadEnMessages() {
     cookieConsent,
     custom,
     privacy,
+    terms,
+    report,
   };
 }
 
@@ -108,6 +116,8 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
     cookieConsent,
     custom,
     privacy,
+    terms,
+    report,
   ] = await Promise.all([
     loadEnMessages(),
     import("../messages/ru/common.json").then((m) => m.default),
@@ -126,6 +136,8 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
     import("../messages/ru/cookieConsent.json").then((m) => m.default),
     import("../messages/ru/custom.json").then((m) => m.default),
     import("../messages/ru/privacy.json").then((m) => m.default),
+    import("../messages/ru/terms.json").then((m) => m.default),
+    import("../messages/ru/report.json").then((m) => m.default),
   ]);
 
   const ruRaw = {
@@ -145,6 +157,8 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
     cookieConsent,
     custom,
     privacy,
+    terms,
+    report,
   };
 
   return {
@@ -170,6 +184,8 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
     ),
     custom: mergeMessages(en.custom as Record<string, unknown>, ruRaw.custom),
     privacy: mergeMessages(en.privacy as Record<string, unknown>, ruRaw.privacy),
+    terms: mergeMessages(en.terms as Record<string, unknown>, ruRaw.terms),
+    report: mergeMessages(en.report as Record<string, unknown>, ruRaw.report),
   } as EnMessages;
 }
 

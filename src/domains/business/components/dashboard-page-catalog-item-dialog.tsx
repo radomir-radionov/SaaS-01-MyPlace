@@ -26,6 +26,7 @@ import {
 import type { CatalogFormState, CatalogKind } from "@/domains/business/hooks/use-dashboard-page-catalog-edit";
 import { useUploadPortfolioImage } from "@/domains/business/mutations/use-upload-portfolio-image";
 import { portfolioImageFileError } from "@/domains/business/portfolio-image-constants";
+import { ApiError } from "@/domains/business/queries/api-client";
 import { CATALOG_ITEM_DESCRIPTION_MAX_LENGTH } from "@/domains/business/schemas";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -193,7 +194,18 @@ export function DashboardPageCatalogItemDialog({
       const publicUrl = await uploadImage.mutateAsync(file);
       setCatalogImageAt(imageUploadTargetIndexRef.current, publicUrl);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("portfolioImageUploadError"));
+      if (err instanceof ApiError && err.code === "CONTENT_BLOCKED") {
+        toast.error(t("contentBlocked"));
+      } else if (
+        err instanceof ApiError &&
+        err.code === "CONTENT_MODERATION_UNAVAILABLE"
+      ) {
+        toast.error(t("contentModerationUnavailable"));
+      } else {
+        toast.error(
+          err instanceof Error ? err.message : t("portfolioImageUploadError"),
+        );
+      }
     } finally {
       setIsUploadingImage(false);
     }
@@ -237,6 +249,13 @@ export function DashboardPageCatalogItemDialog({
               disabled={formBusy}
               isUploading={isUploadingImage}
               onAttach={() => openImagePicker(0)}
+              onRemove={
+                normalizedImages[0]
+                  ? () => removeCatalogImageAt(0)
+                  : undefined
+              }
+              changeLabel={t("itemImageChange")}
+              removeLabel={t("itemImageRemove")}
               showLabel={false}
             />
             <div className="grid gap-2">
@@ -246,8 +265,12 @@ export function DashboardPageCatalogItemDialog({
                 kind={kind}
                 disabled={formBusy}
                 sortable={!previewOnly}
-                attachLabel={(index) => `Attach image ${index + 1}`}
-                removeLabel={(index) => `Remove image ${index + 1}`}
+                attachLabel={(index) =>
+                  normalizedImages[index]
+                    ? t("itemImageChange")
+                    : t("imageAttachEmptyHint")
+                }
+                removeLabel={() => t("itemImageRemove")}
                 dragHandleLabel={tBusiness("catalogue.dragHandle")}
                 onAttach={openImagePicker}
                 onRemove={removeCatalogImageAt}
@@ -326,13 +349,19 @@ export function DashboardPageCatalogItemDialog({
             )}
             <div className="grid gap-2">
               <Label>{t("itemActive")}</Label>
+              {form.status === "pending" ? (
+                <p className="text-sm text-muted-foreground">{t("itemStatusPending")}</p>
+              ) : null}
+              {form.status === "rejected" ? (
+                <p className="text-sm text-destructive">{t("itemStatusRejected")}</p>
+              ) : null}
               <div className="flex gap-2">
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
-                  className={cn(form.active && dialogToggleSelectedClass)}
-                  onClick={() => setForm((f) => ({ ...f, active: true }))}
+                  className={cn(form.visible && dialogToggleSelectedClass)}
+                  onClick={() => setForm((f) => ({ ...f, visible: true }))}
                 >
                   {t("itemActiveYes")}
                 </Button>
@@ -340,8 +369,8 @@ export function DashboardPageCatalogItemDialog({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className={cn(!form.active && dialogToggleSelectedClass)}
-                  onClick={() => setForm((f) => ({ ...f, active: false }))}
+                  className={cn(!form.visible && dialogToggleSelectedClass)}
+                  onClick={() => setForm((f) => ({ ...f, visible: false }))}
                 >
                   {t("itemActiveNo")}
                 </Button>

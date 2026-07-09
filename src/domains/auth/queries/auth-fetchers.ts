@@ -1,3 +1,4 @@
+import type { AuthMeResponse } from "@/domains/auth/types/auth-me-response";
 import type { PublicUser } from "@/domains/auth/types/public-user";
 
 export class AuthMeFetchError extends Error {
@@ -7,7 +8,7 @@ export class AuthMeFetchError extends Error {
   }
 }
 
-export async function fetchAuthMe(): Promise<PublicUser | null> {
+export async function fetchAuthMe(): Promise<AuthMeResponse> {
   try {
     const res = await fetch("/api/auth/me", {
       credentials: "include",
@@ -19,8 +20,11 @@ export async function fetchAuthMe(): Promise<PublicUser | null> {
       }
       throw new AuthMeFetchError(`GET /api/auth/me returned ${res.status}`);
     }
-    const data = (await res.json()) as { user: PublicUser | null };
-    return data.user;
+    const data = (await res.json()) as AuthMeResponse;
+    return {
+      user: data.user,
+      needsPrivacyConsent: Boolean(data.needsPrivacyConsent),
+    };
   } catch (error) {
     if (error instanceof AuthMeFetchError) {
       throw error;
@@ -31,3 +35,5 @@ export async function fetchAuthMe(): Promise<PublicUser | null> {
     throw new AuthMeFetchError("GET /api/auth/me failed", { cause: error });
   }
 }
+
+export type { PublicUser };

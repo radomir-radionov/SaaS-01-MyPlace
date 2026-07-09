@@ -181,9 +181,9 @@ export function CookieConsentBanner() {
   return (
     <>
       {showBanner ? (
-        <div className="fixed inset-x-0 bottom-4 z-50 px-4 sm:bottom-6 sm:px-6">
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 px-4 sm:bottom-6 sm:px-6">
           <div className="mx-auto flex w-full max-w-app justify-center">
-            <Card className="w-full max-w-4xl border-border/80 bg-background/95 p-5 shadow-2xl backdrop-blur sm:p-6">
+            <Card className="pointer-events-auto w-full max-w-4xl border-border/80 bg-background/95 p-5 shadow-2xl backdrop-blur sm:p-6">
               <div className="grid gap-5 lg:grid-cols-[1fr_auto] lg:items-end">
                 <div className="space-y-3">
                   <div className="inline-flex items-center gap-2 rounded-full border bg-muted/40 px-3 py-1 text-xs font-medium text-muted-foreground">

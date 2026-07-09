@@ -68,10 +68,26 @@ export function buildSupportContactEmailText(
 export async function sendSupportContactNotification(
   input: SupportContactNotificationInput,
 ): Promise<void> {
+  await sendOperatorEmail({
+    subject: `MyPlace contact #${input.messageId}`,
+    replyTo: input.fromEmail,
+    text: buildSupportContactEmailText(input),
+    logContext: "marketing/contact",
+  });
+}
+
+export type OperatorEmailInput = Readonly<{
+  subject: string;
+  text: string;
+  replyTo?: string;
+  logContext: string;
+}>;
+
+export async function sendOperatorEmail(input: OperatorEmailInput): Promise<void> {
   const apiKey = process.env.RESEND_API_KEY?.trim();
   if (!apiKey) {
     console.warn(
-      "[marketing/contact] RESEND_API_KEY is not set; message saved without email notification.",
+      `[${input.logContext}] RESEND_API_KEY is not set; notification skipped.`,
     );
     return;
   }
@@ -85,9 +101,9 @@ export async function sendSupportContactNotification(
     body: JSON.stringify({
       from: getSupportContactFromEmail(),
       to: [getSupportContactToEmail()],
-      reply_to: input.fromEmail,
-      subject: `MyPlace contact #${input.messageId}`,
-      text: buildSupportContactEmailText(input),
+      ...(input.replyTo ? { reply_to: input.replyTo } : {}),
+      subject: input.subject,
+      text: input.text,
     }),
   });
 
@@ -97,4 +113,37 @@ export async function sendSupportContactNotification(
       `Resend API error (${response.status})${detail ? `: ${detail}` : ""}`,
     );
   }
+}
+
+export type ContentReportNotificationInput = Readonly<{
+  messageId: number;
+  fromEmail: string;
+  message: string;
+  locale?: string | null;
+}>;
+
+export function buildContentReportEmailText(
+  input: ContentReportNotificationInput,
+): string {
+  return [
+    "New MyPlace content report",
+    "",
+    `Message ID: ${input.messageId}`,
+    `Reporter: ${input.fromEmail}`,
+    `Locale: ${input.locale?.trim() || "—"}`,
+    "",
+    "Report:",
+    input.message,
+  ].join("\n");
+}
+
+export async function sendContentReportNotification(
+  input: ContentReportNotificationInput,
+): Promise<void> {
+  await sendOperatorEmail({
+    subject: `MyPlace report #${input.messageId}`,
+    replyTo: input.fromEmail,
+    text: buildContentReportEmailText(input),
+    logContext: "marketing/report",
+  });
 }

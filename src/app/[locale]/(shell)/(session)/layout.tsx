@@ -1,7 +1,9 @@
+import { PrivacyConsentGuard } from "@/domains/auth/components/privacy-consent-guard";
+
 export default function SessionShellLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  return children;
+  return <PrivacyConsentGuard>{children}</PrivacyConsentGuard>;
 }

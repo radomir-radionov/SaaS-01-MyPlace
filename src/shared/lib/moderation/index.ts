@@ -3,7 +3,7 @@ export const CONTENT_MODERATION_UNAVAILABLE_CODE =
   "CONTENT_MODERATION_UNAVAILABLE";
 
 export const CONTENT_BLOCKED_MESSAGE =
-  "This content does not meet MyPlace content rules.";
+  "This text or image is not allowed. Please change it and try again.";
 export const CONTENT_MODERATION_UNAVAILABLE_MESSAGE =
   "Content moderation is not available right now. Please try again later.";
 
@@ -35,6 +35,11 @@ const PROFANITY_PATTERNS = [
   /(?:сука|бляд[ьиь]|бля|хуй|хуе|хуё|пизд|еба|ёба|мудак|гандон)/i,
 ];
 
+const ADULT_SOLICITATION_PATTERNS = [
+  /\b(?:sex|porn|xxx|escort|onlyfans)\b/i,
+  /(?:\bсекс\b|порно|эскорт|интим\s*услуг)/i,
+];
+
 const SPAM_PATTERNS = [
   /\b(?:casino|казино|betting|букмекер|ставки)\b/i,
   /\b(?:free\s+money|быстрые\s+деньги|легкий\s+заработок)\b/i,
@@ -48,6 +53,7 @@ const ILLEGAL_SERVICE_PATTERNS = [
 
 const DEFAULT_BLOCKED_PATTERNS = [
   ...PROFANITY_PATTERNS,
+  ...ADULT_SOLICITATION_PATTERNS,
   ...SPAM_PATTERNS,
   ...ILLEGAL_SERVICE_PATTERNS,
 ];
@@ -66,6 +72,7 @@ type ContentModerationReason =
   | "provider-unavailable";
 
 type LocalPolicyCategory =
+  | "adult"
   | "illegal-service"
   | "obscene"
   | "operator-blocklist"
@@ -209,19 +216,76 @@ function textForProvider(fields: readonly ModerationTextField[]): string {
   return fields.map((field) => `${field.name}: ${field.text}`).join("\n");
 }
 
-function normalizeForMatch(value: string): string {
-  return value.normalize("NFKC").replace(/\s+/g, " ").trim();
+/** Map common leetspeak / lookalike glyphs used to evade RU/EN filters. */
+const LOOKALIKE_TO_CYRILLIC: Readonly<Record<string, string>> = {
+  "0": "о",
+  "1": "и",
+  "3": "з",
+  "4": "ч",
+  "6": "б",
+  "@": "а",
+  a: "а",
+  b: "б",
+  c: "с",
+  d: "д",
+  e: "е",
+  h: "н",
+  i: "и",
+  k: "к",
+  m: "м",
+  o: "о",
+  p: "п",
+  s: "с",
+  t: "т",
+  u: "у",
+  x: "х",
+  y: "у",
+  z: "з",
+};
+
+/**
+ * Fold text for local policy matching: NFKC, lower-case, lookalike → Cyrillic,
+ * drop separators so "п*и*з*д*а" still matches. Digits map to letters when known.
+ */
+function foldForMatch(value: string): string {
+  const nfkc = value.normalize("NFKC").toLowerCase().trim();
+  let folded = "";
+  for (const char of nfkc) {
+    if (/\p{L}/u.test(char)) {
+      folded += LOOKALIKE_TO_CYRILLIC[char] ?? char;
+      continue;
+    }
+    if (/\p{N}/u.test(char)) {
+      const mapped = LOOKALIKE_TO_CYRILLIC[char];
+      if (mapped) folded += mapped;
+    }
+  }
+  return folded;
+}
+
+/** Soft normalize for spaced phrases / English word-boundary patterns. */
+function normalizePhrase(value: string): string {
+  return value.normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+/** Variants used against local regex / blocklist (covers digit inserts like "П1изда"). */
+function localMatchVariants(value: string): readonly string[] {
+  const soft = normalizePhrase(value);
+  const folded = foldForMatch(value);
+  const digitsStripped = foldForMatch(value.replace(/\p{N}/gu, ""));
+  return [...new Set([soft, folded, digitsStripped].filter(Boolean))];
 }
 
 function blockedPhrases(): readonly string[] {
   return (process.env.CONTENT_MODERATION_BLOCKED_PHRASES ?? "")
     .split(",")
-    .map((phrase) => normalizeForMatch(phrase).toLowerCase())
+    .map((phrase) => foldForMatch(phrase))
     .filter(Boolean);
 }
 
 function categoryForPattern(pattern: RegExp): LocalPolicyCategory {
   if (PROFANITY_PATTERNS.includes(pattern)) return "obscene";
+  if (ADULT_SOLICITATION_PATTERNS.includes(pattern)) return "adult";
   if (SPAM_PATTERNS.includes(pattern)) return "spam";
   return "illegal-service";
 }
@@ -233,17 +297,17 @@ function checkLocalTextPolicy(input: {
   const phrases = blockedPhrases();
 
   for (const field of input.fields) {
-    const text = normalizeForMatch(field.text ?? "");
-    if (!text) continue;
+    const variants = localMatchVariants(field.text ?? "");
+    if (variants.length === 0) continue;
 
     for (const phrase of phrases) {
-      if (text.toLowerCase().includes(phrase)) {
+      if (variants.some((text) => text.includes(phrase))) {
         return { category: "operator-blocklist" };
       }
     }
 
     for (const pattern of DEFAULT_BLOCKED_PATTERNS) {
-      if (pattern.test(text)) {
+      if (variants.some((text) => pattern.test(text))) {
         return { category: categoryForPattern(pattern) };
       }
     }

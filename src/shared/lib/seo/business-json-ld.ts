@@ -103,8 +103,8 @@ export function buildCatalogItemListJsonLd(
   products: readonly Product[],
   locale: string,
 ): Record<string, unknown> {
-  const activeServices = services.filter((item) => item.active);
-  const activeProducts = products.filter((item) => item.active);
+    const activeServices = services.filter((item) => item.status === "active");
+    const activeProducts = products.filter((item) => item.status === "active");
   const items = [
     ...activeServices.map((service) => ({
       "@type": "ListItem",
@@ -151,7 +151,7 @@ export function buildBusinessPageJsonLd(
   const graphs: Record<string, unknown>[] = [
     buildLocalBusinessJsonLd(business, stats, locale),
   ];
-  if (services.some((s) => s.active) || products.some((p) => p.active)) {
+    if (services.some((s) => s.status === "active") || products.some((p) => p.status === "active")) {
     graphs.push(
       buildCatalogItemListJsonLd(business, services, products, locale),
     );

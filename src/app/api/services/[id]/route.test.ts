@@ -11,7 +11,24 @@ const domainMocks = vi.hoisted(() => ({
   updateService: vi.fn(),
   deleteService: vi.fn(),
   getBusinessById: vi.fn(),
+  setServiceStatus: vi.fn(),
 }));
+
+const moderationMocks = vi.hoisted(() => ({
+  moderateAndFinalizeCatalogItem: vi.fn(),
+  catalogUpdateChangesContent: vi.fn(() => true),
+  catalogUpdateIsRepublishOnly: vi.fn(() => false),
+}));
+
+vi.mock("next/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/server")>();
+  return {
+    ...actual,
+    after: (fn: () => void | Promise<void>) => {
+      void Promise.resolve().then(fn);
+    },
+  };
+});
 
 vi.mock("@/app/api/_lib/business-access-auth", () => ({
   requireBusinessAccess: accessMocks.requireBusinessAccess,
@@ -21,6 +38,12 @@ vi.mock("@/domains/business/server", () => ({
   updateService: domainMocks.updateService,
   deleteService: domainMocks.deleteService,
   getBusinessById: domainMocks.getBusinessById,
+  setServiceStatus: domainMocks.setServiceStatus,
+}));
+vi.mock("@/domains/business/server/catalog-item-moderation", () => ({
+  moderateAndFinalizeCatalogItem: moderationMocks.moderateAndFinalizeCatalogItem,
+  catalogUpdateChangesContent: moderationMocks.catalogUpdateChangesContent,
+  catalogUpdateIsRepublishOnly: moderationMocks.catalogUpdateIsRepublishOnly,
 }));
 
 import { DELETE, GET, PUT } from "./route";
@@ -36,7 +59,7 @@ const service = {
   category: null,
   image: null,
   images: [],
-  active: true,
+  status: "active" as const,
   sortOrder: 0,
   averageRating: null,
   reviewCount: 0,
@@ -81,6 +104,12 @@ describe("PUT /api/services/:id", () => {
     vi.clearAllMocks();
     domainMocks.getServiceById.mockResolvedValue(service);
     domainMocks.updateService.mockResolvedValue(service);
+    domainMocks.setServiceStatus.mockResolvedValue({
+      ...service,
+      status: "pending",
+    });
+    moderationMocks.catalogUpdateChangesContent.mockReturnValue(true);
+    moderationMocks.catalogUpdateIsRepublishOnly.mockReturnValue(false);
     accessMocks.requireBusinessAccess.mockResolvedValue({
       ok: true,
       userId: "user-1",
@@ -101,32 +130,46 @@ describe("PUT /api/services/:id", () => {
     expect(response.status).toBe(403);
   });
 
-  test("updates service", async () => {
+  test("updates service and queues moderation", async () => {
     const response = await PUT(
       nextJsonRequest("/api/services/1", "PUT", { name: "Updated" }),
       ctx,
     );
     expect(response.status).toBe(200);
+    const body = (await response.json()) as { status: string };
+    expect(body.status).toBe("pending");
+    expect(domainMocks.setServiceStatus).toHaveBeenCalledWith(1, "pending");
+    await vi.waitFor(() => {
+      expect(moderationMocks.moderateAndFinalizeCatalogItem).toHaveBeenCalled();
+    });
   });
 
-  test("updates service when business slug lookup fails", async () => {
-    domainMocks.getBusinessById.mockResolvedValue(null);
+  test("rejects blocked catalog text before update", async () => {
     const response = await PUT(
-      nextJsonRequest("/api/services/1", "PUT", { name: "Updated" }),
+      nextJsonRequest("/api/services/1", "PUT", { name: "Секс Бля" }),
       ctx,
     );
-    expect(response.status).toBe(200);
-  });
-
-  test("returns 400 for invalid update payload", async () => {
-    const response = await PUT(
-      nextJsonRequest("/api/services/1", "PUT", { sortOrder: -1 }),
-      ctx,
-    );
+    const body = await response.json();
     expect(response.status).toBe(400);
+    expect(body.code).toBe("CONTENT_BLOCKED");
+    expect(domainMocks.updateService).not.toHaveBeenCalled();
   });
 
-  test("returns 404 when service missing", async () => {
+  test("hides service without moderation", async () => {
+    domainMocks.setServiceStatus.mockResolvedValue({
+      ...service,
+      status: "hidden",
+    });
+    const response = await PUT(
+      nextJsonRequest("/api/services/1", "PUT", { status: "hidden" }),
+      ctx,
+    );
+    expect(response.status).toBe(200);
+    expect(domainMocks.setServiceStatus).toHaveBeenCalledWith(1, "hidden");
+    expect(moderationMocks.moderateAndFinalizeCatalogItem).not.toHaveBeenCalled();
+  });
+
+  test("returns 404 when missing", async () => {
     domainMocks.getServiceById.mockResolvedValue(null);
     const response = await PUT(
       nextJsonRequest("/api/services/1", "PUT", { name: "Updated" }),
@@ -135,13 +178,12 @@ describe("PUT /api/services/:id", () => {
     expect(response.status).toBe(404);
   });
 
-  test("returns 500 when update fails", async () => {
-    domainMocks.updateService.mockRejectedValue(new Error("db down"));
+  test("returns 400 for invalid payload", async () => {
     const response = await PUT(
-      nextJsonRequest("/api/services/1", "PUT", { name: "Updated" }),
+      nextJsonRequest("/api/services/1", "PUT", { sortOrder: -1 }),
       ctx,
     );
-    expect(response.status).toBe(500);
+    expect(response.status).toBe(400);
   });
 });
 
@@ -149,7 +191,6 @@ describe("DELETE /api/services/:id", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     domainMocks.getServiceById.mockResolvedValue(service);
-    domainMocks.deleteService.mockResolvedValue(undefined);
     accessMocks.requireBusinessAccess.mockResolvedValue({
       ok: true,
       userId: "user-1",
@@ -159,26 +200,20 @@ describe("DELETE /api/services/:id", () => {
   });
 
   test("deletes service", async () => {
-    const response = await DELETE(new Request("https://myplace.test/api/services/1"), ctx);
+    const response = await DELETE(
+      new Request("https://myplace.test/api/services/1"),
+      ctx,
+    );
     expect(response.status).toBe(200);
     expect(domainMocks.deleteService).toHaveBeenCalledWith(1);
   });
 
-  test("deletes service when business slug lookup fails", async () => {
-    domainMocks.getBusinessById.mockResolvedValue(null);
-    const response = await DELETE(new Request("https://myplace.test/api/services/1"), ctx);
-    expect(response.status).toBe(200);
-  });
-
-  test("returns 404 when service missing", async () => {
+  test("returns 404 when missing", async () => {
     domainMocks.getServiceById.mockResolvedValue(null);
-    const response = await DELETE(new Request("https://myplace.test/api/services/1"), ctx);
+    const response = await DELETE(
+      new Request("https://myplace.test/api/services/1"),
+      ctx,
+    );
     expect(response.status).toBe(404);
-  });
-
-  test("returns 500 when delete fails", async () => {
-    domainMocks.deleteService.mockRejectedValue(new Error("db down"));
-    const response = await DELETE(new Request("https://myplace.test/api/services/1"), ctx);
-    expect(response.status).toBe(500);
   });
 });

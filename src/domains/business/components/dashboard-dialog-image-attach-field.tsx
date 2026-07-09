@@ -1,12 +1,14 @@
 "use client";
 
-import { ImagePlus, Loader2 } from "lucide-react";
+import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import {
+  dashboardDialogCatalogImageRemoveButtonClass,
   dashboardDialogImageEmptyIconWrapClass,
+  dashboardDialogImageHoverOverlayClass,
 } from "@/domains/business/components/dashboard-dialog-styles";
 import { Label } from "@/shared/components/ui/label";
 import { DialogImageCloseFrame } from "@/shared/components/ui/dialog-image-close-frame";
@@ -22,8 +24,12 @@ type DashboardDialogImageAttachFieldProps = Readonly<{
   disabled: boolean;
   isUploading: boolean;
   onAttach: () => void;
+  /** When set, shows a remove control on filled images. */
+  onRemove?: () => void;
   showLabel?: boolean;
   closeLabel?: string;
+  changeLabel?: string;
+  removeLabel?: string;
 }>;
 
 function previewClassName(variant: DashboardDialogImageFieldVariant, hasImage: boolean) {
@@ -66,13 +72,18 @@ export function DashboardDialogImageAttachField({
   disabled,
   isUploading,
   onAttach,
+  onRemove,
   showLabel = true,
   closeLabel,
+  changeLabel,
+  removeLabel,
 }: DashboardDialogImageAttachFieldProps) {
   const t = useTranslations("dashboard.pages.workspace");
   const hasImage = imageUrl.trim().length > 0;
   const { width, height } = previewImageSize(variant);
   const isDisabled = disabled || isUploading;
+  const resolvedChangeLabel = changeLabel ?? t("itemImageChange");
+  const resolvedRemoveLabel = removeLabel ?? t("itemImageRemove");
 
   const previewShellClass = cn(
     previewClassName(variant, hasImage),
@@ -121,33 +132,75 @@ export function DashboardDialogImageAttachField({
     </>
   );
 
-  const imagePreview = hasImage ? (
-    <div className={previewShellClass} aria-hidden>
+  const emptyPreview = (
+    <button
+      type="button"
+      className={cn(
+        previewShellClass,
+        "group transition-[opacity,background-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+        !isDisabled && "cursor-pointer hover:bg-muted/80",
+        isDisabled && "cursor-not-allowed",
+      )}
+      disabled={isDisabled}
+      onClick={onAttach}
+      aria-labelledby={showLabel ? labelId : undefined}
+      aria-label={
+        showLabel
+          ? undefined
+          : variant === "logo"
+            ? t("portfolioAttachImage")
+            : t("imageAttachEmptyHint")
+      }
+    >
       {previewContent}
-    </div>
-  ) : (
+    </button>
+  );
+
+  const filledPreview = (
+    <div className="group relative">
       <button
         type="button"
         className={cn(
           previewShellClass,
-          "group transition-[opacity,background-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-          !isDisabled && "cursor-pointer hover:bg-muted/80",
+          "transition-[opacity,background-color] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+          !isDisabled && "cursor-pointer",
           isDisabled && "cursor-not-allowed",
         )}
         disabled={isDisabled}
         onClick={onAttach}
-        aria-labelledby={showLabel ? labelId : undefined}
-        aria-label={
-          showLabel
-            ? undefined
-            : variant === "logo"
-              ? t("portfolioAttachImage")
-              : t("imageAttachEmptyHint")
-        }
+        aria-label={resolvedChangeLabel}
       >
         {previewContent}
+        {!isUploading ? (
+          <span className={dashboardDialogImageHoverOverlayClass}>
+            <span className={cn(dashboardDialogImageEmptyIconWrapClass, "size-12")}>
+              <ImagePlus
+                className="size-6 text-neutral-700"
+                strokeWidth={2}
+                aria-hidden
+              />
+            </span>
+          </span>
+        ) : null}
       </button>
-    );
+      {onRemove && !isUploading ? (
+        <button
+          type="button"
+          className={dashboardDialogCatalogImageRemoveButtonClass}
+          onClick={(e) => {
+            e.stopPropagation();
+            onRemove();
+          }}
+          disabled={isDisabled}
+          aria-label={resolvedRemoveLabel}
+        >
+          <Trash2 className="size-3.5 text-destructive" aria-hidden />
+        </button>
+      ) : null}
+    </div>
+  );
+
+  const imagePreview = hasImage ? filledPreview : emptyPreview;
 
   return (
     <div className="grid min-w-0 gap-2">

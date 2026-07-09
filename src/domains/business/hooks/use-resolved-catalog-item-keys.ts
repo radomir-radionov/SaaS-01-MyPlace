@@ -8,7 +8,7 @@ import {
   type CatalogItemStorageRef,
 } from "@/domains/business/catalog-item-storage-key";
 import type { BusinessPublic, Product, Service } from "@/domains/business/schemas";
-import { fetchAPI } from "@/domains/business/queries/api-client";
+import { ApiError, fetchAPI } from "@/domains/business/queries/api-client";
 import {
   resolvedCatalogItemsQueryKey,
   type ResolvedCatalogBusinessPayload,
@@ -61,13 +61,20 @@ export function useResolvedCatalogItemKeys(
   const queries = useQueries({
     queries: businessIds.map((businessId) => ({
       queryKey: resolvedCatalogItemsQueryKey(businessId),
-      queryFn: async (): Promise<ResolvedCatalogBusinessPayload> => {
-        const [business, services, products] = await Promise.all([
-          fetchAPI<BusinessPublic>(`/businesses/${businessId}`),
-          fetchAPI<Service[]>(`/services?businessId=${businessId}`),
-          fetchAPI<Product[]>(`/products?businessId=${businessId}`),
-        ]);
-        return { business, services, products };
+      queryFn: async (): Promise<ResolvedCatalogBusinessPayload | null> => {
+        try {
+          const [business, services, products] = await Promise.all([
+            fetchAPI<BusinessPublic>(`/businesses/${businessId}`),
+            fetchAPI<Service[]>(`/services?businessId=${businessId}`),
+            fetchAPI<Product[]>(`/products?businessId=${businessId}`),
+          ]);
+          return { business, services, products };
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 404) {
+            return null;
+          }
+          throw error;
+        }
       },
       initialData: initialPayloadsByBusinessId?.[businessId],
       enabled: businessIds.length > 0,
@@ -82,7 +89,7 @@ export function useResolvedCatalogItemKeys(
     void Promise.all(queries.map((query) => query.refetch()));
   }, [queries]);
 
-  const { entries, missingCount } = useMemo(() => {
+  const { entries, missingCount, missingKeys } = useMemo(() => {
     const payloadById = new Map<number, ResolvedCatalogBusinessPayload>();
     for (let i = 0; i < businessIds.length; i++) {
       const data = queries[i]?.data;
@@ -90,6 +97,7 @@ export function useResolvedCatalogItemKeys(
     }
 
     const resolved: CatalogueItem[] = [];
+    const missingKeys: string[] = [];
     let missing = 0;
     const refsByBusiness = groupRefsByBusiness(keys);
 
@@ -97,19 +105,26 @@ export function useResolvedCatalogItemKeys(
       const payload = payloadById.get(businessId);
       if (!payload) {
         missing += refs.length;
+        missingKeys.push(
+          ...refs.map((ref) => `${ref.kind}:${ref.businessId}:${ref.itemId}`),
+        );
         continue;
       }
       for (const ref of refs) {
         const entry = findCatalogueItem(payload, ref);
         if (entry) resolved.push(entry);
-        else missing += 1;
+        else {
+          missing += 1;
+          missingKeys.push(`${ref.kind}:${ref.businessId}:${ref.itemId}`);
+        }
       }
     }
 
     const invalidKeys = keys.length - parsedCount;
     missing += invalidKeys;
+    missingKeys.push(...keys.filter((key) => parseCatalogItemStorageKey(key) == null));
 
-    return { entries: resolved, missingCount: missing };
+    return { entries: resolved, missingCount: missing, missingKeys };
   }, [keys, businessIds, queries, parsedCount]);
 
   const businessesById = useMemo(() => {
@@ -121,5 +136,13 @@ export function useResolvedCatalogItemKeys(
     return map;
   }, [businessIds, queries]);
 
-  return { entries, missingCount, isLoading, isError, refetch, businessesById };
+  return {
+    entries,
+    missingCount,
+    missingKeys,
+    isLoading,
+    isError,
+    refetch,
+    businessesById,
+  };
 }

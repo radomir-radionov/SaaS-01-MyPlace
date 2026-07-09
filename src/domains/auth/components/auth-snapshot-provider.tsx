@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, type ReactNode } from "react";
 
+import { toAuthMeCacheValue } from "@/domains/auth/queries/auth-me-cache";
 import { authKeys } from "@/domains/auth/queries/keys";
 import type { ServerAuthSnapshot } from "@/domains/auth/types/server-auth-snapshot";
 
@@ -28,9 +29,13 @@ export function AuthSnapshotProvider({
     snapshot.user != null &&
     queryClient.getQueryData(key) === undefined
   ) {
-    queryClient.setQueryData(key, snapshot.user, {
-      updatedAt: snapshot.resolvedAtMs,
-    });
+    queryClient.setQueryData(
+      key,
+      toAuthMeCacheValue(snapshot.user),
+      {
+        updatedAt: snapshot.resolvedAtMs,
+      },
+    );
   }
 
   return (

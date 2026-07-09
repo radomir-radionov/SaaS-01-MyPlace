@@ -10,11 +10,13 @@ import {
   type ReactNode,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ChevronLeft, CircleAlert, X } from "lucide-react";
-import { Link, useRouter } from "@/shared/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
+import { replaceBrowserUrl } from "@/shared/lib/replace-browser-url";
+import { setsEqualStrings } from "@/shared/lib/sync-consumer-saved-set";
+import { useSyncedSearchParams } from "@/shared/lib/use-synced-search-params";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
@@ -525,7 +527,8 @@ export function ConsumerRequestsPageClient({
   const tBusiness = useTranslations("business");
   const tRetry = useTranslations("errorPage");
   const router = useRouter();
-  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const searchParams = useSyncedSearchParams();
   const hasHydrated = useHasHydrated();
   const itemFromUrl = searchParams.get("item");
   const businessFromUrl = searchParams.get("business");
@@ -545,10 +548,13 @@ export function ConsumerRequestsPageClient({
     access.canAccessMessages,
     { refetchInterval: access.canAccessMessages ? CONVERSATIONS_POLL_ACTIVE_MS : false },
   );
-  const conversationThreadsResolved =
-    conversationThreads.length > 0
-      ? conversationThreads
-      : [...(initialConversations ?? [])];
+  const conversationThreadsResolved = useMemo(
+    () =>
+      conversationThreads.length > 0
+        ? conversationThreads
+        : [...(initialConversations ?? [])],
+    [conversationThreads, initialConversations],
+  );
   const conversationsPending =
     conversationsLoading &&
     conversationThreads.length === 0 &&
@@ -568,28 +574,27 @@ export function ConsumerRequestsPageClient({
     setActiveRequest,
     clearActiveRequest,
     removeFromRequest,
+    removeRequestKeys,
   } = clientRequests;
-  const itemKeys = hasHydrated
-    ? clientItemKeys.length > 0
-      ? clientItemKeys
-      : [...initialItemKeys]
-    : [...initialItemKeys];
+  // After hydration, localStorage/client store is authoritative — including empty
+  // (do not fall back to SSR keys or removed items reappear).
+  const itemKeys = useMemo(
+    () => (hasHydrated ? clientItemKeys : [...initialItemKeys]),
+    [clientItemKeys, hasHydrated, initialItemKeys],
+  );
 
   useEffect(() => {
-    if (
-      hasHydrated &&
-      initialItemKeys.length === 0 &&
-      clientItemKeys.length > 0
-    ) {
+    if (!hasHydrated) return;
+    if (!setsEqualStrings(clientItemKeys, initialItemKeys)) {
       router.refresh();
     }
-  }, [clientItemKeys.length, hasHydrated, initialItemKeys.length, router]);
+  }, [clientItemKeys, hasHydrated, initialItemKeys, router]);
   const [kindFilter, setKindFilter] = useState<RequestKindFilter>(() =>
     parseRequestKindFilter(searchParams.get("kind")),
   );
   const [detailEntry, setDetailEntry] = useState<CatalogueItem | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
-  const { entries, isLoading, isError, refetch } = useResolvedCatalogItemKeys(
+  const { entries, missingKeys, isLoading, isError, refetch } = useResolvedCatalogItemKeys(
     access.canAddToRequest ? itemKeys : [],
     initialPayloadsByBusinessId,
   );
@@ -619,6 +624,11 @@ export function ConsumerRequestsPageClient({
     return map;
   }, [conversationThreadsResolved, inboxResolvedEntries]);
   const { data: detailBusiness } = useBusinessById(detailEntry?.item.businessId);
+
+  useEffect(() => {
+    if (isLoading || isError || missingKeys.length === 0) return;
+    removeRequestKeys(missingKeys);
+  }, [isError, isLoading, missingKeys, removeRequestKeys]);
 
   const filteredEntries = useMemo(() => {
     if (kindFilter === "all") return entries;
@@ -810,15 +820,15 @@ export function ConsumerRequestsPageClient({
     const nextQuery = nextParams.toString();
     if (currentQuery === nextQuery) return;
 
-    router.replace(nextQuery.length > 0 ? `/requests?${nextQuery}` : "/requests", {
-      scroll: false,
-    });
-  }, [kindFilter, router, searchParams]);
+    replaceBrowserUrl(pathname, nextQuery);
+  }, [kindFilter, pathname, searchParams]);
 
-  const buildRequestsHref = useCallback(
+  const buildRequestsQuery = useCallback(
     (patch: {
       business?: number | null;
       item?: string | null;
+      conversation?: string | null;
+      clearConversation?: boolean;
     }): string => {
       const params = new URLSearchParams(searchParams.toString());
 
@@ -838,16 +848,34 @@ export function ConsumerRequestsPageClient({
         }
       }
 
+      if (patch.conversation !== undefined) {
+        if (!patch.conversation) {
+          params.delete("conversation");
+        } else {
+          params.set("conversation", patch.conversation);
+        }
+      }
+
+      if (patch.clearConversation) {
+        params.delete("conversation");
+      }
+
       if (kindFilter !== "all") {
         params.set("kind", kindFilter);
       } else {
         params.delete("kind");
       }
 
-      const query = params.toString();
-      return query.length > 0 ? `/requests?${query}` : "/requests";
+      return params.toString();
     },
     [kindFilter, searchParams],
+  );
+
+  const syncRequestsUrl = useCallback(
+    (patch: Parameters<typeof buildRequestsQuery>[0]) => {
+      replaceBrowserUrl(pathname, buildRequestsQuery(patch));
+    },
+    [buildRequestsQuery, pathname],
   );
 
   useEffect(() => {
@@ -864,30 +892,29 @@ export function ConsumerRequestsPageClient({
     didAutoSelectRef.current = true;
     setActiveRequest(pickEntryKeyForGroup(defaultGroup, conversationThreadsResolved));
     if (isMdViewport) {
-      router.replace(
-        buildRequestsHref({ business: defaultGroup.businessId, item: null }),
-      );
+      syncRequestsUrl({ business: defaultGroup.businessId, item: null });
     }
   }, [
-    buildRequestsHref,
     businessIdFromUrl,
     conversationFromUrl,
     conversationThreadsResolved,
     groupedEntries,
     isMdViewport,
     itemFromUrl,
-    router,
     setActiveRequest,
+    syncRequestsUrl,
   ]);
 
   const handleSelectConversation = useCallback(
     (conversationId: string) => {
       prefetchConversationMessages(queryClient, conversationId);
-      router.replace(
-        `/requests?conversation=${encodeURIComponent(conversationId)}`,
-      );
+      syncRequestsUrl({
+        conversation: conversationId,
+        business: null,
+        item: null,
+      });
     },
-    [queryClient, router],
+    [queryClient, syncRequestsUrl],
   );
 
   const formatCategory = useCallback(
@@ -904,10 +931,14 @@ export function ConsumerRequestsPageClient({
       className="h-8 shrink-0 gap-1 rounded-full bg-muted/80 px-3 py-1.5 text-foreground hover:bg-muted md:hidden"
       onClick={() => {
         if (conversationFromUrl) {
-          router.replace("/requests");
+          syncRequestsUrl({
+            conversation: null,
+            business: null,
+            item: null,
+          });
           return;
         }
-        router.replace(buildRequestsHref({ business: null, item: null }));
+        syncRequestsUrl({ business: null, item: null, clearConversation: true });
       }}
     >
       <ChevronLeft className="size-4 shrink-0" aria-hidden />
@@ -922,9 +953,9 @@ export function ConsumerRequestsPageClient({
         prefetchConversationMessages(queryClient, thread.id);
       }
       setActiveRequest(group.primaryKey);
-      router.replace(buildRequestsHref({ business: group.businessId, item: null }));
+      syncRequestsUrl({ business: group.businessId, item: null, clearConversation: true });
     },
-    [buildRequestsHref, queryClient, router, setActiveRequest, threadByBusinessId],
+    [queryClient, setActiveRequest, syncRequestsUrl, threadByBusinessId],
   );
 
   const handleSelectItem = useCallback(
@@ -933,12 +964,12 @@ export function ConsumerRequestsPageClient({
       setActiveRequest(key);
       const businessId = parseCatalogItemStorageKey(key)?.businessId;
       if (businessId != null) {
-        router.replace(buildRequestsHref({ business: businessId, item: null }));
+        syncRequestsUrl({ business: businessId, item: null, clearConversation: true });
       } else {
-        router.replace(buildRequestsHref({ item: key, business: null }));
+        syncRequestsUrl({ item: key, business: null, clearConversation: true });
       }
     },
-    [buildRequestsHref, router, setActiveRequest],
+    [setActiveRequest, syncRequestsUrl],
   );
 
   const handleOpenItemDetail = useCallback(
@@ -976,7 +1007,7 @@ export function ConsumerRequestsPageClient({
         if (isSelectedBusiness && isSelectedItem) {
           const nextEntry = remainingInGroup[0]!;
           setActiveRequest(catalogItemStorageKey(nextEntry));
-          router.replace(buildRequestsHref({ business: group.businessId, item: null }));
+          syncRequestsUrl({ business: group.businessId, item: null, clearConversation: true });
         }
         return;
       }
@@ -992,27 +1023,28 @@ export function ConsumerRequestsPageClient({
 
       if (remainingGroups.length === 0) {
         clearActiveRequest();
-        router.replace(buildRequestsHref({ business: null, item: null }));
+        syncRequestsUrl({ business: null, item: null, clearConversation: true });
         return;
       }
 
       if (isSelectedBusiness) {
         const nextGroup = remainingGroups[0]!;
         setActiveRequest(nextGroup.primaryKey);
-        router.replace(
-          buildRequestsHref({ business: nextGroup.businessId, item: null }),
-        );
+        syncRequestsUrl({
+          business: nextGroup.businessId,
+          item: null,
+          clearConversation: true,
+        });
       }
     },
     [
-      buildRequestsHref,
       clearActiveRequest,
       groupedEntries,
       removeFromRequest,
-      router,
       selectedBusinessId,
       selectedKey,
       setActiveRequest,
+      syncRequestsUrl,
       t,
       threadByBusinessId,
       deleteConversation,
@@ -1092,11 +1124,12 @@ export function ConsumerRequestsPageClient({
 
     if (conversationsError) {
       return (
-        <div className={cn(pageShellClassName, "justify-center")}>
+        <div className={cn(pageShellClassName, "items-center justify-center px-4")}>
           <DataLoadError
             title={tMessages("loadError")}
             retryLabel={tRetry("tryAgain")}
             onRetry={() => void refetchConversations()}
+            className="w-full max-w-md"
           />
         </div>
       );
@@ -1159,11 +1192,12 @@ export function ConsumerRequestsPageClient({
 
   if (isError && itemKeys.length > 0) {
     return (
-      <div className={cn(pageShellClassName, "justify-center")}>
+      <div className={cn(pageShellClassName, "items-center justify-center px-4")}>
         <DataLoadError
           title={t("resolveItemsError")}
           retryLabel={tRetry("tryAgain")}
           onRetry={refetch}
+          className="w-full max-w-md"
         />
       </div>
     );

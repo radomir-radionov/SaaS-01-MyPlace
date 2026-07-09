@@ -8,6 +8,10 @@ import {
 } from "@/domains/business/schemas";
 import { requireShopperRole } from "@/app/api/_lib/business-access-auth";
 import {
+  assertReviewImageUrlsAllowed,
+  INVALID_REVIEW_IMAGE_URL_ERROR,
+} from "@/domains/business/review-image-constants";
+import {
   createReviewForBusiness,
   DUPLICATE_REVIEW_ERROR,
   getBusinessById,
@@ -15,6 +19,10 @@ import {
   getReviewsForBusiness,
 } from "@/domains/business/server";
 import { revalidateBusinessPublicPages } from "@/shared/lib/revalidation/public-catalog";
+import {
+  assertTextAllowed,
+  contentModerationErrorResponse,
+} from "@/shared/lib/moderation";
 import { createHash } from "node:crypto";
 import { z } from "zod";
 
@@ -115,6 +123,14 @@ export async function POST(request: NextRequest, context: RouteContext) {
 
     const body = await request.json();
     const data = createReviewBodySchema.parse(body);
+    assertReviewImageUrlsAllowed(data.imageUrls, businessId);
+    await assertTextAllowed({
+      surface: "review",
+      fields: [
+        { name: "review comment", text: data.comment },
+        { name: "review author name", text: data.authorName },
+      ],
+    });
     const fingerprint = getRequestFingerprint(request);
     const review = await createReviewForBusiness(
       businessId,
@@ -137,9 +153,23 @@ export async function POST(request: NextRequest, context: RouteContext) {
         { status: 429 },
       );
     }
+    if (
+      error instanceof Error &&
+      error.message === INVALID_REVIEW_IMAGE_URL_ERROR
+    ) {
+      return Response.json(
+        {
+          error:
+            "Review images must be uploaded through MyPlace (invalid image URL).",
+        },
+        { status: 400 },
+      );
+    }
     if (error instanceof Error && error.message === "Review target item not found") {
       return Response.json({ error: error.message }, { status: 404 });
     }
+    const moderationResponse = contentModerationErrorResponse(error);
+    if (moderationResponse) return moderationResponse;
     return Response.json({ error: "Failed to submit review" }, { status: 500 });
   }
 }

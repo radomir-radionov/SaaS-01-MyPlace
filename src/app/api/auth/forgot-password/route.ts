@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 
 import { forgotPasswordSchema } from "@/domains/auth/schemas";
+import { enforceForgotPasswordAbuseGuards } from "@/shared/lib/abuse/auth-abuse-guards";
 import { withLocalePrefix } from "@/shared/i18n/auth-paths";
 import { createClient } from "@/shared/lib/supabase/auth/server";
 
@@ -29,6 +30,12 @@ export async function POST(request: Request) {
   }
 
   const { email, locale } = parsed.data;
+
+  const abuseResponse = await enforceForgotPasswordAbuseGuards(request, email);
+  if (abuseResponse) {
+    return abuseResponse;
+  }
+
   const origin = requestOrigin(request);
   const redirectTo = new URL(
     withLocalePrefix(locale, "/auth/reset-password"),

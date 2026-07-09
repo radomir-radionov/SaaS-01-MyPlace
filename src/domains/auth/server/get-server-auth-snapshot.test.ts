@@ -39,6 +39,7 @@ describe("getOptionalAuthSnapshot", () => {
       id: "user-1",
       email: "a@example.com",
       role: "client",
+      status: "active",
     });
 
     const snapshot = await getOptionalAuthSnapshot();

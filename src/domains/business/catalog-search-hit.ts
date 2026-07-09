@@ -24,7 +24,7 @@ function catalogSearchItemBase(
     category: raw.category,
     image: raw.image,
     images: raw.images.length ? raw.images : raw.image ? [raw.image] : [],
-    active: true,
+    status: "active",
     sortOrder: 0,
     averageRating: null,
     reviewCount: 0,

@@ -83,6 +83,19 @@ describe("blockedCategoriesFromPredictions", () => {
     ).toEqual(["nsfw/combined"]);
   });
 
+  test("blocks Mid-model sheer clothing false negative via combined 0.35", () => {
+    // Real MobileNetV2Mid scores for test-images/images (2).jpeg
+    expect(
+      blockedCategoriesFromPredictions([
+        { className: "Neutral", probability: 0.5918 },
+        { className: "Hentai", probability: 0.1452 },
+        { className: "Sexy", probability: 0.137 },
+        { className: "Porn", probability: 0.0855 },
+        { className: "Drawing", probability: 0.0405 },
+      ]),
+    ).toEqual(["nsfw/combined"]);
+  });
+
   test("does not block low Sexy scores under default 0.3 threshold", () => {
     expect(
       blockedCategoriesFromPredictions([
@@ -122,10 +135,11 @@ describe("blockedCategoriesFromPredictions", () => {
 
   test("ignores invalid env thresholds and keeps defaults", () => {
     vi.stubEnv("CONTENT_MODERATION_NSFW_PORN_THRESHOLD", "not-a-number");
+    // Below default porn (0.4) and combined (0.35) thresholds.
     expect(
       blockedCategoriesFromPredictions([
-        { className: "Porn", probability: 0.35 },
-        { className: "Neutral", probability: 0.6 },
+        { className: "Porn", probability: 0.2 },
+        { className: "Neutral", probability: 0.75 },
         { className: "Sexy", probability: 0.03 },
         { className: "Hentai", probability: 0.01 },
         { className: "Drawing", probability: 0.01 },

@@ -1,0 +1,46 @@
+{
+  "metaTitle": "Terms of Service",
+  "metaDescription": "Rules for using the MyPlace platform.",
+  "title": "Terms of Service",
+  "lastUpdated": "Last updated: July 8, 2026",
+  "versionLabel": "Agreement version: {version}",
+  "lawyerDisclaimer": "This is a template for legal review. Set the operator details in the application configuration before public launch.",
+  "sections": {
+    "operator": {
+      "title": "1. Service operator",
+      "body": "The MyPlace service is provided by the individual {operatorName}, correspondence address: {operatorAddress}, email: {operatorEmail} (the «operator», «we»)."
+    },
+    "service": {
+      "title": "2. What MyPlace is",
+      "body": "MyPlace is an online platform where business owners create public pages with services and products, and clients discover them in the catalog, leave reviews, and chat.\n\nMyPlace is an information intermediary. We are not a party to deals between clients and businesses, we do not collect payment for business services, and we do not guarantee the quality of services provided by platform users."
+    },
+    "account": {
+      "title": "3. Registration and account",
+      "body": "Some features require registration. You agree to provide accurate information and keep your password secure.\n\nYou are responsible for actions taken through your account. If you suspect unauthorized access, contact us at {operatorEmail}."
+    },
+    "contentRules": {
+      "title": "4. Content rules",
+      "body": "You must not post or send through MyPlace:\n\n• spam, fraud, or phishing;\n• 18+ sexual content, explicit images, or sexual services;\n• obscene words or expressions in public titles, descriptions, reviews, or messages;\n• content that violates the laws of the Republic of Belarus;\n• insults, threats, harassment, or hate speech;\n• illegal goods or services;\n• material that infringes third-party rights.\n\nYou retain rights to content you publish and grant the operator a non-exclusive license to display it as needed to operate the service."
+    },
+    "moderation": {
+      "title": "5. Moderation and access restrictions",
+      "body": "We may use automated and manual moderation to check text and images before or after publication. We may remove content, hide business pages, or restrict or block accounts for violations of these terms, user reports (Report button), or lawful requests from competent authorities.\n\nDecisions are made by the operator within a reasonable time. When possible, we will notify you by account email if access is restricted."
+    },
+    "donations": {
+      "title": "6. Voluntary donations",
+      "body": "The support page may list details for voluntary transfers to support MyPlace development.\n\nA donation is voluntary and is not payment for a service, subscription, or product. It does not grant special rights in the app. Donations are non-refundable unless otherwise agreed in writing with the operator."
+    },
+    "disclaimer": {
+      "title": "7. Limitation of liability",
+      "body": "The service is provided «as is». We aim for reliable operation but do not guarantee uninterrupted access.\n\nThe operator is not liable for losses from deals between users, for third-party content, or for user actions outside the platform."
+    },
+    "changes": {
+      "title": "8. Changes to these terms",
+      "body": "We may update these terms. The current version is published on this page. Continued use after changes are published means you accept the new version unless the law requires otherwise."
+    },
+    "law": {
+      "title": "9. Governing law and contact",
+      "body": "These terms are governed by the laws of the Republic of Belarus.\n\nQuestions about these terms: {operatorEmail}, {operatorAddress}."
+    }
+  }
+}

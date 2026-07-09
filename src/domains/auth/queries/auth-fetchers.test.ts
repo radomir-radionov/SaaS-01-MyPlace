@@ -17,16 +17,20 @@ describe("fetchAuthMe", () => {
       user_metadata: {},
       created_at: "2026-01-01T00:00:00.000Z",
       role: "client" as const,
+      status: "active" as const,
     };
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue({
         ok: true,
-        json: async () => ({ user }),
+        json: async () => ({ user, needsPrivacyConsent: false }),
       }),
     );
 
-    await expect(fetchAuthMe()).resolves.toEqual(user);
+    await expect(fetchAuthMe()).resolves.toEqual({
+      user,
+      needsPrivacyConsent: false,
+    });
   });
 
   test("returns null for a signed-out session", async () => {
@@ -34,11 +38,14 @@ describe("fetchAuthMe", () => {
       "fetch",
       vi.fn().mockResolvedValue({
         ok: true,
-        json: async () => ({ user: null }),
+        json: async () => ({ user: null, needsPrivacyConsent: false }),
       }),
     );
 
-    await expect(fetchAuthMe()).resolves.toBeNull();
+    await expect(fetchAuthMe()).resolves.toEqual({
+      user: null,
+      needsPrivacyConsent: false,
+    });
   });
 
   test("throws on non-ok responses so cached user is preserved", async () => {

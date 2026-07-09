@@ -1,7 +1,11 @@
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
-import { PRIVACY_POLICY_VERSION } from "@/domains/marketing/lib/legal";
-import { cn } from "@/shared/lib/utils";
+import {
+  getLegalOperatorDetailsForLocale,
+  hasConfiguredLegalOperatorDetails,
+  PRIVACY_POLICY_VERSION,
+} from "@/domains/marketing/lib/legal";
+import { PrivacyConsentCapture } from "@/domains/auth/components/privacy-consent-capture";
 
 const SECTION_KEYS = [
   "operator",
@@ -12,24 +16,36 @@ const SECTION_KEYS = [
   "rights",
   "contact",
   "changes",
-  "nextSteps",
 ] as const;
+
+const OPERATOR_SECTION_KEYS = new Set<(typeof SECTION_KEYS)[number]>([
+  "operator",
+  "rights",
+  "contact",
+]);
 
 type PrivacyPolicyPageContentProps = Readonly<{
   consentRequired?: boolean;
 }>;
 
-function sectionBodyClassName(key: (typeof SECTION_KEYS)[number]): string {
-  if (key === "nextSteps") {
-    return "whitespace-pre-line rounded-lg border border-amber-200 bg-amber-50/80 p-4 text-sm leading-relaxed text-amber-950";
-  }
+function sectionBodyClassName(): string {
   return "whitespace-pre-line text-sm leading-relaxed text-muted-foreground sm:text-base";
 }
 
 export async function PrivacyPolicyPageContent({
   consentRequired = false,
 }: PrivacyPolicyPageContentProps) {
-  const t = await getTranslations("privacy");
+  const [t, locale] = await Promise.all([
+    getTranslations("privacy"),
+    getLocale(),
+  ]);
+  const operator = getLegalOperatorDetailsForLocale(locale);
+  const operatorValues = {
+    operatorName: operator.name,
+    operatorEmail: operator.email,
+    operatorAddress: operator.address,
+  };
+  const showLawyerDisclaimer = !hasConfiguredLegalOperatorDetails();
 
   return (
     <div className="mx-auto w-full max-w-3xl">
@@ -39,17 +55,22 @@ export async function PrivacyPolicyPageContent({
         <p className="mt-1 text-sm text-muted-foreground">
           {t("versionLabel", { version: PRIVACY_POLICY_VERSION })}
         </p>
-        <p className="mt-4 rounded-lg border border-dashed border-muted-foreground/30 bg-muted/40 px-4 py-3 text-xs text-muted-foreground sm:text-sm">
-          {t("lawyerDisclaimer")}
-        </p>
+        {showLawyerDisclaimer ? (
+          <p className="mt-4 rounded-lg border border-dashed border-muted-foreground/30 bg-muted/40 px-4 py-3 text-xs text-muted-foreground sm:text-sm">
+            {t("lawyerDisclaimer")}
+          </p>
+        ) : null}
       </header>
 
       {consentRequired ? (
-        <div
-          className="mb-8 rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
-          role="alert"
-        >
-          {t("consentRequiredBanner")}
+        <div className="mb-8 space-y-4">
+          <div
+            className="rounded-lg border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm text-destructive"
+            role="alert"
+          >
+            {t("consentRequiredBanner")}
+          </div>
+          <PrivacyConsentCapture />
         </div>
       ) : null}
 
@@ -58,15 +79,14 @@ export async function PrivacyPolicyPageContent({
           <section key={key} aria-labelledby={`privacy-section-${key}`}>
             <h2
               id={`privacy-section-${key}`}
-              className={cn(
-                "mb-3 text-lg font-semibold",
-                key === "nextSteps" && "text-amber-900",
-              )}
+              className="mb-3 text-lg font-semibold"
             >
               {t(`sections.${key}.title`)}
             </h2>
-            <div className={sectionBodyClassName(key)}>
-              {t(`sections.${key}.body`)}
+            <div className={sectionBodyClassName()}>
+              {OPERATOR_SECTION_KEYS.has(key)
+                ? t(`sections.${key}.body`, operatorValues)
+                : t(`sections.${key}.body`)}
             </div>
           </section>
         ))}

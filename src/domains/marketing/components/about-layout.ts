@@ -63,7 +63,8 @@ export const aboutCtaIconClass = "ml-1.5 size-4 sm:ml-2 sm:size-[1.125rem]";
 
 export const aboutFeatureIconClass = "size-6 sm:size-7";
 
-export const aboutFeaturesGridClass = "grid gap-4 sm:gap-5 md:grid-cols-3 md:gap-6";
+export const aboutFeaturesGridClass =
+  "grid gap-4 sm:gap-5 sm:grid-cols-2 md:grid-cols-3 md:gap-6";
 
 export const aboutSectionShellClass = cn(
   "bg-white",

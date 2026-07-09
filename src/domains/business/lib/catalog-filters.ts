@@ -35,3 +35,38 @@ export function withParamArray(
   params.delete(key);
   values.forEach((value) => params.append(key, value));
 }
+
+type HomeCatalogUrlState = Readonly<{
+  input: string;
+  kind: string;
+  sort: string;
+  category: readonly string[];
+  location: readonly string[];
+}>;
+
+/** Builds the home catalog query string (no leading `?`). */
+export function buildHomeCatalogSearchQuery({
+  input,
+  kind,
+  sort,
+  category,
+  location,
+}: HomeCatalogUrlState): string {
+  const nextParams = new URLSearchParams();
+  if (input.trim().length > 0) {
+    nextParams.set("q", input);
+  }
+  if (kind !== "businesses") {
+    nextParams.set("kind", kind);
+  }
+  if (sort !== "newest") {
+    nextParams.set("sort", sort);
+  }
+  withParamArray(nextParams, "category", category);
+  withParamArray(nextParams, "location", location);
+  return nextParams.toString();
+}
+
+import { replaceBrowserUrl } from "@/shared/lib/replace-browser-url";
+
+export { replaceBrowserUrl as replaceHomeCatalogUrl };

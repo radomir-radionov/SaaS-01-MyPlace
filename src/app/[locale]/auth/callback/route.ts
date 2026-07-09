@@ -84,7 +84,17 @@ export async function GET(
     }
 
     try {
-      await getOrCreateUserProfile(sessionUser.id);
+      const profile = await getOrCreateUserProfile(sessionUser.id);
+      if (profile.status === "banned") {
+        await supabase.auth.signOut();
+        return NextResponse.redirect(
+          new URL(
+            `${withLocalePrefix(locale, "/sign-in")}?error=banned`,
+            origin,
+          ),
+        );
+      }
+
       const existingConsent = await getPrivacyConsent(sessionUser.id);
 
       if (pendingConsent && !existingConsent) {

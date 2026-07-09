@@ -1,11 +1,16 @@
 import { requireBusinessAccess } from "@/app/api/_lib/business-access-auth";
 import { uploadBusinessPortfolioImage } from "@/domains/business/server/portfolio-image-upload";
-import { extForPortfolioImageMime } from "@/domains/business/portfolio-image-constants";
+import { MAX_PORTFOLIO_IMAGE_BYTES } from "@/domains/business/portfolio-image-constants";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
 import {
   assertImageAllowed,
   contentModerationErrorResponse,
 } from "@/shared/lib/moderation";
+import { enforceImageUploadRateLimits } from "@/shared/lib/abuse/content-abuse-guards";
+import {
+  INVALID_IMAGE_BYTES_ERROR,
+  assertSafeImageBuffer,
+} from "@/shared/lib/uploads/image-bytes";
 
 export const runtime = "nodejs";
 
@@ -21,6 +26,13 @@ export async function POST(request: Request, context: RouteContext) {
 
     const authz = await requireBusinessAccess(businessId, "update_business");
     if (!authz.ok) return authz.response;
+
+    const rateLimited = await enforceImageUploadRateLimits(
+      request,
+      authz.userId,
+      "portfolio",
+    );
+    if (rateLimited) return rateLimited;
 
     const supabase = getSupabaseAdmin();
     if (!supabase) {
@@ -42,22 +54,21 @@ export async function POST(request: Request, context: RouteContext) {
       return Response.json({ error: "Missing file field" }, { status: 400 });
     }
 
-    const mime = file.type || "application/octet-stream";
-    if (!extForPortfolioImageMime(mime)) {
-      return Response.json(
-        { error: "Only JPEG, PNG, or WebP images are allowed" },
-        { status: 400 },
-      );
+    if (file.size > MAX_PORTFOLIO_IMAGE_BYTES) {
+      return Response.json({ error: "Image must be 5 MB or smaller" }, { status: 400 });
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
+    const safe = assertSafeImageBuffer(buffer, {
+      claimedMime: file.type,
+    });
     await assertImageAllowed({
       surface: "business",
-      image: { buffer, mime },
+      image: { buffer, mime: safe.mime },
     });
     const publicUrl = await uploadBusinessPortfolioImage(supabase, businessId, {
       buffer,
-      mime,
+      mime: safe.mime,
       size: file.size,
     });
 
@@ -67,7 +78,10 @@ export async function POST(request: Request, context: RouteContext) {
     if (message === "IMAGE_TOO_LARGE") {
       return Response.json({ error: "Image must be 5 MB or smaller" }, { status: 400 });
     }
-    if (message === "INVALID_IMAGE_TYPE") {
+    if (
+      message === "INVALID_IMAGE_TYPE" ||
+      message === INVALID_IMAGE_BYTES_ERROR
+    ) {
       return Response.json(
         { error: "Only JPEG, PNG, or WebP images are allowed" },
         { status: 400 },

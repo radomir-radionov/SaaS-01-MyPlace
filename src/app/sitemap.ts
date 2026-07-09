@@ -14,6 +14,7 @@ const STATIC_PATHS = [
   "/help/faq",
   "/help/contact",
   "/privacy",
+  "/terms",
 ] as const;
 
 const SITEMAP_PAGE_SIZE = 100;

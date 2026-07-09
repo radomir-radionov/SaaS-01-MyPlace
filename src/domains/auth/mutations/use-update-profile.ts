@@ -2,8 +2,9 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
-import type { PublicUser } from "@/domains/auth/types/public-user";
+import { toAuthMeCacheValue } from "@/domains/auth/queries/auth-me-cache";
 import { authKeys } from "@/domains/auth/queries/keys";
+import type { PublicUser } from "@/domains/auth/types/public-user";
 
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
@@ -30,7 +31,10 @@ export function useUpdateProfile() {
     },
     onSuccess: (user) => {
       if (user != null) {
-        queryClient.setQueryData(authKeys.currentUser(), user);
+        queryClient.setQueryData(
+          authKeys.currentUser(),
+          toAuthMeCacheValue(user),
+        );
       } else {
         void queryClient.invalidateQueries({ queryKey: authKeys.currentUser() });
       }

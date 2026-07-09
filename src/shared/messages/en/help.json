@@ -50,6 +50,14 @@
       "question": "How do customers contact my business?",
       "answer": "Your public page shows contact options you configure (email, phone, social links). Clients can also save items and follow your page."
     },
+    "reportContent": {
+      "question": "How do I report inappropriate content?",
+      "answer": "Signed-in users can tap Report on a chat message or on a business page. You can also contact support from Help → Contact us if you need another way to reach us."
+    },
+    "deleteAccount": {
+      "question": "How do I delete my account and data?",
+      "answer": "Open Profile from the account menu, scroll to the delete account section, and confirm. You can also email the operator address listed in the Privacy Policy."
+    },
     "account": {
       "question": "How do I change my email or password?",
       "answer": "Go to Settings in the dashboard. Profile holds your display name and subscription; Settings covers sign-in and security."

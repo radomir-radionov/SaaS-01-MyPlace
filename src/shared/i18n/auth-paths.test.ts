@@ -37,12 +37,11 @@ describe("resolveAuthRedirectTarget", () => {
 });
 
 describe("isProtectedPath", () => {
-  test("requires session for account, consumer, and seller routes", () => {
+  test("requires session for account and seller routes", () => {
     expect(isProtectedPath("/profile")).toBe(true);
     expect(isProtectedPath("/cart")).toBe(true);
     expect(isProtectedPath("/favorites")).toBe(true);
     expect(isProtectedPath("/following")).toBe(true);
-    expect(isProtectedPath("/requests")).toBe(true);
     expect(isProtectedPath("/your-page")).toBe(true);
     expect(isProtectedPath("/overview")).toBe(true);
     expect(isProtectedPath("/pages")).toBe(true);
@@ -57,6 +56,7 @@ describe("isProtectedPath", () => {
     expect(isProtectedPath("/help")).toBe(false);
     expect(isProtectedPath("/help/faq")).toBe(false);
     expect(isProtectedPath("/help/contact")).toBe(false);
+    expect(isProtectedPath("/requests")).toBe(false);
   });
 });
 

@@ -13,9 +13,10 @@ import {
   type CatalogToolbarBrowseKind,
 } from "@/domains/business/components/catalog-search-toolbar";
 import {
+  buildHomeCatalogSearchQuery,
   parseMultiValueParam,
-  withParamArray,
 } from "@/domains/business/lib/catalog-filters";
+import { replaceBrowserUrl } from "@/shared/lib/replace-browser-url";
 import {
   CATALOG_SEARCH_BUSINESS_GRID_CLASS,
   CATALOG_SEARCH_GRID_CELL_CLASS,
@@ -32,6 +33,7 @@ import {
 import { cn } from "@/shared/lib/utils";
 import {
   CATALOG_SEARCH_QUERY_MIN,
+  CATALOG_HOME_PAGE_SIZE,
   type CatalogSearchKind,
   type CatalogSearchProductHit,
   type CatalogSearchResponse,
@@ -50,7 +52,7 @@ import type { CatalogueItem } from "@/domains/business/components/business-catal
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
 import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
 import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
-import { Link, useRouter } from "@/shared/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { CatalogHeroGnawEdges } from "@/domains/marketing/components/catalog-hero-gnaw-edges";
 import { normalizeCatalogCurrency } from "@/domains/business/lib/catalog-currencies";
@@ -256,6 +258,7 @@ export function HomeCatalogSearchContent() {
   const tExplore = useTranslations("home.explore");
   const tBusiness = useTranslations("business");
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
   const initialSearchState = parseHomeSearchState(searchParams);
   const access = useConsumerAccess();
@@ -411,37 +414,34 @@ export function HomeCatalogSearchContent() {
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const currentParams = new URLSearchParams(window.location.search);
-    const nextParams = new URLSearchParams(currentParams.toString());
-    if (input.trim().length > 0) {
-      nextParams.set("q", input);
-    } else {
-      nextParams.delete("q");
-    }
-
-    if (kind !== "businesses") {
-      nextParams.set("kind", kind);
-    } else {
-      nextParams.delete("kind");
-    }
-
-    if (sort !== "newest") {
-      nextParams.set("sort", sort);
-    } else {
-      nextParams.delete("sort");
-    }
-
-    withParamArray(nextParams, "category", category);
-    withParamArray(nextParams, "location", location);
-
-    const currentQuery = currentParams.toString();
-    const nextQuery = nextParams.toString();
-    if (nextQuery === currentQuery) return;
-
-    router.replace(nextQuery.length > 0 ? `/?${nextQuery}` : "/", {
-      scroll: false,
+    const nextQuery = buildHomeCatalogSearchQuery({
+      input,
+      kind,
+      sort,
+      category,
+      location,
     });
-  }, [category, input, kind, location, router, sort]);
+    replaceBrowserUrl(pathname, nextQuery);
+  }, [category, input, kind, location, pathname, sort]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const syncFromUrl = () => {
+      const nextState = parseHomeSearchState(
+        new URLSearchParams(window.location.search),
+      );
+      setInput(nextState.input);
+      setDebounced(nextState.input);
+      setKind(nextState.kind);
+      setSort(nextState.sort);
+      setCategory(nextState.category);
+      setLocation(nextState.location);
+    };
+
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -525,6 +525,7 @@ export function HomeCatalogSearchContent() {
     browseCount > 0;
 
   const showBrowseLoading = !canSearch && browseInfinite.isPending;
+  const catalogSkeletonCount = CATALOG_HOME_PAGE_SIZE;
   const isLoadingMore = canSearch
     ? searchInfinite.isFetchingNextPage
     : browseInfinite.isFetchingNextPage;
@@ -787,7 +788,9 @@ export function HomeCatalogSearchContent() {
       </div>
 
       <div className="space-y-5 sm:space-y-6 lg:space-y-7">
-        {showLoading ? <CatalogResultGridSkeleton kind={kind} /> : null}
+        {showLoading ? (
+          <CatalogResultGridSkeleton kind={kind} count={catalogSkeletonCount} />
+        ) : null}
 
         {canSearch && isError ? (
           <p className="py-8 text-center text-sm text-destructive" role="alert">
@@ -822,7 +825,9 @@ export function HomeCatalogSearchContent() {
           />
         ) : null}
 
-        {showBrowseLoading ? <CatalogResultGridSkeleton kind={kind} /> : null}
+        {showBrowseLoading ? (
+          <CatalogResultGridSkeleton kind={kind} count={catalogSkeletonCount} />
+        ) : null}
 
         {!canSearch && browseInfinite.isError ? (
           <p className="py-8 text-center text-sm text-destructive" role="alert">

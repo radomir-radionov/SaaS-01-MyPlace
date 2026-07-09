@@ -1,13 +1,21 @@
 "use client";
 
-import {ArrowRight, Calendar, Check, Shield, User, Zap} from "lucide-react";
+import {
+  ArrowRight,
+  Calendar,
+  Check,
+  MessageCircle,
+  Search,
+  Shield,
+  User,
+  Zap,
+} from "lucide-react";
 import {motion} from "framer-motion";
 import {useTranslations} from "next-intl";
 
 import {
   AboutCtaBandGroup,
   AboutFeatureCard,
-  AboutFooter,
   AboutPreviewMockup,
   MarketingHeroHighlight,
 } from "@/domains/marketing/components/about-shared";
@@ -198,6 +206,18 @@ export function AboutOwnerContent({
               description={t("features.servicesProducts.description")}
             />
             <AboutFeatureCard
+              icon={<Search className={aboutFeatureIconClass} aria-hidden />}
+              title={t("features.seo.title")}
+              description={t("features.seo.description")}
+            />
+            <AboutFeatureCard
+              icon={
+                <MessageCircle className={aboutFeatureIconClass} aria-hidden />
+              }
+              title={t("features.messaging.title")}
+              description={t("features.messaging.description")}
+            />
+            <AboutFeatureCard
               icon={<Shield className={aboutFeatureIconClass} aria-hidden />}
               title={t("features.share.title")}
               description={t("features.share.description")}
@@ -229,8 +249,6 @@ export function AboutOwnerContent({
           },
         ]}
       />
-
-      <AboutFooter />
     </>
   );
 }

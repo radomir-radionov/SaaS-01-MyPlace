@@ -1,11 +1,22 @@
+import { after } from "next/server";
 import { NextRequest } from "next/server";
 import { insertServiceSchema } from "@/domains/business/schemas";
-import { createService, getBusinessById, getServicesByBusinessId } from "@/domains/business/server";
-import { requireBusinessAccess } from "@/app/api/_lib/business-access-auth";
 import {
-  revalidateBusinessCatalogItemPage,
-  revalidateBusinessPublicPagesById,
-} from "@/shared/lib/revalidation/public-catalog";
+  createService,
+  getServicesByBusinessId,
+} from "@/domains/business/server";
+import {
+  catalogUpdateIsHideOnly,
+  moderateAndFinalizeCatalogItem,
+} from "@/domains/business/server/catalog-item-moderation";
+import {
+  requireBusinessAccess,
+  requireSessionUser,
+} from "@/app/api/_lib/business-access-auth";
+import {
+  assertTextAllowed,
+  contentModerationErrorResponse,
+} from "@/shared/lib/moderation";
 import { z } from "zod";
 
 const servicesQuerySchema = z.object({
@@ -26,7 +37,19 @@ export async function GET(request: NextRequest) {
       );
     }
     const { businessId, limit, offset } = parsed.data;
-    const list = await getServicesByBusinessId(businessId, { limit, offset });
+
+    let visibility: "public" | "manage" = "public";
+    const session = await requireSessionUser();
+    if (session.ok) {
+      const authz = await requireBusinessAccess(businessId, "mutate_catalog");
+      if (authz.ok) visibility = "manage";
+    }
+
+    const list = await getServicesByBusinessId(businessId, {
+      limit,
+      offset,
+      visibility,
+    });
     return Response.json(list);
   } catch {
     return Response.json({ error: "Failed to fetch services" }, { status: 500 });
@@ -43,19 +66,47 @@ export async function POST(request: NextRequest) {
     );
     if (!authz.ok) return authz.response;
 
-    const service = await createService(validatedData);
-    const business = await getBusinessById(service.businessId);
-    if (business) {
-      revalidateBusinessCatalogItemPage(business.slug, service.slug, "service");
-    } else {
-      await revalidateBusinessPublicPagesById(service.businessId);
+    const hideOnly = catalogUpdateIsHideOnly(validatedData);
+    if (!hideOnly) {
+      await assertTextAllowed({
+        surface: "catalog",
+        fields: [
+          { name: "service name", text: validatedData.name },
+          { name: "service description", text: validatedData.description },
+          { name: "service category", text: validatedData.category },
+        ],
+      });
     }
+
+    const service = await createService({
+      ...validatedData,
+      status: hideOnly ? "hidden" : undefined,
+    });
+
+    if (!hideOnly && service.status === "pending") {
+      after(async () => {
+        await moderateAndFinalizeCatalogItem({
+          kind: "service",
+          id: service.id,
+          businessId: service.businessId,
+          slug: service.slug,
+          fields: [
+            { name: "service name", text: service.name },
+            { name: "service description", text: service.description },
+            { name: "service category", text: service.category },
+          ],
+        });
+      });
+    }
+
     return Response.json(service);
   } catch (error) {
+    const moderationResponse = contentModerationErrorResponse(error);
+    if (moderationResponse) return moderationResponse;
     if (error instanceof z.ZodError) {
       return Response.json(
         { error: "Invalid service data", details: error.errors },
-        { status: 400 }
+        { status: 400 },
       );
     }
     return Response.json({ error: "Failed to create service" }, { status: 500 });

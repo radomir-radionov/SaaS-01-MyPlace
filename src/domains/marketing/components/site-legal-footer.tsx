@@ -15,6 +15,7 @@ export function SiteLegalFooter({
   compact = false,
 }: SiteLegalFooterProps) {
   const tc = useTranslations("common");
+  const year = new Date().getFullYear();
 
   return (
     <footer
@@ -40,13 +41,22 @@ export function SiteLegalFooter({
             ·
           </span>
           <Link
+            href="/terms"
+            className="font-medium text-foreground/80 underline-offset-4 hover:text-foreground hover:underline"
+          >
+            {tc("footer.terms")}
+          </Link>
+          <span aria-hidden className="text-muted-foreground/50">
+            ·
+          </span>
+          <Link
             href="/help/contact"
             className="font-medium text-foreground/80 underline-offset-4 hover:text-foreground hover:underline"
           >
             {tc("footer.support")}
           </Link>
         </nav>
-        <p>{tc("footer.copyright")}</p>
+        <p>{tc("footer.copyright", { year })}</p>
       </div>
     </footer>
   );

@@ -6,11 +6,15 @@ const mocks = vi.hoisted(() => ({
   cookies: vi.fn(),
   createClient: vi.fn(),
   resetPasswordForEmail: vi.fn(),
+  enforceForgotPasswordAbuseGuards: vi.fn(),
 }));
 
 vi.mock("next/headers", () => ({ cookies: mocks.cookies }));
 vi.mock("@/shared/lib/supabase/auth/server", () => ({
   createClient: mocks.createClient,
+}));
+vi.mock("@/shared/lib/abuse/auth-abuse-guards", () => ({
+  enforceForgotPasswordAbuseGuards: mocks.enforceForgotPasswordAbuseGuards,
 }));
 
 import { POST } from "./route";
@@ -19,6 +23,7 @@ describe("POST /api/auth/forgot-password", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.cookies.mockResolvedValue({});
+    mocks.enforceForgotPasswordAbuseGuards.mockResolvedValue(null);
     mocks.resetPasswordForEmail.mockResolvedValue({ error: null });
     mocks.createClient.mockReturnValue({
       auth: { resetPasswordForEmail: mocks.resetPasswordForEmail },

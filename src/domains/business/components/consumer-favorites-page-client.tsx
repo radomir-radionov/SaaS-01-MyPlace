@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Link, useRouter } from "@/shared/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
+import { replaceBrowserUrl } from "@/shared/lib/replace-browser-url";
+import { setsEqualStrings } from "@/shared/lib/sync-consumer-saved-set";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
 import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
@@ -109,6 +111,33 @@ function getInitialFavoritesSearchState(): {
     sort: parseFavoriteSortParam(params.get("sort")),
     kind: parseFavoriteKindParam(params.get("kind")),
   };
+}
+
+function buildFavoritesSearchQuery({
+  searchQuery,
+  priceRangeInput,
+  sort,
+  kind,
+}: {
+  searchQuery: string;
+  priceRangeInput: string;
+  sort: FavoriteSort;
+  kind: FavoriteKind;
+}): string {
+  const nextParams = new URLSearchParams();
+  if (searchQuery.trim().length > 0) {
+    nextParams.set("q", searchQuery);
+  }
+  if (priceRangeInput.trim().length > 0) {
+    nextParams.set("price", priceRangeInput);
+  }
+  if (sort !== "newest") {
+    nextParams.set("sort", sort);
+  }
+  if (kind !== "services") {
+    nextParams.set("kind", kind);
+  }
+  return nextParams.toString();
 }
 
 function FavoriteCatalogItemUnresolvedCard({
@@ -275,10 +304,10 @@ export function ConsumerFavoritesPageClient({
   const clientFavorites = useClientFavorites();
   const clientRequests = useClientRequests();
   const tRetry = useTranslations("errorPage");
+  const pathname = usePathname();
+  // After hydration, client store is authoritative — including empty.
   const itemKeys = hasHydrated
-    ? clientFavorites.itemKeys.length > 0
-      ? clientFavorites.itemKeys
-      : [...initialItemKeys]
+    ? clientFavorites.itemKeys
     : [...initialItemKeys];
   const { entries, isLoading, isError, refetch, businessesById } =
     useResolvedCatalogItemKeys(
@@ -287,17 +316,14 @@ export function ConsumerFavoritesPageClient({
     );
 
   useEffect(() => {
-    if (
-      hasHydrated &&
-      initialItemKeys.length === 0 &&
-      clientFavorites.itemKeys.length > 0
-    ) {
+    if (!hasHydrated) return;
+    if (!setsEqualStrings(clientFavorites.itemKeys, initialItemKeys)) {
       router.refresh();
     }
   }, [
-    clientFavorites.itemKeys.length,
+    clientFavorites.itemKeys,
     hasHydrated,
-    initialItemKeys.length,
+    initialItemKeys,
     router,
   ]);
 
@@ -394,40 +420,29 @@ export function ConsumerFavoritesPageClient({
   useEffect(() => {
     if (typeof window === "undefined") return;
 
-    const currentParams = new URLSearchParams(window.location.search);
-    const nextParams = new URLSearchParams(currentParams.toString());
-    if (searchQuery.trim().length > 0) {
-      nextParams.set("q", searchQuery);
-    } else {
-      nextParams.delete("q");
-    }
-
-    if (priceRangeInput.trim().length > 0) {
-      nextParams.set("price", priceRangeInput);
-    } else {
-      nextParams.delete("price");
-    }
-
-    if (sort !== "newest") {
-      nextParams.set("sort", sort);
-    } else {
-      nextParams.delete("sort");
-    }
-
-    if (kind !== "services") {
-      nextParams.set("kind", kind);
-    } else {
-      nextParams.delete("kind");
-    }
-
-    const currentQuery = currentParams.toString();
-    const nextQuery = nextParams.toString();
-    if (currentQuery === nextQuery) return;
-
-    router.replace(nextQuery.length > 0 ? `/favorites?${nextQuery}` : "/favorites", {
-      scroll: false,
+    const nextQuery = buildFavoritesSearchQuery({
+      searchQuery,
+      priceRangeInput,
+      sort,
+      kind,
     });
-  }, [kind, priceRangeInput, router, searchQuery, sort]);
+    replaceBrowserUrl(pathname, nextQuery);
+  }, [kind, pathname, priceRangeInput, searchQuery, sort]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    const syncFromUrl = () => {
+      const nextState = getInitialFavoritesSearchState();
+      setSearchQuery(nextState.searchQuery);
+      setPriceRangeInput(nextState.priceRangeInput);
+      setSort(nextState.sort);
+      setKind(nextState.kind);
+    };
+
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
+  }, []);
 
   const hasActiveSearchOrFilters =
     searchQuery.trim().length > 0 ||

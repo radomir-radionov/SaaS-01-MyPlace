@@ -92,6 +92,13 @@ export async function recordPrivacyConsent(
   if (error) throw new Error(error.message);
 }
 
+export function userNeedsPrivacyConsent(
+  consent: PrivacyConsentRecord | null,
+): boolean {
+  if (!consent) return true;
+  return consent.version !== PRIVACY_POLICY_VERSION;
+}
+
 const NEW_USER_WINDOW_MS = 10 * 60 * 1000;
 
 export function isRecentlyCreatedAuthUser(createdAt: string | undefined): boolean {

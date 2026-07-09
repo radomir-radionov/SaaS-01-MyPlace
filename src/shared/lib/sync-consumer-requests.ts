@@ -34,8 +34,7 @@ export async function syncConsumerRequestsWithServer(
 ): Promise<void> {
   const generation = ++syncGeneration;
 
-  const localKeys = store.getKeysSnapshot();
-  const localActive = store.getActiveSnapshot();
+  const localKeysAtStart = store.getKeysSnapshot();
 
   const remotePayload = await fetchAPI<{
     keys: string[];
@@ -43,9 +42,19 @@ export async function syncConsumerRequestsWithServer(
   }>("/consumer/requests", { method: "GET" });
   if (generation !== syncGeneration) return;
 
+  // Re-read after await — local mutations (e.g. remove) must win over stale remote.
+  const localKeys = store.getKeysSnapshot();
+  const localActive = store.getActiveSnapshot();
+  const removedDuringSync = new Set(
+    [...localKeysAtStart].filter((key) => !localKeys.has(key)),
+  );
+  const remoteKeys = remotePayload.keys.filter(
+    (key) => !removedDuringSync.has(key),
+  );
+
   const mergedKeys = mergeConsumerKeySets({
     localKeys,
-    remoteKeys: remotePayload.keys,
+    remoteKeys,
     preserveLocalOrder: true,
   });
   const mergedActive = normalizeActiveKey(
@@ -80,6 +89,8 @@ export async function syncConsumerRequestsWithServer(
     savedActive = saved.activeItemKey;
   }
 
+  if (generation !== syncGeneration) return;
+
   if (needsLocalReplace || needsUpload) {
     store.replaceKeys(new Set(savedKeys));
     store.setActive(savedActive);
@@ -95,6 +106,9 @@ export function scheduleConsumerRequestsServerSync(store: RequestStore): void {
 export function pushConsumerRequestsToServer(
   store: RequestStore,
 ): void {
+  // Invalidate in-flight pull/merge so a stale GET cannot re-add removed keys.
+  syncGeneration += 1;
+
   const keys = [...store.getKeysSnapshot()].sort((a, b) => a.localeCompare(b));
   const activeItemKey = normalizeActiveKey(keys, store.getActiveSnapshot());
 
