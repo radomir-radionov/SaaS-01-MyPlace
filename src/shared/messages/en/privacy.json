@@ -1,31 +1,31 @@
 {
   "metaTitle": "Privacy Policy",
-  "metaDescription": "How MyPlace collects, uses, and protects your personal data.",
+  "metaDescription": "How MyPlace collects, uses, and protects your personal data under Belarus law.",
   "title": "Privacy Policy",
-  "lastUpdated": "Last updated: July 8, 2026",
+  "lastUpdated": "Last updated: July 9, 2026",
   "versionLabel": "Policy version: {version}",
   "lawyerDisclaimer": "This is a template for legal review. Set the operator details in the application configuration before public launch.",
   "consentRequiredBanner": "To continue, accept the privacy policy using the form below.",
   "sections": {
     "operator": {
       "title": "1. Data operator",
-      "body": "The operator of personal data processed in the MyPlace application is the individual {operatorName}, correspondence address: {operatorAddress}, email: {operatorEmail}.\n\nIf required by Belarus law, the operator notifies the National Center for Personal Data Protection (НЦЗПД): https://cpd.by/"
+      "body": "The operator of personal data processed in the MyPlace application is the individual {operatorName}, correspondence address: {operatorAddress}, email: {operatorEmail}.\n\nProcessing is carried out in accordance with the Law of the Republic of Belarus No. 99-Z «On Personal Data Protection». If required by Belarus law, the operator notifies the National Center for Personal Data Protection (НЦЗПД): https://cpd.by/"
     },
     "dataCollected": {
       "title": "2. Personal data we process",
-      "body": "Depending on how you use MyPlace, we may process:\n\n• Account data: name, email address, profile photo, account type (client or owner).\n• Messaging: text messages and images you send in conversations with businesses.\n• Reviews: rating, comment, optional images, display name.\n• Business listings (owners): business name, description, address, contact details, images.\n• Technical data: IP address, browser type, session cookies required for authentication, and optional analytics cookies (only with your cookie consent)."
+      "body": "Depending on how you use MyPlace, we may process:\n\n• Account data: name, email address, profile photo, account type (client or owner), and records of consent to this policy and the terms of service.\n• Messaging: text messages and images you send in conversations with businesses.\n• Reviews: rating, comment, optional images, display name.\n• Business listings (owners): business name, description, address, contact details, images.\n• Moderation and safety signals: automated scores or flags for prohibited content (including adult / pornographic material), report submissions, and related enforcement actions.\n• Technical data: IP address, browser type, session cookies required for authentication, and optional analytics cookies (only with your cookie consent)."
     },
     "purposes": {
       "title": "3. Purposes and legal grounds",
-      "body": "We process personal data to:\n\n• Create and manage your account.\n• Enable messaging between clients and businesses.\n• Display catalog listings, reviews, and public business pages.\n• Check submitted public text and uploaded images for prohibited or unsafe content before publication or storage.\n• Provide customer support.\n• Review reports of inappropriate content submitted through in-app reporting.\n• Improve security and prevent abuse.\n\nProcessing is based on your consent (at registration), performance of the user agreement, and legitimate interests where applicable under the Law of the Republic of Belarus No. 99-Z «On Personal Data Protection»."
+      "body": "We process personal data to:\n\n• Create and manage your account.\n• Enable messaging between clients and businesses.\n• Display catalog listings, reviews, and public business pages.\n• Detect, block, and remove prohibited content (including pornography, 18+ sexual materials, and other content banned under Belarus law and our terms) before or after publication.\n• Provide customer support.\n• Review reports of inappropriate content submitted through in-app reporting.\n• Improve security, prevent abuse, and comply with lawful requests of competent authorities of the Republic of Belarus.\n\nProcessing is based on your consent (at registration), performance of the user agreement, and legitimate interests where applicable under the Law of the Republic of Belarus No. 99-Z «On Personal Data Protection»."
     },
     "processors": {
       "title": "4. Third-party processors",
-      "body": "We use trusted service providers that may process data on our behalf:\n\n• Supabase — authentication, database, and file storage.\n• Google — optional sign-in via Google OAuth.\n• Vercel — web application hosting.\n• An external or self-hosted moderation provider — automated text and image moderation when this feature is enabled.\n\nThese providers process data only as needed to deliver the service and under appropriate agreements. Some providers may process data outside the Republic of Belarus; by using the service and submitting content, you acknowledge this cross-border processing where required to provide MyPlace."
+      "body": "We use trusted service providers that may process data on our behalf:\n\n• Supabase — authentication, database, and file storage.\n• Google — optional sign-in via Google OAuth.\n• Vercel — web application hosting.\n• An external or self-hosted moderation provider — automated text and image moderation when this feature is enabled (including checks aimed at blocking adult / NSFW content).\n\nThese providers process data only as needed to deliver the service and under appropriate agreements. Some providers may process data outside the Republic of Belarus; by using the service and submitting content, you acknowledge this cross-border processing where required to provide MyPlace and to enforce content safety rules."
     },
     "retention": {
       "title": "5. Retention",
-      "body": "We retain personal data for as long as your account is active and as needed to provide the service. After you delete your account in Profile settings, data is removed or anonymized within a reasonable period, except where longer retention is required by law or for dispute resolution."
+      "body": "We retain personal data for as long as your account is active and as needed to provide the service. After you delete your account in Profile settings, data is removed or anonymized within a reasonable period, except where longer retention is required by law, for dispute resolution, or to document moderation and enforcement related to prohibited content."
     },
     "rights": {
       "title": "6. Your rights",

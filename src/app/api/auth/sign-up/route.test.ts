@@ -23,7 +23,7 @@ vi.mock("@/domains/auth/server/user-profile", () => ({
   readRoleFromUserMetadata: mocks.readRoleFromUserMetadata,
 }));
 vi.mock("@/domains/auth/server/privacy-consent", () => ({
-  PRIVACY_POLICY_VERSION: "2026-07-08",
+  PRIVACY_POLICY_VERSION: "2026-07-09",
   recordPrivacyConsent: mocks.recordPrivacyConsent,
 }));
 vi.mock("@/domains/business/server/consumer-saved", () => ({
@@ -90,7 +90,7 @@ describe("POST /api/auth/sign-up", () => {
     expect(response.status).toBe(200);
     expect(mocks.signUp).toHaveBeenCalled();
     expect(mocks.recordPrivacyConsent).toHaveBeenCalledWith("user-1", {
-      version: "2026-07-08",
+      version: "2026-07-09",
       consentedAt: expect.any(String),
     });
     expect(mocks.resetUserConsumerSavedState).toHaveBeenCalledWith("user-1");

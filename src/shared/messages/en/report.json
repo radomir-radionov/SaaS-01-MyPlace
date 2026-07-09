@@ -19,7 +19,7 @@
   "reasons": {
     "spam": "Spam or misleading",
     "fraud": "Fraud or scam",
-    "illegal": "Illegal or prohibited content",
+    "illegal": "Illegal, adult (18+), or prohibited content",
     "harassment": "Harassment or abuse",
     "other": "Other"
   }

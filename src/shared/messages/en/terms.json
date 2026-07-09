@@ -1,46 +1,50 @@
 {
   "metaTitle": "Terms of Service",
-  "metaDescription": "Rules for using the MyPlace platform.",
+  "metaDescription": "Rules for using the MyPlace platform under the laws of the Republic of Belarus.",
   "title": "Terms of Service",
-  "lastUpdated": "Last updated: July 8, 2026",
+  "lastUpdated": "Last updated: July 9, 2026",
   "versionLabel": "Agreement version: {version}",
   "lawyerDisclaimer": "This is a template for legal review. Set the operator details in the application configuration before public launch.",
   "sections": {
     "operator": {
       "title": "1. Service operator",
-      "body": "The MyPlace service is provided by the individual {operatorName}, correspondence address: {operatorAddress}, email: {operatorEmail} (the «operator», «we»)."
+      "body": "The MyPlace service is provided by the individual {operatorName}, correspondence address: {operatorAddress}, email: {operatorEmail} (the «operator», «we»).\n\nThese terms apply to all users of MyPlace in the Republic of Belarus and elsewhere, and are governed by the laws of the Republic of Belarus."
     },
     "service": {
       "title": "2. What MyPlace is",
-      "body": "MyPlace is an online platform where business owners create public pages with services and products, and clients discover them in the catalog, leave reviews, and chat.\n\nMyPlace is an information intermediary. We are not a party to deals between clients and businesses, we do not collect payment for business services, and we do not guarantee the quality of services provided by platform users."
+      "body": "MyPlace is an online platform for lawful local businesses: owners create public pages with services and products, and clients discover them in the catalog, leave reviews, and chat.\n\nMyPlace is intended only for ordinary commercial and consumer activity that complies with the laws of the Republic of Belarus. It is not a dating, adult, erotic, or entertainment platform for sexual content.\n\nMyPlace is an information intermediary. We are not a party to deals between clients and businesses, we do not collect payment for business services, and we do not guarantee the quality of services provided by platform users."
     },
     "account": {
-      "title": "3. Registration and account",
-      "body": "Some features require registration. You agree to provide accurate information and keep your password secure.\n\nYou are responsible for actions taken through your account. If you suspect unauthorized access, contact us at {operatorEmail}."
+      "title": "3. Registration, age, and account",
+      "body": "Some features require registration. You must be at least 18 years old to create an account and use MyPlace.\n\nYou agree to provide accurate information and keep your password secure. You are responsible for actions taken through your account. If you suspect unauthorized access, contact us at {operatorEmail}."
     },
     "contentRules": {
-      "title": "4. Content rules",
-      "body": "You must not post or send through MyPlace:\n\n• spam, fraud, or phishing;\n• 18+ sexual content, explicit images, or sexual services;\n• obscene words or expressions in public titles, descriptions, reviews, or messages;\n• content that violates the laws of the Republic of Belarus;\n• insults, threats, harassment, or hate speech;\n• illegal goods or services;\n• material that infringes third-party rights.\n\nYou retain rights to content you publish and grant the operator a non-exclusive license to display it as needed to operate the service."
+      "title": "4. Strictly prohibited content (zero tolerance)",
+      "body": "MyPlace has a zero-tolerance policy for adult and illegal content. You must not create, upload, publish, link to, advertise, offer, request, or send through MyPlace (including business pages, services, products, portfolio images, reviews, profile data, chat, or any other field) any of the following:\n\n• pornography, erotic or pornographic materials, nude or sexually explicit images or video, or any «18+» / NSFW sexual content;\n• sexual services, escort, intimate massage of a sexual nature, webcam / OnlyFans-style offers, or any other paid or unpaid sexual activity;\n• content involving sexual exploitation of minors, or any sexualization of persons under 18 (absolute ban);\n• spam, fraud, phishing, or deceptive offers;\n• obscene language in public titles, descriptions, reviews, or messages;\n• insults, threats, harassment, or hate speech;\n• illegal goods or services under the laws of the Republic of Belarus (including drugs, weapons where prohibited, and other banned items);\n• materials that infringe third-party rights (copyright, trademark, privacy, and similar);\n• any other content that violates the laws of the Republic of Belarus or these terms.\n\nIf you post or attempt to post such content, you may face account restriction or permanent ban, removal of content, and reporting to competent authorities where required by law. You alone are responsible for legal consequences of publishing prohibited content; the operator may take all measures needed to protect the service and comply with Belarus law.\n\nYou retain rights to lawful content you publish and grant the operator a non-exclusive license to host, moderate, display, and remove it as needed to operate the service."
     },
     "moderation": {
-      "title": "5. Moderation and access restrictions",
-      "body": "We may use automated and manual moderation to check text and images before or after publication. We may remove content, hide business pages, or restrict or block accounts for violations of these terms, user reports (Report button), or lawful requests from competent authorities.\n\nDecisions are made by the operator within a reasonable time. When possible, we will notify you by account email if access is restricted."
+      "title": "5. Moderation, reports, and enforcement",
+      "body": "We may use automated filters and manual review to check text and images before or after publication. We may refuse to publish, remove, or hide content without prior notice when we reasonably believe it violates these terms or Belarus law.\n\nWe may hide business pages, restrict features, or permanently block accounts for violations, repeated attempts to upload prohibited content, user reports (Report button), or lawful requests from competent authorities of the Republic of Belarus.\n\nUsers must use the Report function for suspected prohibited content. Decisions are made by the operator within a reasonable time. When possible, we will notify you by account email if access is restricted."
+    },
+    "userResponsibility": {
+      "title": "6. User responsibility under Belarus law",
+      "body": "By using MyPlace you confirm that your activity on the platform complies with the legislation of the Republic of Belarus, including rules on information, advertising, consumer protection, and personal data.\n\nBusiness owners are solely responsible for the accuracy and legality of their listings, images, and offered services. Clients are responsible for reviews and messages they send.\n\nYou agree not to use MyPlace in a way that creates legal risk for the operator or other users. If your content causes claims, fines, or proceedings against the operator, you may be required to compensate related losses to the extent permitted by law."
     },
     "donations": {
-      "title": "6. Voluntary donations",
+      "title": "7. Voluntary donations",
       "body": "The support page may list details for voluntary transfers to support MyPlace development.\n\nA donation is voluntary and is not payment for a service, subscription, or product. It does not grant special rights in the app. Donations are non-refundable unless otherwise agreed in writing with the operator."
     },
     "disclaimer": {
-      "title": "7. Limitation of liability",
-      "body": "The service is provided «as is». We aim for reliable operation but do not guarantee uninterrupted access.\n\nThe operator is not liable for losses from deals between users, for third-party content, or for user actions outside the platform."
+      "title": "8. Limitation of liability",
+      "body": "The service is provided «as is». We aim for reliable operation but do not guarantee uninterrupted access.\n\nThe operator is not liable for losses from deals between users, for third-party content that users publish in breach of these terms, or for user actions outside the platform, except where liability cannot be limited under the laws of the Republic of Belarus.\n\nNothing in these terms limits liability for willful misconduct where such limitation is prohibited by law."
     },
     "changes": {
-      "title": "8. Changes to these terms",
+      "title": "9. Changes to these terms",
       "body": "We may update these terms. The current version is published on this page. Continued use after changes are published means you accept the new version unless the law requires otherwise."
     },
     "law": {
-      "title": "9. Governing law and contact",
-      "body": "These terms are governed by the laws of the Republic of Belarus.\n\nQuestions about these terms: {operatorEmail}, {operatorAddress}."
+      "title": "10. Governing law, disputes, and contact",
+      "body": "These terms are governed by the laws of the Republic of Belarus. Disputes are resolved under Belarus law and, where applicable, by the competent courts of the Republic of Belarus, unless mandatory rules provide otherwise.\n\nQuestions about these terms: {operatorEmail}, {operatorAddress}."
     }
   }
 }

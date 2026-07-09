@@ -12,6 +12,7 @@ const SECTION_KEYS = [
   "account",
   "contentRules",
   "moderation",
+  "userResponsibility",
   "donations",
   "disclaimer",
   "changes",

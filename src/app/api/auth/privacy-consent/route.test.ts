@@ -17,7 +17,7 @@ vi.mock("@/domains/auth/server/get-session-user", () => ({
   getSessionUser: mocks.getSessionUser,
 }));
 vi.mock("@/domains/auth/server/privacy-consent", () => ({
-  PRIVACY_POLICY_VERSION: "2026-07-08",
+  PRIVACY_POLICY_VERSION: "2026-07-09",
   recordPrivacyConsent: mocks.recordPrivacyConsent,
 }));
 
@@ -46,7 +46,7 @@ describe("POST /api/auth/privacy-consent", () => {
     );
     expect(response.status).toBe(200);
     expect(mocks.recordPrivacyConsent).toHaveBeenCalledWith("user-1", {
-      version: "2026-07-08",
+      version: "2026-07-09",
       consentedAt: expect.any(String),
     });
   });
