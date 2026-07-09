@@ -89,6 +89,27 @@ describe("GET /api/products", () => {
     });
   });
 
+  test("returns manage visibility for authorized owners", async () => {
+    accessMocks.requireSessionUser.mockResolvedValue({
+      ok: true,
+      userId: "user-1",
+    });
+    accessMocks.requireBusinessAccess.mockResolvedValue({
+      ok: true,
+      userId: "user-1",
+      role: "owner",
+    });
+    const response = await GET(
+      new NextRequest("http://localhost/api/products?businessId=1"),
+    );
+    expect(response.status).toBe(200);
+    expect(domainMocks.getProductsByBusinessId).toHaveBeenCalledWith(1, {
+      limit: undefined,
+      offset: undefined,
+      visibility: "manage",
+    });
+  });
+
   test("returns 500 when listing fails", async () => {
     domainMocks.getProductsByBusinessId.mockRejectedValue(new Error("db down"));
     const response = await GET(

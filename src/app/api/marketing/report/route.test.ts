@@ -178,4 +178,96 @@ describe("POST /api/marketing/report", () => {
     );
     expect(response.status).toBe(403);
   });
+
+  test("returns 401 when session has no email", async () => {
+    const { POST } = await loadRoute();
+    mocks.getSessionUser.mockResolvedValue({ id: "user-1", email: "  " });
+    const response = await POST(
+      nextJsonRequest("/api/marketing/report", "POST", {
+        targetType: "business_profile",
+        businessSlug: "demo-cafe",
+        reason: "spam",
+      }),
+    );
+    expect(response.status).toBe(401);
+  });
+
+  test("returns 400 for invalid JSON", async () => {
+    const { POST } = await loadRoute();
+    const response = await POST(
+      new Request("https://myplace.test/api/marketing/report", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{",
+      }),
+    );
+    expect(response.status).toBe(400);
+  });
+
+  test("returns 400 for invalid body", async () => {
+    const { POST } = await loadRoute();
+    const response = await POST(
+      nextJsonRequest("/api/marketing/report", "POST", {
+        targetType: "business_profile",
+        reason: "spam",
+      }),
+    );
+    expect(response.status).toBe(400);
+  });
+
+  test("maps not-found and forbidden report errors", async () => {
+    const { POST } = await loadRoute();
+    for (const [message, status] of [
+      ["Business not found", 404],
+      ["Message not found", 404],
+      ["Conversation not found", 404],
+      ["Product not found", 404],
+      ["Service not found", 404],
+      ["Cannot report yourself", 403],
+      ["Forbidden", 403],
+      ["content_reports table is not available", 503],
+      ["support_messages table is not available", 503],
+    ] as const) {
+      mocks.resolveContentReportContext.mockRejectedValueOnce(new Error(message));
+      const response = await POST(
+        nextJsonRequest("/api/marketing/report", "POST", {
+          targetType: "business_profile",
+          businessSlug: "demo-cafe",
+          reason: "spam",
+        }),
+      );
+      expect(response.status).toBe(status);
+    }
+  });
+
+  test("returns 500 on unexpected failures", async () => {
+    const { POST } = await loadRoute();
+    mocks.resolveContentReportContext.mockRejectedValue(new Error("boom"));
+    const response = await POST(
+      nextJsonRequest("/api/marketing/report", "POST", {
+        targetType: "business_profile",
+        businessSlug: "demo-cafe",
+        reason: "spam",
+      }),
+    );
+    expect(response.status).toBe(500);
+  });
+
+  test("still succeeds when email notification fails", async () => {
+    const { POST } = await loadRoute();
+    const { sendContentReportNotification } = await import(
+      "@/domains/marketing/server/support-contact-notify"
+    );
+    vi.mocked(sendContentReportNotification).mockRejectedValueOnce(
+      new Error("smtp down"),
+    );
+    const response = await POST(
+      nextJsonRequest("/api/marketing/report", "POST", {
+        targetType: "business_profile",
+        businessSlug: "demo-cafe",
+        reason: "spam",
+      }),
+    );
+    expect(response.status).toBe(200);
+  });
 });

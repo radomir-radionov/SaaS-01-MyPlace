@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 import { mockRouteContext } from "@/test/route-handler-helpers";
 
 const accessMocks = vi.hoisted(() => ({
-  requireSessionUser: vi.fn(),
+  requireActiveSessionUser: vi.fn(),
 }));
 
 const domainMocks = vi.hoisted(() => ({
@@ -11,7 +11,7 @@ const domainMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@/app/api/_lib/business-access-auth", () => ({
-  requireSessionUser: accessMocks.requireSessionUser,
+  requireActiveSessionUser: accessMocks.requireActiveSessionUser,
 }));
 vi.mock("@/domains/chat/server", () => ({
   deleteConversation: domainMocks.deleteConversation,
@@ -30,7 +30,7 @@ const ctx = mockRouteContext({ id: "conv-1" });
 describe("DELETE /api/conversations/:id", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    accessMocks.requireSessionUser.mockResolvedValue({
+    accessMocks.requireActiveSessionUser.mockResolvedValue({
       ok: true,
       userId: "user-1",
     });
@@ -38,7 +38,7 @@ describe("DELETE /api/conversations/:id", () => {
   });
 
   test("returns 401 without session", async () => {
-    accessMocks.requireSessionUser.mockResolvedValue({
+    accessMocks.requireActiveSessionUser.mockResolvedValue({
       ok: false,
       response: Response.json({ error: "Unauthorized" }, { status: 401 }),
     });

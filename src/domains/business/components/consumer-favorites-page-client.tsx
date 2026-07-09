@@ -306,9 +306,10 @@ export function ConsumerFavoritesPageClient({
   const tRetry = useTranslations("errorPage");
   const pathname = usePathname();
   // After hydration, client store is authoritative — including empty.
-  const itemKeys = hasHydrated
-    ? clientFavorites.itemKeys
-    : [...initialItemKeys];
+  const itemKeys = useMemo(
+    () => (hasHydrated ? clientFavorites.itemKeys : [...initialItemKeys]),
+    [clientFavorites.itemKeys, hasHydrated, initialItemKeys],
+  );
   const { entries, isLoading, isError, refetch, businessesById } =
     useResolvedCatalogItemKeys(
       access.canAddToFavorites ? itemKeys : [],

@@ -137,6 +137,17 @@ describe("POST /api/businesses", () => {
     expect(domainMocks.createBusiness).toHaveBeenCalled();
   });
 
+  test("creates business with social links", async () => {
+    const response = await POST(
+      nextJsonRequest("/api/businesses", "POST", {
+        ...validBody,
+        socialLinks: [{ name: "Instagram", url: "https://instagram.com/demo" }],
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(domainMocks.createBusiness).toHaveBeenCalled();
+  });
+
   test("returns 400 for invalid payload", async () => {
     const response = await POST(
       nextJsonRequest("/api/businesses", "POST", { ...validBody, email: "bad" }),

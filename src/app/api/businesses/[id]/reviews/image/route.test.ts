@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { mockRouteContext } from "@/test/route-handler-helpers";
 
@@ -12,6 +12,10 @@ const domainMocks = vi.hoisted(() => ({
   getSupabaseAdmin: vi.fn(),
 }));
 
+const nsfwMocks = vi.hoisted(() => ({
+  classifyImageBuffer: vi.fn(),
+}));
+
 vi.mock("@/app/api/_lib/business-access-auth", () => ({
   requireShopperRole: accessMocks.requireShopperRole,
 }));
@@ -21,6 +25,12 @@ vi.mock("@/domains/business/server", () => ({
 }));
 vi.mock("@/shared/lib/supabase/supabase-server", () => ({
   getSupabaseAdmin: domainMocks.getSupabaseAdmin,
+}));
+vi.mock("@/shared/lib/moderation/nsfw-image", () => ({
+  classifyImageBuffer: nsfwMocks.classifyImageBuffer,
+}));
+vi.mock("@/shared/lib/abuse/content-abuse-guards", () => ({
+  enforceImageUploadRateLimits: vi.fn().mockResolvedValue(null),
 }));
 
 import { POST } from "./route";
@@ -47,6 +57,15 @@ const business = {
   pageActive: true,
 };
 
+/** Minimal valid PNG signature so magic-byte checks pass. */
+const PNG_BYTES = new Uint8Array([
+  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0,
+]);
+
+function pngFile(name = "review.png") {
+  return new File([PNG_BYTES], name, { type: "image/png" });
+}
+
 function imageRequest(file?: File) {
   const form = new FormData();
   if (file) form.set("file", file);
@@ -57,6 +76,11 @@ function imageRequest(file?: File) {
 }
 
 describe("POST /api/businesses/:id/reviews/image", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     accessMocks.requireShopperRole.mockResolvedValue({
@@ -67,6 +91,10 @@ describe("POST /api/businesses/:id/reviews/image", () => {
     domainMocks.getBusinessById.mockResolvedValue(business);
     domainMocks.getSupabaseAdmin.mockReturnValue({});
     domainMocks.uploadReviewImage.mockResolvedValue("https://cdn.test/review.png");
+    nsfwMocks.classifyImageBuffer.mockResolvedValue({
+      flagged: false,
+      categories: [],
+    });
   });
 
   test("returns 401 when unauthorized", async () => {
@@ -79,18 +107,15 @@ describe("POST /api/businesses/:id/reviews/image", () => {
   });
 
   test("uploads review image", async () => {
-    const file = new File([new Uint8Array([1, 2, 3])], "review.png", {
-      type: "image/png",
-    });
-    const response = await POST(imageRequest(file), ctx);
+    const response = await POST(imageRequest(pngFile()), ctx);
     expect(response.status).toBe(200);
     expect(domainMocks.uploadReviewImage).toHaveBeenCalled();
+    expect(nsfwMocks.classifyImageBuffer).toHaveBeenCalled();
   });
 
   test("returns 400 for invalid business id", async () => {
-    const file = new File([new Uint8Array([1])], "review.png", { type: "image/png" });
     const response = await POST(
-      imageRequest(file),
+      imageRequest(pngFile()),
       mockRouteContext({ id: "bad" }),
     );
     expect(response.status).toBe(400);
@@ -98,15 +123,13 @@ describe("POST /api/businesses/:id/reviews/image", () => {
 
   test("returns 404 when business missing", async () => {
     domainMocks.getBusinessById.mockResolvedValue(null);
-    const file = new File([new Uint8Array([1])], "review.png", { type: "image/png" });
-    const response = await POST(imageRequest(file), ctx);
+    const response = await POST(imageRequest(pngFile()), ctx);
     expect(response.status).toBe(404);
   });
 
   test("returns 503 when supabase unavailable", async () => {
     domainMocks.getSupabaseAdmin.mockReturnValue(null);
-    const file = new File([new Uint8Array([1])], "review.png", { type: "image/png" });
-    const response = await POST(imageRequest(file), ctx);
+    const response = await POST(imageRequest(pngFile()), ctx);
     expect(response.status).toBe(503);
   });
 
@@ -125,22 +148,42 @@ describe("POST /api/businesses/:id/reviews/image", () => {
 
   test("returns 400 for invalid image type from upload", async () => {
     domainMocks.uploadReviewImage.mockRejectedValue(new Error("INVALID_IMAGE_TYPE"));
-    const file = new File([new Uint8Array([1])], "review.png", { type: "image/png" });
-    const response = await POST(imageRequest(file), ctx);
+    const response = await POST(imageRequest(pngFile()), ctx);
     expect(response.status).toBe(400);
   });
 
   test("returns 500 for unexpected upload failures", async () => {
     domainMocks.uploadReviewImage.mockRejectedValue(new Error("storage down"));
-    const file = new File([new Uint8Array([1])], "review.png", { type: "image/png" });
-    const response = await POST(imageRequest(file), ctx);
+    const response = await POST(imageRequest(pngFile()), ctx);
     expect(response.status).toBe(500);
   });
 
   test("returns 400 when image is too large", async () => {
     domainMocks.uploadReviewImage.mockRejectedValue(new Error("IMAGE_TOO_LARGE"));
-    const file = new File([new Uint8Array([1])], "review.png", { type: "image/png" });
-    const response = await POST(imageRequest(file), ctx);
+    const response = await POST(imageRequest(pngFile()), ctx);
+    expect(response.status).toBe(400);
+  });
+
+  test("returns 400 for invalid multipart body", async () => {
+    const response = await POST(
+      new Request("https://myplace.test/api/businesses/1/reviews/image", {
+        method: "POST",
+        headers: { "content-type": "multipart/form-data; boundary=bad" },
+        body: "not-multipart",
+      }),
+      ctx,
+    );
+    expect(response.status).toBe(400);
+  });
+
+  test("returns 400 when uploaded file exceeds max bytes", async () => {
+    const big = new File(
+      [new Uint8Array(6 * 1024 * 1024)],
+      "review.png",
+      { type: "image/png" },
+    );
+    // Keep magic bytes valid at the start so size check is reached first.
+    const response = await POST(imageRequest(big), ctx);
     expect(response.status).toBe(400);
   });
 });

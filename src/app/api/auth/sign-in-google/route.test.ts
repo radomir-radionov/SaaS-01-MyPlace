@@ -16,7 +16,9 @@ vi.mock("@/shared/lib/supabase/auth/server", () => ({
 
 async function loadRoute() {
   vi.resetModules();
-  mocks.cookies.mockResolvedValue({});
+  mocks.cookies.mockResolvedValue({
+    set: vi.fn(),
+  });
   mocks.createClient.mockReturnValue({
     auth: {
       signInWithOAuth: mocks.signInWithOAuth,
@@ -105,5 +107,53 @@ describe("POST /api/auth/sign-in-google", () => {
         }),
       }),
     );
+  });
+
+  test("falls back to request URL origin when Origin header is missing", async () => {
+    const { POST } = await loadRoute();
+    const response = await POST(
+      new Request("https://myplace.test/api/auth/sign-in-google", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ locale: "en" }),
+      }),
+    );
+    expect(response.status).toBe(200);
+    expect(mocks.signInWithOAuth).toHaveBeenCalledWith(
+      expect.objectContaining({
+        options: expect.objectContaining({
+          redirectTo: "https://myplace.test/auth/callback",
+        }),
+      }),
+    );
+  });
+
+  test("stores pending privacy consent when accepted with terms", async () => {
+    const cookieStore = { set: vi.fn() };
+    const { POST } = await loadRoute();
+    mocks.cookies.mockResolvedValue(cookieStore);
+
+    const response = await POST(
+      jsonRequest({
+        locale: "en",
+        acceptedPrivacyPolicy: true,
+        acceptedTermsOfService: true,
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(cookieStore.set).toHaveBeenCalled();
+  });
+
+  test("rejects privacy acceptance without terms", async () => {
+    const { POST } = await loadRoute();
+    const response = await POST(
+      jsonRequest({
+        locale: "en",
+        acceptedPrivacyPolicy: true,
+        acceptedTermsOfService: false,
+      }),
+    );
+    expect(response.status).toBe(400);
   });
 });

@@ -102,9 +102,28 @@ describe("PUT /api/businesses/:id", () => {
     expect(response.status).toBe(401);
   });
 
+  test("returns 400 for invalid id", async () => {
+    const response = await PUT(
+      nextJsonRequest("/api/businesses/bad", "PUT", { name: "Updated" }),
+      mockRouteContext({ id: "bad" }),
+    );
+    expect(response.status).toBe(400);
+  });
+
   test("updates business", async () => {
     const response = await PUT(
       nextJsonRequest("/api/businesses/1", "PUT", { name: "Updated" }),
+      ctx,
+    );
+    expect(response.status).toBe(200);
+    expect(domainMocks.updateBusiness).toHaveBeenCalled();
+  });
+
+  test("updates business with social links", async () => {
+    const response = await PUT(
+      nextJsonRequest("/api/businesses/1", "PUT", {
+        socialLinks: [{ name: "Telegram", url: "https://t.me/demo" }],
+      }),
       ctx,
     );
     expect(response.status).toBe(200);
@@ -181,5 +200,13 @@ describe("DELETE /api/businesses/:id", () => {
     domainMocks.deleteBusiness.mockRejectedValue(new Error("db down"));
     const response = await DELETE(new Request("https://myplace.test/api/businesses/1"), ctx);
     expect(response.status).toBe(500);
+  });
+
+  test("returns 400 for invalid id", async () => {
+    const response = await DELETE(
+      new Request("https://myplace.test/api/businesses/bad"),
+      mockRouteContext({ id: "bad" }),
+    );
+    expect(response.status).toBe(400);
   });
 });

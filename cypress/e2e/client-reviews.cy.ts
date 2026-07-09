@@ -12,10 +12,15 @@ describe("Client review flows", () => {
     cy.intercept("POST", "/api/businesses/*/reviews").as("submitReview");
 
     cy.visit(demoBusinessPath("/reviews"), { failOnStatusCode: false });
-    cy.get("#review-comment").type(
-      "Great coffee and friendly staff on every visit.",
-    );
-    cy.contains("button", "Submit review").click();
+    cy.get("#page-review-comment", { timeout: 20000 })
+      .should("be.visible")
+      .type("Great coffee and friendly staff on every visit.");
+    cy.get('button[aria-label="Submit review"]')
+      .filter(":visible")
+      .first()
+      .click();
+    cy.contains("Set your rating", { timeout: 10_000 }).should("be.visible");
+    cy.contains("button", "Save").click();
 
     cy.wait("@submitReview").then((interception) => {
       expect(interception.response?.statusCode).to.be.oneOf([200, 429]);

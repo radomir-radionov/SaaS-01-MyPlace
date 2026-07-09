@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   cookies: vi.fn(),
   createClient: vi.fn(),
   getSessionUser: vi.fn(),
+  assertProfileNotBanned: vi.fn(),
   getOrCreateUserProfile: vi.fn(),
   readRoleFromUserMetadata: vi.fn(),
   upsertUserProfile: vi.fn(),
@@ -21,6 +22,10 @@ vi.mock("@/shared/lib/supabase/auth/server", () => ({
 }));
 vi.mock("@/domains/auth/server/get-session-user", () => ({
   getSessionUser: mocks.getSessionUser,
+}));
+vi.mock("@/app/api/_lib/business-access-auth", () => ({
+  PROFILE_BANNED_CODE: "PROFILE_BANNED",
+  assertProfileNotBanned: mocks.assertProfileNotBanned,
 }));
 vi.mock("@/domains/auth/server/user-profile", () => ({
   getOrCreateUserProfile: mocks.getOrCreateUserProfile,
@@ -59,6 +64,7 @@ describe("PATCH /api/auth/profile", () => {
     vi.clearAllMocks();
     mocks.cookies.mockResolvedValue({});
     mocks.getSessionUser.mockResolvedValue(authUser);
+    mocks.assertProfileNotBanned.mockResolvedValue({ ok: true });
     mocks.createClient.mockReturnValue({
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: authUser } }) },
     });
@@ -201,5 +207,20 @@ describe("PATCH /api/auth/profile", () => {
       nextJsonRequest("/api/auth/profile", "PATCH", { accountKind: "owner" }),
     );
     expect(response.status).toBe(500);
+  });
+
+  test("returns 403 when profile is banned", async () => {
+    mocks.assertProfileNotBanned.mockResolvedValue({
+      ok: false,
+      response: Response.json(
+        { error: "banned", code: "PROFILE_BANNED" },
+        { status: 403 },
+      ),
+    });
+    const response = await PATCH(
+      nextJsonRequest("/api/auth/profile", "PATCH", { name: "Alex" }),
+    );
+    expect(response.status).toBe(403);
+    expect(mocks.updateAuthUserProfileMetadata).not.toHaveBeenCalled();
   });
 });

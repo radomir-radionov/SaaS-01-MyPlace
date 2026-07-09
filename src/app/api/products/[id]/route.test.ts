@@ -176,6 +176,50 @@ describe("PUT /api/products/:id", () => {
     );
     expect(response.status).toBe(500);
   });
+
+  test("hides product without moderation queue", async () => {
+    domainMocks.setProductStatus.mockResolvedValue({
+      ...product,
+      status: "hidden",
+    });
+    const response = await PUT(
+      nextJsonRequest("/api/products/1", "PUT", { status: "hidden" }),
+      ctx,
+    );
+    expect(response.status).toBe(200);
+    expect(domainMocks.setProductStatus).toHaveBeenCalledWith(1, "hidden");
+    expect(moderationMocks.moderateAndFinalizeCatalogItem).not.toHaveBeenCalled();
+  });
+
+  test("updates non-content fields without moderation", async () => {
+    moderationMocks.catalogUpdateChangesContent.mockReturnValue(false);
+    moderationMocks.catalogUpdateIsRepublishOnly.mockReturnValue(false);
+    const response = await PUT(
+      nextJsonRequest("/api/products/1", "PUT", { sortOrder: 3 }),
+      ctx,
+    );
+    expect(response.status).toBe(200);
+    expect(domainMocks.setProductStatus).not.toHaveBeenCalled();
+  });
+
+  test("revalidates by business id when business lookup fails", async () => {
+    moderationMocks.catalogUpdateChangesContent.mockReturnValue(false);
+    moderationMocks.catalogUpdateIsRepublishOnly.mockReturnValue(false);
+    domainMocks.getBusinessById.mockResolvedValue(null);
+    const response = await PUT(
+      nextJsonRequest("/api/products/1", "PUT", { sortOrder: 2 }),
+      ctx,
+    );
+    expect(response.status).toBe(200);
+  });
+
+  test("returns 400 for invalid product id on update", async () => {
+    const response = await PUT(
+      nextJsonRequest("/api/products/bad", "PUT", { name: "Updated" }),
+      mockRouteContext({ id: "bad" }),
+    );
+    expect(response.status).toBe(400);
+  });
 });
 
 describe("DELETE /api/products/:id", () => {
@@ -200,6 +244,23 @@ describe("DELETE /api/products/:id", () => {
     domainMocks.getProductById.mockResolvedValue(null);
     const response = await DELETE(new Request("https://myplace.test/api/products/1"), ctx);
     expect(response.status).toBe(404);
+  });
+
+  test("returns 403 when forbidden", async () => {
+    accessMocks.requireBusinessAccess.mockResolvedValue({
+      ok: false,
+      response: Response.json({ error: "Forbidden" }, { status: 403 }),
+    });
+    const response = await DELETE(new Request("https://myplace.test/api/products/1"), ctx);
+    expect(response.status).toBe(403);
+  });
+
+  test("returns 400 for invalid product id", async () => {
+    const response = await DELETE(
+      new Request("https://myplace.test/api/products/bad"),
+      mockRouteContext({ id: "bad" }),
+    );
+    expect(response.status).toBe(400);
   });
 
   test("returns 500 when delete fails", async () => {

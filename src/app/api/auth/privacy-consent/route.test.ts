@@ -69,4 +69,27 @@ describe("POST /api/auth/privacy-consent", () => {
     );
     expect(response.status).toBe(400);
   });
+
+  test("returns 400 for invalid JSON", async () => {
+    const { POST } = await loadRoute();
+    const response = await POST(
+      new Request("https://myplace.test/api/auth/privacy-consent", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: "{",
+      }),
+    );
+    expect(response.status).toBe(400);
+  });
+
+  test("returns 500 when recording consent fails", async () => {
+    const { POST } = await loadRoute();
+    mocks.recordPrivacyConsent.mockRejectedValue(new Error("db down"));
+    const response = await POST(
+      nextJsonRequest("/api/auth/privacy-consent", "POST", {
+        acceptedPrivacyPolicy: true,
+      }),
+    );
+    expect(response.status).toBe(500);
+  });
 });

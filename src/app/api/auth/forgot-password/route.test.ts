@@ -90,4 +90,18 @@ describe("POST /api/auth/forgot-password", () => {
       }),
     );
   });
+
+  test("returns abuse guard response when present", async () => {
+    mocks.enforceForgotPasswordAbuseGuards.mockResolvedValue(
+      Response.json({ error: "Too many requests" }, { status: 429 }),
+    );
+    const response = await POST(
+      nextJsonRequest("/api/auth/forgot-password", "POST", {
+        email: "user@example.com",
+        locale: "en",
+      }),
+    );
+    expect(response.status).toBe(429);
+    expect(mocks.resetPasswordForEmail).not.toHaveBeenCalled();
+  });
 });

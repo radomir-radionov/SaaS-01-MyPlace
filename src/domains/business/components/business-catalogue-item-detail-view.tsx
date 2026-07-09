@@ -96,7 +96,6 @@ export function useCatalogueItemDetailCtaState({
   onPrimaryActionComplete?: () => void;
 }>): CatalogueItemDetailCtaState {
   const t = useTranslations("business");
-  const isService = entry.kind === "service";
 
   const ctaLabel = onAddToRequest
     ? isInRequest
@@ -106,9 +105,7 @@ export function useCatalogueItemDetailCtaState({
       ? isFavorite
         ? t("catalogue.inFavorites")
         : t("catalogue.addToFavorites")
-      : isService
-        ? t("catalogue.addToRequest")
-        : t("catalogue.purchase");
+      : null;
 
   const showDualActions = Boolean(onAddToRequest && onAddToFavorites);
   const requestCtaVariant = onAddToRequest ? "gradient" : "default";
@@ -119,7 +116,9 @@ export function useCatalogueItemDetailCtaState({
     onAddToRequest && isInRequest && "catalog-card-cta-saved",
   );
   const isRequestCtaInactive = Boolean(onAddToRequest && !isInRequest);
-  const ctaLabelNode = isRequestCtaInactive ? (
+  const ctaLabelNode = ctaLabel == null
+    ? null
+    : isRequestCtaInactive ? (
     <span className="catalog-card-cta-request-inactive-label">{ctaLabel}</span>
   ) : (
     ctaLabel
@@ -134,15 +133,7 @@ export function useCatalogueItemDetailCtaState({
     if (onAddToFavorites) {
       onAddToFavorites(entry);
       onPrimaryActionComplete?.();
-      return;
     }
-    console.log("[catalogue] buy", {
-      kind: entry.kind,
-      id: entry.item.id,
-      businessId: entry.item.businessId,
-      name: entry.item.name,
-      price: entry.item.price,
-    });
   };
 
   const handleAddToFavorites = () => {
@@ -262,7 +253,8 @@ export function BusinessCatalogueItemDetailView({
       ? description
       : `${description.slice(0, DESCRIPTION_PREVIEW_LIMIT).trimEnd()}…`;
 
-  const actions = (
+  const actions =
+    onAddToRequest || onAddToFavorites ? (
     <CatalogueItemDetailActions
       layout={isPage ? "dialog" : layout}
       showDualActions={showDualActions}
@@ -274,7 +266,7 @@ export function BusinessCatalogueItemDetailView({
       isFavorite={isFavorite}
       onAddToFavorites={onAddToFavorites ? handleAddToFavorites : undefined}
     />
-  );
+  ) : null;
 
   const handleShowReviews = () => {
     onShowReviews?.();
@@ -464,6 +456,8 @@ export function CatalogueItemDetailActions({
   className?: string;
 }>) {
   const isPage = layout === "page";
+
+  if (ctaLabelNode == null && !onAddToFavorites) return null;
 
   return (
     <div

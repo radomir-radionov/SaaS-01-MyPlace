@@ -108,9 +108,10 @@ export function ConsumerFollowingPageClient({
   const hasHydrated = useHasHydrated();
   const { followedSlugs: storedFollowedSlugs, toggleFollow } = useBusinessFollows();
   // After hydration, client store is authoritative — including empty.
-  const followedSlugs = hasHydrated
-    ? storedFollowedSlugs
-    : [...initialFollowedSlugs];
+  const followedSlugs = useMemo(
+    () => (hasHydrated ? storedFollowedSlugs : [...initialFollowedSlugs]),
+    [hasHydrated, initialFollowedSlugs, storedFollowedSlugs],
+  );
   const canResolveFollows = access.canFollowBusiness;
   const { items, isLoading } = useResolvedFollowedBusinesses(
     canResolveFollows ? followedSlugs : [],

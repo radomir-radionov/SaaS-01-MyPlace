@@ -169,6 +169,17 @@ describe("PUT /api/services/:id", () => {
     expect(moderationMocks.moderateAndFinalizeCatalogItem).not.toHaveBeenCalled();
   });
 
+  test("updates non-content fields without moderation", async () => {
+    moderationMocks.catalogUpdateChangesContent.mockReturnValue(false);
+    moderationMocks.catalogUpdateIsRepublishOnly.mockReturnValue(false);
+    const response = await PUT(
+      nextJsonRequest("/api/services/1", "PUT", { sortOrder: 3 }),
+      ctx,
+    );
+    expect(response.status).toBe(200);
+    expect(domainMocks.setServiceStatus).not.toHaveBeenCalled();
+  });
+
   test("returns 404 when missing", async () => {
     domainMocks.getServiceById.mockResolvedValue(null);
     const response = await PUT(
@@ -215,5 +226,25 @@ describe("DELETE /api/services/:id", () => {
       ctx,
     );
     expect(response.status).toBe(404);
+  });
+
+  test("returns 403 when forbidden", async () => {
+    accessMocks.requireBusinessAccess.mockResolvedValue({
+      ok: false,
+      response: Response.json({ error: "Forbidden" }, { status: 403 }),
+    });
+    const response = await DELETE(
+      new Request("https://myplace.test/api/services/1"),
+      ctx,
+    );
+    expect(response.status).toBe(403);
+  });
+
+  test("returns 400 for invalid service id", async () => {
+    const response = await DELETE(
+      new Request("https://myplace.test/api/services/bad"),
+      mockRouteContext({ id: "bad" }),
+    );
+    expect(response.status).toBe(400);
   });
 });

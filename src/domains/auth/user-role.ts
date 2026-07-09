@@ -115,3 +115,18 @@ export function canAccessMessages(
   if (user == null) return false;
   return user.role === "client" || user.role === "owner";
 }
+
+/** Paid plan checkout — owners only (clients stay on free features). */
+export function canSubscribe(
+  user: PublicUser | null | undefined,
+): boolean {
+  return user != null && user.role === "owner";
+}
+
+/** Pricing page and nav — clients use free features only; owners/admins/guests may view seller pricing. */
+export function canAccessPricing(
+  user: PublicUser | null | undefined,
+): boolean {
+  if (user == null) return true;
+  return resolveUserRoleFromPublicUser(user) !== "client";
+}

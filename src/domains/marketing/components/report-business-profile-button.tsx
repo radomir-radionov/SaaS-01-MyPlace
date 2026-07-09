@@ -18,6 +18,7 @@ export function ReportBusinessProfileButton({
 }: ReportBusinessProfileButtonProps) {
   const t = useTranslations("report");
   const [open, setOpen] = React.useState(false);
+  const label = t("reportBusinessPage");
 
   return (
     <>
@@ -25,17 +26,18 @@ export function ReportBusinessProfileButton({
         type="button"
         onClick={() => setOpen(true)}
         className={cn(
-          "inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground",
+          "business-btn-secondary flex h-10 w-10 shrink-0 items-center justify-center rounded-lg !p-0",
           className,
         )}
+        aria-label={label}
+        title={label}
       >
-        <Flag className="size-3.5" aria-hidden />
-        {t("reportBusinessPage")}
+        <Flag className="h-4 w-4" aria-hidden />
       </button>
       <ReportContentDialog
         open={open}
         onOpenChange={setOpen}
-        title={t("reportBusinessPage")}
+        title={label}
         target={{
           targetType: "business_profile",
           businessSlug,

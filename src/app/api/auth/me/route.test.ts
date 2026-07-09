@@ -55,8 +55,28 @@ describe("GET /api/auth/me", () => {
     expect(response.status).toBe(200);
     const body = (await response.json()) as {
       user: { id: string; status: string };
+      needsPrivacyConsent: boolean;
     };
     expect(body.user.id).toBe("user-1");
     expect(body.user.status).toBe("active");
+    expect(body.needsPrivacyConsent).toBe(false);
+  });
+
+  test("falls back to needing consent when consent lookup fails", async () => {
+    mocks.getSessionUser.mockResolvedValue({ id: "user-1" });
+    mocks.resolvePublicSessionUser.mockResolvedValue({
+      id: "user-1",
+      email: "user@example.com",
+      user_metadata: {},
+      created_at: "2026-01-01T00:00:00.000Z",
+      role: "client",
+      status: "active",
+    });
+    mocks.getPrivacyConsent.mockRejectedValue(new Error("db down"));
+    const response = await GET();
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      needsPrivacyConsent: true,
+    });
   });
 });

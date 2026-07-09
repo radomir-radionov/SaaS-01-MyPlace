@@ -5,12 +5,14 @@ import {
   accountKindFromPublicUser,
   canAccessMessages,
   canAccessOwnerOverview,
+  canAccessPricing,
   canAddToFavorites,
   canAddToRequest,
   canEditCatalog,
   canFollowBusiness,
   canSendMessage,
   canSubmitReview,
+  canSubscribe,
   hasOwnerNavAccess,
   isBannedUser,
   isBrowseShellUser,
@@ -143,5 +145,17 @@ describe("role helpers", () => {
     expect(canAddToRequest(null)).toBe(false);
     expect(canAccessOwnerOverview(null)).toBe(false);
     expect(hasOwnerNavAccess(user("admin"))).toBe(false);
+  });
+
+  test("pricing and subscribe are owner-facing", () => {
+    expect(canSubscribe(user("owner"))).toBe(true);
+    expect(canSubscribe(user("client"))).toBe(false);
+    expect(canSubscribe(user("admin"))).toBe(false);
+    expect(canSubscribe(null)).toBe(false);
+
+    expect(canAccessPricing(null)).toBe(true);
+    expect(canAccessPricing(user("owner"))).toBe(true);
+    expect(canAccessPricing(user("admin"))).toBe(true);
+    expect(canAccessPricing(user("client"))).toBe(false);
   });
 });

@@ -142,4 +142,41 @@ describe("POST /api/businesses/slug/:slug/claim", () => {
     );
     expect(response.status).toBe(500);
   });
+
+  test("returns 403 when page limit reached for a new claim", async () => {
+    limitMocks.requireOwnerWithinPageLimit.mockResolvedValue({
+      ok: false,
+      response: Response.json(
+        { error: "Business page limit reached" },
+        { status: 403 },
+      ),
+    });
+    const response = await POST(
+      new Request("https://myplace.test/api/businesses/slug/demo-cafe/claim", {
+        method: "POST",
+      }),
+      ctx,
+    );
+    expect(response.status).toBe(403);
+    expect(domainMocks.claimDemoBusinessIfUnowned).not.toHaveBeenCalled();
+  });
+
+  test("skips page limit when owner already owns the demo page", async () => {
+    domainMocks.listBusinessesOwnedByUser.mockResolvedValue([
+      { id: 1, slug: "demo-cafe" },
+    ]);
+    domainMocks.claimDemoBusinessIfUnowned.mockResolvedValue({
+      ok: true,
+      businessId: 1,
+      alreadyOwned: true,
+    });
+    const response = await POST(
+      new Request("https://myplace.test/api/businesses/slug/demo-cafe/claim", {
+        method: "POST",
+      }),
+      ctx,
+    );
+    expect(response.status).toBe(200);
+    expect(limitMocks.requireOwnerWithinPageLimit).not.toHaveBeenCalled();
+  });
 });

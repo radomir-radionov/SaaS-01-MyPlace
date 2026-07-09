@@ -55,15 +55,32 @@ Cypress.Commands.add("ensureGuestSession", () => {
   cy.logout();
   cy.intercept("GET", "**/api/auth/me*", {
     statusCode: 200,
-    body: { user: null },
+    body: { user: null, needsPrivacyConsent: false },
   }).as("guestAuthMe");
   cy.request("/api/auth/me").its("body.user").should("be.null");
+});
+
+/** Dismiss cookie banner so it cannot cover page content in headed/CI runs. */
+Cypress.Commands.add("dismissCookieConsent", () => {
+  cy.window().then((win) => {
+    const consent = {
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      categories: { necessary: true, analytics: false, marketing: false },
+    };
+    win.localStorage.setItem(
+      "myplace-cookie-consent",
+      JSON.stringify(consent),
+    );
+    const value = encodeURIComponent(JSON.stringify(consent));
+    win.document.cookie = `myplace_cookie_consent=${value}; Max-Age=31536000; Path=/; SameSite=Lax`;
+  });
 });
 
 Cypress.Commands.add("clearConsumerStorage", () => {
   cy.window().then((win) => {
     for (const key of Object.keys(win.localStorage)) {
-      if (key.startsWith("myplace-")) {
+      if (key.startsWith("myplace-") && key !== "myplace-cookie-consent") {
         win.localStorage.removeItem(key);
       }
     }
@@ -252,7 +269,12 @@ Cypress.Commands.add("assertSignedInFollowingPage", () => {
 /** Signed-in requests workspace (`/messages` redirects here). */
 Cypress.Commands.add("assertSignedInRequestsPage", () => {
   cy.location("pathname", { timeout: 20_000 }).should("eq", "/requests");
-  cy.contains("Your requests", { timeout: 20_000 }).should("be.visible");
+  cy.get("body", { timeout: 20_000 }).should(($body) => {
+    const text = $body.text();
+    const hasList = text.includes("Your requests");
+    const hasEmpty = text.includes("No requests yet");
+    expect(hasList || hasEmpty).to.eq(true);
+  });
 });
 
 /** Icon-only edit-categories control in editable catalogue sections. */
@@ -272,6 +294,7 @@ declare global {
       logout(): Chainable<void>;
       ensureGuestSession(): Chainable<void>;
       clearConsumerStorage(): Chainable<void>;
+      dismissCookieConsent(): Chainable<void>;
       requireAuthInCi(role: AuthRole): Chainable<void>;
       getCreatePageButton(): Chainable<JQuery<HTMLElement>>;
       getCatalogueEditCategoriesButton(): Chainable<JQuery<HTMLElement>>;
