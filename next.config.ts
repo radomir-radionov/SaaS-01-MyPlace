@@ -10,6 +10,8 @@ const emptyPolyfillRelative = "./src/shared/lib/empty-polyfill.js";
 const nextConfig: NextConfig = {
   // Next.js 16: Turbopack is default; optional top-level config
   transpilePackages: [],
+  // Native TF bindings + NSFWJS must stay external (not bundled into the server graph).
+  serverExternalPackages: ["@tensorflow/tfjs-node", "nsfwjs"],
   // Next.js always bundles polyfill-module (~12 KiB) regardless of browserslist.
   // Our targets (Chrome/Edge/Firefox 111+, Safari 16.4+) support these APIs natively.
   turbopack: {
@@ -19,6 +21,8 @@ const nextConfig: NextConfig = {
     },
   },
   images: {
+    // Must include every `quality` passed to next/image (see business image helpers).
+    qualities: [68, 70, 72, 75],
     remotePatterns: [
       {
         protocol: "https",

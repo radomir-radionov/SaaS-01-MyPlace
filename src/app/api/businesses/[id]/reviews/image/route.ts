@@ -5,6 +5,10 @@ import {
   uploadReviewImage,
 } from "@/domains/business/server";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
+import {
+  assertImageAllowed,
+  contentModerationErrorResponse,
+} from "@/shared/lib/moderation";
 
 export const runtime = "nodejs";
 
@@ -55,6 +59,10 @@ export async function POST(request: Request, context: RouteContext) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
+    await assertImageAllowed({
+      surface: "review",
+      image: { buffer, mime },
+    });
     const publicUrl = await uploadReviewImage(supabase, businessId, {
       buffer,
       mime,
@@ -73,6 +81,8 @@ export async function POST(request: Request, context: RouteContext) {
         { status: 400 },
       );
     }
+    const moderationResponse = contentModerationErrorResponse(err);
+    if (moderationResponse) return moderationResponse;
     return Response.json({ error: message }, { status: 500 });
   }
 }

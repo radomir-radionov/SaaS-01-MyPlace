@@ -2,6 +2,10 @@ import { requireBusinessAccess } from "@/app/api/_lib/business-access-auth";
 import { uploadBusinessPortfolioImage } from "@/domains/business/server/portfolio-image-upload";
 import { extForPortfolioImageMime } from "@/domains/business/portfolio-image-constants";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
+import {
+  assertImageAllowed,
+  contentModerationErrorResponse,
+} from "@/shared/lib/moderation";
 
 export const runtime = "nodejs";
 
@@ -47,6 +51,10 @@ export async function POST(request: Request, context: RouteContext) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
+    await assertImageAllowed({
+      surface: "business",
+      image: { buffer, mime },
+    });
     const publicUrl = await uploadBusinessPortfolioImage(supabase, businessId, {
       buffer,
       mime,
@@ -65,6 +73,8 @@ export async function POST(request: Request, context: RouteContext) {
         { status: 400 },
       );
     }
+    const moderationResponse = contentModerationErrorResponse(err);
+    if (moderationResponse) return moderationResponse;
     return Response.json({ error: message }, { status: 500 });
   }
 }

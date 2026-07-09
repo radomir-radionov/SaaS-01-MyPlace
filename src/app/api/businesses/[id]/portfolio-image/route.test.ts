@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { mockRouteContext } from "@/test/route-handler-helpers";
 
@@ -11,6 +11,10 @@ const domainMocks = vi.hoisted(() => ({
   getSupabaseAdmin: vi.fn(),
 }));
 
+const nsfwMocks = vi.hoisted(() => ({
+  classifyImageBuffer: vi.fn(),
+}));
+
 vi.mock("@/app/api/_lib/business-access-auth", () => ({
   requireBusinessAccess: accessMocks.requireBusinessAccess,
 }));
@@ -19,6 +23,9 @@ vi.mock("@/domains/business/server/portfolio-image-upload", () => ({
 }));
 vi.mock("@/shared/lib/supabase/supabase-server", () => ({
   getSupabaseAdmin: domainMocks.getSupabaseAdmin,
+}));
+vi.mock("@/shared/lib/moderation/nsfw-image", () => ({
+  classifyImageBuffer: nsfwMocks.classifyImageBuffer,
 }));
 
 import { POST } from "./route";
@@ -35,6 +42,11 @@ function imageRequest(file?: File) {
 }
 
 describe("POST /api/businesses/:id/portfolio-image", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     accessMocks.requireBusinessAccess.mockResolvedValue({
@@ -46,6 +58,10 @@ describe("POST /api/businesses/:id/portfolio-image", () => {
     domainMocks.uploadBusinessPortfolioImage.mockResolvedValue(
       "https://cdn.test/portfolio.png",
     );
+    nsfwMocks.classifyImageBuffer.mockResolvedValue({
+      flagged: false,
+      categories: [],
+    });
   });
 
   test("returns 403 when forbidden", async () => {
@@ -69,6 +85,38 @@ describe("POST /api/businesses/:id/portfolio-image", () => {
     const response = await POST(imageRequest(file), ctx);
     expect(response.status).toBe(200);
     expect(domainMocks.uploadBusinessPortfolioImage).toHaveBeenCalled();
+    expect(nsfwMocks.classifyImageBuffer).toHaveBeenCalled();
+  });
+
+  test("blocks high-scoring 18+ images before upload", async () => {
+    nsfwMocks.classifyImageBuffer.mockResolvedValue({
+      flagged: true,
+      categories: ["nsfw/porn"],
+    });
+    const file = new File([new Uint8Array([1, 2, 3])], "photo.png", {
+      type: "image/png",
+    });
+
+    const response = await POST(imageRequest(file), ctx);
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body.code).toBe("CONTENT_BLOCKED");
+    expect(domainMocks.uploadBusinessPortfolioImage).not.toHaveBeenCalled();
+  });
+
+  test("does not upload when image moderation provider fails", async () => {
+    nsfwMocks.classifyImageBuffer.mockRejectedValue(new Error("model down"));
+    const file = new File([new Uint8Array([1, 2, 3])], "photo.png", {
+      type: "image/png",
+    });
+
+    const response = await POST(imageRequest(file), ctx);
+    const body = await response.json();
+
+    expect(response.status).toBe(503);
+    expect(body.code).toBe("CONTENT_MODERATION_UNAVAILABLE");
+    expect(domainMocks.uploadBusinessPortfolioImage).not.toHaveBeenCalled();
   });
 
   test("returns 400 for invalid business id", async () => {

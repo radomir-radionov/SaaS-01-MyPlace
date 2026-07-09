@@ -1,10 +1,11 @@
-import { beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { NextRequest } from "next/server";
 
 import { mockRouteContext, nextJsonRequest } from "@/test/route-handler-helpers";
 
 const accessMocks = vi.hoisted(() => ({
   requireSessionUser: vi.fn(),
+  assertProfileNotBanned: vi.fn(),
 }));
 
 const domainMocks = vi.hoisted(() => ({
@@ -12,12 +13,20 @@ const domainMocks = vi.hoisted(() => ({
   sendMessage: vi.fn(),
 }));
 
+const nsfwMocks = vi.hoisted(() => ({
+  classifyImageBuffer: vi.fn(),
+}));
+
 vi.mock("@/app/api/_lib/business-access-auth", () => ({
   requireSessionUser: accessMocks.requireSessionUser,
+  assertProfileNotBanned: accessMocks.assertProfileNotBanned,
 }));
 vi.mock("@/domains/chat/server", () => ({
   listMessages: domainMocks.listMessages,
   sendMessage: domainMocks.sendMessage,
+}));
+vi.mock("@/shared/lib/moderation/nsfw-image", () => ({
+  classifyImageBuffer: nsfwMocks.classifyImageBuffer,
 }));
 
 import {
@@ -29,6 +38,11 @@ import {
 import { GET, POST } from "./route";
 
 const ctx = mockRouteContext({ id: "conv-1" });
+
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllEnvs();
+});
 
 describe("GET /api/conversations/:id/messages", () => {
   beforeEach(() => {
@@ -125,9 +139,14 @@ describe("POST /api/conversations/:id/messages", () => {
       ok: true,
       userId: "user-1",
     });
+    accessMocks.assertProfileNotBanned.mockResolvedValue({ ok: true });
     domainMocks.sendMessage.mockResolvedValue({
       id: 1,
       body: "Hello",
+    });
+    nsfwMocks.classifyImageBuffer.mockResolvedValue({
+      flagged: false,
+      categories: [],
     });
   });
 
@@ -152,6 +171,18 @@ describe("POST /api/conversations/:id/messages", () => {
       }),
       ctx,
     );
+    expect(response.status).toBe(200);
+    expect(domainMocks.sendMessage).toHaveBeenCalled();
+  });
+
+  test("does not pre-moderate private message text", async () => {
+    const response = await POST(
+      nextJsonRequest("/api/conversations/conv-1/messages", "POST", {
+        body: "сука message",
+      }),
+      ctx,
+    );
+
     expect(response.status).toBe(200);
     expect(domainMocks.sendMessage).toHaveBeenCalled();
   });
@@ -185,6 +216,33 @@ describe("POST /api/conversations/:id/messages", () => {
     );
     expect(response.status).toBe(200);
     expect(domainMocks.sendMessage).toHaveBeenCalled();
+  });
+
+  test("blocks NSFWJS-flagged multipart image before send", async () => {
+    nsfwMocks.classifyImageBuffer.mockResolvedValue({
+      flagged: true,
+      categories: ["nsfw/porn"],
+    });
+    const form = new FormData();
+    form.append(
+      "file",
+      new File([new Uint8Array([1, 2, 3])], "photo.png", {
+        type: "image/png",
+      }),
+    );
+
+    const response = await POST(
+      new NextRequest("http://localhost/api/conversations/conv-1/messages", {
+        method: "POST",
+        body: form,
+      }),
+      ctx,
+    );
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body.code).toBe("CONTENT_BLOCKED");
+    expect(domainMocks.sendMessage).not.toHaveBeenCalled();
   });
 
   test("rejects unsupported multipart image type", async () => {

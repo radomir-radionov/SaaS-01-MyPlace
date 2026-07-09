@@ -8,6 +8,10 @@ import {
 } from "@/domains/auth/server/profile-metadata";
 import { toPublicUser } from "@/domains/auth/server/public-user";
 import { createClient } from "@/shared/lib/supabase/auth/server";
+import {
+  assertImageAllowed,
+  contentModerationErrorResponse,
+} from "@/shared/lib/moderation";
 
 export const runtime = "nodejs";
 
@@ -70,6 +74,16 @@ export async function POST(request: Request) {
 
   const objectPath = `${user.id}/avatar${ext}`;
   const buffer = Buffer.from(await file.arrayBuffer());
+  try {
+    await assertImageAllowed({
+      surface: "avatar",
+      image: { buffer, mime },
+    });
+  } catch (error) {
+    const moderationResponse = contentModerationErrorResponse(error);
+    if (moderationResponse) return moderationResponse;
+    return Response.json({ error: "Could not moderate image" }, { status: 500 });
+  }
 
   const { error: uploadError } = await supabase.storage
     .from(AVATAR_STORAGE_BUCKET)
