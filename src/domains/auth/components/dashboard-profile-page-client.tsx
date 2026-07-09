@@ -187,6 +187,8 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
       toast.success(t("deleteSuccess"));
       setDeleteDialogOpen(false);
       router.replace("/");
+      // Bust RSC/ISR home catalog so deleted owned pages disappear without a hard reload.
+      router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("deleteError"));
     }
