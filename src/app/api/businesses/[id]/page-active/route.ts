@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 
-import { getOrCreateUserProfile } from "@/domains/auth/server/user-profile";
 import { activateOwnerPage } from "@/domains/business/server/page-active";
 import {
   requireBusinessAccess,
@@ -27,23 +26,9 @@ export async function POST(_request: Request, context: RouteContext) {
       return Response.json({ error: "Forbidden" }, { status: 403 });
     }
 
-    const profile = await getOrCreateUserProfile(session.userId, "owner");
-    const result = await activateOwnerPage(
-      businessId,
-      session.userId,
-      profile.subscriptionTier,
-    );
+    const result = await activateOwnerPage(businessId, session.userId);
 
     if (!result.ok) {
-      if (result.reason === "plan_allows_one") {
-        return NextResponse.json(
-          {
-            error: "Active page limit reached for your plan",
-            code: "OWNER_LIMIT_BUSINESSES",
-          },
-          { status: 403 },
-        );
-      }
       return Response.json({ error: "Page not found" }, { status: 404 });
     }
 

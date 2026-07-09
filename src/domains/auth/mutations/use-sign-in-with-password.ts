@@ -2,7 +2,9 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { toAuthMeCacheValue } from "@/domains/auth/queries/auth-me-cache";
 import { authKeys } from "@/domains/auth/queries/keys";
+import { clearUserScopedQueryCache } from "@/domains/auth/queries/user-scoped-query-cache";
 import type { PublicUser } from "@/domains/auth/types/public-user";
 
 export function useSignInWithPassword() {
@@ -28,7 +30,12 @@ export function useSignInWithPassword() {
       return data.user;
     },
     onSuccess: (user) => {
-      queryClient.setQueryData(authKeys.currentUser(), user);
+      clearUserScopedQueryCache(queryClient);
+      queryClient.setQueryData(
+        authKeys.currentUser(),
+        toAuthMeCacheValue(user),
+      );
+      void queryClient.invalidateQueries({ queryKey: authKeys.currentUser() });
     },
   });
 }

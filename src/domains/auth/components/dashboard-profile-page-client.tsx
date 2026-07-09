@@ -187,6 +187,8 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
       toast.success(t("deleteSuccess"));
       setDeleteDialogOpen(false);
       router.replace("/");
+      // Bust RSC/ISR home catalog so deleted owned pages disappear without a hard reload.
+      router.refresh();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("deleteError"));
     }
@@ -296,10 +298,10 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
                 {!profileDirty ? (
                   <span className="contact-submit-btn-fog" aria-hidden />
                 ) : null}
-                <span className="contact-submit-btn-label relative z-[1]">
+                <span className="contact-submit-btn-label relative z-[1] inline-flex items-center whitespace-nowrap">
                   {isSavingProfile ? (
                     <>
-                      <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
+                      <Loader2 className="mr-2 size-4 shrink-0 animate-spin" aria-hidden />
                       {t("saving")}
                     </>
                   ) : (
@@ -381,10 +383,10 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
                     onClick={() => void handleDeleteAccount()}
                   >
                     {isDeletingAccount ? (
-                      <>
-                        <Loader2 className="mr-2 size-4 animate-spin" aria-hidden />
+                      <span className="inline-flex items-center whitespace-nowrap">
+                        <Loader2 className="mr-2 size-4 shrink-0 animate-spin" aria-hidden />
                         {t("deletingAccount")}
-                      </>
+                      </span>
                     ) : (
                       t("deleteAccount")
                     )}

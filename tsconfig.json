@@ -38,6 +38,7 @@
   ],
   "exclude": [
     "node_modules",
+    "src/_archive",
     "test-app",
     "niche---global-business-network",
     "niche---global-business-network (1)",

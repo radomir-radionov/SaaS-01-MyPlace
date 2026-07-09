@@ -2,9 +2,12 @@
 
 import { useMutation } from "@tanstack/react-query";
 
+import { ApiError } from "@/domains/business/queries/api-client";
+
 type UploadPortfolioImageResponse = {
-  url: string;
+  url?: string;
   error?: string;
+  code?: string;
 };
 
 export function useUploadPortfolioImage(businessId: number) {
@@ -20,7 +23,12 @@ export function useUploadPortfolioImage(businessId: number) {
       });
       const data = (await res.json().catch(() => ({}))) as UploadPortfolioImageResponse;
       if (!res.ok) {
-        throw new Error(data.error || "Could not upload image");
+        throw new ApiError(data.error || "Could not upload image", res.status, {
+          code: typeof data.code === "string" ? data.code : undefined,
+        });
+      }
+      if (!data.url) {
+        throw new ApiError("Could not upload image", 500);
       }
       return data.url;
     },

@@ -21,7 +21,6 @@ import { resolveGalleryImages } from "@/domains/business/components/business-loc
 import { useDashboardPageBusinessDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
 import { useDashboardCatalogCategories } from "@/domains/business/hooks/use-dashboard-catalog-categories";
 import { useDashboardPageCatalogEdit } from "@/domains/business/hooks/use-dashboard-page-catalog-edit";
-import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 import { DashboardPageCatalogCategoryDialog } from "@/domains/business/components/dashboard-page-catalog-category-dialog";
 import { DashboardPageBrandEditDialog } from "@/domains/business/components/dashboard-page-brand-edit-dialog";
 import { DashboardPageContactEditDialog } from "@/domains/business/components/dashboard-page-contact-edit-dialog";
@@ -30,7 +29,6 @@ import { DashboardDeleteCatalogItemDialog } from "@/domains/business/components/
 import { DashboardPagePortfolioEditDialog } from "@/domains/business/components/dashboard-page-portfolio-edit-dialog";
 import { DashboardPageBasicsEditDialog } from "@/domains/business/components/dashboard-page-basics-edit-dialog";
 import { pageMainClassName } from "@/domains/business/components/business-public-page-layout";
-import { useRouter } from "@/shared/i18n/navigation";
 
 export type BusinessEditablePageBodyProps = Readonly<{
   business: BusinessPublic;
@@ -63,9 +61,6 @@ export function BusinessEditablePageBody({
   previewOnly = false,
 }: BusinessEditablePageBodyProps) {
   const tEdit = useTranslations("dashboard.pages.workspace");
-  const tLimits = useTranslations("dashboard.limits");
-  const router = useRouter();
-  const { subscription } = useDashboardWorkspace();
   const editLabel = tEdit("editLabel");
   const draft = useDashboardPageBusinessDraft(business, slug, previewOnly);
   const catalog = useDashboardPageCatalogEdit(business.id, previewOnly);
@@ -84,15 +79,6 @@ export function BusinessEditablePageBody({
   const [isDeletingEditItem, setIsDeletingEditItem] = useState(false);
   const portfolioImages = resolveGalleryImages(business, slug);
 
-  function showCatalogLimitToast(kind: "service" | "product") {
-    toast.error(kind === "service" ? tLimits("services") : tLimits("products"), {
-      action: {
-        label: tLimits("upgradeCta"),
-        onClick: () => router.push("/pricing"),
-      },
-    });
-  }
-
   async function confirmDeleteEditItem() {
     if (catalog.editingId == null || isDeletingEditItem) return;
     setIsDeletingEditItem(true);
@@ -105,24 +91,10 @@ export function BusinessEditablePageBody({
   }
 
   function handleAddService(category?: string) {
-    if (
-      subscription &&
-      services.length >= subscription.limits.maxServices
-    ) {
-      showCatalogLimitToast("service");
-      return;
-    }
     catalog.openCreate("service", { category });
   }
 
   function handleAddProduct(category?: string) {
-    if (
-      subscription &&
-      productsList.length >= subscription.limits.maxProducts
-    ) {
-      showCatalogLimitToast("product");
-      return;
-    }
     catalog.openCreate("product", { category });
   }
 

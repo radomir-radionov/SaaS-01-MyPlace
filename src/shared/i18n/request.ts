@@ -6,6 +6,9 @@ const namespaces = [
   "common",
   "home",
   "about",
+  "advertise",
+  "donation",
+  "monetization",
   "pricing",
   "help",
   "dashboard",
@@ -15,6 +18,10 @@ const namespaces = [
   "errorPage",
   "business",
   "cookieConsent",
+  "custom",
+  "privacy",
+  "terms",
+  "report",
 ] as const;
 
 /**
@@ -26,6 +33,9 @@ async function loadEnMessages() {
     common,
     home,
     about,
+    advertise,
+    donation,
+    monetization,
     pricing,
     help,
     dashboard,
@@ -35,10 +45,17 @@ async function loadEnMessages() {
     errorPage,
     business,
     cookieConsent,
+    custom,
+    privacy,
+    terms,
+    report,
   ] = await Promise.all([
     import("../messages/en/common.json").then((m) => m.default),
     import("../messages/en/home.json").then((m) => m.default),
     import("../messages/en/about.json").then((m) => m.default),
+    import("../messages/en/advertise.json").then((m) => m.default),
+    import("../messages/en/donation.json").then((m) => m.default),
+    import("../messages/en/monetization.json").then((m) => m.default),
     import("../messages/en/pricing.json").then((m) => m.default),
     import("../messages/en/help.json").then((m) => m.default),
     import("../messages/en/dashboard.json").then((m) => m.default),
@@ -48,12 +65,19 @@ async function loadEnMessages() {
     import("../messages/en/errorPage.json").then((m) => m.default),
     import("../messages/en/business.json").then((m) => m.default),
     import("../messages/en/cookieConsent.json").then((m) => m.default),
+    import("../messages/en/custom.json").then((m) => m.default),
+    import("../messages/en/privacy.json").then((m) => m.default),
+    import("../messages/en/terms.json").then((m) => m.default),
+    import("../messages/en/report.json").then((m) => m.default),
   ]);
 
   return {
     common,
     home,
     about,
+    advertise,
+    donation,
+    monetization,
     pricing,
     help,
     dashboard,
@@ -63,6 +87,10 @@ async function loadEnMessages() {
     errorPage,
     business,
     cookieConsent,
+    custom,
+    privacy,
+    terms,
+    report,
   };
 }
 
@@ -79,6 +107,9 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
     common,
     home,
     about,
+    advertise,
+    donation,
+    monetization,
     pricing,
     help,
     dashboard,
@@ -88,11 +119,18 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
     errorPage,
     business,
     cookieConsent,
+    custom,
+    privacy,
+    terms,
+    report,
   ] = await Promise.all([
     loadEnMessages(),
     import("../messages/ru/common.json").then((m) => m.default),
     import("../messages/ru/home.json").then((m) => m.default),
     import("../messages/ru/about.json").then((m) => m.default),
+    import("../messages/ru/advertise.json").then((m) => m.default),
+    import("../messages/ru/donation.json").then((m) => m.default),
+    import("../messages/ru/monetization.json").then((m) => m.default),
     import("../messages/ru/pricing.json").then((m) => m.default),
     import("../messages/ru/help.json").then((m) => m.default),
     import("../messages/ru/dashboard.json").then((m) => m.default),
@@ -102,12 +140,19 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
     import("../messages/ru/errorPage.json").then((m) => m.default),
     import("../messages/ru/business.json").then((m) => m.default),
     import("../messages/ru/cookieConsent.json").then((m) => m.default),
+    import("../messages/ru/custom.json").then((m) => m.default),
+    import("../messages/ru/privacy.json").then((m) => m.default),
+    import("../messages/ru/terms.json").then((m) => m.default),
+    import("../messages/ru/report.json").then((m) => m.default),
   ]);
 
   const ruRaw = {
     common,
     home,
     about,
+    advertise,
+    donation,
+    monetization,
     pricing,
     help,
     dashboard,
@@ -117,12 +162,22 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
     errorPage,
     business,
     cookieConsent,
+    custom,
+    privacy,
+    terms,
+    report,
   };
 
   return {
     common: mergeMessages(en.common as Record<string, unknown>, ruRaw.common),
     home: mergeMessages(en.home as Record<string, unknown>, ruRaw.home),
     about: mergeMessages(en.about as Record<string, unknown>, ruRaw.about),
+    advertise: mergeMessages(en.advertise as Record<string, unknown>, ruRaw.advertise),
+    donation: mergeMessages(en.donation as Record<string, unknown>, ruRaw.donation),
+    monetization: mergeMessages(
+      en.monetization as Record<string, unknown>,
+      ruRaw.monetization,
+    ),
     pricing: mergeMessages(en.pricing as Record<string, unknown>, ruRaw.pricing),
     help: mergeMessages(en.help as Record<string, unknown>, ruRaw.help),
     dashboard: mergeMessages(en.dashboard as Record<string, unknown>, ruRaw.dashboard),
@@ -135,6 +190,10 @@ async function getMessagesForLocale(locale: SupportedLocale): Promise<EnMessages
       en.cookieConsent as Record<string, unknown>,
       ruRaw.cookieConsent,
     ),
+    custom: mergeMessages(en.custom as Record<string, unknown>, ruRaw.custom),
+    privacy: mergeMessages(en.privacy as Record<string, unknown>, ruRaw.privacy),
+    terms: mergeMessages(en.terms as Record<string, unknown>, ruRaw.terms),
+    report: mergeMessages(en.report as Record<string, unknown>, ruRaw.report),
   } as EnMessages;
 }
 

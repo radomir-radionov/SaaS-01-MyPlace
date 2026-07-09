@@ -104,6 +104,7 @@ export type BusinessProfileCardProps = {
   showMessage?: boolean;
   /** When false, hide follow (guests and other roles without follow access). */
   showFollow?: boolean;
+  extraActions?: React.ReactNode;
   editable?: boolean;
   basicsDraft?: BusinessBasicsDraft;
   onEditBasics?: () => void;
@@ -123,6 +124,7 @@ export function BusinessProfileCard({
   onShare,
   showMessage = true,
   showFollow = true,
+  extraActions,
   editable = false,
   basicsDraft,
   onEditBasics,
@@ -230,10 +232,11 @@ export function BusinessProfileCard({
     ) : null;
 
   const profileActions = (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       {profileShareButton}
       {profileMessageButton()}
       {profileFollowButton}
+      {extraActions}
     </div>
   );
 

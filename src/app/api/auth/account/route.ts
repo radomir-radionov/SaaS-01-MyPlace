@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
 
+import { deleteAccountRelatedData } from "@/domains/auth/server/account-deletion";
 import { getSessionUser } from "@/domains/auth/server/get-session-user";
+import { revalidateHomePages } from "@/shared/lib/revalidation/public-catalog";
 import { createClient } from "@/shared/lib/supabase/auth/server";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
 
@@ -32,6 +34,21 @@ export async function DELETE() {
     );
   }
 
+  try {
+    await deleteAccountRelatedData(supabaseAdmin, sessionUser.id);
+  } catch (cleanupError) {
+    console.error("[auth/account] Failed to delete related data:", cleanupError);
+    return Response.json(
+      {
+        error:
+          cleanupError instanceof Error
+            ? cleanupError.message
+            : "Could not delete account data",
+      },
+      { status: 500 },
+    );
+  }
+
   const { error: deleteError } = await supabaseAdmin.auth.admin.deleteUser(
     sessionUser.id,
   );
@@ -42,6 +59,8 @@ export async function DELETE() {
       { status: 500 },
     );
   }
+
+  revalidateHomePages();
 
   return Response.json({ ok: true });
 }

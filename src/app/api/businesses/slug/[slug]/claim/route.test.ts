@@ -7,29 +7,25 @@ const accessMocks = vi.hoisted(() => ({
   requireOwnerRole: vi.fn(),
 }));
 
-const guardMocks = vi.hoisted(() => ({
-  requireOwnerWithinBusinessLimit: vi.fn(),
+const limitMocks = vi.hoisted(() => ({
+  requireOwnerWithinPageLimit: vi.fn(),
 }));
 
 const domainMocks = vi.hoisted(() => ({
-  getBusinessBySlug: vi.fn(),
-  getBusinessOwnerUserId: vi.fn(),
   claimDemoBusinessIfUnowned: vi.fn(),
+  listBusinessesOwnedByUser: vi.fn(),
 }));
 
 vi.mock("@/app/api/_lib/business-access-auth", () => ({
   requireSessionUser: accessMocks.requireSessionUser,
   requireOwnerRole: accessMocks.requireOwnerRole,
 }));
-vi.mock("@/app/api/_lib/owner-subscription-guards", () => ({
-  requireOwnerWithinBusinessLimit: guardMocks.requireOwnerWithinBusinessLimit,
-}));
-vi.mock("@/domains/business/server", () => ({
-  getBusinessBySlug: domainMocks.getBusinessBySlug,
+vi.mock("@/app/api/_lib/owner-page-limit", () => ({
+  requireOwnerWithinPageLimit: limitMocks.requireOwnerWithinPageLimit,
 }));
 vi.mock("@/domains/business/server/ownership", () => ({
-  getBusinessOwnerUserId: domainMocks.getBusinessOwnerUserId,
   claimDemoBusinessIfUnowned: domainMocks.claimDemoBusinessIfUnowned,
+  listBusinessesOwnedByUser: domainMocks.listBusinessesOwnedByUser,
   CLAIMABLE_DEMO_SLUG: "demo-cafe",
 }));
 
@@ -49,14 +45,13 @@ describe("POST /api/businesses/slug/:slug/claim", () => {
       userId: "user-1",
       role: "owner",
     });
-    guardMocks.requireOwnerWithinBusinessLimit.mockResolvedValue({ ok: true });
-    domainMocks.getBusinessBySlug.mockResolvedValue({ id: 1, slug: "demo-cafe" });
-    domainMocks.getBusinessOwnerUserId.mockResolvedValue(null);
     domainMocks.claimDemoBusinessIfUnowned.mockResolvedValue({
       ok: true,
       businessId: 1,
       alreadyOwned: false,
     });
+    domainMocks.listBusinessesOwnedByUser.mockResolvedValue([]);
+    limitMocks.requireOwnerWithinPageLimit.mockResolvedValue({ ok: true });
   });
 
   test("returns 401 without session", async () => {
@@ -109,33 +104,6 @@ describe("POST /api/businesses/slug/:slug/claim", () => {
     expect(response.status).toBe(403);
   });
 
-  test("returns 403 when business limit is reached for another owner", async () => {
-    domainMocks.getBusinessOwnerUserId.mockResolvedValue("other-user");
-    guardMocks.requireOwnerWithinBusinessLimit.mockResolvedValue({
-      ok: false,
-      response: Response.json({ error: "Business limit reached" }, { status: 403 }),
-    });
-    const response = await POST(
-      new Request("https://myplace.test/api/businesses/slug/demo-cafe/claim", {
-        method: "POST",
-      }),
-      ctx,
-    );
-    expect(response.status).toBe(403);
-  });
-
-  test("skips limit check when demo is already owned by session user", async () => {
-    domainMocks.getBusinessOwnerUserId.mockResolvedValue("user-1");
-    const response = await POST(
-      new Request("https://myplace.test/api/businesses/slug/demo-cafe/claim", {
-        method: "POST",
-      }),
-      ctx,
-    );
-    expect(response.status).toBe(200);
-    expect(guardMocks.requireOwnerWithinBusinessLimit).not.toHaveBeenCalled();
-  });
-
   test("returns 404 when demo page is missing", async () => {
     domainMocks.claimDemoBusinessIfUnowned.mockResolvedValue({
       ok: false,
@@ -173,5 +141,42 @@ describe("POST /api/businesses/slug/:slug/claim", () => {
       ctx,
     );
     expect(response.status).toBe(500);
+  });
+
+  test("returns 403 when page limit reached for a new claim", async () => {
+    limitMocks.requireOwnerWithinPageLimit.mockResolvedValue({
+      ok: false,
+      response: Response.json(
+        { error: "Business page limit reached" },
+        { status: 403 },
+      ),
+    });
+    const response = await POST(
+      new Request("https://myplace.test/api/businesses/slug/demo-cafe/claim", {
+        method: "POST",
+      }),
+      ctx,
+    );
+    expect(response.status).toBe(403);
+    expect(domainMocks.claimDemoBusinessIfUnowned).not.toHaveBeenCalled();
+  });
+
+  test("skips page limit when owner already owns the demo page", async () => {
+    domainMocks.listBusinessesOwnedByUser.mockResolvedValue([
+      { id: 1, slug: "demo-cafe" },
+    ]);
+    domainMocks.claimDemoBusinessIfUnowned.mockResolvedValue({
+      ok: true,
+      businessId: 1,
+      alreadyOwned: true,
+    });
+    const response = await POST(
+      new Request("https://myplace.test/api/businesses/slug/demo-cafe/claim", {
+        method: "POST",
+      }),
+      ctx,
+    );
+    expect(response.status).toBe(200);
+    expect(limitMocks.requireOwnerWithinPageLimit).not.toHaveBeenCalled();
   });
 });

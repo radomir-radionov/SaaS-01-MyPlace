@@ -24,6 +24,7 @@ import {
 import type { BusinessPublic, Product, Service } from "@/domains/business/schemas";
 import { UNCATEGORIZED } from "@/domains/business/components/business-catalogue-utils";
 import { BusinessPublicChrome } from "@/domains/business/components/business-public-chrome";
+import { ReportBusinessProfileButton } from "@/domains/marketing/components/report-business-profile-button";
 import { BusinessPublicHeaderAccount } from "@/domains/business/components/business-public-header-account";
 import {
   BusinessProfileBanner,
@@ -461,6 +462,7 @@ function ReadOnlyBusinessPageBody({
             showMessage={showMessage}
             onMessage={onMessage}
             onShare={onShare}
+            extraActions={<ReportBusinessProfileButton businessSlug={slug} />}
           />
           <BusinessLocationExperienceSection
             business={business}

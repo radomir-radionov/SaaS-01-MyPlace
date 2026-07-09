@@ -2,7 +2,9 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { toAuthMeCacheValue } from "@/domains/auth/queries/auth-me-cache";
 import { authKeys } from "@/domains/auth/queries/keys";
+import { clearUserScopedQueryCache } from "@/domains/auth/queries/user-scoped-query-cache";
 
 export function useSignOut() {
   const queryClient = useQueryClient();
@@ -18,7 +20,11 @@ export function useSignOut() {
       }
     },
     onSettled: () => {
-      queryClient.setQueryData(authKeys.currentUser(), null);
+      clearUserScopedQueryCache(queryClient);
+      queryClient.setQueryData(
+        authKeys.currentUser(),
+        toAuthMeCacheValue(null),
+      );
       void queryClient.cancelQueries({ queryKey: authKeys.currentUser() });
     },
   });

@@ -1,11 +1,16 @@
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
 
 import type { SupportContactBody } from "@/domains/marketing/schemas/contact";
+import type { ContentReportContext } from "@/domains/marketing/schemas/report";
 
 import type { SupportContactAttachmentStored } from "@/domains/marketing/server/support-contact-upload";
 
+export type SupportMessageCategory = "contact" | "report";
+
 export type InsertSupportMessageInput = SupportContactBody & {
   userId?: string | null;
+  category?: SupportMessageCategory;
+  reportContext?: ContentReportContext | null;
 };
 
 export async function insertSupportMessage(
@@ -22,6 +27,8 @@ export async function insertSupportMessage(
       message: input.message,
       user_id: input.userId ?? null,
       locale: input.locale ?? null,
+      category: input.category ?? "contact",
+      report_context: input.reportContext ?? null,
     })
     .select("id")
     .single();

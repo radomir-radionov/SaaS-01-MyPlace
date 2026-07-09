@@ -2,7 +2,7 @@
   "metaTitle": "Dashboard — MyPlace",
   "metaDescription": "Manage your seller page and presence.",
   "limits": {
-    "businesses": "You've reached the active page limit on your plan. Upgrade to Pro for more active pages.",
+    "businesses": "You can have at most {limit} pages.",
     "categories": "You've reached the catalog category limit on your plan. Upgrade to Pro for more categories.",
     "services": "You've reached the service limit on your plan. Upgrade to Pro for a larger catalog.",
     "products": "You've reached the product limit on your plan. Upgrade to Pro for a larger catalog.",
@@ -40,8 +40,7 @@
     "userMenu": {
       "openMenu": "Account menu",
       "unnamedAccount": "Your account",
-      "upgradeTo": "Upgrade to {plan}",
-      "changePlan": "Change plan"
+      "donation": "Support"
     },
     "subscription": {
       "free": "Free",
@@ -414,7 +413,11 @@
       "saveSection": "Save",
       "saving": "Saving…",
       "saveSuccess": "Saved",
+      "saveSuccessPending": "Saved — checking content rules…",
+      "saveSuccessHidden": "Saved as hidden",
       "saveError": "Could not save",
+      "contentBlocked": "This text or image is not allowed. Please change it and try again.",
+      "contentModerationUnavailable": "Content check is unavailable right now. Please try again later.",
       "addService": "Add service",
       "addProduct": "Add product",
       "addCategory": "Add category",
@@ -459,10 +462,13 @@
       "itemCategory": "Category",
       "itemImage": "Image",
       "itemImageChange": "Change image",
+      "itemImageRemove": "Remove image",
       "imageAttachEmptyHint": "Click to add image",
       "itemActive": "Visible on public page",
       "itemActiveYes": "Visible",
       "itemActiveNo": "Hidden",
+      "itemStatusPending": "Awaiting content check. Not visible to shoppers yet.",
+      "itemStatusRejected": "Please change the text — it does not meet content rules. Save again to resubmit.",
       "emptyServices": "No services yet.",
       "emptyProducts": "No products yet.",
       "addFirstService": "Add your first service",

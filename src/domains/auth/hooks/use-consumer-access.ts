@@ -9,9 +9,7 @@ import {
   canFollowBusiness,
   canSendMessage,
   canSubmitReview,
-  canAccessPricing,
-  canSubscribe,
-  hasSubscriptionProduct,
+  isBannedUser,
   isGuestUser,
 } from "@/domains/auth/user-role";
 
@@ -19,15 +17,13 @@ export type ConsumerAccess = Readonly<{
   user: PublicUser | null | undefined;
   isLoading: boolean;
   isGuest: boolean;
+  isBanned: boolean;
   canSubmitReview: boolean;
   canFollowBusiness: boolean;
   canAddToFavorites: boolean;
   canAddToRequest: boolean;
   canSendMessage: boolean;
   canAccessMessages: boolean;
-  canSubscribe: boolean;
-  canAccessPricing: boolean;
-  hasSubscriptionProduct: boolean;
 }>;
 
 /** Role-based consumer capabilities for public/browse UI. See .cursor/rules/features/consumer.mdc and roles.mdc */
@@ -38,14 +34,12 @@ export function useConsumerAccess(): ConsumerAccess {
     user,
     isLoading,
     isGuest: isGuestUser(user),
+    isBanned: isBannedUser(user),
     canSubmitReview: canSubmitReview(user),
     canFollowBusiness: canFollowBusiness(user),
     canAddToFavorites: canAddToFavorites(user),
     canAddToRequest: canAddToRequest(user),
     canSendMessage: canSendMessage(user),
     canAccessMessages: canAccessMessages(user),
-    canSubscribe: canSubscribe(user),
-    canAccessPricing: canAccessPricing(user),
-    hasSubscriptionProduct: hasSubscriptionProduct(user),
   };
 }

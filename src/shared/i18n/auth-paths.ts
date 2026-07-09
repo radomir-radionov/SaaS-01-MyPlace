@@ -62,7 +62,6 @@ export const SHELL_SESSION_REQUIRED_EXACT_PATHS = [
   "/cart",
   "/favorites",
   "/following",
-  "/requests",
   "/your-page",
   "/overview",
 ] as const;

@@ -8,16 +8,12 @@ const accessMocks = vi.hoisted(() => ({
 }));
 
 const domainMocks = vi.hoisted(() => ({
-  getOrCreateUserProfile: vi.fn(),
   activateOwnerPage: vi.fn(),
 }));
 
 vi.mock("@/app/api/_lib/business-access-auth", () => ({
   requireSessionUser: accessMocks.requireSessionUser,
   requireBusinessAccess: accessMocks.requireBusinessAccess,
-}));
-vi.mock("@/domains/auth/server/user-profile", () => ({
-  getOrCreateUserProfile: domainMocks.getOrCreateUserProfile,
 }));
 vi.mock("@/domains/business/server/page-active", () => ({
   activateOwnerPage: domainMocks.activateOwnerPage,
@@ -38,13 +34,6 @@ describe("POST /api/businesses/:id/page-active", () => {
       ok: true,
       userId: "user-1",
       role: "owner",
-    });
-    domainMocks.getOrCreateUserProfile.mockResolvedValue({
-      userId: "user-1",
-      role: "owner",
-      subscriptionTier: "free",
-      createdAt: "",
-      updatedAt: "",
     });
     domainMocks.activateOwnerPage.mockResolvedValue({ ok: true });
   });
@@ -71,7 +60,7 @@ describe("POST /api/businesses/:id/page-active", () => {
       ctx,
     );
     expect(response.status).toBe(200);
-    expect(domainMocks.activateOwnerPage).toHaveBeenCalled();
+    expect(domainMocks.activateOwnerPage).toHaveBeenCalledWith(1, "user-1");
   });
 
   test("returns 400 for invalid business id", async () => {
@@ -89,20 +78,6 @@ describe("POST /api/businesses/:id/page-active", () => {
       ok: true,
       userId: "user-1",
       role: "admin",
-    });
-    const response = await POST(
-      new Request("https://myplace.test/api/businesses/1/page-active", {
-        method: "POST",
-      }),
-      ctx,
-    );
-    expect(response.status).toBe(403);
-  });
-
-  test("returns 403 when active page limit is reached", async () => {
-    domainMocks.activateOwnerPage.mockResolvedValue({
-      ok: false,
-      reason: "plan_allows_one",
     });
     const response = await POST(
       new Request("https://myplace.test/api/businesses/1/page-active", {

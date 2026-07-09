@@ -1,8 +1,6 @@
 import type { UserRole } from "@/domains/auth/schemas/user-profile";
 import { readRoleFromUserMetadata } from "@/domains/auth/read-role-from-user-metadata";
 import type { PublicUser } from "@/domains/auth/types/public-user";
-import { isOwnerProTier } from "@/domains/auth/owner-subscription-limits";
-import { resolveSubscriptionTier } from "@/domains/auth/subscription-tier";
 
 export type { UserRole };
 
@@ -21,35 +19,34 @@ export function accountKindFromPublicUser(
   return resolveUserRoleFromPublicUser(user) === "owner" ? "owner" : "client";
 }
 
+/** True when the signed-in profile is banned from writes. */
+export function isBannedUser(user: PublicUser | null | undefined): boolean {
+  return user?.status === "banned";
+}
+
 /** True when the sidebar should show owner routes such as My page. */
 export function hasOwnerNavAccess(
   user: PublicUser | null | undefined,
 ): boolean {
+  if (isBannedUser(user)) return false;
   const role = resolveUserRoleFromPublicUser(user);
   return role === "owner";
 }
 
 /** True when the user can edit catalog (services/products) somewhere. */
 export function canEditCatalog(user: PublicUser | null | undefined): boolean {
+  if (isBannedUser(user)) return false;
   const role = resolveUserRoleFromPublicUser(user);
   return role === "owner" || role === "admin";
 }
 
-/** Seller overview dashboard — Pro owners and platform admins. */
+/** Seller overview dashboard — owners and platform admins. */
 export function canAccessOwnerOverview(
   user: PublicUser | null | undefined,
 ): boolean {
-  if (user == null) return false;
+  if (user == null || isBannedUser(user)) return false;
   if (user.role === "admin") return true;
-  if (user.role !== "owner") return false;
-  return isOwnerProTier(resolveSubscriptionTier(user));
-}
-
-/** @deprecated Use canAccessOwnerOverview for tier-gated overview; kept for admin shell. */
-export function hasSellerOverviewAccess(
-  user: PublicUser | null | undefined,
-): boolean {
-  return canAccessOwnerOverview(user);
+  return user.role === "owner";
 }
 
 /**
@@ -75,7 +72,7 @@ export function isGuestUser(
 export function canSubmitReview(
   user: PublicUser | null | undefined,
 ): boolean {
-  if (user == null) return false;
+  if (user == null || isBannedUser(user)) return false;
   return user.role === "client" || user.role === "owner";
 }
 
@@ -83,7 +80,7 @@ export function canSubmitReview(
 export function canFollowBusiness(
   user: PublicUser | null | undefined,
 ): boolean {
-  if (user == null) return false;
+  if (user == null || isBannedUser(user)) return false;
   return user.role === "client" || user.role === "owner";
 }
 
@@ -91,7 +88,7 @@ export function canFollowBusiness(
 export function canAddToFavorites(
   user: PublicUser | null | undefined,
 ): boolean {
-  if (user == null) return false;
+  if (user == null || isBannedUser(user)) return false;
   return user.role === "client" || user.role === "owner";
 }
 
@@ -99,7 +96,7 @@ export function canAddToFavorites(
 export function canAddToRequest(
   user: PublicUser | null | undefined,
 ): boolean {
-  if (user == null) return false;
+  if (user == null || isBannedUser(user)) return false;
   return user.role === "client" || user.role === "owner";
 }
 
@@ -107,7 +104,7 @@ export function canAddToRequest(
 export function canSendMessage(
   user: PublicUser | null | undefined,
 ): boolean {
-  if (user == null) return false;
+  if (user == null || isBannedUser(user)) return false;
   return user.role === "client" || user.role === "owner";
 }
 
@@ -119,7 +116,7 @@ export function canAccessMessages(
   return user.role === "client" || user.role === "owner";
 }
 
-/** Change subscription plan on pricing / profile (signed-in owner only). */
+/** Paid plan checkout — owners only (clients stay on free features). */
 export function canSubscribe(
   user: PublicUser | null | undefined,
 ): boolean {
@@ -132,11 +129,4 @@ export function canAccessPricing(
 ): boolean {
   if (user == null) return true;
   return resolveUserRoleFromPublicUser(user) !== "client";
-}
-
-/** Account has a `profiles.subscription_tier` row (client and owner; not guest/admin). */
-export function hasSubscriptionProduct(
-  user: PublicUser | null | undefined,
-): boolean {
-  return user != null && (user.role === "client" || user.role === "owner");
 }

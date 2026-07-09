@@ -7,8 +7,8 @@ const accessMocks = vi.hoisted(() => ({
   requireOwnerRole: vi.fn(),
 }));
 
-const guardMocks = vi.hoisted(() => ({
-  requireOwnerWithinBusinessLimit: vi.fn(),
+const limitMocks = vi.hoisted(() => ({
+  requireOwnerWithinPageLimit: vi.fn(),
 }));
 
 const domainMocks = vi.hoisted(() => ({
@@ -19,8 +19,8 @@ vi.mock("@/app/api/_lib/business-access-auth", () => ({
   requireSessionUser: accessMocks.requireSessionUser,
   requireOwnerRole: accessMocks.requireOwnerRole,
 }));
-vi.mock("@/app/api/_lib/owner-subscription-guards", () => ({
-  requireOwnerWithinBusinessLimit: guardMocks.requireOwnerWithinBusinessLimit,
+vi.mock("@/app/api/_lib/owner-page-limit", () => ({
+  requireOwnerWithinPageLimit: limitMocks.requireOwnerWithinPageLimit,
 }));
 vi.mock("@/domains/business/server", () => ({
   createBusiness: domainMocks.createBusiness,
@@ -71,7 +71,7 @@ describe("POST /api/businesses", () => {
       userId: "user-1",
       role: "owner",
     });
-    guardMocks.requireOwnerWithinBusinessLimit.mockResolvedValue({ ok: true });
+    limitMocks.requireOwnerWithinPageLimit.mockResolvedValue({ ok: true });
     domainMocks.createBusiness.mockResolvedValue(business);
   });
 
@@ -109,6 +109,26 @@ describe("POST /api/businesses", () => {
     expect(response.status).toBe(403);
   });
 
+  test("returns 403 when page limit reached", async () => {
+    limitMocks.requireOwnerWithinPageLimit.mockResolvedValue({
+      ok: false,
+      response: Response.json(
+        {
+          error: "Business page limit reached",
+          code: "OWNER_LIMIT_BUSINESSES",
+          limit: 2,
+          current: 2,
+        },
+        { status: 403 },
+      ),
+    });
+    const response = await POST(
+      nextJsonRequest("/api/businesses", "POST", validBody),
+    );
+    expect(response.status).toBe(403);
+    expect(domainMocks.createBusiness).not.toHaveBeenCalled();
+  });
+
   test("creates business", async () => {
     const response = await POST(
       nextJsonRequest("/api/businesses", "POST", validBody),
@@ -117,15 +137,15 @@ describe("POST /api/businesses", () => {
     expect(domainMocks.createBusiness).toHaveBeenCalled();
   });
 
-  test("returns 403 when business limit is reached", async () => {
-    guardMocks.requireOwnerWithinBusinessLimit.mockResolvedValue({
-      ok: false,
-      response: Response.json({ error: "Business limit reached" }, { status: 403 }),
-    });
+  test("creates business with social links", async () => {
     const response = await POST(
-      nextJsonRequest("/api/businesses", "POST", validBody),
+      nextJsonRequest("/api/businesses", "POST", {
+        ...validBody,
+        socialLinks: [{ name: "Instagram", url: "https://instagram.com/demo" }],
+      }),
     );
-    expect(response.status).toBe(403);
+    expect(response.status).toBe(200);
+    expect(domainMocks.createBusiness).toHaveBeenCalled();
   });
 
   test("returns 400 for invalid payload", async () => {

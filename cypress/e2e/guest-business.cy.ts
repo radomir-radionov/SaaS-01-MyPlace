@@ -11,10 +11,10 @@ describe("Guest business page", () => {
     cy.visit(demoBusinessPath("/reviews"), { failOnStatusCode: false });
     cy.wait("@reviews").its("response.statusCode").should("eq", 200);
 
-    cy.contains("Sign in to write a review", { timeout: 15000 }).should(
-      "be.visible",
-    );
-    cy.contains("a", "Sign in").should("be.visible");
+    cy.contains("Sign in to write a review", { timeout: 15000 })
+      .scrollIntoView()
+      .should("be.visible");
+    cy.contains("a", "Sign in").scrollIntoView().should("be.visible");
   });
 
   it("hides follow button for guests", () => {

@@ -1,4 +1,4 @@
-import { requireSessionUser } from "@/app/api/_lib/business-access-auth";
+import { requireActiveSessionUser } from "@/app/api/_lib/business-access-auth";
 import {
   CONVERSATION_NOT_FOUND_ERROR,
   MESSAGING_UNAVAILABLE_ERROR,
@@ -30,7 +30,7 @@ function mapChatError(error: unknown): Response | null {
 
 export async function DELETE(_request: Request, context: RouteContext) {
   try {
-    const session = await requireSessionUser();
+    const session = await requireActiveSessionUser();
     if (!session.ok) return session.response;
 
     const { id } = await context.params;

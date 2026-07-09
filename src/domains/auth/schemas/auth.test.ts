@@ -16,6 +16,9 @@ describe("signUpSchema", () => {
       password: "password123",
       locale: "en",
       accountKind: "client",
+      acceptedPrivacyPolicy: true,
+      acceptedTermsOfService: true,
+      formToken: "token",
     });
     expect(result.success).toBe(true);
   });
@@ -27,8 +30,50 @@ describe("signUpSchema", () => {
       password: "password123",
       locale: "ru",
       accountKind: "owner",
+      acceptedPrivacyPolicy: true,
+      acceptedTermsOfService: true,
+      formToken: "token",
     });
     expect(result.success).toBe(true);
+  });
+
+  test("rejects sign-up without form token", () => {
+    expect(
+      signUpSchema.safeParse({
+        name: "Alex",
+        email: "alex@example.com",
+        password: "password123",
+        locale: "en",
+        accountKind: "client",
+        acceptedPrivacyPolicy: true,
+        acceptedTermsOfService: true,
+      }).success,
+    ).toBe(false);
+  });
+
+  test("rejects sign-up without privacy consent", () => {
+    expect(
+      signUpSchema.safeParse({
+        name: "Alex",
+        email: "alex@example.com",
+        password: "password123",
+        locale: "en",
+        accountKind: "client",
+      }).success,
+    ).toBe(false);
+  });
+
+  test("rejects sign-up without terms acceptance", () => {
+    expect(
+      signUpSchema.safeParse({
+        name: "Alex",
+        email: "alex@example.com",
+        password: "password123",
+        locale: "en",
+        accountKind: "client",
+        acceptedPrivacyPolicy: true,
+      }).success,
+    ).toBe(false);
   });
 
   test("rejects short password and invalid email", () => {
@@ -39,6 +84,8 @@ describe("signUpSchema", () => {
         password: "short",
         locale: "en",
         accountKind: "client",
+        acceptedPrivacyPolicy: true,
+        acceptedTermsOfService: true,
       }).success,
     ).toBe(false);
   });
@@ -51,6 +98,8 @@ describe("signUpSchema", () => {
         password: "password123",
         locale: "en",
         accountKind: "client",
+        acceptedPrivacyPolicy: true,
+        acceptedTermsOfService: true,
       }).success,
     ).toBe(false);
   });
@@ -80,6 +129,16 @@ describe("signInGoogleSchema", () => {
   test("accepts locale with optional next", () => {
     expect(
       signInGoogleSchema.safeParse({ locale: "en", next: "/profile" }).success,
+    ).toBe(true);
+  });
+
+  test("accepts optional privacy and terms consent for sign-up OAuth", () => {
+    expect(
+      signInGoogleSchema.safeParse({
+        locale: "ru",
+        acceptedPrivacyPolicy: true,
+        acceptedTermsOfService: true,
+      }).success,
     ).toBe(true);
   });
 });

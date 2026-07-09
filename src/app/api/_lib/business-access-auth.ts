@@ -1,6 +1,7 @@
 import { getSessionUser } from "@/domains/auth/server/get-session-user";
 import {
   getOrCreateUserProfile,
+  getUserProfile,
   readRoleFromUserMetadata,
 } from "@/domains/auth/server/user-profile";
 import type { UserRole } from "@/domains/auth/schemas/user-profile";
@@ -12,6 +13,8 @@ export type BusinessAccessAction =
   | "update_business"
   | "mutate_catalog"
   | "delete_business";
+
+export const PROFILE_BANNED_CODE = "PROFILE_BANNED";
 
 export async function requireSessionUser(): Promise<
   | { ok: true; userId: string }
@@ -27,16 +30,45 @@ export async function requireSessionUser(): Promise<
   return { ok: true, userId: user.id };
 }
 
+export async function assertProfileNotBanned(
+  userId: string,
+): Promise<{ ok: true } | { ok: false; response: NextResponse }> {
+  const profile = await getUserProfile(userId);
+  if (profile?.status === "banned") {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error:
+            "Your account is banned. Contact support if you believe this is a mistake.",
+          code: PROFILE_BANNED_CODE,
+        },
+        { status: 403 },
+      ),
+    };
+  }
+  return { ok: true };
+}
+
+/** Session required and profile must not be banned (mutating routes). */
+export async function requireActiveSessionUser(): Promise<
+  | { ok: true; userId: string }
+  | { ok: false; response: NextResponse }
+> {
+  const session = await requireSessionUser();
+  if (!session.ok) return session;
+  const ban = await assertProfileNotBanned(session.userId);
+  if (!ban.ok) return ban;
+  return session;
+}
+
 async function resolveUserRole(userId: string): Promise<UserRole> {
   const sessionUser = await getSessionUser();
   const fromMeta =
     sessionUser?.id === userId
       ? readRoleFromUserMetadata(sessionUser.user_metadata)
       : null;
-  const profile = await getOrCreateUserProfile(
-    userId,
-    fromMeta ?? "client",
-  );
+  const profile = await getOrCreateUserProfile(userId, fromMeta ?? "client");
   return profile.role;
 }
 
@@ -47,7 +79,7 @@ export async function requireBusinessAccess(
   | { ok: true; userId: string; role: UserRole }
   | { ok: false; response: NextResponse }
 > {
-  const session = await requireSessionUser();
+  const session = await requireActiveSessionUser();
   if (!session.ok) return session;
 
   const role = await resolveUserRole(session.userId);
@@ -82,7 +114,8 @@ export async function requireBusinessAccess(
             ok: false,
             response: NextResponse.json(
               {
-                error: "This page is inactive on your plan. Activate it from Pages to edit.",
+                error:
+                  "This page is inactive on your plan. Activate it from Pages to edit.",
                 code: "OWNER_PAGE_INACTIVE",
               },
               { status: 403 },
@@ -118,7 +151,8 @@ export async function requireBusinessAccess(
       ok: false,
       response: NextResponse.json(
         {
-          error: "This page is inactive on your plan. Activate it from Pages to edit.",
+          error:
+            "This page is inactive on your plan. Activate it from Pages to edit.",
           code: "OWNER_PAGE_INACTIVE",
         },
         { status: 403 },
@@ -132,7 +166,7 @@ export async function requireOwnerRole(): Promise<
   | { ok: true; userId: string; role: UserRole }
   | { ok: false; response: NextResponse }
 > {
-  const session = await requireSessionUser();
+  const session = await requireActiveSessionUser();
   if (!session.ok) return session;
   const role = await resolveUserRole(session.userId);
   if (role !== "owner" && role !== "admin") {
@@ -149,7 +183,7 @@ export async function requireClientRole(): Promise<
   | { ok: true; userId: string; role: UserRole }
   | { ok: false; response: NextResponse }
 > {
-  const session = await requireSessionUser();
+  const session = await requireActiveSessionUser();
   if (!session.ok) return session;
   const role = await resolveUserRole(session.userId);
   if (role !== "client") {
@@ -166,7 +200,7 @@ export async function requireShopperRole(): Promise<
   | { ok: true; userId: string; role: UserRole }
   | { ok: false; response: NextResponse }
 > {
-  const session = await requireSessionUser();
+  const session = await requireActiveSessionUser();
   if (!session.ok) return session;
   const role = await resolveUserRole(session.userId);
   if (role !== "client" && role !== "owner") {

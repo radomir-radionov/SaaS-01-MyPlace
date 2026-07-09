@@ -33,6 +33,7 @@ import {
 import { useUpdateBusiness } from "@/domains/business/mutations";
 import { useUploadPortfolioImage } from "@/domains/business/mutations/use-upload-portfolio-image";
 import { portfolioImageFileError } from "@/domains/business/portfolio-image-constants";
+import { ApiError } from "@/domains/business/queries/api-client";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import {
@@ -414,7 +415,16 @@ function DashboardPagePortfolioEditForm({
           }
           return next;
         });
-        toast.error(err instanceof Error ? err.message : t("portfolioImageUploadError"));
+        toast.error(
+          err instanceof ApiError && err.code === "CONTENT_BLOCKED"
+            ? t("contentBlocked")
+            : err instanceof ApiError &&
+                err.code === "CONTENT_MODERATION_UNAVAILABLE"
+              ? t("contentModerationUnavailable")
+              : err instanceof Error
+                ? err.message
+                : t("portfolioImageUploadError"),
+        );
       }
     })();
 

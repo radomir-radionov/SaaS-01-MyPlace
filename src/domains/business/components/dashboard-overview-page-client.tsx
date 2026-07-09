@@ -1,12 +1,11 @@
 "use client";
 
-import { useEffect } from "react";
-
-import { canAccessOwnerOverview } from "@/domains/auth/user-role";
-import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { DashboardOverviewContent } from "@/domains/business/components/dashboard-overview-content";
 import { Skeleton } from "@/shared/components/ui/skeleton";
+import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
+import { canAccessOwnerOverview } from "@/domains/auth/user-role";
 import { useRouter } from "@/shared/i18n/navigation";
+import { useEffect } from "react";
 
 export function DashboardOverviewPageClient() {
   const router = useRouter();
@@ -16,7 +15,7 @@ export function DashboardOverviewPageClient() {
   useEffect(() => {
     if (sessionLoading) return;
     if (!canAccess) {
-      router.replace("/pricing");
+      router.replace("/");
     }
   }, [sessionLoading, canAccess, router]);
 

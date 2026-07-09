@@ -42,11 +42,7 @@ const profile = {
   userId: "user-1",
   role: "client" as const,
   subscriptionTier: "free" as const,
-  bepaidCustomerId: null,
-  bepaidSubscriptionId: null,
-  bepaidSubscriptionState: null,
-  bepaidPlanId: null,
-  bepaidActiveTo: null,
+  status: "active" as const,
   createdAt: "",
   updatedAt: "",
 };

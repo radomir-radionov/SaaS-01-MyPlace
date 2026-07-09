@@ -6,11 +6,15 @@ const mocks = vi.hoisted(() => ({
   cookies: vi.fn(),
   createClient: vi.fn(),
   resetPasswordForEmail: vi.fn(),
+  enforceForgotPasswordAbuseGuards: vi.fn(),
 }));
 
 vi.mock("next/headers", () => ({ cookies: mocks.cookies }));
 vi.mock("@/shared/lib/supabase/auth/server", () => ({
   createClient: mocks.createClient,
+}));
+vi.mock("@/shared/lib/abuse/auth-abuse-guards", () => ({
+  enforceForgotPasswordAbuseGuards: mocks.enforceForgotPasswordAbuseGuards,
 }));
 
 import { POST } from "./route";
@@ -19,6 +23,7 @@ describe("POST /api/auth/forgot-password", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.cookies.mockResolvedValue({});
+    mocks.enforceForgotPasswordAbuseGuards.mockResolvedValue(null);
     mocks.resetPasswordForEmail.mockResolvedValue({ error: null });
     mocks.createClient.mockReturnValue({
       auth: { resetPasswordForEmail: mocks.resetPasswordForEmail },
@@ -84,5 +89,19 @@ describe("POST /api/auth/forgot-password", () => {
         redirectTo: expect.stringContaining("myplace.test"),
       }),
     );
+  });
+
+  test("returns abuse guard response when present", async () => {
+    mocks.enforceForgotPasswordAbuseGuards.mockResolvedValue(
+      Response.json({ error: "Too many requests" }, { status: 429 }),
+    );
+    const response = await POST(
+      nextJsonRequest("/api/auth/forgot-password", "POST", {
+        email: "user@example.com",
+        locale: "en",
+      }),
+    );
+    expect(response.status).toBe(429);
+    expect(mocks.resetPasswordForEmail).not.toHaveBeenCalled();
   });
 });

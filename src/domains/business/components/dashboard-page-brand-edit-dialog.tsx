@@ -13,6 +13,7 @@ import {
 import type { BusinessBrandDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
 import { useUploadPortfolioImage } from "@/domains/business/mutations/use-upload-portfolio-image";
 import { portfolioImageFileError } from "@/domains/business/portfolio-image-constants";
+import { ApiError } from "@/domains/business/queries/api-client";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -65,6 +66,14 @@ function DashboardPageBrandEditForm({
     fileInputRef.current?.click();
   }
 
+  function clearImage() {
+    if (previewOnly) {
+      toast.info(t("previewSaveNotice"));
+      return;
+    }
+    setImageUrl("");
+  }
+
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -85,7 +94,18 @@ function DashboardPageBrandEditForm({
       const publicUrl = await uploadImage.mutateAsync(file);
       setImageUrl(publicUrl);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : t("portfolioImageUploadError"));
+      if (err instanceof ApiError && err.code === "CONTENT_BLOCKED") {
+        toast.error(t("contentBlocked"));
+      } else if (
+        err instanceof ApiError &&
+        err.code === "CONTENT_MODERATION_UNAVAILABLE"
+      ) {
+        toast.error(t("contentModerationUnavailable"));
+      } else {
+        toast.error(
+          err instanceof Error ? err.message : t("portfolioImageUploadError"),
+        );
+      }
     } finally {
       setIsUploading(false);
     }
@@ -134,6 +154,9 @@ function DashboardPageBrandEditForm({
           disabled={isBusy}
           isUploading={isUploading}
           onAttach={openFilePicker}
+          onRemove={imageUrl.trim() ? clearImage : undefined}
+          changeLabel={t("itemImageChange")}
+          removeLabel={t("itemImageRemove")}
         />
       </div>
       <DialogFooter className={dashboardDialogFooterClass}>

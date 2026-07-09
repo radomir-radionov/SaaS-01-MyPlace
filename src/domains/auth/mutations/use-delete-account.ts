@@ -2,7 +2,12 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
+import { toAuthMeCacheValue } from "@/domains/auth/queries/auth-me-cache";
 import { authKeys } from "@/domains/auth/queries/keys";
+import {
+  clearUserScopedQueryCache,
+  invalidatePublicCatalogQueryCache,
+} from "@/domains/auth/queries/user-scoped-query-cache";
 
 export function useDeleteAccount() {
   const queryClient = useQueryClient();
@@ -19,9 +24,13 @@ export function useDeleteAccount() {
       }
     },
     onSettled: () => {
-      queryClient.setQueryData(authKeys.currentUser(), null);
+      clearUserScopedQueryCache(queryClient);
+      invalidatePublicCatalogQueryCache(queryClient);
+      queryClient.setQueryData(
+        authKeys.currentUser(),
+        toAuthMeCacheValue(null),
+      );
       void queryClient.cancelQueries({ queryKey: authKeys.currentUser() });
-      void queryClient.invalidateQueries({ queryKey: ["my-businesses"] });
     },
   });
 }

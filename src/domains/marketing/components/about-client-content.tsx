@@ -7,7 +7,6 @@ import {useTranslations} from "next-intl";
 import {
   AboutCtaBand,
   AboutFeatureCard,
-  AboutFooter,
   MarketingHeroHighlight,
 } from "@/domains/marketing/components/about-shared";
 import { AboutClientCatalogPreview } from "@/domains/marketing/components/about-client-catalog-preview";
@@ -254,8 +253,6 @@ export function AboutClientContent({
         }
         buttonHref="/"
       />
-
-      <AboutFooter />
     </>
   );
 }

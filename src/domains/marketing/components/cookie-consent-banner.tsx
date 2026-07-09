@@ -15,12 +15,6 @@ import {
   type OptionalCookieConsentCategory,
   useCookieConsent,
 } from "@/domains/marketing/lib/cookie-consent";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@/shared/components/ui/accordion";
 import {Button} from "@/shared/components/ui/button";
 import {Card} from "@/shared/components/ui/card";
 import {
@@ -47,6 +41,9 @@ const optionalCategories = getOptionalCookieConsentCategories();
 const subscribeToHydration = () => () => {};
 const getClientHydrationSnapshot = () => true;
 const getServerHydrationSnapshot = () => false;
+const categoryRowClassName =
+  "flex items-start justify-between gap-4 rounded-xl border bg-muted/30 p-4";
+const categoryControlClassName = "flex shrink-0 items-start justify-end pt-0.5";
 
 function getOptionalPreferences(
   consent: ReturnType<typeof useCookieConsent>["consent"],
@@ -71,20 +68,22 @@ function PreferenceToggle({
   title: string;
 }>) {
   return (
-    <div className="flex items-start justify-between gap-4 rounded-xl border bg-background p-4">
-      <div className="space-y-1">
+    <div className={categoryRowClassName}>
+      <div className="min-w-0 flex-1 space-y-1">
         <Label htmlFor={id} className="text-sm font-semibold">
           {title}
         </Label>
         <p className="text-sm text-muted-foreground">{description}</p>
       </div>
-      <input
-        id={id}
-        type="checkbox"
-        checked={checked}
-        onChange={(event) => onCheckedChange(event.currentTarget.checked)}
-        className="mt-1 h-5 w-5 shrink-0 rounded border-neutral-300 accent-neutral-950"
-      />
+      <div className={categoryControlClassName}>
+        <input
+          id={id}
+          type="checkbox"
+          checked={checked}
+          onChange={(event) => onCheckedChange(event.currentTarget.checked)}
+          className="h-5 w-5 rounded border-neutral-300 accent-neutral-950"
+        />
+      </div>
     </div>
   );
 }
@@ -93,17 +92,17 @@ function NecessaryCookiesNotice() {
   const t = useTranslations("cookieConsent");
 
   return (
-    <div className="rounded-xl border bg-muted/30 p-4">
-      <div className="flex items-start justify-between gap-4">
-        <div className="space-y-1">
-          <p className="text-sm font-semibold">
-            {t("categories.necessary.title")}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {t("categories.necessary.description")}
-          </p>
-        </div>
-        <span className="shrink-0 rounded-full border bg-background px-3 py-1 text-xs font-medium text-muted-foreground">
+    <div className={categoryRowClassName}>
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="text-sm font-semibold">
+          {t("categories.necessary.title")}
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {t("categories.necessary.description")}
+        </p>
+      </div>
+      <div className={categoryControlClassName}>
+        <span className="rounded-full border bg-background px-3 py-1 text-xs font-medium text-muted-foreground">
           {t("categories.necessary.alwaysOn")}
         </span>
       </div>
@@ -181,9 +180,9 @@ export function CookieConsentBanner() {
   return (
     <>
       {showBanner ? (
-        <div className="fixed inset-x-0 bottom-4 z-50 px-4 sm:bottom-6 sm:px-6">
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-50 px-4 sm:bottom-6 sm:px-6">
           <div className="mx-auto flex w-full max-w-app justify-center">
-            <Card className="w-full max-w-4xl border-border/80 bg-background/95 p-5 shadow-2xl backdrop-blur sm:p-6">
+            <Card className="pointer-events-auto w-full max-w-4xl border-border/80 bg-background/95 p-5 shadow-2xl backdrop-blur sm:p-6">
               <div className="grid gap-5 lg:grid-cols-[1fr_auto] lg:items-end">
                 <div className="space-y-3">
                   <div className="inline-flex items-center gap-2 rounded-full border bg-muted/40 px-3 py-1 text-xs font-medium text-muted-foreground">
@@ -237,40 +236,28 @@ export function CookieConsentBanner() {
             </DialogDescription>
           </DialogHeader>
 
-          <div className={cn(popupDialogBodyClass, "pb-4")}>
-            <div className="space-y-4">
-            <NecessaryCookiesNotice />
+          <div className={cn(popupDialogBodyClass, "pt-4 pb-4")}>
+            <div className="space-y-5">
+              <NecessaryCookiesNotice />
 
-            <Accordion
-              type="multiple"
-              defaultValue={[...optionalCategories]}
-              className="rounded-xl border px-4"
-            >
               {optionalCategories.map((category) => {
                 const inputId = `cookie-consent-${category}`;
                 return (
-                  <AccordionItem key={category} value={category}>
-                    <AccordionTrigger className="text-left">
-                      {t(`categories.${category}.title`)}
-                    </AccordionTrigger>
-                    <AccordionContent>
-                      <PreferenceToggle
-                        id={inputId}
-                        title={t(`categories.${category}.title`)}
-                        description={t(`categories.${category}.description`)}
-                        checked={preferences[category]}
-                        onCheckedChange={(checked) =>
-                          setPreferences((current) => ({
-                            ...current,
-                            [category]: checked,
-                          }))
-                        }
-                      />
-                    </AccordionContent>
-                  </AccordionItem>
+                  <PreferenceToggle
+                    key={category}
+                    id={inputId}
+                    title={t(`categories.${category}.title`)}
+                    description={t(`categories.${category}.description`)}
+                    checked={preferences[category]}
+                    onCheckedChange={(checked) =>
+                      setPreferences((current) => ({
+                        ...current,
+                        [category]: checked,
+                      }))
+                    }
+                  />
                 );
               })}
-            </Accordion>
             </div>
           </div>
 

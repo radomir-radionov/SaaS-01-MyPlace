@@ -4,11 +4,10 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { getOwnerLimitCodeFromError } from "@/domains/auth/owner-limit-error";
 import { DEFAULT_BUSINESS_CATEGORY } from "@/domains/business/business-categories";
 import { BusinessCategorySelect } from "@/domains/business/components/business-category-select";
-import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 import { useCreateBusiness } from "@/domains/business/mutations";
+import { ApiError } from "@/domains/business/queries/api-client";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -21,7 +20,6 @@ import {
 } from "@/shared/components/ui/dialog";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
-import { useRouter } from "@/shared/i18n/navigation";
 import {
   popupDialogBodyClass,
   popupDialogContentClass,
@@ -46,8 +44,6 @@ export function DashboardCreatePageDialog({
 }: DashboardCreatePageDialogProps) {
   const t = useTranslations("dashboard.pages");
   const tLimits = useTranslations("dashboard.limits");
-  const router = useRouter();
-  const { subscription } = useDashboardWorkspace();
   const createBusiness = useCreateBusiness();
   const [name, setName] = useState("");
   const [category, setCategory] = useState(DEFAULT_BUSINESS_CATEGORY);
@@ -64,16 +60,6 @@ export function DashboardCreatePageDialog({
     e.preventDefault();
     const trimmed = name.trim();
     if (!trimmed) return;
-
-    if (subscription && !subscription.canCreateBusiness) {
-      toast.error(tLimits("businesses"), {
-        action: {
-          label: tLimits("upgradeCta"),
-          onClick: () => router.push("/pricing"),
-        },
-      });
-      return;
-    }
 
     const slug = uniqueSlug(slugify(trimmed));
     // One contact email per listing (DB unique index) — never reuse the auth account email.
@@ -99,15 +85,13 @@ export function DashboardCreatePageDialog({
       toast.success(t("createSubmit"));
       handleOpenChange(false);
       onCreated(business.slug);
-    } catch (error) {
-      const limitCode = getOwnerLimitCodeFromError(error);
-      if (limitCode === "OWNER_LIMIT_BUSINESSES") {
-        toast.error(tLimits("businesses"), {
-          action: {
-            label: tLimits("upgradeCta"),
-            onClick: () => router.push("/pricing"),
-          },
-        });
+    } catch (err) {
+      if (
+        err instanceof ApiError &&
+        err.code === "OWNER_LIMIT_BUSINESSES" &&
+        err.limit != null
+      ) {
+        toast.error(tLimits("businesses", { limit: err.limit }));
         return;
       }
       toast.error(t("createError"));

@@ -9,8 +9,9 @@ import {
 
 const FAQ_KEYS = [
   "createPage",
-  "pricing",
   "contactBusiness",
+  "reportContent",
+  "deleteAccount",
   "account",
 ] as const;
 

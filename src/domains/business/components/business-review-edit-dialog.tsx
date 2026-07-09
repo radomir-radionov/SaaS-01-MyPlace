@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -46,19 +46,15 @@ export function BusinessReviewEditDialog({
   const updateMutation = useUpdateBusinessReview(businessId, slug);
   const uploadReviewImage = useUploadReviewImage(businessId);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [rating, setRating] = useState(5);
-  const [comment, setComment] = useState("");
-  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  // Parent remounts this dialog with `key={review.id}` when opening an edit,
+  // so initial state is seeded from the review without a syncing effect.
+  const [rating, setRating] = useState(() => review?.rating ?? 5);
+  const [comment, setComment] = useState(() => review?.comment ?? "");
+  const [imageUrls, setImageUrls] = useState<string[]>(
+    () => review?.imageUrls ?? [],
+  );
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [showCommentError, setShowCommentError] = useState(false);
-
-  useEffect(() => {
-    if (!open || !review) return;
-    setRating(review.rating);
-    setComment(review.comment);
-    setImageUrls(review.imageUrls ?? []);
-    setShowCommentError(false);
-  }, [open, review]);
 
   const normalizedImageUrls = useMemo(
     () =>

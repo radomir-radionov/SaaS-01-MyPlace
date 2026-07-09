@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { UserMinus } from "lucide-react";
-import { Link, useRouter } from "@/shared/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
+import { replaceBrowserUrl } from "@/shared/lib/replace-browser-url";
+import { setsEqualStrings } from "@/shared/lib/sync-consumer-saved-set";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
 import { useResolvedFollowedBusinesses } from "@/domains/business/hooks/use-resolved-followed-businesses";
@@ -56,6 +58,23 @@ function getInitialFollowingSearchState(): {
   };
 }
 
+function buildFollowingSearchQuery({
+  searchQuery,
+  sort,
+}: {
+  searchQuery: string;
+  sort: FollowingSort;
+}): string {
+  const nextParams = new URLSearchParams();
+  if (searchQuery.trim().length > 0) {
+    nextParams.set("q", searchQuery);
+  }
+  if (sort !== "newest") {
+    nextParams.set("sort", sort);
+  }
+  return nextParams.toString();
+}
+
 type ResolvedFollowingItem = Readonly<{
   slug: string;
   business: BusinessPublic | null;
@@ -83,15 +102,16 @@ export function ConsumerFollowingPageClient({
 }: ConsumerFollowingPageClientProps) {
   const t = useTranslations("dashboard.consumer.following");
   const tBusiness = useTranslations("business");
+  const pathname = usePathname();
   const router = useRouter();
   const access = useConsumerAccess();
   const hasHydrated = useHasHydrated();
   const { followedSlugs: storedFollowedSlugs, toggleFollow } = useBusinessFollows();
-  const followedSlugs = hasHydrated
-    ? storedFollowedSlugs.length > 0
-      ? storedFollowedSlugs
-      : [...initialFollowedSlugs]
-    : [...initialFollowedSlugs];
+  // After hydration, client store is authoritative — including empty.
+  const followedSlugs = useMemo(
+    () => (hasHydrated ? storedFollowedSlugs : [...initialFollowedSlugs]),
+    [hasHydrated, initialFollowedSlugs, storedFollowedSlugs],
+  );
   const canResolveFollows = access.canFollowBusiness;
   const { items, isLoading } = useResolvedFollowedBusinesses(
     canResolveFollows ? followedSlugs : [],
@@ -100,18 +120,15 @@ export function ConsumerFollowingPageClient({
   usePruneStaleFollows(followedSlugs, canResolveFollows);
 
   useEffect(() => {
-    if (
-      hasHydrated &&
-      initialFollowedSlugs.length === 0 &&
-      storedFollowedSlugs.length > 0
-    ) {
+    if (!hasHydrated) return;
+    if (!setsEqualStrings(storedFollowedSlugs, initialFollowedSlugs)) {
       router.refresh();
     }
   }, [
     hasHydrated,
-    initialFollowedSlugs.length,
+    initialFollowedSlugs,
     router,
-    storedFollowedSlugs.length,
+    storedFollowedSlugs,
   ]);
 
   const [searchQuery, setSearchQuery] = useState(
@@ -142,28 +159,23 @@ export function ConsumerFollowingPageClient({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    const currentParams = new URLSearchParams(window.location.search);
-    const nextParams = new URLSearchParams(currentParams.toString());
-    if (searchQuery.trim().length > 0) {
-      nextParams.set("q", searchQuery);
-    } else {
-      nextParams.delete("q");
-    }
 
-    if (sort !== "newest") {
-      nextParams.set("sort", sort);
-    } else {
-      nextParams.delete("sort");
-    }
+    const nextQuery = buildFollowingSearchQuery({ searchQuery, sort });
+    replaceBrowserUrl(pathname, nextQuery);
+  }, [pathname, searchQuery, sort]);
 
-    const currentQuery = currentParams.toString();
-    const nextQuery = nextParams.toString();
-    if (currentQuery === nextQuery) return;
+  useEffect(() => {
+    if (typeof window === "undefined") return;
 
-    router.replace(nextQuery.length > 0 ? `/following?${nextQuery}` : "/following", {
-      scroll: false,
-    });
-  }, [router, searchQuery, sort]);
+    const syncFromUrl = () => {
+      const nextState = getInitialFollowingSearchState();
+      setSearchQuery(nextState.searchQuery);
+      setSort(nextState.sort);
+    };
+
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
+  }, []);
 
   const hasActiveSearchOrFilters =
     searchQuery.trim().length > 0 || sort !== "newest";

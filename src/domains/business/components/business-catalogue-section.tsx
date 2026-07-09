@@ -8,15 +8,16 @@ import {
   Trash2,
   type LucideIcon,
 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
+import { replaceBrowserUrl } from "@/shared/lib/replace-browser-url";
+import { useSyncedSearchParams } from "@/shared/lib/use-synced-search-params";
 import { catalogItemStorageKey } from "@/domains/business/catalog-item-storage-key";
 import {
   CATALOG_ITEM_QUERY_PARAM,
   findCatalogueItemView,
   parseCatalogItemQueryParam,
 } from "@/domains/business/lib/catalog-item-deep-link";
-import { usePathname, useRouter } from "@/shared/i18n/navigation";
+import { usePathname } from "@/shared/i18n/navigation";
 import type { CatalogCategories, Product, Service } from "@/domains/business/schemas";
 import type { CatalogKind } from "@/domains/business/hooks/use-dashboard-page-catalog-edit";
 import {
@@ -137,9 +138,8 @@ export function BusinessCatalogueSection({
 }: BusinessCatalogueSectionProps) {
   const t = useTranslations("business");
   const tRetry = useTranslations("errorPage");
-  const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const searchParams = useSyncedSearchParams();
   const deepLinkEnabled = !editable && !previewOnly;
   const consumedDeepLinkRef = useRef<string | null>(null);
   const itemsGridRef = useRef<HTMLDivElement>(null);
@@ -158,9 +158,8 @@ export function BusinessCatalogueSection({
     const params = new URLSearchParams(searchParams.toString());
     if (!params.has(CATALOG_ITEM_QUERY_PARAM)) return;
     params.delete(CATALOG_ITEM_QUERY_PARAM);
-    const query = params.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
-  }, [pathname, router, searchParams]);
+    replaceBrowserUrl(pathname, params.toString());
+  }, [pathname, searchParams]);
 
   const syncItemToUrl = useCallback(
     (entry: CatalogueItem) => {
@@ -168,9 +167,9 @@ export function BusinessCatalogueSection({
       const params = new URLSearchParams(searchParams.toString());
       if (params.get(CATALOG_ITEM_QUERY_PARAM) === key) return;
       params.set(CATALOG_ITEM_QUERY_PARAM, key);
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+      replaceBrowserUrl(pathname, params.toString());
     },
-    [pathname, router, searchParams],
+    [pathname, searchParams],
   );
 
   const allItems = useMemo(

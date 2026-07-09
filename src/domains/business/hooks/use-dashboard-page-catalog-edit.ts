@@ -4,9 +4,6 @@ import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { useRouter } from "@/shared/i18n/navigation";
-
-import { getOwnerLimitCodeFromError } from "@/domains/auth/owner-limit-error";
 import {
   DEFAULT_CATALOG_CURRENCY,
   normalizeCatalogCurrency,
@@ -21,6 +18,7 @@ import {
   useUpdateProduct,
   useUpdateService,
 } from "@/domains/business/mutations";
+import { ApiError } from "@/domains/business/queries/api-client";
 
 export type CatalogKind = "service" | "product";
 
@@ -31,7 +29,10 @@ export type CatalogFormState = {
   currency: CatalogCurrencyCode;
   category: string;
   images: string[];
-  active: boolean;
+  /** Seller visibility intent: visible (active/pending/rejected) vs hidden. */
+  visible: boolean;
+  /** Last known moderation/lifecycle status from the server. */
+  status: Service["status"] | Product["status"];
 };
 
 const emptyForm = (): CatalogFormState => ({
@@ -41,7 +42,8 @@ const emptyForm = (): CatalogFormState => ({
   currency: DEFAULT_CATALOG_CURRENCY,
   category: "",
   images: [],
-  active: true,
+  visible: true,
+  status: "pending",
 });
 
 export function useDashboardPageCatalogEdit(
@@ -49,8 +51,6 @@ export function useDashboardPageCatalogEdit(
   previewOnly = false,
 ) {
   const t = useTranslations("dashboard.pages.workspace");
-  const tLimits = useTranslations("dashboard.limits");
-  const router = useRouter();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [kind, setKind] = useState<CatalogKind>("service");
   const [editingId, setEditingId] = useState<number | null>(null);
@@ -86,7 +86,8 @@ export function useDashboardPageCatalogEdit(
       currency: normalizeCatalogCurrency(item.currency),
       category: item.category ?? "",
       images: item.images.length ? item.images : item.image ? [item.image] : [],
-      active: item.active,
+      visible: item.status !== "hidden",
+      status: item.status,
     });
     setDialogOpen(true);
   }, []);
@@ -105,6 +106,7 @@ export function useDashboardPageCatalogEdit(
       }
 
       const isService = kind === "service";
+      const statusIntent = data.visible ? ("active" as const) : ("hidden" as const);
 
       try {
         if (isService) {
@@ -117,7 +119,7 @@ export function useDashboardPageCatalogEdit(
             category: data.category.trim() || null,
             image: data.images[0] ?? null,
             images: data.images,
-            active: data.active,
+            status: statusIntent,
           };
           if (editingId != null) {
             await updateService.mutateAsync({ id: editingId, ...payload });
@@ -134,7 +136,7 @@ export function useDashboardPageCatalogEdit(
             category: data.category.trim() || null,
             image: data.images[0] ?? null,
             images: data.images,
-            active: data.active,
+            status: statusIntent,
           };
           if (editingId != null) {
             await updateProduct.mutateAsync({ id: editingId, ...payload });
@@ -142,26 +144,24 @@ export function useDashboardPageCatalogEdit(
             await createProduct.mutateAsync(payload);
           }
         }
-        toast.success(t("saveSuccess"));
+        if (!data.visible) {
+          toast.success(t("saveSuccessHidden"));
+        } else if (data.status === "rejected") {
+          toast.success(t("saveSuccessPending"));
+        } else {
+          toast.success(t("saveSuccessPending"));
+        }
         setDialogOpen(false);
-      } catch (error) {
-        const limitCode = getOwnerLimitCodeFromError(error);
-        if (limitCode === "OWNER_LIMIT_SERVICES") {
-          toast.error(tLimits("services"), {
-            action: {
-              label: tLimits("upgradeCta"),
-              onClick: () => router.push("/pricing"),
-            },
-          });
+      } catch (err) {
+        if (err instanceof ApiError && err.code === "CONTENT_BLOCKED") {
+          toast.error(t("contentBlocked"));
           return;
         }
-        if (limitCode === "OWNER_LIMIT_PRODUCTS") {
-          toast.error(tLimits("products"), {
-            action: {
-              label: tLimits("upgradeCta"),
-              onClick: () => router.push("/pricing"),
-            },
-          });
+        if (
+          err instanceof ApiError &&
+          err.code === "CONTENT_MODERATION_UNAVAILABLE"
+        ) {
+          toast.error(t("contentModerationUnavailable"));
           return;
         }
         toast.error(t("saveError"));
@@ -175,9 +175,7 @@ export function useDashboardPageCatalogEdit(
       form,
       kind,
       previewOnly,
-      router,
       t,
-      tLimits,
       updateProduct,
       updateService,
     ],

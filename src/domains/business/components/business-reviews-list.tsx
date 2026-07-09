@@ -84,18 +84,22 @@ export function BusinessReviewsList({
   );
 
   useEffect(() => {
-    if (!hasEditableWindow) return;
-    const intervalId = window.setInterval(() => setNowMs(Date.now()), 1000);
+    const needsTimer = hasEditableWindow || editingReview != null;
+    if (!needsTimer) return;
+    const intervalId = window.setInterval(() => {
+      const now = Date.now();
+      setNowMs(now);
+      if (
+        editingReview &&
+        user?.id &&
+        !isReviewEditableByAuthor(editingReview, user.id, now)
+      ) {
+        setEditingReview(null);
+        toast.error(t("toastEditExpired"));
+      }
+    }, 1000);
     return () => window.clearInterval(intervalId);
-  }, [hasEditableWindow]);
-
-  useEffect(() => {
-    if (!editingReview || !user?.id) return;
-    if (!isReviewEditableByAuthor(editingReview, user.id, nowMs)) {
-      setEditingReview(null);
-      toast.error(t("toastEditExpired"));
-    }
-  }, [editingReview, user?.id, nowMs, t]);
+  }, [hasEditableWindow, editingReview, user?.id, t]);
   const getDisplayName = useCallback(
     (authorName?: string | null) => authorName?.trim() || t("anonymous"),
     [t],
@@ -169,14 +173,15 @@ export function BusinessReviewsList({
         compact ? "flex-1 gap-2" : "",
       )}
     >
-      {businessId && slug ? (
+      {businessId && slug && editingReview ? (
         <BusinessReviewEditDialog
+          key={editingReview.id}
           businessId={businessId}
           slug={slug}
           review={editingReview}
-          open={editingReview != null}
-          onOpenChange={(open) => {
-            if (!open) setEditingReview(null);
+          open
+          onOpenChange={(nextOpen) => {
+            if (!nextOpen) setEditingReview(null);
           }}
         />
       ) : null}

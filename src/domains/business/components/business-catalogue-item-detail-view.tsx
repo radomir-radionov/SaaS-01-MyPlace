@@ -15,6 +15,7 @@ import { CatalogueItemDetailGallery } from "@/domains/business/components/catalo
 import { CatalogueItemRating } from "@/domains/business/components/catalogue-item-rating";
 import { CatalogItemCardFavoriteAction } from "@/domains/business/components/catalog-item-card-favorite-action";
 import { BUSINESS_CATALOGUE_PAGE_DETAIL_CARD_CLASS } from "@/domains/business/components/business-catalogue-grid";
+import { ReportCatalogItemButton } from "@/domains/marketing/components/report-catalog-item-button";
 import { Button } from "@/shared/components/ui/button";
 import {
   popupDialogFooterClass,
@@ -95,7 +96,6 @@ export function useCatalogueItemDetailCtaState({
   onPrimaryActionComplete?: () => void;
 }>): CatalogueItemDetailCtaState {
   const t = useTranslations("business");
-  const isService = entry.kind === "service";
 
   const ctaLabel = onAddToRequest
     ? isInRequest
@@ -105,9 +105,7 @@ export function useCatalogueItemDetailCtaState({
       ? isFavorite
         ? t("catalogue.inFavorites")
         : t("catalogue.addToFavorites")
-      : isService
-        ? t("catalogue.addToRequest")
-        : t("catalogue.purchase");
+      : null;
 
   const showDualActions = Boolean(onAddToRequest && onAddToFavorites);
   const requestCtaVariant = onAddToRequest ? "gradient" : "default";
@@ -118,7 +116,9 @@ export function useCatalogueItemDetailCtaState({
     onAddToRequest && isInRequest && "catalog-card-cta-saved",
   );
   const isRequestCtaInactive = Boolean(onAddToRequest && !isInRequest);
-  const ctaLabelNode = isRequestCtaInactive ? (
+  const ctaLabelNode = ctaLabel == null
+    ? null
+    : isRequestCtaInactive ? (
     <span className="catalog-card-cta-request-inactive-label">{ctaLabel}</span>
   ) : (
     ctaLabel
@@ -133,15 +133,7 @@ export function useCatalogueItemDetailCtaState({
     if (onAddToFavorites) {
       onAddToFavorites(entry);
       onPrimaryActionComplete?.();
-      return;
     }
-    console.log("[catalogue] buy", {
-      kind: entry.kind,
-      id: entry.item.id,
-      businessId: entry.item.businessId,
-      name: entry.item.name,
-      price: entry.item.price,
-    });
   };
 
   const handleAddToFavorites = () => {
@@ -261,7 +253,8 @@ export function BusinessCatalogueItemDetailView({
       ? description
       : `${description.slice(0, DESCRIPTION_PREVIEW_LIMIT).trimEnd()}…`;
 
-  const actions = (
+  const actions =
+    onAddToRequest || onAddToFavorites ? (
     <CatalogueItemDetailActions
       layout={isPage ? "dialog" : layout}
       showDualActions={showDualActions}
@@ -273,7 +266,7 @@ export function BusinessCatalogueItemDetailView({
       isFavorite={isFavorite}
       onAddToFavorites={onAddToFavorites ? handleAddToFavorites : undefined}
     />
-  );
+  ) : null;
 
   const handleShowReviews = () => {
     onShowReviews?.();
@@ -380,6 +373,11 @@ export function BusinessCatalogueItemDetailView({
           ) : null}
         </p>
       ) : null}
+      <ReportCatalogItemButton
+        kind={entry.kind}
+        itemId={entry.item.id}
+        className="self-start"
+      />
     </div>
   );
 
@@ -459,11 +457,13 @@ export function CatalogueItemDetailActions({
 }>) {
   const isPage = layout === "page";
 
+  if (ctaLabelNode == null && !onAddToFavorites) return null;
+
   return (
     <div
       className={cn(
-        showDualActions && "flex flex-col gap-1.5 sm:flex-col",
-        isPage ? "inline-flex max-w-full items-center" : "w-full",
+        "flex flex-col gap-1.5",
+        isPage ? "inline-flex max-w-full items-stretch" : "w-full",
         className,
       )}
     >

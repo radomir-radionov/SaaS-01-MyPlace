@@ -5,9 +5,11 @@ const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
   isSupabaseAuthConfigured: vi.fn(),
   signInWithPassword: vi.fn(),
+  signOut: vi.fn(),
   getUser: vi.fn(),
   getOrCreateUserProfile: vi.fn(),
   readRoleFromUserMetadata: vi.fn(),
+  enforceSignInAbuseGuards: vi.fn(),
 }));
 
 vi.mock("next/headers", () => ({
@@ -23,15 +25,21 @@ vi.mock("@/domains/auth/server/user-profile", () => ({
   getOrCreateUserProfile: mocks.getOrCreateUserProfile,
   readRoleFromUserMetadata: mocks.readRoleFromUserMetadata,
 }));
+vi.mock("@/shared/lib/abuse/auth-abuse-guards", () => ({
+  enforceSignInAbuseGuards: mocks.enforceSignInAbuseGuards,
+}));
 
 async function loadRoute() {
   vi.resetModules();
   mocks.cookies.mockResolvedValue({});
   mocks.isSupabaseAuthConfigured.mockReturnValue(true);
+  mocks.enforceSignInAbuseGuards.mockResolvedValue(null);
+  mocks.signOut.mockResolvedValue({ error: null });
   mocks.createClient.mockReturnValue({
     auth: {
       signInWithPassword: mocks.signInWithPassword,
       getUser: mocks.getUser,
+      signOut: mocks.signOut,
     },
   });
   mocks.signInWithPassword.mockResolvedValue({ error: null });
@@ -52,6 +60,7 @@ async function loadRoute() {
     userId: "user-1",
     role: "owner",
     subscriptionTier: "free",
+    status: "active",
     createdAt: "2026-05-22T12:00:00.000Z",
     updatedAt: "2026-05-22T12:00:00.000Z",
   });
@@ -72,9 +81,11 @@ describe("POST /api/auth/sign-in-password", () => {
     mocks.createClient.mockReset();
     mocks.isSupabaseAuthConfigured.mockReset();
     mocks.signInWithPassword.mockReset();
+    mocks.signOut.mockReset();
     mocks.getUser.mockReset();
     mocks.getOrCreateUserProfile.mockReset();
     mocks.readRoleFromUserMetadata.mockReset();
+    mocks.enforceSignInAbuseGuards.mockReset();
   });
 
   test("returns the signed-in public user", async () => {
@@ -88,7 +99,6 @@ describe("POST /api/auth/sign-in-password", () => {
         id: string;
         email: string;
         role: string;
-        subscriptionTier: string;
       };
     };
 
@@ -97,8 +107,28 @@ describe("POST /api/auth/sign-in-password", () => {
       id: "user-1",
       email: "owner@example.com",
       role: "owner",
-      subscriptionTier: "free",
     });
+  });
+
+  test("returns 403 and signs out when profile is banned", async () => {
+    const { POST } = await loadRoute();
+    mocks.getOrCreateUserProfile.mockResolvedValue({
+      userId: "user-1",
+      role: "owner",
+      subscriptionTier: "free",
+      status: "banned",
+      createdAt: "2026-05-22T12:00:00.000Z",
+      updatedAt: "2026-05-22T12:00:00.000Z",
+    });
+
+    const response = await POST(
+      jsonRequest({ email: "owner@example.com", password: "password123" }),
+    );
+    const body = (await response.json()) as { code?: string };
+
+    expect(response.status).toBe(403);
+    expect(body.code).toBe("PROFILE_BANNED");
+    expect(mocks.signOut).toHaveBeenCalled();
   });
 
   test("returns 400 for invalid JSON", async () => {

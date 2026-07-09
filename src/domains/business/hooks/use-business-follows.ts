@@ -14,6 +14,12 @@ import {
   pushPersistedSetToServer,
   schedulePersistedSetServerSync,
 } from "@/shared/lib/sync-consumer-saved-set";
+import {
+  FOLLOWED_SLUGS_OWNER_STORAGE_KEY,
+  isNewUserConsumerStorageCleanupWindow,
+  registerBrowserConsumerSavedStateReset,
+  resetConsumerStoreForUserChange,
+} from "@/shared/lib/user-scoped-consumer-storage";
 
 const STORAGE_KEY = "myplace-followed-business-slugs";
 const baseFollowsStore = createPersistedSetStore(STORAGE_KEY, {
@@ -31,6 +37,10 @@ const followsStore = {
   },
 };
 
+registerBrowserConsumerSavedStateReset(() => {
+  followsStore.replace(new Set());
+});
+
 const FOLLOWS_SYNC_OPTIONS = {
   store: followsStore,
   endpoint: "/consumer/follows",
@@ -43,9 +53,8 @@ const FOLLOWS_SYNC_OPTIONS = {
 export function useBusinessFollows() {
   const { data: user } = useCurrentUser();
   const userId = user?.id ?? null;
+  const userCreatedAt = user?.created_at;
   const syncedUserRef = useRef<string | null>(null);
-  const userIdRef = useRef<string | null>(null);
-  userIdRef.current = userId;
 
   const slugs = useSyncExternalStore(
     followsStore.subscribe,
@@ -63,19 +72,31 @@ export function useBusinessFollows() {
       syncedUserRef.current = null;
       return;
     }
+    const resetLocalState = resetConsumerStoreForUserChange({
+      ownerStorageKey: FOLLOWED_SLUGS_OWNER_STORAGE_KEY,
+      userId,
+      reset: () => followsStore.replace(new Set()),
+    });
     if (syncedUserRef.current === userId) return;
     syncedUserRef.current = userId;
+    if (
+      resetLocalState &&
+      isNewUserConsumerStorageCleanupWindow(userCreatedAt)
+    ) {
+      pushPersistedSetToServer(FOLLOWS_SYNC_OPTIONS);
+      return;
+    }
     schedulePersistedSetServerSync(FOLLOWS_SYNC_OPTIONS);
-  }, [userId]);
+  }, [userCreatedAt, userId]);
 
   useEffect(() => {
     writeFollowedBusinessSlugsCookie(slugs);
   }, [slugs]);
 
   const pushToServer = useCallback(() => {
-    if (!userIdRef.current) return;
+    if (!userId) return;
     pushPersistedSetToServer(FOLLOWS_SYNC_OPTIONS);
-  }, []);
+  }, [userId]);
 
   const isFollowing = useCallback((slug: string) => slugs.has(slug), [slugs]);
 

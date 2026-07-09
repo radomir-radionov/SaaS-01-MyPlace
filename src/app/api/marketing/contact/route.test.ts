@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   insertSupportMessage: vi.fn(),
   patchSupportMessageAttachments: vi.fn(),
   getSupabaseAdmin: vi.fn(),
+  sendSupportContactNotification: vi.fn(),
 }));
 
 vi.mock("@/domains/auth/server/get-session-user", () => ({
@@ -19,6 +20,9 @@ vi.mock("@/domains/marketing/server/support-messages", () => ({
 vi.mock("@/domains/marketing/server/support-contact-upload", () => ({
   isAllowedSupportContactMime: vi.fn().mockReturnValue(true),
   uploadSupportContactFiles: vi.fn().mockResolvedValue([]),
+}));
+vi.mock("@/domains/marketing/server/support-contact-notify", () => ({
+  sendSupportContactNotification: mocks.sendSupportContactNotification,
 }));
 vi.mock("@/shared/lib/supabase/supabase-server", () => ({
   getSupabaseAdmin: mocks.getSupabaseAdmin,
@@ -37,7 +41,8 @@ describe("POST /api/marketing/contact", () => {
   beforeEach(async () => {
     vi.clearAllMocks();
     mocks.getSessionUser.mockResolvedValue(sessionUser);
-    mocks.insertSupportMessage.mockResolvedValue({ id: "msg-1" });
+    mocks.insertSupportMessage.mockResolvedValue({ id: 1 });
+    mocks.sendSupportContactNotification.mockResolvedValue(undefined);
     const uploadMocks = await import(
       "@/domains/marketing/server/support-contact-upload"
     );
@@ -65,6 +70,14 @@ describe("POST /api/marketing/contact", () => {
     );
     expect(response.status).toBe(200);
     expect(mocks.insertSupportMessage).toHaveBeenCalled();
+    expect(mocks.sendSupportContactNotification).toHaveBeenCalledWith(
+      expect.objectContaining({
+        messageId: 1,
+        fromEmail: "user@example.com",
+        message: "I need help with my account settings.",
+        locale: "en",
+      }),
+    );
   });
 
   test("rejects short message", async () => {

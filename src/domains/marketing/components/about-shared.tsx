@@ -139,23 +139,14 @@ export function AboutCtaBandGroup({
           )}
         >
           {items.map((item) => (
-            <AboutCtaBandCard key={item.buttonHref} {...item} />
+            <AboutCtaBandCard
+              key={`${item.title}-${item.buttonHref}-${item.variant ?? "primary"}`}
+              {...item}
+            />
           ))}
         </div>
       </div>
     </section>
-  );
-}
-
-export function AboutFooter() {
-  const tc = useTranslations("common");
-
-  return (
-    <footer className="border-t border-slate-100 bg-slate-50 py-5 sm:py-6">
-      <div className="mx-auto w-full max-w-full px-4 text-center text-xs text-slate-500 sm:px-6 sm:text-sm">
-        <p>{tc("footer.copyright")}</p>
-      </div>
-    </footer>
   );
 }
 

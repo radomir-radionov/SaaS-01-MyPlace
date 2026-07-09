@@ -1,6 +1,9 @@
 import { NextRequest } from "next/server";
 import { z } from "zod";
-import { requireSessionUser } from "@/app/api/_lib/business-access-auth";
+import {
+  assertProfileNotBanned,
+  requireSessionUser,
+} from "@/app/api/_lib/business-access-auth";
 import {
   CONVERSATION_NOT_FOUND_ERROR,
   IMAGE_TOO_LARGE_ERROR,
@@ -11,7 +14,17 @@ import {
   sendMessageBodySchema,
 } from "@/domains/chat/schemas";
 import { listMessages, sendMessage } from "@/domains/chat/server";
-import { extForConversationImageMime } from "@/domains/chat/image-constants";
+import { MAX_CONVERSATION_IMAGE_BYTES } from "@/domains/chat/image-constants";
+import { assertImageAllowed } from "@/shared/lib/moderation/assert-image";
+import {
+  assertTextAllowed,
+  contentModerationErrorResponse,
+} from "@/shared/lib/moderation";
+import { enforceImageUploadRateLimits } from "@/shared/lib/abuse/content-abuse-guards";
+import {
+  INVALID_IMAGE_BYTES_ERROR,
+  assertSafeImageBuffer,
+} from "@/shared/lib/uploads/image-bytes";
 
 export const runtime = "nodejs";
 
@@ -38,6 +51,7 @@ function mapChatError(error: unknown): Response | null {
         { status: 400 },
       );
     case INVALID_IMAGE_TYPE_ERROR:
+    case INVALID_IMAGE_BYTES_ERROR:
       return Response.json(
         { error: "Only JPEG, PNG, or WebP images are allowed." },
         { status: 400 },
@@ -85,6 +99,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
   try {
     const session = await requireSessionUser();
     if (!session.ok) return session.response;
+    const ban = await assertProfileNotBanned(session.userId);
+    if (!ban.ok) return ban.response;
 
     const { id } = await context.params;
     const contentType = request.headers.get("content-type") ?? "";
@@ -112,25 +128,58 @@ export async function POST(request: NextRequest, context: RouteContext) {
         typeof fileField !== "string" &&
         "arrayBuffer" in fileField
       ) {
-        const mime = fileField.type || "application/octet-stream";
-        if (!extForConversationImageMime(mime)) {
-          return Response.json(
-            { error: "Only JPEG, PNG, or WebP images are allowed." },
-            { status: 400 },
-          );
-        }
-        if (fileField.size > 5 * 1024 * 1024) {
+        const rateLimited = await enforceImageUploadRateLimits(
+          request,
+          session.userId,
+          "chat",
+        );
+        if (rateLimited) return rateLimited;
+
+        if (fileField.size > MAX_CONVERSATION_IMAGE_BYTES) {
           return Response.json(
             { error: "Image must be 5 MB or smaller." },
             { status: 400 },
           );
         }
 
+        const buffer = Buffer.from(await fileField.arrayBuffer());
+        let safe: { mime: string };
+        try {
+          safe = assertSafeImageBuffer(buffer, {
+            claimedMime: fileField.type,
+          });
+        } catch (error) {
+          if (
+            error instanceof Error &&
+            error.message === INVALID_IMAGE_BYTES_ERROR
+          ) {
+            return Response.json(
+              { error: "Only JPEG, PNG, or WebP images are allowed." },
+              { status: 400 },
+            );
+          }
+          throw error;
+        }
+
         image = {
-          buffer: Buffer.from(await fileField.arrayBuffer()),
-          mime,
+          buffer,
+          mime: safe.mime,
           size: fileField.size,
         };
+      }
+
+      if (body.length > 0) {
+        await assertTextAllowed({
+          surface: "chat",
+          fields: [{ name: "message", text: body }],
+        });
+      }
+
+      if (image) {
+        await assertImageAllowed({
+          surface: "chat",
+          image: { buffer: image.buffer, mime: image.mime },
+        });
       }
 
       const message = await sendMessage(id, session.userId, { body, image });
@@ -146,6 +195,11 @@ export async function POST(request: NextRequest, context: RouteContext) {
       );
     }
 
+    await assertTextAllowed({
+      surface: "chat",
+      fields: [{ name: "message", text: data.body }],
+    });
+
     const message = await sendMessage(id, session.userId, {
       body: data.body,
     });
@@ -159,6 +213,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
     }
     const mapped = mapChatError(error);
     if (mapped) return mapped;
+    const moderationResponse = contentModerationErrorResponse(error);
+    if (moderationResponse) return moderationResponse;
     return Response.json({ error: "Failed to send message" }, { status: 500 });
   }
 }

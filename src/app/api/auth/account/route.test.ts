@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   createClient: vi.fn(),
   getSessionUser: vi.fn(),
   getSupabaseAdmin: vi.fn(),
+  deleteAccountRelatedData: vi.fn(),
   signOut: vi.fn(),
   deleteUser: vi.fn(),
 }));
@@ -19,6 +20,9 @@ vi.mock("@/domains/auth/server/get-session-user", () => ({
 vi.mock("@/shared/lib/supabase/supabase-server", () => ({
   getSupabaseAdmin: mocks.getSupabaseAdmin,
 }));
+vi.mock("@/domains/auth/server/account-deletion", () => ({
+  deleteAccountRelatedData: mocks.deleteAccountRelatedData,
+}));
 
 import { DELETE } from "./route";
 
@@ -31,6 +35,7 @@ describe("DELETE /api/auth/account", () => {
     mocks.getSessionUser.mockResolvedValue(sessionUser);
     mocks.signOut.mockResolvedValue({ error: null });
     mocks.deleteUser.mockResolvedValue({ error: null });
+    mocks.deleteAccountRelatedData.mockResolvedValue(undefined);
     mocks.createClient.mockReturnValue({
       auth: { signOut: mocks.signOut },
     });
@@ -65,10 +70,24 @@ describe("DELETE /api/auth/account", () => {
     expect(response.status).toBe(500);
   });
 
+  test("returns 500 when related account data cleanup fails", async () => {
+    mocks.deleteAccountRelatedData.mockRejectedValue(new Error("cleanup failed"));
+    const response = await DELETE();
+    expect(response.status).toBe(500);
+    expect(mocks.deleteUser).not.toHaveBeenCalled();
+  });
+
   test("deletes account after global sign-out", async () => {
     const response = await DELETE();
     expect(response.status).toBe(200);
     expect(mocks.signOut).toHaveBeenCalledWith({ scope: "global" });
+    expect(mocks.deleteAccountRelatedData).toHaveBeenCalledWith(
+      mocks.getSupabaseAdmin(),
+      "user-1",
+    );
+    expect(mocks.deleteAccountRelatedData).toHaveBeenCalledBefore(
+      mocks.deleteUser,
+    );
     expect(mocks.deleteUser).toHaveBeenCalledWith("user-1");
   });
 });

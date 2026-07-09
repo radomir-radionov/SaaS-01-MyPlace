@@ -160,7 +160,7 @@ function mapAuthUserToPublicUser(user: User): PublicUser {
     user_metadata: user.user_metadata ?? {},
     created_at: user.created_at,
     role: "client",
-    subscriptionTier: "free",
+    status: "active",
   };
 }
 

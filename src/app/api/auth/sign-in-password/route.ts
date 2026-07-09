@@ -1,11 +1,13 @@
 import { cookies } from "next/headers";
 
+import { PROFILE_BANNED_CODE } from "@/app/api/_lib/business-access-auth";
 import { signInPasswordSchema } from "@/domains/auth/schemas";
 import { toPublicUser } from "@/domains/auth/server/public-user";
 import {
   getOrCreateUserProfile,
   readRoleFromUserMetadata,
 } from "@/domains/auth/server/user-profile";
+import { enforceSignInAbuseGuards } from "@/shared/lib/abuse/auth-abuse-guards";
 import {
   createClient,
   isSupabaseAuthConfigured,
@@ -36,6 +38,11 @@ export async function POST(request: Request) {
     return Response.json({ error: AUTH_NOT_CONFIGURED }, { status: 503 });
   }
 
+  const abuseResponse = await enforceSignInAbuseGuards(request);
+  if (abuseResponse) {
+    return abuseResponse;
+  }
+
   const { email, password } = parsed.data;
   const cookieStore = await cookies();
   const supabase = createClient(cookieStore);
@@ -62,6 +69,18 @@ export async function POST(request: Request) {
   const fallbackRole =
     readRoleFromUserMetadata(user.user_metadata) ?? "client";
   const profile = await getOrCreateUserProfile(user.id, fallbackRole);
+
+  if (profile.status === "banned") {
+    await supabase.auth.signOut();
+    return Response.json(
+      {
+        error:
+          "Your account is banned. Contact support if you believe this is a mistake.",
+        code: PROFILE_BANNED_CODE,
+      },
+      { status: 403 },
+    );
+  }
 
   return Response.json({ user: toPublicUser(user, profile) });
 }

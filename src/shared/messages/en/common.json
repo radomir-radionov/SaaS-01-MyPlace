@@ -8,6 +8,9 @@
     "menu": "Open menu",
     "home": "Home",
     "about": "About",
+    "donation": "Support",
+    "advertise": "Advertise",
+    "custom": "Custom",
     "features": "Features",
     "pricing": "Pricing",
     "demoPage": "Demo Page",
@@ -17,9 +20,11 @@
     "getStarted": "Get Started"
   },
   "footer": {
-    "copyright": "© 2025 MyPlace Inc. All rights reserved.",
+    "copyright": "© {year} MyPlace. All rights reserved.",
     "privacy": "Privacy",
     "terms": "Terms",
-    "support": "Support"
-  }
+    "support": "Support",
+    "legalNav": "Legal"
+  },
+  "accountBanned": "Your account is banned. You can browse, but you cannot chat, post, or change anything on the site. Contact support if you believe this is a mistake."
 }

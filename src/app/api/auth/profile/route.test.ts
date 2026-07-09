@@ -6,13 +6,14 @@ const mocks = vi.hoisted(() => ({
   cookies: vi.fn(),
   createClient: vi.fn(),
   getSessionUser: vi.fn(),
+  assertProfileNotBanned: vi.fn(),
   getOrCreateUserProfile: vi.fn(),
   readRoleFromUserMetadata: vi.fn(),
   upsertUserProfile: vi.fn(),
   updateAuthUserProfileMetadata: vi.fn(),
   updateAuthUserMetadata: vi.fn(),
-  syncActivePagesForSubscriptionTier: vi.fn(),
   toPublicUser: vi.fn(),
+  assertTextAllowed: vi.fn(),
 }));
 
 vi.mock("next/headers", () => ({ cookies: mocks.cookies }));
@@ -21,6 +22,10 @@ vi.mock("@/shared/lib/supabase/auth/server", () => ({
 }));
 vi.mock("@/domains/auth/server/get-session-user", () => ({
   getSessionUser: mocks.getSessionUser,
+}));
+vi.mock("@/app/api/_lib/business-access-auth", () => ({
+  PROFILE_BANNED_CODE: "PROFILE_BANNED",
+  assertProfileNotBanned: mocks.assertProfileNotBanned,
 }));
 vi.mock("@/domains/auth/server/user-profile", () => ({
   getOrCreateUserProfile: mocks.getOrCreateUserProfile,
@@ -37,9 +42,13 @@ vi.mock("@/domains/auth/server/profile-metadata", () => ({
 vi.mock("@/domains/auth/server/public-user", () => ({
   toPublicUser: mocks.toPublicUser,
 }));
-vi.mock("@/domains/business/server/page-active", () => ({
-  syncActivePagesForSubscriptionTier: mocks.syncActivePagesForSubscriptionTier,
-}));
+vi.mock("@/shared/lib/moderation", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/shared/lib/moderation")>();
+  return {
+    ...actual,
+    assertTextAllowed: mocks.assertTextAllowed,
+  };
+});
 
 import { PATCH } from "./route";
 
@@ -55,6 +64,7 @@ describe("PATCH /api/auth/profile", () => {
     vi.clearAllMocks();
     mocks.cookies.mockResolvedValue({});
     mocks.getSessionUser.mockResolvedValue(authUser);
+    mocks.assertProfileNotBanned.mockResolvedValue({ ok: true });
     mocks.createClient.mockReturnValue({
       auth: { getUser: vi.fn().mockResolvedValue({ data: { user: authUser } }) },
     });
@@ -63,11 +73,17 @@ describe("PATCH /api/auth/profile", () => {
       userId: "user-1",
       role: "client",
       subscriptionTier: "free",
+      status: "active",
       createdAt: "",
       updatedAt: "",
     });
     mocks.updateAuthUserProfileMetadata.mockResolvedValue({ user: authUser });
-    mocks.toPublicUser.mockReturnValue({ id: "user-1", role: "client" });
+    mocks.toPublicUser.mockReturnValue({
+      id: "user-1",
+      role: "client",
+      status: "active",
+    });
+    mocks.assertTextAllowed.mockResolvedValue(undefined);
   });
 
   test("returns 401 without session", async () => {
@@ -83,7 +99,40 @@ describe("PATCH /api/auth/profile", () => {
       nextJsonRequest("/api/auth/profile", "PATCH", { name: "Alex" }),
     );
     expect(response.status).toBe(200);
+    expect(mocks.assertTextAllowed).toHaveBeenCalledWith({
+      surface: "profile",
+      fields: [{ name: "display name", text: "Alex" }],
+    });
     expect(mocks.updateAuthUserProfileMetadata).toHaveBeenCalled();
+  });
+
+  test("rejects blocked display name", async () => {
+    const { ContentModerationError } = await import("@/shared/lib/moderation");
+    mocks.assertTextAllowed.mockRejectedValue(
+      new ContentModerationError({
+        reason: "local-policy",
+        surface: "profile",
+      }),
+    );
+    const response = await PATCH(
+      nextJsonRequest("/api/auth/profile", "PATCH", { name: "bad name" }),
+    );
+    expect(response.status).toBe(400);
+    expect(mocks.updateAuthUserProfileMetadata).not.toHaveBeenCalled();
+  });
+
+  test("returns 503 when moderation is unavailable", async () => {
+    const { ContentModerationUnavailableError } = await import(
+      "@/shared/lib/moderation"
+    );
+    mocks.assertTextAllowed.mockRejectedValue(
+      new ContentModerationUnavailableError("profile"),
+    );
+    const response = await PATCH(
+      nextJsonRequest("/api/auth/profile", "PATCH", { name: "Alex" }),
+    );
+    expect(response.status).toBe(503);
+    expect(mocks.updateAuthUserProfileMetadata).not.toHaveBeenCalled();
   });
 
   test("rejects empty patch body", async () => {
@@ -124,31 +173,11 @@ describe("PATCH /api/auth/profile", () => {
     expect(mocks.upsertUserProfile).toHaveBeenCalled();
   });
 
-  test("forbids subscription tier changes for clients", async () => {
+  test("rejects unknown subscription tier field", async () => {
     const response = await PATCH(
       nextJsonRequest("/api/auth/profile", "PATCH", { subscriptionTier: "pro" }),
     );
-    expect(response.status).toBe(403);
-  });
-
-  test("forbids direct subscription tier changes for owners", async () => {
-    mocks.readRoleFromUserMetadata.mockReturnValue("owner");
-    mocks.getOrCreateUserProfile.mockResolvedValue({
-      userId: "user-1",
-      role: "owner",
-      subscriptionTier: "free",
-      createdAt: "",
-      updatedAt: "",
-    });
-    mocks.upsertUserProfile.mockResolvedValue(undefined);
-    mocks.syncActivePagesForSubscriptionTier.mockResolvedValue(undefined);
-
-    const response = await PATCH(
-      nextJsonRequest("/api/auth/profile", "PATCH", { subscriptionTier: "pro" }),
-    );
-    expect(response.status).toBe(403);
-    expect(mocks.upsertUserProfile).not.toHaveBeenCalled();
-    expect(mocks.syncActivePagesForSubscriptionTier).not.toHaveBeenCalled();
+    expect(response.status).toBe(400);
   });
 
   test("returns 400 when metadata update fails", async () => {
@@ -180,4 +209,18 @@ describe("PATCH /api/auth/profile", () => {
     expect(response.status).toBe(500);
   });
 
+  test("returns 403 when profile is banned", async () => {
+    mocks.assertProfileNotBanned.mockResolvedValue({
+      ok: false,
+      response: Response.json(
+        { error: "banned", code: "PROFILE_BANNED" },
+        { status: 403 },
+      ),
+    });
+    const response = await PATCH(
+      nextJsonRequest("/api/auth/profile", "PATCH", { name: "Alex" }),
+    );
+    expect(response.status).toBe(403);
+    expect(mocks.updateAuthUserProfileMetadata).not.toHaveBeenCalled();
+  });
 });

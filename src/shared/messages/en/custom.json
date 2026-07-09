@@ -1,0 +1,34 @@
+{
+  "metaTitle": "Custom — MyPlace",
+  "metaDescription": "Order individual features, components, and integrations for your MyPlace page.",
+  "title": "Custom",
+  "subtitle": "Need something specific for your business? We can build individual features on request — one component, section, or integration at a time.",
+  "note": "These are manual, scoped projects — not automated subscriptions. Tell us what you need and we will quote it separately.",
+  "cta": "Contact us",
+  "examples": {
+    "customComponent": {
+      "title": "Custom page component",
+      "description": "A tailored block on your public page — promo banner, price list, before/after gallery, or another UI element built for your niche."
+    },
+    "pageSection": {
+      "title": "Extra page section",
+      "description": "Add a new section to your seller page: FAQ, team profiles, certificates, portfolio, or a highlighted offer area."
+    },
+    "branding": {
+      "title": "Branding and layout tweaks",
+      "description": "Custom colors, fonts, hero layout, or catalog presentation so your page matches your brand more closely."
+    },
+    "integration": {
+      "title": "External link or integration",
+      "description": "WhatsApp / Telegram buttons, a booking link, Google Maps styling, or a hand-wired connection to a tool you already use."
+    },
+    "catalogField": {
+      "title": "Catalog fields and filters",
+      "description": "Extra fields on services or products — duration, size, material, availability badge — or a custom way to group items."
+    },
+    "workflow": {
+      "title": "One-off workflow help",
+      "description": "A focused improvement to how you work in the dashboard: export, labels, reordering rules, or a small owner-only tool."
+    }
+  }
+}

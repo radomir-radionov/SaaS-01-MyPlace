@@ -13,12 +13,6 @@ describe("updateProfileSchema", () => {
     );
   });
 
-  test("accepts subscriptionTier only", () => {
-    expect(
-      updateProfileSchema.safeParse({ subscriptionTier: "pro" }).success,
-    ).toBe(true);
-  });
-
   test("rejects empty body", () => {
     expect(updateProfileSchema.safeParse({}).success).toBe(false);
   });

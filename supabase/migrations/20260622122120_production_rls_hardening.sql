@@ -1,1 +1,0 @@
--- No-op: duplicate migration stub created by CLI; hardening applied in 20260622120000.

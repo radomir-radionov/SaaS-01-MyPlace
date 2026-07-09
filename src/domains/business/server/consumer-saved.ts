@@ -227,3 +227,21 @@ export async function replaceUserFollowedSlugs(
 
   return nextSlugs;
 }
+
+export async function resetUserConsumerSavedState(userId: string): Promise<void> {
+  try {
+    await Promise.all([
+      replaceUserFavoriteKeys(userId, []),
+      replaceUserRequestKeys(userId, [], null),
+      replaceUserFollowedSlugs(userId, []),
+    ]);
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === CONSUMER_SAVED_UNAVAILABLE
+    ) {
+      return;
+    }
+    throw error;
+  }
+}

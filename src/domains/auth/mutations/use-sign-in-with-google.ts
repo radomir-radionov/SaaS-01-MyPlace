@@ -1,10 +1,18 @@
 "use client";
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { clearUserScopedQueryCache } from "@/domains/auth/queries/user-scoped-query-cache";
 
 export function useSignInWithGoogle() {
+  const queryClient = useQueryClient();
+
   return useMutation({
-    mutationFn: async (input: { locale: string; next?: string }) => {
+    mutationFn: async (input: {
+      locale: string;
+      next?: string;
+      acceptedPrivacyPolicy?: true;
+      acceptedTermsOfService?: true;
+    }) => {
       const res = await fetch("/api/auth/sign-in-google", {
         method: "POST",
         credentials: "include",
@@ -21,6 +29,7 @@ export function useSignInWithGoogle() {
       return data.url;
     },
     onSuccess: (url) => {
+      clearUserScopedQueryCache(queryClient);
       window.location.assign(url);
     },
   });

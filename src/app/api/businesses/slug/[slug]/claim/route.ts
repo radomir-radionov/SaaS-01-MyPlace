@@ -1,14 +1,13 @@
 import {
   claimDemoBusinessIfUnowned,
   CLAIMABLE_DEMO_SLUG,
-  getBusinessOwnerUserId,
+  listBusinessesOwnedByUser,
 } from "@/domains/business/server/ownership";
-import { getBusinessBySlug } from "@/domains/business/server";
 import {
   requireOwnerRole,
   requireSessionUser,
 } from "@/app/api/_lib/business-access-auth";
-import { requireOwnerWithinBusinessLimit } from "@/app/api/_lib/owner-subscription-guards";
+import { requireOwnerWithinPageLimit } from "@/app/api/_lib/owner-page-limit";
 import { revalidateBusinessPublicPages } from "@/shared/lib/revalidation/public-catalog";
 
 type RouteContext = { params: Promise<{ slug: string }> };
@@ -32,16 +31,14 @@ export async function POST(_request: Request, context: RouteContext) {
       );
     }
 
-    const business = await getBusinessBySlug(slug);
-    if (business) {
-      const ownerId = await getBusinessOwnerUserId(business.id);
-      if (ownerId !== session.userId) {
-        const limitCheck = await requireOwnerWithinBusinessLimit(
-          session.userId,
-          ownerCheck.role,
-        );
-        if (!limitCheck.ok) return limitCheck.response;
-      }
+    const owned = await listBusinessesOwnedByUser(session.userId);
+    const alreadyOwnsTarget = owned.some((business) => business.slug === slug);
+    if (!alreadyOwnsTarget) {
+      const pageLimit = await requireOwnerWithinPageLimit(
+        session.userId,
+        ownerCheck.role,
+      );
+      if (!pageLimit.ok) return pageLimit.response;
     }
 
     const result = await claimDemoBusinessIfUnowned(slug, session.userId);

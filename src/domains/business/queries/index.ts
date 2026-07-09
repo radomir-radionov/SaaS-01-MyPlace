@@ -1,5 +1,4 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type { OwnerSubscriptionSummary } from "@/domains/auth/owner-subscription-limits";
 import type {
   BusinessPublic,
   Product,
@@ -13,6 +12,7 @@ import type {
   CatalogPagesResponse,
   CatalogSearchKind,
 } from "@/domains/business/schemas";
+import type { OwnerPageLimits } from "@/domains/auth/owner-page-limits";
 import {
   CATALOG_HOME_PAGE_SIZE,
   CATALOG_SEARCH_QUERY_MIN,
@@ -191,7 +191,7 @@ export type MyBusinessesResponse = {
     slug: string;
     claimStatus: DemoPageClaimStatus;
   };
-  subscription: OwnerSubscriptionSummary | null;
+  pageLimits: OwnerPageLimits;
 };
 
 export function useMyBusinesses(enabled = true) {
