@@ -2672,7 +2672,6 @@ export async function updateReviewForBusiness(
 }
 
 export * from "./ownership";
-export * from "./catalog-item-moderation";
 export {
   followBusinessByFingerprint,
   getBusinessFollowersCount,

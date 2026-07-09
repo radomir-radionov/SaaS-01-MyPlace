@@ -2,10 +2,8 @@ import { requireBusinessAccess } from "@/app/api/_lib/business-access-auth";
 import { uploadBusinessPortfolioImage } from "@/domains/business/server/portfolio-image-upload";
 import { MAX_PORTFOLIO_IMAGE_BYTES } from "@/domains/business/portfolio-image-constants";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
-import {
-  assertImageAllowed,
-  contentModerationErrorResponse,
-} from "@/shared/lib/moderation";
+import { assertImageAllowed } from "@/shared/lib/moderation/assert-image";
+import { contentModerationErrorResponse } from "@/shared/lib/moderation";
 import { enforceImageUploadRateLimits } from "@/shared/lib/abuse/content-abuse-guards";
 import {
   INVALID_IMAGE_BYTES_ERROR,

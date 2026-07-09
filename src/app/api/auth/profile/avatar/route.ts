@@ -12,10 +12,8 @@ import {
 } from "@/domains/auth/server/profile-metadata";
 import { toPublicUser } from "@/domains/auth/server/public-user";
 import { createClient } from "@/shared/lib/supabase/auth/server";
-import {
-  assertImageAllowed,
-  contentModerationErrorResponse,
-} from "@/shared/lib/moderation";
+import { assertImageAllowed } from "@/shared/lib/moderation/assert-image";
+import { contentModerationErrorResponse } from "@/shared/lib/moderation";
 import { enforceImageUploadRateLimits } from "@/shared/lib/abuse/content-abuse-guards";
 import {
   INVALID_IMAGE_BYTES_ERROR,

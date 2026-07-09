@@ -8,12 +8,12 @@ vi.mock("@/shared/lib/moderation/nsfw-image", () => ({
   classifyImageBuffer: nsfwMocks.classifyImageBuffer,
 }));
 
+import { assertImageAllowed } from "@/shared/lib/moderation/assert-image";
 import {
   CONTENT_BLOCKED_CODE,
   CONTENT_MODERATION_UNAVAILABLE_CODE,
   ContentModerationError,
   ContentModerationUnavailableError,
-  assertImageAllowed,
   assertTextAllowed,
   contentModerationErrorResponse,
 } from "@/shared/lib/moderation";

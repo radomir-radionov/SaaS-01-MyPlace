@@ -72,9 +72,12 @@ export function BusinessReviewComposeGate({
   const useCompact = compact || isDocked;
   const authorDisplayName = user ? getProfileDisplayName(user) : undefined;
 
-  const dockPaddingClassName = isDocked
-    ? "px-0 py-2 min-[375px]:py-3"
-    : undefined;
+  const dockPaddingClassName =
+    dock === "sticky"
+      ? "p-4"
+      : dock === "fixed"
+        ? "px-0 py-4"
+        : undefined;
 
   if (isLoading) {
     const skeleton = (
@@ -113,7 +116,6 @@ export function BusinessReviewComposeGate({
           compact={useCompact}
           idPrefix={idPrefix}
           authorDisplayName={authorDisplayName}
-          showHeading={useCompact && isDocked}
         />
       </>
     );

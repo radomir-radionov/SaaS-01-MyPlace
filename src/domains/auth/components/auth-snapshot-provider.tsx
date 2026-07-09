@@ -25,10 +25,9 @@ export function AuthSnapshotProvider({
   const queryClient = useQueryClient();
   const key = authKeys.currentUser();
 
-  if (
-    snapshot.user != null &&
-    queryClient.getQueryData(key) === undefined
-  ) {
+  // Seed signed-in and guest snapshots so chrome does not paint a loading
+  // branch on the client while /api/auth/me is still pending.
+  if (queryClient.getQueryData(key) === undefined) {
     queryClient.setQueryData(
       key,
       toAuthMeCacheValue(snapshot.user),

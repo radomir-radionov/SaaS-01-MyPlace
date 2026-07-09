@@ -5,10 +5,8 @@ import {
   uploadReviewImage,
 } from "@/domains/business/server";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
-import {
-  assertImageAllowed,
-  contentModerationErrorResponse,
-} from "@/shared/lib/moderation";
+import { assertImageAllowed } from "@/shared/lib/moderation/assert-image";
+import { contentModerationErrorResponse } from "@/shared/lib/moderation";
 import { enforceImageUploadRateLimits } from "@/shared/lib/abuse/content-abuse-guards";
 import {
   INVALID_IMAGE_BYTES_ERROR,

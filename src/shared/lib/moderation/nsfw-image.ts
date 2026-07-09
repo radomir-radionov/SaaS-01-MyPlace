@@ -1,6 +1,12 @@
-import * as tf from "@tensorflow/tfjs-node";
-import * as nsfwjs from "nsfwjs";
-import type { PredictionType } from "nsfwjs";
+import * as tf from "@tensorflow/tfjs";
+import "@tensorflow/tfjs-backend-cpu";
+import {
+  load as loadNsfwCore,
+  type NSFWJS,
+  type PredictionType,
+} from "nsfwjs/core";
+import { MobileNetV2MidModel } from "nsfwjs/models/mobilenet_v2_mid";
+import sharp from "sharp";
 
 import {
   blockedCategoriesFromPredictions,
@@ -19,19 +25,34 @@ export type NsfwImageCheckResult = {
   readonly categories: readonly string[];
 };
 
-let modelPromise: Promise<nsfwjs.NSFWJS> | null = null;
-let prodModeEnabled = false;
+let modelPromise: Promise<NSFWJS> | null = null;
+let backendReady: Promise<void> | null = null;
 
-async function getModel(): Promise<nsfwjs.NSFWJS> {
+async function ensureBackend(): Promise<void> {
+  if (!backendReady) {
+    backendReady = (async () => {
+      tf.enableProdMode();
+      await tf.setBackend("cpu");
+      await tf.ready();
+    })().catch((error) => {
+      backendReady = null;
+      throw error;
+    });
+  }
+  await backendReady;
+}
+
+async function getModel(): Promise<NSFWJS> {
   if (!modelPromise) {
     modelPromise = (async () => {
-      if (!prodModeEnabled) {
-        tf.enableProdMode();
-        prodModeEnabled = true;
-      }
+      await ensureBackend();
       // Mid graph model catches sheer/suggestive clothing that MobileNetV2
-      // often scores as Neutral. Requires `{ type: "graph" }`.
-      return nsfwjs.load("MobileNetV2Mid", { type: "graph" });
+      // often scores as Neutral. Load only this model (not Inception / V2).
+      // Pass model name as string so LoadOptions (modelDefinitions) is accepted.
+      return loadNsfwCore("MobileNetV2Mid" as string, {
+        type: "graph",
+        modelDefinitions: [MobileNetV2MidModel],
+      });
     })().catch((error) => {
       modelPromise = null;
       throw error;
@@ -49,15 +70,31 @@ function toNsfwPredictions(
   }));
 }
 
+async function bufferToRgbTensor(buffer: Buffer): Promise<tf.Tensor3D> {
+  const { data, info } = await sharp(buffer)
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+
+  if (info.channels !== 3) {
+    throw new Error(
+      `Expected 3-channel RGB after decode, got ${info.channels} channels`,
+    );
+  }
+
+  return tf.tensor3d(new Uint8Array(data), [info.height, info.width, 3]);
+}
+
 /**
- * Classify an image buffer with a process-cached NSFWJS MobileNetV2 model.
+ * Classify an image buffer with a process-cached NSFWJS MobileNetV2Mid model.
+ * Uses pure-JS TensorFlow (CPU) + sharp decode — no native tfjs-node binaries.
  * Throws on decode/load/classify failure (caller maps to unavailable).
  */
 export async function classifyImageBuffer(
   buffer: Buffer,
 ): Promise<NsfwImageCheckResult> {
   const model = await getModel();
-  const image = tf.node.decodeImage(buffer, 3) as tf.Tensor3D;
+  const image = await bufferToRgbTensor(buffer);
 
   try {
     const raw = await model.classify(image);

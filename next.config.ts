@@ -10,8 +10,26 @@ const emptyPolyfillRelative = "./src/shared/lib/empty-polyfill.js";
 const nextConfig: NextConfig = {
   // Next.js 16: Turbopack is default; optional top-level config
   transpilePackages: [],
-  // Native TF bindings + NSFWJS must stay external (not bundled into the server graph).
-  serverExternalPackages: ["@tensorflow/tfjs-node", "nsfwjs"],
+  // NSFWJS + TF.js stay external so Next does not bundle model weights into every chunk.
+  serverExternalPackages: [
+    "@tensorflow/tfjs",
+    "@tensorflow/tfjs-backend-cpu",
+    "nsfwjs",
+    "sharp",
+  ],
+  // Shrink serverless traces (see Vercel 250 MB guide / Next outputFileTracing).
+  // We only load MobileNetV2Mid + CPU backend; drop unused models and native leftovers.
+  outputFileTracingExcludes: {
+    "*": [
+      "./node_modules/@tensorflow/tfjs-node/**/*",
+      "./node_modules/@tensorflow/tfjs-backend-webgl/**/*",
+      "./node_modules/@tensorflow/tfjs-backend-wasm/**/*",
+      "./node_modules/nsfwjs/dist/browser/**/*",
+      "./node_modules/nsfwjs/dist/models/inception_v3/**/*",
+      "./node_modules/nsfwjs/dist/models/mobilenet_v2/**/*",
+      "./node_modules/nsfwjs/dist/cjs/**/*",
+    ],
+  },
   // Next.js always bundles polyfill-module (~12 KiB) regardless of browserslist.
   // Our targets (Chrome/Edge/Firefox 111+, Safari 16.4+) support these APIs natively.
   turbopack: {

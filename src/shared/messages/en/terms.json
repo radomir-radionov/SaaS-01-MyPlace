@@ -12,11 +12,11 @@
     },
     "service": {
       "title": "2. What MyPlace is",
-      "body": "MyPlace is an online platform for lawful local businesses: owners create public pages with services and products, and clients discover them in the catalog, leave reviews, and chat.\n\nMyPlace is intended only for ordinary commercial and consumer activity that complies with the laws of the Republic of Belarus. It is not a dating, adult, erotic, or entertainment platform for sexual content.\n\nMyPlace is an information intermediary. We are not a party to deals between clients and businesses, we do not collect payment for business services, and we do not guarantee the quality of services provided by platform users."
+      "body": "MyPlace is an online platform for lawful local businesses: owners create public pages with services and products, and clients discover them in the catalog, leave reviews, and chat.\n\nMyPlace is free for users. There are no paid subscriptions or in-app plans. The only way to financially support the operator is a voluntary donation on the support page (see section 7).\n\nMyPlace is intended only for ordinary commercial and consumer activity that complies with the laws of the Republic of Belarus. It is not a dating, adult, erotic, or entertainment platform for sexual content.\n\nMyPlace is an information intermediary. We are not a party to deals between clients and businesses, we do not collect payment for business services, and we do not guarantee the quality of services provided by platform users."
     },
     "account": {
-      "title": "3. Registration, age, and account",
-      "body": "Some features require registration. You must be at least 18 years old to create an account and use MyPlace.\n\nYou agree to provide accurate information and keep your password secure. You are responsible for actions taken through your account. If you suspect unauthorized access, contact us at {operatorEmail}."
+      "title": "3. Registration and account",
+      "body": "Some features require registration. You agree to provide accurate information and keep your password secure.\n\nYou are responsible for actions taken through your account. If you suspect unauthorized access, contact us at {operatorEmail}."
     },
     "contentRules": {
       "title": "4. Strictly prohibited content (zero tolerance)",
@@ -32,7 +32,7 @@
     },
     "donations": {
       "title": "7. Voluntary donations",
-      "body": "The support page may list details for voluntary transfers to support MyPlace development.\n\nA donation is voluntary and is not payment for a service, subscription, or product. It does not grant special rights in the app. Donations are non-refundable unless otherwise agreed in writing with the operator."
+      "body": "MyPlace does not sell subscriptions. On the support page we may list bank card or other details for voluntary donations to support hosting, development, and community support.\n\nA donation is voluntary and is not payment for a service, subscription, or product. It does not grant special rights, premium features, or priority in the app. Donations are non-refundable unless otherwise agreed in writing with the operator."
     },
     "disclaimer": {
       "title": "8. Limitation of liability",

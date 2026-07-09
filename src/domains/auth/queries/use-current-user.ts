@@ -19,12 +19,12 @@ export function useCurrentUser() {
 
   const cachedMe = normalizeAuthMeCache(query.data);
   const hasQueryData = cachedMe !== undefined;
-  const hasSignedInSnapshot = hydratedFromServer && snapshot?.user != null;
-  const hasKnownSession = hasQueryData || hasSignedInSnapshot;
+  const hasServerSnapshot = hydratedFromServer;
+  const hasKnownSession = hasQueryData || hasServerSnapshot;
   const data: PublicUser | null | undefined = hasQueryData
     ? cachedMe.user
-    : hasSignedInSnapshot
-      ? snapshot?.user
+    : hasServerSnapshot
+      ? snapshot?.user ?? null
       : undefined;
   const needsPrivacyConsent = hasQueryData
     ? cachedMe.needsPrivacyConsent

@@ -15,8 +15,8 @@ import {
 } from "@/domains/chat/schemas";
 import { listMessages, sendMessage } from "@/domains/chat/server";
 import { MAX_CONVERSATION_IMAGE_BYTES } from "@/domains/chat/image-constants";
+import { assertImageAllowed } from "@/shared/lib/moderation/assert-image";
 import {
-  assertImageAllowed,
   assertTextAllowed,
   contentModerationErrorResponse,
 } from "@/shared/lib/moderation";

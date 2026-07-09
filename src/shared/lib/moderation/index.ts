@@ -83,11 +83,6 @@ export type ModerationTextField = {
   readonly text: string | null | undefined;
 };
 
-type ModerationImageInput = {
-  readonly buffer: Buffer;
-  readonly mime: string;
-};
-
 type OpenAIModerationCheckResult = {
   readonly flagged: boolean;
   readonly categories: readonly string[];
@@ -417,29 +412,4 @@ export async function assertTextAllowed(input: {
   }
 }
 
-export async function assertImageAllowed(input: {
-  readonly image: ModerationImageInput;
-  readonly surface: ContentModerationSurface;
-}): Promise<void> {
-  if (!isModerationEnabled()) return;
-
-  try {
-    const { classifyImageBuffer } = await import("./nsfw-image");
-    const result = await classifyImageBuffer(input.image.buffer);
-    if (result.flagged) {
-      throw new ContentModerationError({
-        reason: "provider-flagged",
-        surface: input.surface,
-        categories: result.categories,
-      });
-    }
-  } catch (error) {
-    if (error instanceof ContentModerationError) throw error;
-    console.error(
-      "[moderation] Image moderation provider failed:",
-      error instanceof Error ? error.message : error,
-    );
-    throw new ContentModerationUnavailableError(input.surface);
-  }
-}
 

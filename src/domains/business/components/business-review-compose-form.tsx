@@ -36,7 +36,6 @@ export type BusinessReviewComposeFormProps = {
   idPrefix?: string;
   /** Signed-in display name — hides the optional anonymous name field. */
   authorDisplayName?: string;
-  showHeading?: boolean;
 };
 
 export function BusinessReviewComposeForm({
@@ -47,7 +46,6 @@ export function BusinessReviewComposeForm({
   compact = false,
   idPrefix = "review",
   authorDisplayName,
-  showHeading = false,
 }: BusinessReviewComposeFormProps) {
   const t = useTranslations("business.reviews");
   const submitMutation = useSubmitBusinessReview(
@@ -225,11 +223,6 @@ export function BusinessReviewComposeForm({
         }}
         className="space-y-2"
       >
-        {showHeading ? (
-          <p className="text-xs font-semibold text-brand-text min-[375px]:text-sm">
-            {t("writeTitle")}
-          </p>
-        ) : null}
         <input
           id={imageInputId}
           ref={fileInputRef}
