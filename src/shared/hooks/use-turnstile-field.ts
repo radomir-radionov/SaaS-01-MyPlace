@@ -6,7 +6,10 @@ import {
   TurnstileWidget,
   type TurnstileWidgetHandle,
 } from "@/shared/components/turnstile-widget";
-import { isTurnstileClientEnabled } from "@/shared/lib/abuse/turnstile-client";
+import {
+  hasHumanSessionUiCookie,
+  shouldShowTurnstileWidget,
+} from "@/shared/lib/abuse/turnstile-client";
 
 export type TurnstileAction =
   | "sign-in"
@@ -18,12 +21,19 @@ type TurnstileWidgetProps = React.ComponentProps<typeof TurnstileWidget>;
 
 /**
  * Shared Turnstile token state for protected forms.
- * Forms keep their own i18n toast for the missing-token case.
+ * Shows the widget only when this browser has not already passed recently
+ * (once per ~12h session / IP via server cookies).
  */
 export function useTurnstileField(action: TurnstileAction) {
   const [token, setToken] = React.useState<string | null>(null);
+  const [showWidget, setShowWidget] = React.useState(false);
   const ref = React.useRef<TurnstileWidgetHandle>(null);
-  const required = isTurnstileClientEnabled();
+
+  React.useEffect(() => {
+    setShowWidget(shouldShowTurnstileWidget());
+  }, []);
+
+  const required = showWidget;
   const blocked = required && !token;
 
   function reset() {
@@ -31,7 +41,12 @@ export function useTurnstileField(action: TurnstileAction) {
   }
 
   function ensureReady(onMissing: () => void): boolean {
-    if (required && !token) {
+    // Re-check cookie in case another tab just verified.
+    if (!shouldShowTurnstileWidget()) {
+      setShowWidget(false);
+      return true;
+    }
+    if (!token) {
       onMissing();
       return false;
     }
@@ -39,6 +54,7 @@ export function useTurnstileField(action: TurnstileAction) {
   }
 
   function tokenFields(): { turnstileToken?: string } {
+    if (hasHumanSessionUiCookie() && !token) return {};
     return token ? { turnstileToken: token } : {};
   }
 
@@ -54,6 +70,7 @@ export function useTurnstileField(action: TurnstileAction) {
     token,
     required,
     blocked,
+    showWidget,
     reset,
     ensureReady,
     tokenFields,

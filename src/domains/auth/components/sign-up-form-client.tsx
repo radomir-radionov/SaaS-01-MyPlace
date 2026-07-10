@@ -241,7 +241,9 @@ export function SignUpFormClient({ nextHref, formToken }: SignUpFormClientProps)
           disabled={isSubmitting || isGoogleLoading}
         />
 
-        <TurnstileWidget {...turnstile.widgetProps} />
+        {turnstile.showWidget ? (
+          <TurnstileWidget {...turnstile.widgetProps} />
+        ) : null}
 
         <Button
           type="submit"

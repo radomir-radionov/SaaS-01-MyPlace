@@ -83,7 +83,9 @@ export function ForgotPasswordFormClient() {
               required
             />
           </div>
-          <TurnstileWidget {...turnstile.widgetProps} />
+          {turnstile.showWidget ? (
+            <TurnstileWidget {...turnstile.widgetProps} />
+          ) : null}
           <Button
             type="submit"
             className="w-full"

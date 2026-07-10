@@ -1,11 +1,22 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+const cookieGet = vi.fn();
+const cookieSet = vi.fn();
+
+vi.mock("next/headers", () => ({
+  cookies: async () => ({
+    get: cookieGet,
+    set: cookieSet,
+  }),
+}));
+
 import {
   TURNSTILE_FAILED_ERROR,
   TURNSTILE_NOT_CONFIGURED_ERROR,
   assertTurnstileToken,
   shouldEnforceTurnstile,
 } from "@/shared/lib/abuse/turnstile";
+import { createHumanSessionToken } from "@/shared/lib/abuse/human-session";
 
 describe("turnstile", () => {
   const fetchMock = vi.fn();
@@ -13,6 +24,7 @@ describe("turnstile", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubGlobal("fetch", fetchMock);
+    cookieGet.mockReturnValue(undefined);
   });
 
   afterEach(() => {
@@ -86,7 +98,26 @@ describe("turnstile", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  test("accepts valid siteverify success", async () => {
+  test("skips siteverify when a valid human-session cookie exists", async () => {
+    vi.stubEnv("TURNSTILE_ENABLED", "true");
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "test-secret");
+    cookieGet.mockReturnValue({
+      value: createHumanSessionToken("203.0.113.10"),
+    });
+
+    await expect(
+      assertTurnstileToken(
+        new Request("https://myplace.test/api/auth/sign-in-password", {
+          method: "POST",
+          headers: { "x-forwarded-for": "203.0.113.10" },
+        }),
+        undefined,
+      ),
+    ).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("accepts valid siteverify success and marks human session", async () => {
     vi.stubEnv("TURNSTILE_ENABLED", "true");
     vi.stubEnv("TURNSTILE_SECRET_KEY", "test-secret");
     fetchMock.mockResolvedValue(
@@ -103,6 +134,7 @@ describe("turnstile", () => {
 
     expect(response).toBeNull();
     expect(fetchMock).toHaveBeenCalledOnce();
+    expect(cookieSet).toHaveBeenCalled();
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
     expect(JSON.parse(String(init.body))).toMatchObject({
       secret: "test-secret",
