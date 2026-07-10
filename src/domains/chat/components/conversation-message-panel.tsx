@@ -38,7 +38,7 @@ import { useSendConversationMessage } from "@/domains/chat/mutations";
 import type { ConversationMessage } from "@/domains/chat/schemas";
 import { ApiError } from "@/domains/chat/queries/api-client";
 import { ConversationImageLightbox } from "@/domains/chat/components/conversation-image-lightbox";
-import { ReportMessageButton } from "@/domains/marketing/components/report-message-button";
+import { isMessageReadByPeer } from "@/domains/chat/lib/is-message-read-by-peer";
 import { ReportUserButton } from "@/domains/marketing/components/report-user-button";
 import {
   extForConversationImageMime,
@@ -52,13 +52,6 @@ function formatMessageTime(iso: string, locale: string): string {
     hour: "2-digit",
     minute: "2-digit",
   }).format(new Date(iso));
-}
-
-function isMessageReadByPeer(
-  message: ConversationMessage,
-  peerLastReadMessageId: number | null | undefined,
-): boolean {
-  return peerLastReadMessageId != null && message.id <= peerLastReadMessageId;
 }
 
 type MessageMetaProps = Readonly<{
@@ -88,7 +81,7 @@ function MessageMeta({
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1 text-xs leading-none",
+        "inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs leading-none",
         className,
       )}
     >
@@ -135,17 +128,29 @@ function MessageBubble({
   const hasText = message.body.trim().length > 0;
   const metaClassName = "text-muted-foreground";
 
+  const meta = (
+    <MessageMeta
+      message={message}
+      isOwn={isOwn}
+      isRead={isRead}
+      locale={locale}
+      sentLabel={sentLabel}
+      readLabel={readLabel}
+      className={metaClassName}
+    />
+  );
+
   return (
     <div
       className={cn(
-        "min-w-[180px] overflow-hidden rounded-2xl text-sm",
+        "w-fit overflow-hidden rounded-2xl text-sm",
         hasImage
           ? "max-w-[min(100%,220px)] sm:max-w-[min(100%,240px)]"
-          : "max-w-[92%] sm:max-w-[85%]",
+          : "min-w-[7.5rem] max-w-[min(100%,92%)] sm:max-w-[min(100%,85%)]",
         isOwn
           ? "border border-border/70 bg-background text-foreground shadow-sm"
           : "bg-muted text-foreground",
-        hasImage ? "p-1" : "px-3 py-2 sm:px-3.5",
+        hasImage ? "p-1" : "px-3 py-1.5 sm:px-3.5",
       )}
     >
       {hasImage ? (
@@ -171,28 +176,31 @@ function MessageBubble({
         </button>
       ) : null}
 
-      <div
-        className={cn(
-          "flex flex-wrap items-end gap-x-2 gap-y-0.5",
-          hasImage && "px-2 pb-2 pt-1",
-          hasImage && !hasText && "justify-end",
-        )}
-      >
-        {hasText ? (
-          <p className="min-w-[3rem] flex-1 whitespace-pre-wrap break-words">
+      {hasText ? (
+        <div className={cn("relative", hasImage && "px-2 pb-1.5 pt-1")}>
+          <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
             {message.body}
+            {/* Reserves last-line space so absolute meta never overlaps text. */}
+            <span
+              aria-hidden
+              className={cn(
+                "inline-block align-bottom",
+                isOwn ? "w-[4.75rem]" : "w-[3.25rem]",
+              )}
+            />
           </p>
-        ) : null}
-        <MessageMeta
-          message={message}
-          isOwn={isOwn}
-          isRead={isRead}
-          locale={locale}
-          sentLabel={sentLabel}
-          readLabel={readLabel}
-          className={cn((hasText || !hasImage) && "ml-auto", metaClassName)}
-        />
-      </div>
+          <span className="absolute bottom-0 right-0 leading-none">{meta}</span>
+        </div>
+      ) : (
+        <div
+          className={cn(
+            "flex justify-end",
+            hasImage ? "px-2 pb-1.5 pt-1" : undefined,
+          )}
+        >
+          {meta}
+        </div>
+      )}
     </div>
   );
 }
@@ -291,7 +299,10 @@ export function ConversationMessagePanel({
     if (!thread || isLoading || latestMessage == null || latestMessageId == null) {
       return;
     }
-    if (lastSyncedReadRef.current === latestMessageId) return;
+    // Re-ack when a stale conversations poll flips hasUnread back on.
+    if (lastSyncedReadRef.current === latestMessageId && !thread.hasUnread) {
+      return;
+    }
     lastSyncedReadRef.current = latestMessageId;
     acknowledgeConversationRead(queryClient, thread.id, latestMessage);
     syncConversationFromMessage(
@@ -524,13 +535,6 @@ export function ConversationMessagePanel({
                       onImageClick={setLightboxImageUrl}
                     />
                   </div>
-                  {!isOwn && thread ? (
-                    <ReportMessageButton
-                      conversationId={thread.id}
-                      messageId={message.id}
-                      className="px-1"
-                    />
-                  ) : null}
                 </li>
               );
             })}

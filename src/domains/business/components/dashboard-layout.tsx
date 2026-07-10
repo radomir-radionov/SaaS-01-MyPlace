@@ -51,7 +51,6 @@ import {
 } from "lucide-react";
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
 import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
-import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
 import { usePruneStaleFollows } from "@/domains/business/hooks/use-prune-stale-follows";
 import {
   Sheet,
@@ -168,7 +167,6 @@ function browseShellNavSections(
     showNavCounts: boolean;
     followCount: number;
     favoritesCount: number;
-    requestCount: number;
     unreadMessagesCount: number;
   }>,
 ): DashboardNavSection[] {
@@ -195,18 +193,18 @@ function browseShellNavSections(
   }
 
   if (options.showRequestsNav) {
-    const hasUnreadMessages = options.unreadMessagesCount > 0;
+    // Only unread chats — not the saved-request item count (that looked like a
+    // notification while /requests was active).
+    const unreadMessagesCount = navBadgeCount(
+      options.unreadMessagesCount,
+      options.showNavCounts,
+    );
     items.push({
       href: "/requests",
       label: t("layout.requests"),
       icon: ClipboardList,
-      badgeCount: hasUnreadMessages
-        ? undefined
-        : navBadgeCount(options.requestCount, options.showNavCounts),
-      badgeIncrement: hasUnreadMessages
-        ? navBadgeCount(options.unreadMessagesCount, options.showNavCounts)
-        : undefined,
-      badgeAttention: hasUnreadMessages,
+      badgeCount: unreadMessagesCount,
+      badgeAttention: unreadMessagesCount != null,
     });
   }
 
@@ -344,7 +342,7 @@ function DashboardNavItem({
                 <span
                   className={cn(
                     "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums",
-                    item.badgeIncrement == null && isActive
+                    item.badgeAttention
                       ? sidebarUnreadBadgeClassName
                       : "bg-muted text-muted-foreground",
                   )}
@@ -418,7 +416,6 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const { data: user, isLoading: sessionLoading } = useCurrentUser();
   const { followedSlugs } = useBusinessFollows();
   const { itemKeys: favoriteItemKeys } = useClientFavorites();
-  const { itemKeys: requestItemKeys } = useClientRequests();
   const showOwnerMyPage = hasOwnerNavAccess(user);
   const showOwnerOverview = canAccessOwnerOverview(user);
   const isBrowseShell = user == null || isBrowseShellUser(user);
@@ -470,12 +467,6 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   );
   const unreadMessagesCount = countUnreadConversations(conversationThreads);
   const showMobileUnreadHint = unreadMessagesCount > 0 && showRequestsNav;
-  const activeRequestCount = useMemo(() => {
-    const ownerConversationCount =
-      conversationThreads?.filter((thread) => thread.ownerUserId === user?.id)
-        .length ?? 0;
-    return Math.max(requestItemKeys.length, ownerConversationCount);
-  }, [conversationThreads, requestItemKeys.length, user?.id]);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   useEffect(() => {
@@ -537,7 +528,6 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
       showNavCounts: !sidebarCollapsed && user != null && !sessionLoading,
       followCount: followedSlugs.length,
       favoritesCount: favoriteItemKeys.length,
-      requestCount: activeRequestCount,
       unreadMessagesCount,
     };
 
@@ -620,7 +610,6 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     sidebarCollapsed,
     followedSlugs.length,
     favoriteItemKeys.length,
-    activeRequestCount,
     unreadMessagesCount,
     user,
     sessionLoading,

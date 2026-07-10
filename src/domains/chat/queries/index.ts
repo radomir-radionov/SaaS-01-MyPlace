@@ -42,6 +42,44 @@ export function pickLatestThreadForBusiness(
   return sortThreadsByRecency(matches)[0] ?? null;
 }
 
+/**
+ * Client-side read watermarks so a stale GET /conversations poll cannot
+ * resurrect hasUnread after the open thread was already acknowledged.
+ */
+const locallyAcknowledgedReadMessageIds = new Map<string, number>();
+
+export function rememberConversationReadAcknowledgement(
+  conversationId: string,
+  messageId: number,
+): void {
+  // Optimistic send uses negative ids — ignore those watermarks.
+  if (messageId <= 0) return;
+  const previous = locallyAcknowledgedReadMessageIds.get(conversationId);
+  if (previous != null && previous >= messageId) return;
+  locallyAcknowledgedReadMessageIds.set(conversationId, messageId);
+}
+
+export function clearLocalConversationReadAcknowledgements(): void {
+  locallyAcknowledgedReadMessageIds.clear();
+}
+
+export function applyLocalConversationReadState(
+  threads: ConversationThread[],
+): ConversationThread[] {
+  if (locallyAcknowledgedReadMessageIds.size === 0) return threads;
+  let changed = false;
+  const next = threads.map((thread) => {
+    if (!thread.hasUnread) return thread;
+    const ackedId = locallyAcknowledgedReadMessageIds.get(thread.id);
+    if (ackedId == null) return thread;
+    const lastId = thread.lastMessage?.id;
+    if (lastId == null || lastId > ackedId) return thread;
+    changed = true;
+    return { ...thread, hasUnread: false };
+  });
+  return changed ? next : threads;
+}
+
 export function syncConversationFromMessage(
   queryClient: QueryClient,
   conversationId: string,
@@ -51,6 +89,10 @@ export function syncConversationFromMessage(
 ): void {
   const isFromViewer =
     viewerUserId != null && message.senderUserId === viewerUserId;
+  const markRead = options?.markRead === true || isFromViewer;
+  if (markRead) {
+    rememberConversationReadAcknowledgement(conversationId, message.id);
+  }
 
   queryClient.setQueryData<ConversationThread[]>(["conversations"], (old) => {
     if (!old) return old;
@@ -66,7 +108,7 @@ export function syncConversationFromMessage(
           senderUserId: message.senderUserId,
           createdAt: message.createdAt,
         },
-        hasUnread: options?.markRead ? false : isFromViewer ? false : true,
+        hasUnread: markRead ? false : true,
       };
     });
     return sortThreadsByRecency(updated);
@@ -100,7 +142,10 @@ export function useConversations(
 ) {
   return useQuery({
     queryKey: ["conversations"],
-    queryFn: () => fetchAPI<ConversationThread[]>("/conversations"),
+    queryFn: async () => {
+      const threads = await fetchAPI<ConversationThread[]>("/conversations");
+      return applyLocalConversationReadState(threads);
+    },
     enabled,
     staleTime: 2_000,
     refetchInterval: options?.refetchInterval ?? false,
@@ -179,6 +224,9 @@ export function markConversationReadInCache(
   conversationId: string,
   latestMessage?: ConversationMessage | null,
 ): void {
+  if (latestMessage != null) {
+    rememberConversationReadAcknowledgement(conversationId, latestMessage.id);
+  }
   queryClient.setQueryData<ConversationThread[]>(["conversations"], (old) => {
     if (!old) return old;
     return old.map((row) => {
