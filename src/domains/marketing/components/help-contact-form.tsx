@@ -12,10 +12,15 @@ import {
   useSubmitSupportContact,
   validateSupportContactFiles,
 } from "@/domains/marketing/mutations/use-submit-support-contact";
+import {
+  TurnstileWidget,
+  type TurnstileWidgetHandle,
+} from "@/shared/components/turnstile-widget";
 import { Button } from "@/shared/components/ui/button";
 import { Label } from "@/shared/components/ui/label";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Textarea } from "@/shared/components/ui/textarea";
+import { isTurnstileClientEnabled } from "@/shared/lib/abuse/turnstile-client";
 import { cn } from "@/shared/lib/utils";
 
 function formatFileBytes(bytes: number): string {
@@ -30,9 +35,12 @@ export function HelpContactForm() {
   const { data: user, isSessionLoading } = useCurrentUser();
   const submitMutation = useSubmitSupportContact();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const turnstileRef = useRef<TurnstileWidgetHandle>(null);
+  const turnstileRequired = isTurnstileClientEnabled();
 
   const [message, setMessage] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
 
   const accountEmail = user?.email?.trim() ?? "";
 
@@ -100,20 +108,28 @@ export function HelpContactForm() {
       return;
     }
 
+    if (turnstileRequired && !turnstileToken) {
+      toast.error(t("turnstileRequired"));
+      return;
+    }
+
     submitMutation.mutate(
       {
         message: trimmedMessage,
         locale,
         files: attachedFiles.length > 0 ? attachedFiles : undefined,
+        ...(turnstileToken ? { turnstileToken } : {}),
       },
       {
         onSuccess: () => {
           setMessage("");
           setAttachedFiles([]);
+          turnstileRef.current?.reset();
           if (fileInputRef.current) fileInputRef.current.value = "";
           toast.success(t("submitSuccess"));
         },
         onError: (err) => {
+          turnstileRef.current?.reset();
           toast.error(
             err instanceof Error ? err.message : t("submitError"),
           );
@@ -161,6 +177,7 @@ export function HelpContactForm() {
   const messageId = "help-contact-message";
   const attachmentsInputId = "help-contact-attachments-input";
   const hasMessage = message.trim().length > 0;
+  const turnstileBlocked = turnstileRequired && !turnstileToken;
 
   return (
     <form onSubmit={handleSubmit} className="mx-auto max-w-lg space-y-4">
@@ -246,10 +263,16 @@ export function HelpContactForm() {
         ) : null}
       </div>
 
+      <TurnstileWidget
+        ref={turnstileRef}
+        action="contact"
+        onTokenChange={setTurnstileToken}
+      />
+
       <Button
         type="submit"
         variant={hasMessage ? "gradient" : "outline"}
-        disabled={!hasMessage || submitMutation.isPending}
+        disabled={!hasMessage || submitMutation.isPending || turnstileBlocked}
         className={cn(
           "relative overflow-hidden font-semibold",
           !hasMessage && "contact-submit-btn-idle",

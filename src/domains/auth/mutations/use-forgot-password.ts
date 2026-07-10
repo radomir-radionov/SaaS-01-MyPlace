@@ -4,7 +4,11 @@ import { useMutation } from "@tanstack/react-query";
 
 export function useForgotPassword() {
   return useMutation({
-    mutationFn: async (input: { email: string; locale: string }) => {
+    mutationFn: async (input: {
+      email: string;
+      locale: string;
+      turnstileToken?: string;
+    }) => {
       const res = await fetch("/api/auth/forgot-password", {
         method: "POST",
         credentials: "include",

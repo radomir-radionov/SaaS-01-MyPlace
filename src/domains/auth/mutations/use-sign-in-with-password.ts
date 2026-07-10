@@ -10,7 +10,11 @@ import type { PublicUser } from "@/domains/auth/types/public-user";
 export function useSignInWithPassword() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { email: string; password: string }) => {
+    mutationFn: async (input: {
+      email: string;
+      password: string;
+      turnstileToken?: string;
+    }) => {
       const res = await fetch("/api/auth/sign-in-password", {
         method: "POST",
         credentials: "include",

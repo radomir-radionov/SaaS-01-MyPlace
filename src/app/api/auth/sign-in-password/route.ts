@@ -38,7 +38,10 @@ export async function POST(request: Request) {
     return Response.json({ error: AUTH_NOT_CONFIGURED }, { status: 503 });
   }
 
-  const abuseResponse = await enforceSignInAbuseGuards(request);
+  const abuseResponse = await enforceSignInAbuseGuards(
+    request,
+    parsed.data.turnstileToken,
+  );
   if (abuseResponse) {
     return abuseResponse;
   }

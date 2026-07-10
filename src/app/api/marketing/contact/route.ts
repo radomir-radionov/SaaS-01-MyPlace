@@ -19,6 +19,7 @@ import {
   uploadSupportContactFiles,
   type SupportContactValidatedFile,
 } from "@/domains/marketing/server/support-contact-upload";
+import { assertTurnstileToken } from "@/shared/lib/abuse/turnstile";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
 import {
   INVALID_ATTACHMENT_BYTES_ERROR,
@@ -71,16 +72,22 @@ async function parseMultipartContact(request: Request): Promise<
 
   const messageField = formData.get("message");
   const localeField = formData.get("locale");
+  const turnstileField = formData.get("turnstileToken");
 
   const message = typeof messageField === "string" ? messageField : "";
   const locale =
     typeof localeField === "string" && localeField.trim().length > 0
       ? localeField.trim().slice(0, 8)
       : undefined;
+  const turnstileToken =
+    typeof turnstileField === "string" && turnstileField.trim().length > 0
+      ? turnstileField.trim()
+      : undefined;
 
   const parsed = supportContactSubmitSchema.safeParse({
     message,
     ...(locale !== undefined ? { locale } : {}),
+    ...(turnstileToken !== undefined ? { turnstileToken } : {}),
   });
 
   if (!parsed.success) {
@@ -255,6 +262,13 @@ export async function POST(request: Request) {
   if (contentType.includes("multipart/form-data")) {
     const parsed = await parseMultipartContact(request);
     if (parsed instanceof Response) return parsed;
+
+    const turnstileResponse = await assertTurnstileToken(
+      request,
+      parsed.fields.turnstileToken,
+    );
+    if (turnstileResponse) return turnstileResponse;
+
     return persistContact(
       { ...parsed.fields, email: accountEmail },
       parsed.files,
@@ -264,6 +278,12 @@ export async function POST(request: Request) {
 
   const fields = await parseJsonContact(request);
   if (fields instanceof Response) return fields;
+
+  const turnstileResponse = await assertTurnstileToken(
+    request,
+    fields.turnstileToken,
+  );
+  if (turnstileResponse) return turnstileResponse;
 
   return persistContact({ ...fields, email: accountEmail }, [], userId);
 }

@@ -14,10 +14,15 @@ import { GoogleSignInButton } from "@/domains/auth/components/google-sign-in-but
 import { PasswordInput } from "@/domains/auth/components/password-input";
 import { useSignInWithGoogle } from "@/domains/auth/mutations/use-sign-in-with-google";
 import { useSignInWithPassword } from "@/domains/auth/mutations/use-sign-in-with-password";
+import {
+  TurnstileWidget,
+  type TurnstileWidgetHandle,
+} from "@/shared/components/turnstile-widget";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Link, useRouter } from "@/shared/i18n/navigation";
+import { isTurnstileClientEnabled } from "@/shared/lib/abuse/turnstile-client";
 
 type SignInFormClientProps = Readonly<{
   authError: boolean;
@@ -32,6 +37,11 @@ export function SignInFormClient({
     email: "",
     password: "",
   });
+  const [turnstileToken, setTurnstileToken] = React.useState<string | null>(
+    null,
+  );
+  const turnstileRef = React.useRef<TurnstileWidgetHandle>(null);
+  const turnstileRequired = isTurnstileClientEnabled();
   const t = useTranslations("Auth");
   const locale = useLocale();
   const router = useRouter();
@@ -49,14 +59,25 @@ export function SignInFormClient({
 
   function handleEmailSignIn(e: React.FormEvent) {
     e.preventDefault();
+    if (turnstileRequired && !turnstileToken) {
+      toast.error(t("turnstileRequired"));
+      return;
+    }
     signInMutation.mutate(
-      { email: credentials.email.trim(), password: credentials.password },
+      {
+        email: credentials.email.trim(),
+        password: credentials.password,
+        ...(turnstileToken ? { turnstileToken } : {}),
+      },
       {
         onSuccess: () => {
           router.replace(nextHref);
         },
         onError: (err) => {
-          toast.error(err instanceof Error ? err.message : t("authErrorGeneric"));
+          turnstileRef.current?.reset();
+          toast.error(
+            err instanceof Error ? err.message : t("authErrorGeneric"),
+          );
         },
       },
     );
@@ -67,7 +88,9 @@ export function SignInFormClient({
       { locale, next: nextHref === "/" ? undefined : nextHref },
       {
         onError: (err) => {
-          toast.error(err instanceof Error ? err.message : t("authErrorGeneric"));
+          toast.error(
+            err instanceof Error ? err.message : t("authErrorGeneric"),
+          );
         },
       },
     );
@@ -75,6 +98,7 @@ export function SignInFormClient({
 
   const isSubmitting = signInMutation.isPending;
   const isGoogleLoading = googleMutation.isPending;
+  const turnstileBlocked = turnstileRequired && !turnstileToken;
 
   return (
     <AuthFormShell
@@ -130,7 +154,16 @@ export function SignInFormClient({
             required
           />
         </div>
-        <Button type="submit" className="w-full" disabled={isSubmitting || isGoogleLoading}>
+        <TurnstileWidget
+          ref={turnstileRef}
+          action="sign-in"
+          onTokenChange={setTurnstileToken}
+        />
+        <Button
+          type="submit"
+          className="w-full"
+          disabled={isSubmitting || isGoogleLoading || turnstileBlocked}
+        >
           {isSubmitting ? t("signingIn") : t("signIn")}
         </Button>
       </form>

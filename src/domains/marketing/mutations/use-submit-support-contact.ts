@@ -40,6 +40,9 @@ export function useSubmitSupportContact() {
         if (input.locale != null && input.locale !== "") {
           form.set("locale", input.locale);
         }
+        if (input.turnstileToken) {
+          form.set("turnstileToken", input.turnstileToken);
+        }
         for (const f of fileList) {
           form.append("files", f);
         }
@@ -66,6 +69,9 @@ export function useSubmitSupportContact() {
           message: input.message,
           ...(input.locale != null && input.locale !== ""
             ? { locale: input.locale }
+            : {}),
+          ...(input.turnstileToken
+            ? { turnstileToken: input.turnstileToken }
             : {}),
         }),
       });

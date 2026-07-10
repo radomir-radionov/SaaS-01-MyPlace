@@ -29,9 +29,13 @@ export async function POST(request: Request) {
     );
   }
 
-  const { email, locale } = parsed.data;
+  const { email, locale, turnstileToken } = parsed.data;
 
-  const abuseResponse = await enforceForgotPasswordAbuseGuards(request, email);
+  const abuseResponse = await enforceForgotPasswordAbuseGuards(
+    request,
+    email,
+    turnstileToken,
+  );
   if (abuseResponse) {
     return abuseResponse;
   }

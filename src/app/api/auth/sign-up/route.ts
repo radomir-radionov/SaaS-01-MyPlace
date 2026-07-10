@@ -44,6 +44,7 @@ export async function POST(request: Request) {
     email: parsed.data.email,
     companyWebsite: parsed.data.companyWebsite,
     formToken: parsed.data.formToken,
+    turnstileToken: parsed.data.turnstileToken,
   });
   if (abuseResponse) {
     return abuseResponse;

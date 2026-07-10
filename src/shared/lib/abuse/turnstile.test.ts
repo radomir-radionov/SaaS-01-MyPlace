@@ -1,0 +1,120 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+
+import {
+  TURNSTILE_FAILED_ERROR,
+  TURNSTILE_NOT_CONFIGURED_ERROR,
+  assertTurnstileToken,
+  shouldEnforceTurnstile,
+} from "@/shared/lib/abuse/turnstile";
+
+describe("turnstile", () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubGlobal("fetch", fetchMock);
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  test("skips when TURNSTILE_ENABLED=false", async () => {
+    vi.stubEnv("TURNSTILE_ENABLED", "false");
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "secret");
+
+    expect(shouldEnforceTurnstile()).toBe(false);
+    await expect(
+      assertTurnstileToken(
+        new Request("https://myplace.test/api/auth/sign-in-password", {
+          method: "POST",
+        }),
+        undefined,
+      ),
+    ).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("fails closed in production without secret", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "");
+
+    const response = await assertTurnstileToken(
+      new Request("https://myplace.test/api/auth/sign-up", { method: "POST" }),
+      "token",
+    );
+
+    expect(response?.status).toBe(503);
+    await expect(response?.json()).resolves.toEqual({
+      error: TURNSTILE_NOT_CONFIGURED_ERROR,
+    });
+  });
+
+  test("rejects missing token when secret is set", async () => {
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "test-secret");
+
+    const response = await assertTurnstileToken(
+      new Request("https://myplace.test/api/auth/sign-in-password", {
+        method: "POST",
+        headers: { "x-forwarded-for": "203.0.113.10" },
+      }),
+      "   ",
+    );
+
+    expect(response?.status).toBe(400);
+    await expect(response?.json()).resolves.toEqual({
+      error: TURNSTILE_FAILED_ERROR,
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  test("accepts valid siteverify success", async () => {
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "test-secret");
+    fetchMock.mockResolvedValue(
+      new Response(JSON.stringify({ success: true }), { status: 200 }),
+    );
+
+    const response = await assertTurnstileToken(
+      new Request("https://myplace.test/api/auth/sign-in-password", {
+        method: "POST",
+        headers: { "x-forwarded-for": "203.0.113.10" },
+      }),
+      "valid-token",
+    );
+
+    expect(response).toBeNull();
+    expect(fetchMock).toHaveBeenCalledOnce();
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(JSON.parse(String(init.body))).toMatchObject({
+      secret: "test-secret",
+      response: "valid-token",
+      remoteip: "203.0.113.10",
+    });
+  });
+
+  test("rejects siteverify failure", async () => {
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "test-secret");
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          success: false,
+          "error-codes": ["timeout-or-duplicate"],
+        }),
+        { status: 200 },
+      ),
+    );
+
+    const response = await assertTurnstileToken(
+      new Request("https://myplace.test/api/auth/forgot-password", {
+        method: "POST",
+      }),
+      "stale-token",
+    );
+
+    expect(response?.status).toBe(400);
+    await expect(response?.json()).resolves.toEqual({
+      error: TURNSTILE_FAILED_ERROR,
+    });
+  });
+});
