@@ -140,4 +140,62 @@ describe("GET/PATCH /api/marketing/support-messages/[id]", () => {
     );
     expect(response.status).toBe(400);
   });
+
+  test("returns 401 without session on GET by id", async () => {
+    mocks.getSessionUser.mockResolvedValue(null);
+    const response = await GET_ONE(
+      nextJsonRequest("/api/marketing/support-messages/7", "GET"),
+      { params: Promise.resolve({ id: "7" }) },
+    );
+    expect(response.status).toBe(401);
+  });
+
+  test("returns 403 for non-platform-admin on PATCH", async () => {
+    mocks.getSessionUser.mockResolvedValue({
+      ...platformAdmin,
+      app_metadata: {},
+    });
+    const response = await PATCH(
+      nextJsonRequest("/api/marketing/support-messages/7", "PATCH"),
+      { params: Promise.resolve({ id: "7" }) },
+    );
+    expect(response.status).toBe(403);
+  });
+
+  test("rejects invalid id on PATCH", async () => {
+    const response = await PATCH(
+      nextJsonRequest("/api/marketing/support-messages/abc", "PATCH"),
+      { params: Promise.resolve({ id: "abc" }) },
+    );
+    expect(response.status).toBe(400);
+  });
+
+  test("returns 404 when mark-read finds nothing", async () => {
+    mocks.markSupportMessageRead.mockResolvedValue(null);
+    const response = await PATCH(
+      nextJsonRequest("/api/marketing/support-messages/99", "PATCH"),
+      { params: Promise.resolve({ id: "99" }) },
+    );
+    expect(response.status).toBe(404);
+  });
+
+  test("returns 503 when GET by id hits missing table", async () => {
+    mocks.getSupportMessageById.mockRejectedValue(
+      new Error("support_messages table is not available"),
+    );
+    const response = await GET_ONE(
+      nextJsonRequest("/api/marketing/support-messages/7", "GET"),
+      { params: Promise.resolve({ id: "7" }) },
+    );
+    expect(response.status).toBe(503);
+  });
+
+  test("returns 500 when PATCH throws unexpected error", async () => {
+    mocks.markSupportMessageRead.mockRejectedValue(new Error("db down"));
+    const response = await PATCH(
+      nextJsonRequest("/api/marketing/support-messages/7", "PATCH"),
+      { params: Promise.resolve({ id: "7" }) },
+    );
+    expect(response.status).toBe(500);
+  });
 });

@@ -18,7 +18,8 @@ export function meQueryOptions(
     retry: false,
     // Keep the last known user during background refetches (errors throw instead of nulling).
     placeholderData: (previousData) => previousData,
-    // Signed-in snapshots skip /me; guest snapshots still verify once (cookies may exist).
-    refetchOnMount: skipRemountRefetch ? false : true,
+    // Signed-in snapshots skip /me. Guest snapshots must always re-check: RSC can miss
+    // cookies (e.g. Cypress cy.request login) while staleTime would block refetchOnMount:true.
+    refetchOnMount: skipRemountRefetch ? false : "always",
   });
 }

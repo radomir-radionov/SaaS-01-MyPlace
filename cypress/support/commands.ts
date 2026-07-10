@@ -19,11 +19,18 @@ Cypress.Commands.add("loginWithRole", (role: AuthRole) => {
       return cy.wrap(false, { log: false });
     }
 
+    // Cloudflare Turnstile always-pass dummy token (works with test secret
+    // `1x0000000000000000000000000000000AA`). CI also sets TURNSTILE_ENABLED=false.
+    const turnstileToken = "XXXX.DUMMY.TOKEN.XXXX";
+
     return cy
       .request({
         method: "POST",
         url: "/api/auth/sign-in-password",
-        body: { email, password },
+        headers: {
+          Origin: Cypress.config("baseUrl") || "http://localhost:3000",
+        },
+        body: { email, password, turnstileToken },
         failOnStatusCode: false,
       })
       .then((response) => {
@@ -172,11 +179,15 @@ Cypress.Commands.add(
   },
 );
 
-/** Waits until the server session resolves to a signed-in user. */
+/** Waits until the server session is reflected in signed-in chrome. */
 Cypress.Commands.add("waitForAuthenticatedSession", () => {
   cy.request("/api/auth/me")
     .its("body.user")
     .should("not.be.null");
+  // Shell: profile link. Business ISR pages: guest Sign in CTA until /me resolves.
+  cy.get('a[href="/sign-in"], a[href^="/sign-in?"]', { timeout: 20_000 }).should(
+    "not.exist",
+  );
 });
 
 /** Sidebar / nav link by route (locale-agnostic). */
@@ -210,15 +221,7 @@ Cypress.Commands.add("waitForCatalogueConsumerActions", () => {
 
 /** First catalogue card request CTA on a loaded business page. */
 Cypress.Commands.add("clickFirstCatalogueRequest", () => {
-  cy.intercept("GET", /\/api\/businesses\/\d+$/).as("requestsBusiness");
-  cy.intercept(
-    "GET",
-    /\/api\/services\?businessId=\d+$/,
-  ).as("requestsServices");
-  cy.intercept(
-    "GET",
-    /\/api\/products\?businessId=\d+$/,
-  ).as("requestsProducts");
+  cy.intercept("GET", /\/api\/businesses\/\d+(?:\?.*)?$/).as("requestsBusiness");
 
   cy.waitForCatalogueConsumerActions();
   cy.get('[data-cy="catalog-request-btn"]')
@@ -232,8 +235,6 @@ Cypress.Commands.add("clickFirstCatalogueRequest", () => {
   cy.location("search", { timeout: 20_000 }).should("include", "item=");
 
   cy.wait("@requestsBusiness", { timeout: 20_000 });
-  cy.wait("@requestsServices", { timeout: 20_000 });
-  cy.wait("@requestsProducts", { timeout: 20_000 });
 });
 
 /** First catalogue card favorites toggle on a loaded business page. */

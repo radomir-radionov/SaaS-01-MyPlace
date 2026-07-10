@@ -36,6 +36,22 @@ describe("turnstile", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
+  test("skips in development even when a secret is set", async () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("TURNSTILE_SECRET_KEY", "secret");
+
+    expect(shouldEnforceTurnstile()).toBe(false);
+    await expect(
+      assertTurnstileToken(
+        new Request("https://myplace.test/api/auth/sign-in-password", {
+          method: "POST",
+        }),
+        undefined,
+      ),
+    ).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   test("fails closed in production without secret", async () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("TURNSTILE_SECRET_KEY", "");
@@ -51,7 +67,8 @@ describe("turnstile", () => {
     });
   });
 
-  test("rejects missing token when secret is set", async () => {
+  test("rejects missing token when enforcement is on", async () => {
+    vi.stubEnv("TURNSTILE_ENABLED", "true");
     vi.stubEnv("TURNSTILE_SECRET_KEY", "test-secret");
 
     const response = await assertTurnstileToken(
@@ -70,6 +87,7 @@ describe("turnstile", () => {
   });
 
   test("accepts valid siteverify success", async () => {
+    vi.stubEnv("TURNSTILE_ENABLED", "true");
     vi.stubEnv("TURNSTILE_SECRET_KEY", "test-secret");
     fetchMock.mockResolvedValue(
       new Response(JSON.stringify({ success: true }), { status: 200 }),
@@ -94,6 +112,7 @@ describe("turnstile", () => {
   });
 
   test("rejects siteverify failure", async () => {
+    vi.stubEnv("TURNSTILE_ENABLED", "true");
     vi.stubEnv("TURNSTILE_SECRET_KEY", "test-secret");
     fetchMock.mockResolvedValue(
       new Response(

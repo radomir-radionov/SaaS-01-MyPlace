@@ -14,14 +14,14 @@ type SiteverifyResponse = {
 };
 
 /**
- * Turnstile is enforced when a secret is configured.
- * Production fails closed if the secret is missing (unless explicitly disabled).
- * Local/E2E without keys skips verification so forms stay usable.
+ * Turnstile is enforced when explicitly enabled, or in production.
+ * Local/dev skips by default so Cypress and manual API calls stay usable even
+ * when widget keys are present for UI testing. Set TURNSTILE_ENABLED=true to
+ * exercise siteverify locally.
  */
 export function shouldEnforceTurnstile(): boolean {
   if (process.env.TURNSTILE_ENABLED === "false") return false;
   if (process.env.TURNSTILE_ENABLED === "true") return true;
-  if (process.env.TURNSTILE_SECRET_KEY?.trim()) return true;
   return process.env.NODE_ENV === "production";
 }
 
