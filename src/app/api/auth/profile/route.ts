@@ -15,7 +15,7 @@ import {
   updateAuthUserProfileMetadata,
 } from "@/domains/auth/server/profile-metadata";
 import { toPublicUser } from "@/domains/auth/server/public-user";
-import { ACCOUNT_KIND_USER_METADATA_KEY } from "@/domains/auth/server/user-profile-keys";
+import { ACCOUNT_KIND_USER_METADATA_KEY } from "@/domains/auth/profile-metadata-keys";
 import {
   getOrCreateUserProfile,
   readRoleFromUserMetadata,

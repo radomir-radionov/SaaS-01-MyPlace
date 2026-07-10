@@ -1,9 +1,8 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-const { revalidatePathMock, revalidateTagMock, getBusinessByIdMock } = vi.hoisted(() => ({
+const { revalidatePathMock, revalidateTagMock } = vi.hoisted(() => ({
   revalidatePathMock: vi.fn(),
   revalidateTagMock: vi.fn(),
-  getBusinessByIdMock: vi.fn(),
 }));
 
 vi.mock("next/cache", () => ({
@@ -11,14 +10,9 @@ vi.mock("next/cache", () => ({
   revalidateTag: revalidateTagMock,
 }));
 
-vi.mock("@/domains/business/server", () => ({
-  getBusinessById: getBusinessByIdMock,
-}));
-
 import {
   revalidateBusinessCatalogItemPage,
   revalidateBusinessPublicPages,
-  revalidateBusinessPublicPagesById,
   revalidateHomePages,
 } from "@/shared/lib/revalidation/public-catalog";
 
@@ -65,23 +59,5 @@ describe("public-catalog revalidation", () => {
     expect(paths).toContain("/business/demo-cafe/products/latte");
     expect(paths).toContain("/business/demo-cafe");
     expect(paths).not.toContain("/");
-  });
-
-  test("revalidateBusinessPublicPagesById resolves slug from business id", async () => {
-    getBusinessByIdMock.mockResolvedValue({ slug: "demo-cafe" });
-
-    await revalidateBusinessPublicPagesById(42, { includeHome: true });
-
-    expect(getBusinessByIdMock).toHaveBeenCalledWith(42);
-    expect(revalidatePathMock).toHaveBeenCalledWith("/business/demo-cafe");
-    expect(revalidatePathMock).toHaveBeenCalledWith("/");
-  });
-
-  test("revalidateBusinessPublicPagesById no-ops when business missing", async () => {
-    getBusinessByIdMock.mockResolvedValue(null);
-
-    await revalidateBusinessPublicPagesById(99);
-
-    expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 });

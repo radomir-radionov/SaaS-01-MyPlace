@@ -36,7 +36,7 @@ import {
 } from "@/domains/chat/queries";
 import { useSendConversationMessage } from "@/domains/chat/mutations";
 import type { ConversationMessage } from "@/domains/chat/schemas";
-import { ChatApiError } from "@/domains/chat/queries/api-client";
+import { ApiError } from "@/domains/chat/queries/api-client";
 import { ConversationImageLightbox } from "@/domains/chat/components/conversation-image-lightbox";
 import { ReportMessageButton } from "@/domains/marketing/components/report-message-button";
 import { ReportUserButton } from "@/domains/marketing/components/report-user-button";
@@ -319,7 +319,7 @@ export function ConversationMessagePanel({
   useEffect(() => {
     if (!thread || !isError) return;
     const isConversationMissing =
-      error instanceof ChatApiError && error.message === "Conversation not found";
+      error instanceof ApiError && error.message === "Conversation not found";
     if (!isConversationMissing) return;
 
     queryClient.setQueryData<ConversationThread[]>(["conversations"], (old) =>

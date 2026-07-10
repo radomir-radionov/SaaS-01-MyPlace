@@ -1,14 +1,13 @@
-import { z } from "zod";
+import { mapsReverseGeocodeQuerySchema } from "@/domains/business/schemas/maps";
 import { reverseGeocodeCoordinates } from "@/domains/business/server/maps-geocode";
-
-const querySchema = z.object({
-  lat: z.coerce.number().finite(),
-  lon: z.coerce.number().finite(),
-});
+import { enforceMapsGeocodeRateLimits } from "@/shared/lib/abuse/maps-abuse-guards";
 
 export async function GET(request: Request) {
+  const limited = await enforceMapsGeocodeRateLimits(request);
+  if (limited) return limited;
+
   const { searchParams } = new URL(request.url);
-  const parsed = querySchema.safeParse({
+  const parsed = mapsReverseGeocodeQuerySchema.safeParse({
     lat: searchParams.get("lat"),
     lon: searchParams.get("lon"),
   });

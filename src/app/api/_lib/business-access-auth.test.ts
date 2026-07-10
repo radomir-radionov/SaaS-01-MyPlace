@@ -29,7 +29,6 @@ vi.mock("@/domains/business/server/page-active", () => ({
 import {
   requireActiveSessionUser,
   requireBusinessAccess,
-  requireClientRole,
   requireOwnerRole,
   requireSessionUser,
   requireShopperRole,
@@ -71,27 +70,6 @@ describe("requireSessionUser", () => {
     mocks.getSessionUser.mockResolvedValue(sessionUser());
     const result = await requireSessionUser();
     expect(result).toEqual({ ok: true, userId: "user-1" });
-  });
-});
-
-describe("requireClientRole", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mocks.getSessionUser.mockResolvedValue(sessionUser());
-    mocks.readRoleFromUserMetadata.mockReturnValue("client");
-    mocks.getOrCreateUserProfile.mockResolvedValue(profile("client"));
-  });
-
-  test("allows client", async () => {
-    const result = await requireClientRole();
-    expect(result.ok).toBe(true);
-  });
-
-  test("forbids owner", async () => {
-    mocks.getOrCreateUserProfile.mockResolvedValue(profile("owner"));
-    const result = await requireClientRole();
-    expect(result.ok).toBe(false);
-    if (!result.ok) expect(result.response.status).toBe(403);
   });
 });
 
@@ -267,9 +245,8 @@ describe("requireBusinessAccess", () => {
     if (!result.ok) expect(result.response.status).toBe(401);
   });
 
-  test("requireClientRole and requireShopperRole return 401 without session", async () => {
+  test("requireShopperRole and requireOwnerRole return 401 without session", async () => {
     mocks.getSessionUser.mockResolvedValue(null);
-    expect((await requireClientRole()).ok).toBe(false);
     expect((await requireShopperRole()).ok).toBe(false);
     expect((await requireOwnerRole()).ok).toBe(false);
   });

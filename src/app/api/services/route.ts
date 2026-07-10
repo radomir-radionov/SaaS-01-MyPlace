@@ -1,6 +1,9 @@
 import { after } from "next/server";
 import { NextRequest } from "next/server";
-import { insertServiceSchema } from "@/domains/business/schemas";
+import {
+  catalogItemsByBusinessQuerySchema,
+  insertServiceSchema,
+} from "@/domains/business/schemas";
 import {
   createService,
   getServicesByBusinessId,
@@ -19,15 +22,9 @@ import {
 } from "@/shared/lib/moderation";
 import { z } from "zod";
 
-const servicesQuerySchema = z.object({
-  businessId: z.coerce.number().int().positive(),
-  limit: z.coerce.number().int().min(1).max(40).optional(),
-  offset: z.coerce.number().int().min(0).optional(),
-});
-
 export async function GET(request: NextRequest) {
   try {
-    const parsed = servicesQuerySchema.safeParse(
+    const parsed = catalogItemsByBusinessQuerySchema.safeParse(
       Object.fromEntries(request.nextUrl.searchParams.entries()),
     );
     if (!parsed.success) {

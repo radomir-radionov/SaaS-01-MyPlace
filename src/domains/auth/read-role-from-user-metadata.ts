@@ -1,5 +1,5 @@
 import type { UserRole } from "@/domains/auth/schemas/user-profile";
-import { ACCOUNT_KIND_USER_METADATA_KEY } from "@/domains/auth/server/user-profile-keys";
+import { ACCOUNT_KIND_USER_METADATA_KEY } from "@/domains/auth/profile-metadata-keys";
 
 export function readRoleFromUserMetadata(
   userMetadata: Record<string, unknown> | undefined,

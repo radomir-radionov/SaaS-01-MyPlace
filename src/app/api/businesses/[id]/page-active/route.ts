@@ -5,7 +5,7 @@ import {
   requireBusinessAccess,
   requireSessionUser,
 } from "@/app/api/_lib/business-access-auth";
-import { revalidateBusinessPublicPagesById } from "@/shared/lib/revalidation/public-catalog";
+import { revalidateBusinessPublicPagesById } from "@/domains/business/server/revalidate-public";
 
 type RouteContext = { params: Promise<{ id: string }> };
 

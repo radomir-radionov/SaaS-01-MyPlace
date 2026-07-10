@@ -25,10 +25,8 @@ import {
 } from "@/domains/business/server";
 import { updateProfileStatus } from "@/domains/auth/server/user-profile";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
-import {
-  revalidateBusinessCatalogItemPage,
-  revalidateBusinessPublicPagesById,
-} from "@/shared/lib/revalidation/public-catalog";
+import { revalidateBusinessCatalogItemPage } from "@/shared/lib/revalidation/public-catalog";
+import { revalidateBusinessPublicPagesById } from "@/domains/business/server/revalidate-public";
 
 export const CONTENT_REPORTS_UNAVAILABLE_ERROR =
   "content_reports table is not available";

@@ -8,6 +8,7 @@ import {
   replaceUserFollowedSlugs,
 } from "@/domains/business/server/consumer-saved";
 import { consumerFollowSlugsBodySchema } from "@/domains/business/schemas/consumer-saved";
+import { enforceConsumerSyncRateLimits } from "@/shared/lib/abuse/consumer-abuse-guards";
 
 function unavailableResponse() {
   return Response.json(
@@ -20,10 +21,16 @@ function unavailableResponse() {
   );
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const shopperCheck = await requireShopperRole();
     if (!shopperCheck.ok) return shopperCheck.response;
+
+    const rateLimited = await enforceConsumerSyncRateLimits(
+      request,
+      shopperCheck.userId,
+    );
+    if (rateLimited) return rateLimited;
 
     const slugs = await listUserFollowedSlugs(shopperCheck.userId);
     return Response.json({ slugs });
@@ -43,6 +50,12 @@ export async function PUT(request: NextRequest) {
   try {
     const shopperCheck = await requireShopperRole();
     if (!shopperCheck.ok) return shopperCheck.response;
+
+    const rateLimited = await enforceConsumerSyncRateLimits(
+      request,
+      shopperCheck.userId,
+    );
+    if (rateLimited) return rateLimited;
 
     const body = consumerFollowSlugsBodySchema.parse(await request.json());
     const slugs = await replaceUserFollowedSlugs(

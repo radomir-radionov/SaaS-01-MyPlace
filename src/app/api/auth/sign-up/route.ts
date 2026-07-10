@@ -8,7 +8,7 @@ import {
   PRIVACY_POLICY_VERSION,
   recordPrivacyConsent,
 } from "@/domains/auth/server/privacy-consent";
-import { ACCOUNT_KIND_USER_METADATA_KEY } from "@/domains/auth/server/user-profile-keys";
+import { ACCOUNT_KIND_USER_METADATA_KEY } from "@/domains/auth/profile-metadata-keys";
 import { upsertUserProfile } from "@/domains/auth/server/user-profile";
 import { resetUserConsumerSavedState } from "@/domains/business/server/consumer-saved";
 import { enforceSignUpAbuseGuards } from "@/shared/lib/abuse/auth-abuse-guards";

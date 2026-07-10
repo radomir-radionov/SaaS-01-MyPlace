@@ -7,6 +7,7 @@ import type {
   ContentReportBody,
   ContentReportTarget,
 } from "@/domains/marketing/schemas/report";
+import { fetchAPI } from "@/shared/lib/api/fetch-api";
 
 type SubmitResponse = { ok: true; id: number };
 
@@ -20,19 +21,10 @@ export function useSubmitContentReport() {
 
   return useMutation({
     mutationFn: async (input: SubmitContentReportInput) => {
-      const res = await fetch("/api/marketing/report", {
+      return fetchAPI<SubmitResponse>("/marketing/report", {
         method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...input, locale }),
       });
-      const data = (await res.json().catch(() => ({}))) as SubmitResponse & {
-        error?: string;
-      };
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to submit report");
-      }
-      return data;
     },
   });
 }

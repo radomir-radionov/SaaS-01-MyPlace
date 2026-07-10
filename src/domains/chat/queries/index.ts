@@ -10,7 +10,7 @@ import type {
   ConversationThread,
 } from "@/domains/chat/schemas";
 import { NO_BUSINESS_OWNER_ERROR } from "@/domains/chat/schemas";
-import { ChatApiError, fetchChatAPI } from "./api-client";
+import { ApiError, fetchAPI } from "./api-client";
 
 /** Poll intervals — active chat uses faster cadence. */
 export const CONVERSATIONS_POLL_ACTIVE_MS = 3_000;
@@ -80,7 +80,7 @@ export function prefetchConversationMessages(
   void queryClient.prefetchQuery({
     queryKey: ["conversation-messages", conversationId],
     queryFn: () =>
-      fetchChatAPI<ConversationMessagesResponse>(
+      fetchAPI<ConversationMessagesResponse>(
         `/conversations/${conversationId}/messages?limit=50`,
       ),
     staleTime: 5_000,
@@ -100,7 +100,7 @@ export function useConversations(
 ) {
   return useQuery({
     queryKey: ["conversations"],
-    queryFn: () => fetchChatAPI<ConversationThread[]>("/conversations"),
+    queryFn: () => fetchAPI<ConversationThread[]>("/conversations"),
     enabled,
     staleTime: 2_000,
     refetchInterval: options?.refetchInterval ?? false,
@@ -124,33 +124,39 @@ export function useOpenConversationForBusiness(
       requestedItem?.itemId ?? null,
     ],
     queryFn: async () => {
-      const response = await fetch("/api/conversations", {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          businessId,
-          ...(requestedItem ? { requestedItem } : {}),
-        }),
-      });
-      const data = (await response.json().catch(() => ({
-        error: "Request failed",
-      }))) as { error?: string; code?: string };
+      try {
+        const data = await fetchAPI<
+          ConversationThread | { code?: string; error?: string }
+        >("/conversations", {
+          method: "POST",
+          body: JSON.stringify({
+            businessId,
+            ...(requestedItem ? { requestedItem } : {}),
+          }),
+        });
 
-      if (data.code === NO_BUSINESS_OWNER_ERROR) {
-        return { status: "no-owner", thread: null } satisfies OpenConversationResult;
+        if ("code" in data && data.code === NO_BUSINESS_OWNER_ERROR) {
+          return {
+            status: "no-owner",
+            thread: null,
+          } satisfies OpenConversationResult;
+        }
+
+        const thread = data as ConversationThread;
+        void queryClient.invalidateQueries({ queryKey: ["conversations"] });
+        return { status: "opened", thread } satisfies OpenConversationResult;
+      } catch (error) {
+        if (
+          error instanceof ApiError &&
+          error.code === NO_BUSINESS_OWNER_ERROR
+        ) {
+          return {
+            status: "no-owner",
+            thread: null,
+          } satisfies OpenConversationResult;
+        }
+        throw error;
       }
-
-      if (!response.ok) {
-        const message =
-          typeof data.error === "string" ? data.error : "Request failed";
-        const code = typeof data.code === "string" ? data.code : undefined;
-        throw new ChatApiError(message, code);
-      }
-
-      const thread = data as ConversationThread;
-      void queryClient.invalidateQueries({ queryKey: ["conversations"] });
-      return { status: "opened", thread } satisfies OpenConversationResult;
     },
     enabled: enabled && businessId != null,
     staleTime: Number.POSITIVE_INFINITY,
@@ -199,7 +205,7 @@ export function markConversationReadInCache(
 
 async function syncConversationReadOnServer(conversationId: string): Promise<void> {
   try {
-    await fetchChatAPI<{ ok: boolean }>(`/conversations/${conversationId}/read`, {
+    await fetchAPI<{ ok: boolean }>(`/conversations/${conversationId}/read`, {
       method: "POST",
     });
   } catch {
@@ -227,7 +233,7 @@ export function useConversationMessages(
   return useQuery({
     queryKey: ["conversation-messages", conversationId],
     queryFn: () =>
-      fetchChatAPI<ConversationMessagesResponse>(
+      fetchAPI<ConversationMessagesResponse>(
         `/conversations/${conversationId}/messages?limit=50`,
       ),
     enabled,

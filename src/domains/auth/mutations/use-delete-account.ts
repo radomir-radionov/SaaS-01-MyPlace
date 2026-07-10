@@ -8,20 +8,16 @@ import {
   clearUserScopedQueryCache,
   invalidatePublicCatalogQueryCache,
 } from "@/domains/auth/queries/user-scoped-query-cache";
+import { fetchAPI } from "@/shared/lib/api/fetch-api";
 
 export function useDeleteAccount() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async () => {
-      const res = await fetch("/api/auth/account", {
+      await fetchAPI("/auth/account", {
         method: "DELETE",
-        credentials: "include",
       });
-      const data = (await res.json().catch(() => ({}))) as { error?: string };
-      if (!res.ok) {
-        throw new Error(data.error || "Could not delete account");
-      }
     },
     onSettled: () => {
       clearUserScopedQueryCache(queryClient);

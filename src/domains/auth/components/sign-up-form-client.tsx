@@ -24,15 +24,12 @@ import { PasswordSuggestButton } from "@/domains/auth/components/password-sugges
 import { useSignInWithGoogle } from "@/domains/auth/mutations/use-sign-in-with-google";
 import { useSignUp } from "@/domains/auth/mutations/use-sign-up";
 import type { SignUpRequestBody } from "@/domains/auth/schemas";
-import {
-  TurnstileWidget,
-  type TurnstileWidgetHandle,
-} from "@/shared/components/turnstile-widget";
+import { TurnstileWidget } from "@/shared/components/turnstile-widget";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { useTurnstileField } from "@/shared/hooks/use-turnstile-field";
 import { Link, useRouter } from "@/shared/i18n/navigation";
-import { isTurnstileClientEnabled } from "@/shared/lib/abuse/turnstile-client";
 
 type SignUpFormClientProps = Readonly<{
   nextHref: string;
@@ -42,11 +39,7 @@ type SignUpFormClientProps = Readonly<{
 export function SignUpFormClient({ nextHref, formToken }: SignUpFormClientProps) {
   const [acceptedPrivacyPolicy, setAcceptedPrivacyPolicy] = React.useState(false);
   const [acceptedTermsOfService, setAcceptedTermsOfService] = React.useState(false);
-  const [turnstileToken, setTurnstileToken] = React.useState<string | null>(
-    null,
-  );
-  const turnstileRef = React.useRef<TurnstileWidgetHandle>(null);
-  const turnstileRequired = isTurnstileClientEnabled();
+  const turnstile = useTurnstileField("sign-up");
   const [form, setForm] = React.useState({
     name: "",
     email: "",
@@ -71,8 +64,7 @@ export function SignUpFormClient({ nextHref, formToken }: SignUpFormClientProps)
       toast.error(t("privacyConsentRequired"));
       return;
     }
-    if (turnstileRequired && !turnstileToken) {
-      toast.error(t("turnstileRequired"));
+    if (!turnstile.ensureReady(() => toast.error(t("turnstileRequired")))) {
       return;
     }
     const payload: SignUpRequestBody = {
@@ -85,7 +77,7 @@ export function SignUpFormClient({ nextHref, formToken }: SignUpFormClientProps)
       acceptedTermsOfService: true,
       companyWebsite: form.companyWebsite,
       formToken,
-      ...(turnstileToken ? { turnstileToken } : {}),
+      ...turnstile.tokenFields(),
     };
 
     signUpMutation.mutate(payload, {
@@ -97,7 +89,7 @@ export function SignUpFormClient({ nextHref, formToken }: SignUpFormClientProps)
         toast.success(t("checkEmailToConfirm"));
       },
       onError: (err) => {
-        turnstileRef.current?.reset();
+        turnstile.reset();
         toast.error(err instanceof Error ? err.message : t("authErrorGeneric"));
       },
     });
@@ -127,7 +119,6 @@ export function SignUpFormClient({ nextHref, formToken }: SignUpFormClientProps)
   const isSubmitting = signUpMutation.isPending;
   const isGoogleLoading = googleMutation.isPending;
   const consentBlocked = !acceptedPrivacyPolicy || !acceptedTermsOfService;
-  const turnstileBlocked = turnstileRequired && !turnstileToken;
 
   return (
     <AuthFormShell
@@ -250,17 +241,16 @@ export function SignUpFormClient({ nextHref, formToken }: SignUpFormClientProps)
           disabled={isSubmitting || isGoogleLoading}
         />
 
-        <TurnstileWidget
-          ref={turnstileRef}
-          action="sign-up"
-          onTokenChange={setTurnstileToken}
-        />
+        <TurnstileWidget {...turnstile.widgetProps} />
 
         <Button
           type="submit"
           className="w-full"
           disabled={
-            isSubmitting || isGoogleLoading || consentBlocked || turnstileBlocked
+            isSubmitting ||
+            isGoogleLoading ||
+            consentBlocked ||
+            turnstile.blocked
           }
         >
           {isSubmitting ? t("signingUp") : t("signUpSubmit")}

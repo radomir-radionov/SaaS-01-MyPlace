@@ -46,6 +46,17 @@ function formTimingErrorResponse(result: FormTimingVerification): Response {
   return invalidSubmissionResponse();
 }
 
+async function assertOriginAndTurnstile(
+  request: Request,
+  turnstileToken?: string,
+): Promise<Response | null> {
+  if (!assertSameSiteOrigin(request)) {
+    return invalidRequestResponse();
+  }
+
+  return assertTurnstileToken(request, turnstileToken);
+}
+
 export type SignUpAbuseInput = Readonly<{
   email: string;
   companyWebsite?: string;
@@ -61,21 +72,17 @@ export async function enforceSignUpAbuseGuards(
     return honeypotSuccessResponse();
   }
 
-  if (!assertSameSiteOrigin(request)) {
-    return invalidRequestResponse();
-  }
-
   const timing = verifyFormTimingToken(input.formToken);
   if (!timing.ok) {
     return formTimingErrorResponse(timing);
   }
 
-  const turnstileResponse = await assertTurnstileToken(
+  const originOrTurnstile = await assertOriginAndTurnstile(
     request,
     input.turnstileToken,
   );
-  if (turnstileResponse) {
-    return turnstileResponse;
+  if (originOrTurnstile) {
+    return originOrTurnstile;
   }
 
   if (shouldEnforceAuthRateLimits()) {
@@ -107,13 +114,12 @@ export async function enforceForgotPasswordAbuseGuards(
   email: string,
   turnstileToken?: string,
 ): Promise<Response | null> {
-  if (!assertSameSiteOrigin(request)) {
-    return invalidRequestResponse();
-  }
-
-  const turnstileResponse = await assertTurnstileToken(request, turnstileToken);
-  if (turnstileResponse) {
-    return turnstileResponse;
+  const originOrTurnstile = await assertOriginAndTurnstile(
+    request,
+    turnstileToken,
+  );
+  if (originOrTurnstile) {
+    return originOrTurnstile;
   }
 
   if (shouldEnforceAuthRateLimits()) {
@@ -144,13 +150,12 @@ export async function enforceSignInAbuseGuards(
   request: Request,
   turnstileToken?: string,
 ): Promise<Response | null> {
-  if (!assertSameSiteOrigin(request)) {
-    return invalidRequestResponse();
-  }
-
-  const turnstileResponse = await assertTurnstileToken(request, turnstileToken);
-  if (turnstileResponse) {
-    return turnstileResponse;
+  const originOrTurnstile = await assertOriginAndTurnstile(
+    request,
+    turnstileToken,
+  );
+  if (originOrTurnstile) {
+    return originOrTurnstile;
   }
 
   if (shouldEnforceAuthRateLimits()) {

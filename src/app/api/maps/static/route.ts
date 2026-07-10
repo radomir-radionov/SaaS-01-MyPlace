@@ -1,28 +1,14 @@
-import { z } from "zod";
-import {
-  STATIC_MAP_DEFAULT_HEIGHT,
-  STATIC_MAP_DEFAULT_WIDTH,
-  STATIC_MAP_DEFAULT_ZOOM,
-} from "@/domains/business/lib/map-embed";
+import { mapsStaticQuerySchema } from "@/domains/business/schemas/maps";
 import { STATIC_MAP_CACHE_CONTROL } from "@/domains/business/lib/map-static-cache";
 import { renderStaticMapPreview } from "@/domains/business/server/map-static-preview";
-
-const querySchema = z.object({
-  lat: z.coerce.number().min(-90).max(90),
-  lon: z.coerce.number().min(-180).max(180),
-  w: z.coerce.number().int().min(200).max(1280).default(STATIC_MAP_DEFAULT_WIDTH),
-  h: z.coerce
-    .number()
-    .int()
-    .min(120)
-    .max(640)
-    .default(STATIC_MAP_DEFAULT_HEIGHT),
-  z: z.coerce.number().int().min(10).max(18).default(STATIC_MAP_DEFAULT_ZOOM),
-});
+import { enforceMapsStaticRateLimits } from "@/shared/lib/abuse/maps-abuse-guards";
 
 export async function GET(request: Request) {
+  const limited = await enforceMapsStaticRateLimits(request);
+  if (limited) return limited;
+
   const { searchParams } = new URL(request.url);
-  const parsed = querySchema.safeParse({
+  const parsed = mapsStaticQuerySchema.safeParse({
     lat: searchParams.get("lat"),
     lon: searchParams.get("lon"),
     w: searchParams.get("w") ?? undefined,

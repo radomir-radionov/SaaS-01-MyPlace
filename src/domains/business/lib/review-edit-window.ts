@@ -19,6 +19,14 @@ export function isReviewEditableByAuthor(
   return nowMs - getReviewCreatedAtMs(review.createdAt) < REVIEW_EDIT_WINDOW_MS;
 }
 
+/** Authors may delete their own review at any time. */
+export function isReviewDeletableByAuthor(
+  review: Pick<ReviewPublic, "authorUserId">,
+  userId: string | null | undefined,
+): boolean {
+  return Boolean(userId && review.authorUserId && review.authorUserId === userId);
+}
+
 export function getReviewEditRemainingMs(
   review: Pick<ReviewPublic, "createdAt">,
   nowMs: number = Date.now(),

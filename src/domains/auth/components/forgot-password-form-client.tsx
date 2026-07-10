@@ -8,38 +8,30 @@ import { AuthFormShell } from "@/domains/auth/components/auth-form-shell";
 import { authLinkClassName } from "@/domains/auth/components/auth-control-styles";
 import { AuthLegalFooter } from "@/domains/auth/components/auth-legal";
 import { useForgotPassword } from "@/domains/auth/mutations/use-forgot-password";
-import {
-  TurnstileWidget,
-  type TurnstileWidgetHandle,
-} from "@/shared/components/turnstile-widget";
+import { TurnstileWidget } from "@/shared/components/turnstile-widget";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { useTurnstileField } from "@/shared/hooks/use-turnstile-field";
 import { Link } from "@/shared/i18n/navigation";
-import { isTurnstileClientEnabled } from "@/shared/lib/abuse/turnstile-client";
 
 export function ForgotPasswordFormClient() {
   const [form, setForm] = React.useState({ email: "", sent: false });
-  const [turnstileToken, setTurnstileToken] = React.useState<string | null>(
-    null,
-  );
-  const turnstileRef = React.useRef<TurnstileWidgetHandle>(null);
-  const turnstileRequired = isTurnstileClientEnabled();
+  const turnstile = useTurnstileField("forgot-password");
   const t = useTranslations("Auth");
   const locale = useLocale();
   const forgotMutation = useForgotPassword();
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (turnstileRequired && !turnstileToken) {
-      toast.error(t("turnstileRequired"));
+    if (!turnstile.ensureReady(() => toast.error(t("turnstileRequired")))) {
       return;
     }
     forgotMutation.mutate(
       {
         email: form.email.trim(),
         locale,
-        ...(turnstileToken ? { turnstileToken } : {}),
+        ...turnstile.tokenFields(),
       },
       {
         onSuccess: () => {
@@ -47,7 +39,7 @@ export function ForgotPasswordFormClient() {
           toast.success(t("resetSent"));
         },
         onError: (err) => {
-          turnstileRef.current?.reset();
+          turnstile.reset();
           toast.error(
             err instanceof Error ? err.message : t("authErrorGeneric"),
           );
@@ -57,7 +49,6 @@ export function ForgotPasswordFormClient() {
   }
 
   const isSubmitting = forgotMutation.isPending;
-  const turnstileBlocked = turnstileRequired && !turnstileToken;
 
   return (
     <AuthFormShell
@@ -92,15 +83,11 @@ export function ForgotPasswordFormClient() {
               required
             />
           </div>
-          <TurnstileWidget
-            ref={turnstileRef}
-            action="forgot-password"
-            onTokenChange={setTurnstileToken}
-          />
+          <TurnstileWidget {...turnstile.widgetProps} />
           <Button
             type="submit"
             className="w-full"
-            disabled={isSubmitting || turnstileBlocked}
+            disabled={isSubmitting || turnstile.blocked}
           >
             {isSubmitting ? t("sendingReset") : t("sendReset")}
           </Button>

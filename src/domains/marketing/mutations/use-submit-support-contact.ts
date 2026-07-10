@@ -9,6 +9,7 @@ import {
   isSupportAttachmentContentTypeAllowed,
 } from "@/domains/marketing/constants/support-contact-attachments";
 import type { SupportContactSubmit } from "@/domains/marketing/schemas/contact";
+import { fetchAPI } from "@/shared/lib/api/fetch-api";
 
 type SubmitResponse = { ok: true; id: number };
 
@@ -47,24 +48,14 @@ export function useSubmitSupportContact() {
           form.append("files", f);
         }
 
-        const res = await fetch("/api/marketing/contact", {
+        return fetchAPI<SubmitResponse>("/marketing/contact", {
           method: "POST",
-          credentials: "include",
           body: form,
         });
-        const data = (await res.json().catch(() => ({}))) as {
-          error?: string;
-        } & Partial<SubmitResponse>;
-        if (!res.ok) {
-          throw new Error(data.error || "Failed to submit message");
-        }
-        return data as SubmitResponse;
       }
 
-      const res = await fetch("/api/marketing/contact", {
+      return fetchAPI<SubmitResponse>("/marketing/contact", {
         method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: input.message,
           ...(input.locale != null && input.locale !== ""
@@ -75,13 +66,6 @@ export function useSubmitSupportContact() {
             : {}),
         }),
       });
-      const data = (await res.json().catch(() => ({}))) as {
-        error?: string;
-      } & Partial<SubmitResponse>;
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to submit message");
-      }
-      return data as SubmitResponse;
     },
   });
 }

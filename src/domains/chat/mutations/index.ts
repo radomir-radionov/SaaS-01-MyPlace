@@ -10,7 +10,7 @@ import { NO_BUSINESS_OWNER_ERROR } from "@/domains/chat/schemas";
 import {
   syncConversationFromMessage,
 } from "@/domains/chat/queries";
-import { ChatApiError, fetchChatAPI } from "../queries/api-client";
+import { ApiError, fetchAPI } from "../queries/api-client";
 
 async function postConversationMessage(
   conversationId: string,
@@ -20,7 +20,7 @@ async function postConversationMessage(
   const file = input.file ?? null;
 
   if (!file && body.length === 0) {
-    throw new ChatApiError("Message must include text or an image.");
+    throw new ApiError("Message must include text or an image.", 400);
   }
 
   if (file) {
@@ -30,24 +30,16 @@ async function postConversationMessage(
     }
     formData.set("file", file);
 
-    const res = await fetch(`/api/conversations/${conversationId}/messages`, {
-      method: "POST",
-      credentials: "include",
-      body: formData,
-    });
-
-    const data = (await res.json().catch(() => ({
-      error: "Request failed",
-    }))) as { error?: string; code?: string };
-
-    if (!res.ok) {
-      throw new ChatApiError(data.error ?? "Request failed", data.code);
-    }
-
-    return data as ConversationMessage;
+    return fetchAPI<ConversationMessage>(
+      `/conversations/${conversationId}/messages`,
+      {
+        method: "POST",
+        body: formData,
+      },
+    );
   }
 
-  return fetchChatAPI<ConversationMessage>(
+  return fetchAPI<ConversationMessage>(
     `/conversations/${conversationId}/messages`,
     {
       method: "POST",
@@ -65,7 +57,7 @@ export function useCreateOrOpenConversation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (body: CreateConversationBody) => {
-      const data = await fetchChatAPI<ConversationThread | { code?: string; error?: string }>(
+      const data = await fetchAPI<ConversationThread | { code?: string; error?: string }>(
         "/conversations",
         {
         method: "POST",
@@ -74,9 +66,10 @@ export function useCreateOrOpenConversation() {
       );
 
       if ("code" in data && data.code === NO_BUSINESS_OWNER_ERROR) {
-        throw new ChatApiError(
+        throw new ApiError(
           data.error ?? "This business is not ready to receive messages yet.",
-          NO_BUSINESS_OWNER_ERROR,
+          400,
+          { code: NO_BUSINESS_OWNER_ERROR },
         );
       }
 
@@ -92,7 +85,7 @@ export function useDeleteConversation() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (conversationId: string) => {
-      await fetchChatAPI<{ ok: boolean }>(`/conversations/${conversationId}`, {
+      await fetchAPI<{ ok: boolean }>(`/conversations/${conversationId}`, {
         method: "DELETE",
       });
       return conversationId;
@@ -120,7 +113,7 @@ export function useSendConversationMessage(
   return useMutation({
     mutationFn: (input: SendMessageInput) => {
       if (!conversationId) {
-        throw new ChatApiError("Conversation not selected.");
+        throw new ApiError("Conversation not selected.", 400);
       }
       return postConversationMessage(conversationId, input);
     },

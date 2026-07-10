@@ -1,6 +1,5 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 
-import { getBusinessById } from "@/domains/business/server";
 import { withLocalePrefix } from "@/shared/i18n/auth-paths";
 import { routing } from "@/shared/i18n/routing";
 import {
@@ -61,13 +60,4 @@ export function revalidateBusinessCatalogItemPage(
     `/business/${businessSlug}/${segment}/${itemSlug}`,
   );
   revalidateBusinessPublicPages(businessSlug);
-}
-
-export async function revalidateBusinessPublicPagesById(
-  businessId: number,
-  options: RevalidateBusinessPublicPagesOptions = {},
-): Promise<void> {
-  const business = await getBusinessById(businessId);
-  if (!business) return;
-  revalidateBusinessPublicPages(business.slug, options);
 }

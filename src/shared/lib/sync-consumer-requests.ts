@@ -1,5 +1,5 @@
 import type { PersistedSetStore } from "@/shared/lib/create-persisted-set-store";
-import { fetchAPI } from "@/domains/business/queries/api-client";
+import { fetchAPI } from "@/shared/lib/api/fetch-api";
 import {
   mergeConsumerKeySets,
   setsEqualStrings,

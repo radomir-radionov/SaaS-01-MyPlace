@@ -13,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/shared/components/ui/dialog";
-import { useUpdateBusinessReview } from "@/domains/business/mutations";
+import { useUpdateBusinessReview, useDeleteBusinessReview } from "@/domains/business/mutations";
 import { useUploadReviewImage } from "@/domains/business/mutations/use-upload-review-image";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
@@ -44,6 +44,7 @@ export function BusinessReviewEditDialog({
 }: BusinessReviewEditDialogProps) {
   const t = useTranslations("business.reviews");
   const updateMutation = useUpdateBusinessReview(businessId, slug);
+  const deleteMutation = useDeleteBusinessReview(businessId, slug);
   const uploadReviewImage = useUploadReviewImage(businessId);
   const fileInputRef = useRef<HTMLInputElement>(null);
   // Parent remounts this dialog with `key={review.id}` when opening an edit,
@@ -172,6 +173,24 @@ export function BusinessReviewEditDialog({
     );
   }
 
+  function handleDelete() {
+    if (!review) return;
+    deleteMutation.mutate(review.id, {
+      onSuccess: () => {
+        onOpenChange(false);
+        toast.success(t("toastDeleted"));
+      },
+      onError: () => {
+        toast.error(t("toastDeleteError"));
+      },
+    });
+  }
+
+  const isBusy =
+    updateMutation.isPending ||
+    deleteMutation.isPending ||
+    isUploadingImage;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-lg gap-0 rounded-2xl p-4 sm:p-5">
@@ -238,8 +257,7 @@ export function BusinessReviewEditDialog({
                 onClick={openImagePicker}
                 disabled={
                   !canAttachMoreImages ||
-                  isUploadingImage ||
-                  updateMutation.isPending
+                  isBusy
                 }
               >
                 {isUploadingImage ? (
@@ -256,7 +274,7 @@ export function BusinessReviewEditDialog({
               accept="image/jpeg,image/png,image/webp"
               multiple
               className="sr-only"
-              disabled={isUploadingImage || updateMutation.isPending}
+              disabled={isBusy}
               onChange={(e) => void handleImageFileChange(e)}
             />
             <p className="text-xs text-brand-muted">
@@ -287,7 +305,7 @@ export function BusinessReviewEditDialog({
                       type="button"
                       className={cn(
                         "absolute right-1 top-1 rounded-full border border-white/80 bg-white/95 p-1 text-neutral-700 shadow-sm transition-colors hover:bg-white",
-                        updateMutation.isPending || isUploadingImage
+                        isBusy
                           ? "pointer-events-none opacity-50"
                           : "",
                       )}
@@ -303,23 +321,33 @@ export function BusinessReviewEditDialog({
           </div>
         </div>
 
-        <DialogFooter className="mt-4 flex-row justify-end gap-2 border-t border-brand-border/70 pt-3 sm:space-x-0">
+        <DialogFooter className="mt-4 flex-row justify-between gap-2 border-t border-brand-border/70 pt-3 sm:space-x-0">
           <button
             type="button"
-            className="rounded-full border border-brand-border px-4 py-2 text-sm font-medium text-brand-muted transition-colors hover:bg-muted/60"
-            onClick={() => onOpenChange(false)}
-            disabled={updateMutation.isPending || isUploadingImage}
+            className="rounded-full border border-destructive/30 px-4 py-2 text-sm font-medium text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
+            onClick={handleDelete}
+            disabled={isBusy}
           >
-            {t("cancel")}
+            {t("deleteReview")}
           </button>
-          <button
-            type="button"
-            className="rounded-full bg-brand-accent px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-50"
-            onClick={handleSave}
-            disabled={updateMutation.isPending || isUploadingImage}
-          >
-            {updateMutation.isPending ? t("submitting") : t("saveChanges")}
-          </button>
+          <div className="flex flex-row gap-2">
+            <button
+              type="button"
+              className="rounded-full border border-brand-border px-4 py-2 text-sm font-medium text-brand-muted transition-colors hover:bg-muted/60"
+              onClick={() => onOpenChange(false)}
+              disabled={isBusy}
+            >
+              {t("cancel")}
+            </button>
+            <button
+              type="button"
+              className="rounded-full bg-brand-accent px-4 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-95 disabled:opacity-50"
+              onClick={handleSave}
+              disabled={isBusy}
+            >
+              {updateMutation.isPending ? t("submitting") : t("saveChanges")}
+            </button>
+          </div>
         </DialogFooter>
       </DialogContent>
     </Dialog>

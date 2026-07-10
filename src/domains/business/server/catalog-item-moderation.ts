@@ -9,10 +9,8 @@ import {
   setProductStatus,
   setServiceStatus,
 } from "@/domains/business/server";
-import {
-  revalidateBusinessCatalogItemPage,
-  revalidateBusinessPublicPagesById,
-} from "@/shared/lib/revalidation/public-catalog";
+import { revalidateBusinessCatalogItemPage } from "@/shared/lib/revalidation/public-catalog";
+import { revalidateBusinessPublicPagesById } from "@/domains/business/server/revalidate-public";
 
 type CatalogKind = "service" | "product";
 

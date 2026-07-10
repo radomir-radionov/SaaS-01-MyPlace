@@ -14,15 +14,12 @@ import { GoogleSignInButton } from "@/domains/auth/components/google-sign-in-but
 import { PasswordInput } from "@/domains/auth/components/password-input";
 import { useSignInWithGoogle } from "@/domains/auth/mutations/use-sign-in-with-google";
 import { useSignInWithPassword } from "@/domains/auth/mutations/use-sign-in-with-password";
-import {
-  TurnstileWidget,
-  type TurnstileWidgetHandle,
-} from "@/shared/components/turnstile-widget";
+import { TurnstileWidget } from "@/shared/components/turnstile-widget";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { useTurnstileField } from "@/shared/hooks/use-turnstile-field";
 import { Link, useRouter } from "@/shared/i18n/navigation";
-import { isTurnstileClientEnabled } from "@/shared/lib/abuse/turnstile-client";
 
 type SignInFormClientProps = Readonly<{
   authError: boolean;
@@ -37,11 +34,7 @@ export function SignInFormClient({
     email: "",
     password: "",
   });
-  const [turnstileToken, setTurnstileToken] = React.useState<string | null>(
-    null,
-  );
-  const turnstileRef = React.useRef<TurnstileWidgetHandle>(null);
-  const turnstileRequired = isTurnstileClientEnabled();
+  const turnstile = useTurnstileField("sign-in");
   const t = useTranslations("Auth");
   const locale = useLocale();
   const router = useRouter();
@@ -59,22 +52,21 @@ export function SignInFormClient({
 
   function handleEmailSignIn(e: React.FormEvent) {
     e.preventDefault();
-    if (turnstileRequired && !turnstileToken) {
-      toast.error(t("turnstileRequired"));
+    if (!turnstile.ensureReady(() => toast.error(t("turnstileRequired")))) {
       return;
     }
     signInMutation.mutate(
       {
         email: credentials.email.trim(),
         password: credentials.password,
-        ...(turnstileToken ? { turnstileToken } : {}),
+        ...turnstile.tokenFields(),
       },
       {
         onSuccess: () => {
           router.replace(nextHref);
         },
         onError: (err) => {
-          turnstileRef.current?.reset();
+          turnstile.reset();
           toast.error(
             err instanceof Error ? err.message : t("authErrorGeneric"),
           );
@@ -98,7 +90,6 @@ export function SignInFormClient({
 
   const isSubmitting = signInMutation.isPending;
   const isGoogleLoading = googleMutation.isPending;
-  const turnstileBlocked = turnstileRequired && !turnstileToken;
 
   return (
     <AuthFormShell
@@ -154,15 +145,11 @@ export function SignInFormClient({
             required
           />
         </div>
-        <TurnstileWidget
-          ref={turnstileRef}
-          action="sign-in"
-          onTokenChange={setTurnstileToken}
-        />
+        <TurnstileWidget {...turnstile.widgetProps} />
         <Button
           type="submit"
           className="w-full"
-          disabled={isSubmitting || isGoogleLoading || turnstileBlocked}
+          disabled={isSubmitting || isGoogleLoading || turnstile.blocked}
         >
           {isSubmitting ? t("signingIn") : t("signIn")}
         </Button>

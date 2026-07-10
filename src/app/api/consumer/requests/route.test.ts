@@ -11,6 +11,10 @@ const domainMocks = vi.hoisted(() => ({
   replaceUserRequestKeys: vi.fn(),
 }));
 
+const rateLimitMocks = vi.hoisted(() => ({
+  enforceConsumerSyncRateLimits: vi.fn(),
+}));
+
 vi.mock("@/app/api/_lib/business-access-auth", () => ({
   requireShopperRole: accessMocks.requireShopperRole,
 }));
@@ -20,8 +24,15 @@ vi.mock("@/domains/business/server/consumer-saved", () => ({
   getUserActiveRequestKey: domainMocks.getUserActiveRequestKey,
   replaceUserRequestKeys: domainMocks.replaceUserRequestKeys,
 }));
+vi.mock("@/shared/lib/abuse/consumer-abuse-guards", () => ({
+  enforceConsumerSyncRateLimits: rateLimitMocks.enforceConsumerSyncRateLimits,
+}));
 
 import { GET, PUT } from "./route";
+
+function getRequest() {
+  return new NextRequest("https://myplace.test/api/consumer/requests");
+}
 
 describe("/api/consumer/requests", () => {
   beforeEach(() => {
@@ -31,6 +42,7 @@ describe("/api/consumer/requests", () => {
       userId: "user-1",
       role: "client",
     });
+    rateLimitMocks.enforceConsumerSyncRateLimits.mockResolvedValue(null);
     domainMocks.listUserRequestKeys.mockResolvedValue(["service:1:2"]);
     domainMocks.getUserActiveRequestKey.mockResolvedValue("service:1:2");
     domainMocks.replaceUserRequestKeys.mockResolvedValue({
@@ -44,12 +56,12 @@ describe("/api/consumer/requests", () => {
       ok: false,
       response: Response.json({ error: "Unauthorized" }, { status: 401 }),
     });
-    const response = await GET();
+    const response = await GET(getRequest());
     expect(response.status).toBe(401);
   });
 
   test("GET returns request keys", async () => {
-    const response = await GET();
+    const response = await GET(getRequest());
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toEqual({
       keys: ["service:1:2"],
@@ -57,17 +69,25 @@ describe("/api/consumer/requests", () => {
     });
   });
 
+  test("GET returns 429 when rate limited", async () => {
+    rateLimitMocks.enforceConsumerSyncRateLimits.mockResolvedValue(
+      Response.json({ error: "Too many requests" }, { status: 429 }),
+    );
+    const response = await GET(getRequest());
+    expect(response.status).toBe(429);
+  });
+
   test("GET returns 503 when storage unavailable", async () => {
     domainMocks.listUserRequestKeys.mockRejectedValue(
       new Error("CONSUMER_SAVED_UNAVAILABLE"),
     );
-    const response = await GET();
+    const response = await GET(getRequest());
     expect(response.status).toBe(503);
   });
 
   test("GET returns 500 on unexpected errors", async () => {
     domainMocks.listUserRequestKeys.mockRejectedValue(new Error("boom"));
-    const response = await GET();
+    const response = await GET(getRequest());
     expect(response.status).toBe(500);
   });
 
@@ -88,6 +108,21 @@ describe("/api/consumer/requests", () => {
       ["service:1:2"],
       "service:1:2",
     );
+  });
+
+  test("PUT returns 429 when rate limited", async () => {
+    rateLimitMocks.enforceConsumerSyncRateLimits.mockResolvedValue(
+      Response.json({ error: "Too many requests" }, { status: 429 }),
+    );
+    const response = await PUT(
+      new NextRequest("https://myplace.test/api/consumer/requests", {
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ keys: ["service:1:2"] }),
+      }),
+    );
+    expect(response.status).toBe(429);
+    expect(domainMocks.replaceUserRequestKeys).not.toHaveBeenCalled();
   });
 
   test("PUT returns 400 for invalid body", async () => {
