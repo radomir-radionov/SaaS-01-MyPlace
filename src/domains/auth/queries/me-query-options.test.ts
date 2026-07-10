@@ -11,7 +11,7 @@ describe("meQueryOptions", () => {
 
   test("verifies guest RSC snapshots on mount", () => {
     const options = meQueryOptions(true, null);
-    expect(options.refetchOnMount).toBe(true);
+    expect(options.refetchOnMount).toBe("always");
   });
 
   test("keeps previous data during background refetches", () => {
@@ -26,6 +26,6 @@ describe("meQueryOptions", () => {
 
   test("refetches on mount when not hydrated from RSC", () => {
     const options = meQueryOptions(false);
-    expect(options.refetchOnMount).toBe(true);
+    expect(options.refetchOnMount).toBe("always");
   });
 });

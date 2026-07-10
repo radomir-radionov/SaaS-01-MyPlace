@@ -1,7 +1,9 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
+
 import { clearUserScopedQueryCache } from "@/domains/auth/queries/user-scoped-query-cache";
+import { fetchAPI } from "@/shared/lib/api/fetch-api";
 
 export function useSignInWithGoogle() {
   const queryClient = useQueryClient();
@@ -13,18 +15,12 @@ export function useSignInWithGoogle() {
       acceptedPrivacyPolicy?: true;
       acceptedTermsOfService?: true;
     }) => {
-      const res = await fetch("/api/auth/sign-in-google", {
+      const data = await fetchAPI<{ url?: string }>("/auth/sign-in-google", {
         method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(input),
       });
-      const data = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        url?: string;
-      };
-      if (!res.ok || !data.url) {
-        throw new Error(data.error || "Could not start Google sign-in");
+      if (!data.url) {
+        throw new Error("Could not start Google sign-in");
       }
       return data.url;
     },

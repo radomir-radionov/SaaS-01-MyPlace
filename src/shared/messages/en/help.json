@@ -22,6 +22,7 @@
   "sending": "Sending…",
   "submitSuccess": "Thanks — we received your message.",
   "submitError": "Could not send your message. Please try again.",
+  "turnstileRequired": "Complete the verification challenge before sending.",
   "validationEmail": "Enter a valid email address.",
   "validationMessage": "Message must be at least 10 characters.",
   "attachmentsLabel": "Attachments (optional)",

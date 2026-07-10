@@ -178,23 +178,6 @@ export async function requireOwnerRole(): Promise<
   return { ok: true, userId: session.userId, role };
 }
 
-/** Consumer-only actions limited to product role `client` (e.g. subscription tier). */
-export async function requireClientRole(): Promise<
-  | { ok: true; userId: string; role: UserRole }
-  | { ok: false; response: NextResponse }
-> {
-  const session = await requireActiveSessionUser();
-  if (!session.ok) return session;
-  const role = await resolveUserRole(session.userId);
-  if (role !== "client") {
-    return {
-      ok: false,
-      response: NextResponse.json({ error: "Forbidden" }, { status: 403 }),
-    };
-  }
-  return { ok: true, userId: session.userId, role };
-}
-
 /** Reviews and other signed-in shopper actions for `client` or `owner`. */
 export async function requireShopperRole(): Promise<
   | { ok: true; userId: string; role: UserRole }

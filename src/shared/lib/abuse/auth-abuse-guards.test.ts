@@ -18,6 +18,10 @@ vi.mock("@/shared/lib/abuse/rate-limit", () => ({
   enforceRateLimits: rateLimitMocks.enforceRateLimits,
 }));
 
+vi.mock("@/shared/lib/abuse/turnstile", () => ({
+  assertTurnstileToken: vi.fn(async () => null),
+}));
+
 function signUpRequest() {
   return new Request("https://myplace.test/api/auth/sign-up", {
     method: "POST",

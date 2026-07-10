@@ -1,2 +1,2 @@
-/** Legacy sign-up metadata key; kept in sync with profiles.role on sign-up. */
-export const ACCOUNT_KIND_USER_METADATA_KEY = "account_kind";
+/** Re-export client-safe key — prefer `@/domains/auth/profile-metadata-keys`. */
+export { ACCOUNT_KIND_USER_METADATA_KEY } from "@/domains/auth/profile-metadata-keys";

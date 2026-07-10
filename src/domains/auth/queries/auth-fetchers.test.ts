@@ -1,9 +1,7 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import {
-  AuthMeFetchError,
-  fetchAuthMe,
-} from "@/domains/auth/queries/auth-fetchers";
+import { fetchAuthMe } from "@/domains/auth/queries/auth-fetchers";
+import { ApiError } from "@/shared/lib/api/fetch-api";
 
 describe("fetchAuthMe", () => {
   afterEach(() => {
@@ -54,10 +52,11 @@ describe("fetchAuthMe", () => {
       vi.fn().mockResolvedValue({
         ok: false,
         status: 500,
+        json: async () => ({ error: "Internal error" }),
       }),
     );
 
-    await expect(fetchAuthMe()).rejects.toBeInstanceOf(AuthMeFetchError);
+    await expect(fetchAuthMe()).rejects.toBeInstanceOf(ApiError);
   });
 
   test("throws on network errors so cached user is preserved", async () => {
@@ -66,6 +65,6 @@ describe("fetchAuthMe", () => {
       vi.fn().mockRejectedValue(new Error("network down")),
     );
 
-    await expect(fetchAuthMe()).rejects.toBeInstanceOf(AuthMeFetchError);
+    await expect(fetchAuthMe()).rejects.toThrow("network down");
   });
 });

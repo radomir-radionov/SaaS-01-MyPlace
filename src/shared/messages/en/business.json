@@ -194,7 +194,20 @@
     "saveChanges": "Save changes",
     "toastUpdated": "Your review was updated.",
     "toastUpdateError": "Could not update your review. Please try again.",
-    "toastEditExpired": "The 10-minute edit window has ended."
+    "toastEditExpired": "The 10-minute edit window has ended.",
+    "deleteReview": "Delete review",
+    "toastDeleted": "Your review was deleted.",
+    "toastDeleteError": "Could not delete your review. Please try again.",
+    "ownerReplyLabel": "Owner reply",
+    "ownerReplyPlaceholder": "Reply to this review…",
+    "ownerReplySubmit": "Post reply",
+    "ownerReplyUpdate": "Update reply",
+    "ownerReplySubmitting": "Posting…",
+    "toastReplyPosted": "Your reply was posted.",
+    "toastReplyError": "Could not post your reply. Please try again.",
+    "validationOwnerReply": "Please write a short reply.",
+    "validationOwnerReplyMax": "Reply must be at most {max} characters.",
+    "ownerReplyLength": "{current}/{max} characters"
   },
   "seo": {
     "businessTitle": "{name} — {category}",

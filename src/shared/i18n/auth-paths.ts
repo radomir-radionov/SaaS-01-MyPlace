@@ -64,6 +64,7 @@ export const SHELL_SESSION_REQUIRED_EXACT_PATHS = [
   "/following",
   "/your-page",
   "/overview",
+  "/support-inbox",
 ] as const;
 
 /** Prefixes (path equals prefix or starts with `prefix/`). */

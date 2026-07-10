@@ -6,6 +6,7 @@ import {
   insertBusinessSchema,
   insertProductSchema,
   insertServiceSchema,
+  replyToReviewBodySchema,
   toBusinessPublic,
   type Business,
 } from "@/domains/business/schemas";
@@ -157,6 +158,30 @@ describe("createReviewBodySchema", () => {
       comment: "Great experience overall!",
     });
     expect(omitted.authorName).toBeNull();
+  });
+});
+
+describe("replyToReviewBodySchema", () => {
+  test("accepts valid reply", () => {
+    expect(
+      replyToReviewBodySchema.safeParse({
+        reply: "Thanks for your feedback!",
+      }).success,
+    ).toBe(true);
+  });
+
+  test("rejects empty reply", () => {
+    expect(replyToReviewBodySchema.safeParse({ reply: "" }).success).toBe(
+      false,
+    );
+  });
+
+  test("rejects reply over max length", () => {
+    expect(
+      replyToReviewBodySchema.safeParse({
+        reply: "x".repeat(1001),
+      }).success,
+    ).toBe(false);
   });
 });
 

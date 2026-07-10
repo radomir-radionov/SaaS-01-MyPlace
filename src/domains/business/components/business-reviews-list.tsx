@@ -1,12 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Loader2, Pencil, Share2 } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Loader2, Pencil, Share2, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
+import { Textarea } from "@/shared/components/ui/textarea";
 import type { ReviewPublic, ReviewSort } from "@/domains/business/schemas";
+import { REVIEW_OWNER_REPLY_MAX_LENGTH } from "@/domains/business/schemas";
 import { BusinessReviewEditDialog } from "@/domains/business/components/business-review-edit-dialog";
 import { BusinessReviewsSortControl } from "@/domains/business/components/business-reviews-sort-control";
 import { ReviewAttachmentThumbnail } from "@/domains/business/components/review-attachment-image";
@@ -14,7 +16,13 @@ import { StarRating } from "@/domains/business/components/star-rating";
 import { DataLoadError } from "@/shared/components/data-load-error";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import {
+  useDeleteBusinessReview,
+  useReplyToBusinessReview,
+} from "@/domains/business/mutations";
+import { useMyBusinesses } from "@/domains/business/queries";
+import {
   getReviewEditRemainingMs,
+  isReviewDeletableByAuthor,
   isReviewEditableByAuthor,
 } from "@/domains/business/lib/review-edit-window";
 import { cn } from "@/shared/lib/utils";
@@ -66,11 +74,25 @@ export function BusinessReviewsList({
   const tRetry = useTranslations("errorPage");
   const locale = useLocale();
   const { data: user } = useCurrentUser();
+  const { data: myBusinesses } = useMyBusinesses(
+    Boolean(user?.id && businessId),
+  );
+  const viewerOwnsBusiness = useMemo(
+    () =>
+      Boolean(
+        businessId &&
+          myBusinesses?.businesses.some((row) => row.businessId === businessId),
+      ),
+    [businessId, myBusinesses?.businesses],
+  );
+  const deleteMutation = useDeleteBusinessReview(businessId, slug ?? "");
+  const replyMutation = useReplyToBusinessReview(businessId, slug ?? "");
   const [editingReview, setEditingReview] = useState<ReviewPublic | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [expandedReviewIds, setExpandedReviewIds] = useState<Set<number>>(
     () => new Set(),
   );
+  const [replyDrafts, setReplyDrafts] = useState<Record<number, string>>({});
 
   const hasEditableWindow = Boolean(
     user?.id &&
@@ -125,7 +147,9 @@ export function BusinessReviewsList({
       if (typeof window === "undefined") return;
 
       const shareUrl = getReviewShareUrl?.(review);
-      const reviewUrl = shareUrl ? new URL(shareUrl) : new URL(window.location.href);
+      const reviewUrl = shareUrl
+        ? new URL(shareUrl)
+        : new URL(window.location.href);
       reviewUrl.hash = `review-${review.id}`;
 
       try {
@@ -159,6 +183,51 @@ export function BusinessReviewsList({
     return `${safeSlice}...`;
   }, []);
 
+  const handleDeleteReview = useCallback(
+    (reviewId: number) => {
+      deleteMutation.mutate(reviewId, {
+        onSuccess: () => {
+          if (editingReview?.id === reviewId) setEditingReview(null);
+          toast.success(t("toastDeleted"));
+        },
+        onError: () => toast.error(t("toastDeleteError")),
+      });
+    },
+    [deleteMutation, editingReview?.id, t],
+  );
+
+  const handleSubmitOwnerReply = useCallback(
+    (review: ReviewPublic) => {
+      const draft = replyDrafts[review.id] ?? review.ownerReply ?? "";
+      const trimmed = draft.trim();
+      if (!trimmed) {
+        toast.error(t("validationOwnerReply"));
+        return;
+      }
+      if (trimmed.length > REVIEW_OWNER_REPLY_MAX_LENGTH) {
+        toast.error(
+          t("validationOwnerReplyMax", { max: REVIEW_OWNER_REPLY_MAX_LENGTH }),
+        );
+        return;
+      }
+      replyMutation.mutate(
+        { reviewId: review.id, reply: trimmed },
+        {
+          onSuccess: () => {
+            toast.success(t("toastReplyPosted"));
+            setReplyDrafts((prev) => {
+              const next = { ...prev };
+              delete next[review.id];
+              return next;
+            });
+          },
+          onError: () => toast.error(t("toastReplyError")),
+        },
+      );
+    },
+    [replyDrafts, replyMutation, t],
+  );
+
   useEffect(() => {
     if (!focusReviewId) return;
     const node = document.getElementById(`review-${focusReviewId}`);
@@ -168,10 +237,7 @@ export function BusinessReviewsList({
 
   return (
     <div
-      className={cn(
-        "flex min-h-0 flex-col",
-        compact ? "flex-1 gap-2" : "",
-      )}
+      className={cn("flex min-h-0 flex-col", compact ? "flex-1 gap-2" : "")}
     >
       {businessId && slug && editingReview ? (
         <BusinessReviewEditDialog
@@ -199,7 +265,11 @@ export function BusinessReviewsList({
       <div
         className={cn(
           compact
-            ? cn("min-h-0 overflow-y-auto", "flex-1", showSortControl ? "px-4" : "px-4 pt-1")
+            ? cn(
+                "min-h-0 overflow-y-auto",
+                "flex-1",
+                showSortControl ? "px-4" : "px-4 pt-1",
+              )
             : "",
         )}
       >
@@ -222,7 +292,12 @@ export function BusinessReviewsList({
             ) : null}
           </div>
         ) : (
-          <ul className={cn("space-y-4 min-[375px]:space-y-5", compact && "space-y-4")}>
+          <ul
+            className={cn(
+              "space-y-4 min-[375px]:space-y-5",
+              compact && "space-y-4",
+            )}
+          >
             {reviews.map((r) => {
               const displayName = getDisplayName(r.authorName);
               const avatarLetter = getAvatarLetter(displayName);
@@ -236,6 +311,12 @@ export function BusinessReviewsList({
                 businessId != null &&
                 slug != null &&
                 isReviewEditableByAuthor(r, user?.id, nowMs);
+              const canDelete =
+                businessId != null &&
+                slug != null &&
+                isReviewDeletableByAuthor(r, user?.id);
+              const ownerReplyText = r.ownerReply?.trim() || null;
+              const replyDraft = replyDrafts[r.id] ?? ownerReplyText ?? "";
 
               return (
                 <li
@@ -243,24 +324,47 @@ export function BusinessReviewsList({
                   id={`review-${r.id}`}
                   className={cn(
                     "group relative rounded-2xl border border-brand-border/70 bg-background",
-                    compact ? "px-3 py-2.5" : "px-3 py-2.5 min-[375px]:px-4 min-[375px]:py-3",
+                    compact
+                      ? "px-3 py-2.5"
+                      : "px-3 py-2.5 min-[375px]:px-4 min-[375px]:py-3",
                   )}
                 >
-                  {canEdit ? (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      className={cn(
-                        "absolute top-3 right-3 shrink-0 rounded-2xl bg-muted/50 text-muted-foreground/85 hover:bg-muted/70 hover:text-brand-text",
-                        compact ? "size-6" : "size-7",
-                      )}
-                      aria-label={t("editReview")}
-                      title={t("editReview")}
-                      onClick={() => setEditingReview(r)}
-                    >
-                      <Pencil className={compact ? "size-2.5" : "size-3"} />
-                    </Button>
+                  {canEdit || canDelete ? (
+                    <div className="absolute top-3 right-3 flex shrink-0 items-center gap-1">
+                      {canEdit ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className={cn(
+                            "rounded-2xl bg-muted/50 text-muted-foreground/85 hover:bg-muted/70 hover:text-brand-text",
+                            compact ? "size-6" : "size-7",
+                          )}
+                          aria-label={t("editReview")}
+                          title={t("editReview")}
+                          onClick={() => setEditingReview(r)}
+                        >
+                          <Pencil className={compact ? "size-2.5" : "size-3"} />
+                        </Button>
+                      ) : null}
+                      {canDelete ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className={cn(
+                            "rounded-2xl bg-muted/50 text-muted-foreground/85 hover:bg-destructive/10 hover:text-destructive",
+                            compact ? "size-6" : "size-7",
+                          )}
+                          aria-label={t("deleteReview")}
+                          title={t("deleteReview")}
+                          disabled={deleteMutation.isPending}
+                          onClick={() => handleDeleteReview(r.id)}
+                        >
+                          <Trash2 className={compact ? "size-2.5" : "size-3"} />
+                        </Button>
+                      ) : null}
+                    </div>
                   ) : null}
                   <Button
                     type="button"
@@ -294,7 +398,9 @@ export function BusinessReviewsList({
                           <span
                             className={cn(
                               "font-medium text-brand-text",
-                              compact ? "text-xs" : "text-xs min-[375px]:text-sm",
+                              compact
+                                ? "text-xs"
+                                : "text-xs min-[375px]:text-sm",
                             )}
                           >
                             {displayName}
@@ -304,7 +410,12 @@ export function BusinessReviewsList({
                           </span>
                         </div>
                         <div className="shrink-0 self-start pr-8 min-[375px]:pr-0">
-                          <StarRating value={r.rating} readOnly showValue size="sm" />
+                          <StarRating
+                            value={r.rating}
+                            readOnly
+                            showValue
+                            size="sm"
+                          />
                         </div>
                       </div>
                       <p
@@ -352,12 +463,77 @@ export function BusinessReviewsList({
                               className="relative block aspect-square overflow-hidden rounded-md border border-brand-border bg-muted"
                               aria-label={t("viewImage", { index: index + 1 })}
                             >
-                            <ReviewAttachmentThumbnail
-                              src={url}
-                              alt={t("attachedImageAlt", { index: index + 1 })}
-                            />
+                              <ReviewAttachmentThumbnail
+                                src={url}
+                                alt={t("attachedImageAlt", {
+                                  index: index + 1,
+                                })}
+                              />
                             </a>
                           ))}
+                        </div>
+                      ) : null}
+                      {ownerReplyText && !viewerOwnsBusiness ? (
+                        <div className="mt-3 rounded-xl border border-brand-border/60 bg-muted/40 px-3 py-2">
+                          <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-muted">
+                            {t("ownerReplyLabel")}
+                            {r.ownerRepliedAt
+                              ? ` · ${formatDate(r.ownerRepliedAt)}`
+                              : null}
+                          </p>
+                          <p className="mt-1 whitespace-pre-wrap text-sm text-brand-text/85 [overflow-wrap:anywhere]">
+                            {ownerReplyText}
+                          </p>
+                        </div>
+                      ) : null}
+                      {viewerOwnsBusiness && businessId && slug ? (
+                        <div className="mt-3 space-y-2 rounded-xl border border-brand-border/60 bg-muted/30 px-3 py-2.5">
+                          {ownerReplyText ? (
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-muted">
+                              {t("ownerReplyLabel")}
+                              {r.ownerRepliedAt
+                                ? ` · ${formatDate(r.ownerRepliedAt)}`
+                                : null}
+                            </p>
+                          ) : (
+                            <p className="text-xs font-medium text-brand-text">
+                              {t("ownerReplyLabel")}
+                            </p>
+                          )}
+                          <Textarea
+                            value={replyDraft}
+                            onChange={(e) =>
+                              setReplyDrafts((prev) => ({
+                                ...prev,
+                                [r.id]: e.target.value,
+                              }))
+                            }
+                            placeholder={t("ownerReplyPlaceholder")}
+                            maxLength={REVIEW_OWNER_REPLY_MAX_LENGTH}
+                            rows={compact ? 2 : 3}
+                            className="border-brand-border bg-background text-sm"
+                          />
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-[11px] text-brand-muted">
+                              {t("ownerReplyLength", {
+                                current: replyDraft.length,
+                                max: REVIEW_OWNER_REPLY_MAX_LENGTH,
+                              })}
+                            </p>
+                            <Button
+                              type="button"
+                              size="sm"
+                              className="h-8 rounded-full px-3 text-xs"
+                              disabled={replyMutation.isPending}
+                              onClick={() => handleSubmitOwnerReply(r)}
+                            >
+                              {replyMutation.isPending
+                                ? t("ownerReplySubmitting")
+                                : ownerReplyText
+                                  ? t("ownerReplyUpdate")
+                                  : t("ownerReplySubmit")}
+                            </Button>
+                          </div>
                         </div>
                       ) : null}
                     </div>
@@ -376,7 +552,9 @@ export function BusinessReviewsList({
             variant="outline"
             className={cn(
               "w-full rounded-lg border-brand-border",
-              compact ? "h-8 text-xs" : "h-9 w-full text-sm min-[375px]:h-10 sm:w-auto",
+              compact
+                ? "h-8 text-xs"
+                : "h-9 w-full text-sm min-[375px]:h-10 sm:w-auto",
             )}
             disabled={isFetching}
             onClick={onLoadMore}
@@ -408,7 +586,9 @@ function ReviewsListSkeleton({ compact }: Readonly<{ compact: boolean }>) {
           )}
         >
           <div className="flex items-start gap-3">
-            <Skeleton className={cn("rounded-full", compact ? "size-7" : "size-8")} />
+            <Skeleton
+              className={cn("rounded-full", compact ? "size-7" : "size-8")}
+            />
             <div className="min-w-0 flex-1 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <Skeleton className={cn(compact ? "h-3 w-24" : "h-4 w-32")} />

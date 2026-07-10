@@ -6,6 +6,7 @@ import {
 } from "@/shared/lib/abuse/form-timing";
 import { isHoneypotTripped } from "@/shared/lib/abuse/honeypot";
 import { enforceRateLimits } from "@/shared/lib/abuse/rate-limit";
+import { assertTurnstileToken } from "@/shared/lib/abuse/turnstile";
 
 const TOO_MANY_ATTEMPTS = "Too many attempts. Try again later.";
 const INVALID_SUBMISSION = "Please wait a moment and try again.";
@@ -45,10 +46,22 @@ function formTimingErrorResponse(result: FormTimingVerification): Response {
   return invalidSubmissionResponse();
 }
 
+async function assertOriginAndTurnstile(
+  request: Request,
+  turnstileToken?: string,
+): Promise<Response | null> {
+  if (!assertSameSiteOrigin(request)) {
+    return invalidRequestResponse();
+  }
+
+  return assertTurnstileToken(request, turnstileToken);
+}
+
 export type SignUpAbuseInput = Readonly<{
   email: string;
   companyWebsite?: string;
   formToken: string;
+  turnstileToken?: string;
 }>;
 
 export async function enforceSignUpAbuseGuards(
@@ -59,13 +72,17 @@ export async function enforceSignUpAbuseGuards(
     return honeypotSuccessResponse();
   }
 
-  if (!assertSameSiteOrigin(request)) {
-    return invalidRequestResponse();
-  }
-
   const timing = verifyFormTimingToken(input.formToken);
   if (!timing.ok) {
     return formTimingErrorResponse(timing);
+  }
+
+  const originOrTurnstile = await assertOriginAndTurnstile(
+    request,
+    input.turnstileToken,
+  );
+  if (originOrTurnstile) {
+    return originOrTurnstile;
   }
 
   if (shouldEnforceAuthRateLimits()) {
@@ -95,9 +112,14 @@ export async function enforceSignUpAbuseGuards(
 export async function enforceForgotPasswordAbuseGuards(
   request: Request,
   email: string,
+  turnstileToken?: string,
 ): Promise<Response | null> {
-  if (!assertSameSiteOrigin(request)) {
-    return invalidRequestResponse();
+  const originOrTurnstile = await assertOriginAndTurnstile(
+    request,
+    turnstileToken,
+  );
+  if (originOrTurnstile) {
+    return originOrTurnstile;
   }
 
   if (shouldEnforceAuthRateLimits()) {
@@ -126,9 +148,14 @@ export async function enforceForgotPasswordAbuseGuards(
 
 export async function enforceSignInAbuseGuards(
   request: Request,
+  turnstileToken?: string,
 ): Promise<Response | null> {
-  if (!assertSameSiteOrigin(request)) {
-    return invalidRequestResponse();
+  const originOrTurnstile = await assertOriginAndTurnstile(
+    request,
+    turnstileToken,
+  );
+  if (originOrTurnstile) {
+    return originOrTurnstile;
   }
 
   if (shouldEnforceAuthRateLimits()) {

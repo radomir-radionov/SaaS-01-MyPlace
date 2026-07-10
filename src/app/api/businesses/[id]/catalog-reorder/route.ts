@@ -7,7 +7,7 @@ import {
   CatalogReorderError,
   reorderCatalogItems,
 } from "@/domains/business/server";
-import { revalidateBusinessPublicPagesById } from "@/shared/lib/revalidation/public-catalog";
+import { revalidateBusinessPublicPagesById } from "@/domains/business/server/revalidate-public";
 
 type RouteContext = { params: Promise<{ id: string }> };
 

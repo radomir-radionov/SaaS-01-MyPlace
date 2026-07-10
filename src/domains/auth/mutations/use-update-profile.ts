@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toAuthMeCacheValue } from "@/domains/auth/queries/auth-me-cache";
 import { authKeys } from "@/domains/auth/queries/keys";
 import type { PublicUser } from "@/domains/auth/types/public-user";
+import { fetchAPI } from "@/shared/lib/api/fetch-api";
 
 export function useUpdateProfile() {
   const queryClient = useQueryClient();
@@ -14,19 +15,10 @@ export function useUpdateProfile() {
       name?: string;
       accountKind?: "client" | "owner";
     }) => {
-      const res = await fetch("/api/auth/profile", {
+      const data = await fetchAPI<{ user?: PublicUser }>("/auth/profile", {
         method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(input),
       });
-      const data = (await res.json().catch(() => ({}))) as {
-        error?: string;
-        user?: PublicUser;
-      };
-      if (!res.ok) {
-        throw new Error(data.error || "Could not update profile");
-      }
       return data.user;
     },
     onSuccess: (user) => {

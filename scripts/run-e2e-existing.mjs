@@ -8,6 +8,9 @@ import { prepareE2e } from "./prepare-e2e.mjs";
 loadDotenv();
 applyE2ePortEnv();
 process.env.CI = "true";
+// Does not affect an already-running Next server — restart with TURNSTILE_ENABLED=false
+// if login fails with a real (non-dummy) Turnstile secret.
+process.env.TURNSTILE_ENABLED = "false";
 
 if (prepareE2e()) {
   process.env.CYPRESS_E2E_SKIP_AUTH = "1";

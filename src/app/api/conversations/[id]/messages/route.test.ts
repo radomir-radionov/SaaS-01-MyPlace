@@ -10,15 +10,7 @@ const accessMocks = vi.hoisted(() => ({
 
 const domainMocks = vi.hoisted(() => ({
   listMessages: vi.fn(),
-  sendMessage: vi.fn(),
-}));
-
-const nsfwMocks = vi.hoisted(() => ({
-  classifyImageBuffer: vi.fn(),
-}));
-
-const uploadRateLimitMocks = vi.hoisted(() => ({
-  enforceImageUploadRateLimits: vi.fn(),
+  sendConversationMessage: vi.fn(),
 }));
 
 vi.mock("@/app/api/_lib/business-access-auth", () => ({
@@ -27,13 +19,10 @@ vi.mock("@/app/api/_lib/business-access-auth", () => ({
 }));
 vi.mock("@/domains/chat/server", () => ({
   listMessages: domainMocks.listMessages,
-  sendMessage: domainMocks.sendMessage,
 }));
-vi.mock("@/shared/lib/moderation/nsfw-image", () => ({
-  classifyImageBuffer: nsfwMocks.classifyImageBuffer,
-}));
-vi.mock("@/shared/lib/abuse/content-abuse-guards", () => ({
-  enforceImageUploadRateLimits: uploadRateLimitMocks.enforceImageUploadRateLimits,
+vi.mock("@/domains/chat/server/send-message", () => ({
+  INVALID_IMAGE_BYTES_ERROR: "INVALID_IMAGE_BYTES",
+  sendConversationMessage: domainMocks.sendConversationMessage,
 }));
 
 import {
@@ -45,15 +34,6 @@ import {
 import { GET, POST } from "./route";
 
 const ctx = mockRouteContext({ id: "conv-1" });
-
-/** Minimal valid PNG signature so magic-byte checks pass. */
-const PNG_BYTES = new Uint8Array([
-  0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0,
-]);
-
-function pngFile(name = "photo.png") {
-  return new File([PNG_BYTES], name, { type: "image/png" });
-}
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -156,14 +136,9 @@ describe("POST /api/conversations/:id/messages", () => {
       userId: "user-1",
     });
     accessMocks.assertProfileNotBanned.mockResolvedValue({ ok: true });
-    uploadRateLimitMocks.enforceImageUploadRateLimits.mockResolvedValue(null);
-    domainMocks.sendMessage.mockResolvedValue({
+    domainMocks.sendConversationMessage.mockResolvedValue({
       id: 1,
       body: "Hello",
-    });
-    nsfwMocks.classifyImageBuffer.mockResolvedValue({
-      flagged: false,
-      categories: [],
     });
   });
 
@@ -179,116 +154,52 @@ describe("POST /api/conversations/:id/messages", () => {
       ctx,
     );
     expect(response.status).toBe(401);
+    expect(domainMocks.sendConversationMessage).not.toHaveBeenCalled();
   });
 
-  test("sends text message", async () => {
+  test("returns 403 when profile is banned", async () => {
+    accessMocks.assertProfileNotBanned.mockResolvedValue({
+      ok: false,
+      response: Response.json({ error: "Forbidden" }, { status: 403 }),
+    });
     const response = await POST(
       nextJsonRequest("/api/conversations/conv-1/messages", "POST", {
         body: "Hello",
       }),
       ctx,
     );
-    expect(response.status).toBe(200);
-    expect(domainMocks.sendMessage).toHaveBeenCalled();
+    expect(response.status).toBe(403);
+    expect(domainMocks.sendConversationMessage).not.toHaveBeenCalled();
   });
 
-  test("blocks locally prohibited chat text before send", async () => {
-    const response = await POST(
-      nextJsonRequest("/api/conversations/conv-1/messages", "POST", {
-        body: "сука message",
-      }),
-      ctx,
-    );
-    const body = await response.json();
-
-    expect(response.status).toBe(400);
-    expect(body.code).toBe("CONTENT_BLOCKED");
-    expect(domainMocks.sendMessage).not.toHaveBeenCalled();
-  });
-
-  test("rejects empty message", async () => {
-    const response = await POST(
-      nextJsonRequest("/api/conversations/conv-1/messages", "POST", {
-        body: "   ",
-      }),
-      ctx,
-    );
-    expect(response.status).toBe(400);
-  });
-
-  test("sends multipart image message", async () => {
-    const form = new FormData();
-    form.append("body", "Photo attached");
-    form.append("file", pngFile());
-
-    const response = await POST(
-      new NextRequest("http://localhost/api/conversations/conv-1/messages", {
-        method: "POST",
-        body: form,
-      }),
-      ctx,
-    );
-    expect(response.status).toBe(200);
-    expect(domainMocks.sendMessage).toHaveBeenCalled();
-  });
-
-  test("blocks NSFWJS-flagged multipart image before send", async () => {
-    nsfwMocks.classifyImageBuffer.mockResolvedValue({
-      flagged: true,
-      categories: ["nsfw/porn"],
+  test("sends message via domain helper", async () => {
+    const request = nextJsonRequest("/api/conversations/conv-1/messages", "POST", {
+      body: "Hello",
     });
-    const form = new FormData();
-    form.append("file", pngFile());
-
-    const response = await POST(
-      new NextRequest("http://localhost/api/conversations/conv-1/messages", {
-        method: "POST",
-        body: form,
-      }),
-      ctx,
-    );
-    const body = await response.json();
-
-    expect(response.status).toBe(400);
-    expect(body.code).toBe("CONTENT_BLOCKED");
-    expect(domainMocks.sendMessage).not.toHaveBeenCalled();
+    const response = await POST(request, ctx);
+    expect(response.status).toBe(200);
+    expect(domainMocks.sendConversationMessage).toHaveBeenCalledWith({
+      request,
+      conversationId: "conv-1",
+      userId: "user-1",
+    });
   });
 
-  test("rejects unsupported multipart image type", async () => {
-    const form = new FormData();
-    form.append("file", new File(["x"], "doc.pdf", { type: "application/pdf" }));
-
+  test("returns early Response from domain helper", async () => {
+    domainMocks.sendConversationMessage.mockResolvedValue(
+      Response.json({ error: "Too many requests" }, { status: 429 }),
+    );
     const response = await POST(
-      new NextRequest("http://localhost/api/conversations/conv-1/messages", {
-        method: "POST",
-        body: form,
+      nextJsonRequest("/api/conversations/conv-1/messages", "POST", {
+        body: "Hello",
       }),
       ctx,
     );
-    expect(response.status).toBe(400);
-  });
-
-  test("rejects oversized multipart image", async () => {
-    const form = new FormData();
-    form.append(
-      "file",
-      new File([new Uint8Array(6 * 1024 * 1024)], "big.png", {
-        type: "image/png",
-      }),
-    );
-
-    const response = await POST(
-      new NextRequest("http://localhost/api/conversations/conv-1/messages", {
-        method: "POST",
-        body: form,
-      }),
-      ctx,
-    );
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(429);
   });
 
   test("returns 403 when user is not a participant", async () => {
-    domainMocks.sendMessage.mockRejectedValue(
+    domainMocks.sendConversationMessage.mockRejectedValue(
       new Error(NOT_CONVERSATION_PARTICIPANT_ERROR),
     );
     const response = await POST(
@@ -300,30 +211,8 @@ describe("POST /api/conversations/:id/messages", () => {
     expect(response.status).toBe(403);
   });
 
-  test("returns 400 for invalid JSON message body", async () => {
-    const response = await POST(
-      nextJsonRequest("/api/conversations/conv-1/messages", "POST", {
-        body: 123,
-      }),
-      ctx,
-    );
-    expect(response.status).toBe(400);
-  });
-
-  test("returns 400 for invalid multipart body", async () => {
-    const response = await POST(
-      new NextRequest("http://localhost/api/conversations/conv-1/messages", {
-        method: "POST",
-        headers: { "content-type": "multipart/form-data; boundary=bad" },
-        body: "not-multipart",
-      }),
-      ctx,
-    );
-    expect(response.status).toBe(400);
-  });
-
   test("returns 500 when send fails unexpectedly", async () => {
-    domainMocks.sendMessage.mockRejectedValue(new Error("db down"));
+    domainMocks.sendConversationMessage.mockRejectedValue(new Error("db down"));
     const response = await POST(
       nextJsonRequest("/api/conversations/conv-1/messages", "POST", {
         body: "Hello",
@@ -334,7 +223,7 @@ describe("POST /api/conversations/:id/messages", () => {
   });
 
   test("returns 503 when messaging is unavailable", async () => {
-    domainMocks.sendMessage.mockRejectedValue(
+    domainMocks.sendConversationMessage.mockRejectedValue(
       new Error(MESSAGING_UNAVAILABLE_ERROR),
     );
     const response = await POST(

@@ -12,10 +12,12 @@ import {
   useSubmitSupportContact,
   validateSupportContactFiles,
 } from "@/domains/marketing/mutations/use-submit-support-contact";
+import { TurnstileWidget } from "@/shared/components/turnstile-widget";
 import { Button } from "@/shared/components/ui/button";
 import { Label } from "@/shared/components/ui/label";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Textarea } from "@/shared/components/ui/textarea";
+import { useTurnstileField } from "@/shared/hooks/use-turnstile-field";
 import { cn } from "@/shared/lib/utils";
 
 function formatFileBytes(bytes: number): string {
@@ -30,6 +32,7 @@ export function HelpContactForm() {
   const { data: user, isSessionLoading } = useCurrentUser();
   const submitMutation = useSubmitSupportContact();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const turnstile = useTurnstileField("contact");
 
   const [message, setMessage] = useState("");
   const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
@@ -100,20 +103,27 @@ export function HelpContactForm() {
       return;
     }
 
+    if (!turnstile.ensureReady(() => toast.error(t("turnstileRequired")))) {
+      return;
+    }
+
     submitMutation.mutate(
       {
         message: trimmedMessage,
         locale,
         files: attachedFiles.length > 0 ? attachedFiles : undefined,
+        ...turnstile.tokenFields(),
       },
       {
         onSuccess: () => {
           setMessage("");
           setAttachedFiles([]);
+          turnstile.reset();
           if (fileInputRef.current) fileInputRef.current.value = "";
           toast.success(t("submitSuccess"));
         },
         onError: (err) => {
+          turnstile.reset();
           toast.error(
             err instanceof Error ? err.message : t("submitError"),
           );
@@ -246,10 +256,12 @@ export function HelpContactForm() {
         ) : null}
       </div>
 
+      <TurnstileWidget {...turnstile.widgetProps} />
+
       <Button
         type="submit"
         variant={hasMessage ? "gradient" : "outline"}
-        disabled={!hasMessage || submitMutation.isPending}
+        disabled={!hasMessage || submitMutation.isPending || turnstile.blocked}
         className={cn(
           "relative overflow-hidden font-semibold",
           !hasMessage && "contact-submit-btn-idle",

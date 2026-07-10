@@ -8,28 +8,41 @@ import { AuthFormShell } from "@/domains/auth/components/auth-form-shell";
 import { authLinkClassName } from "@/domains/auth/components/auth-control-styles";
 import { AuthLegalFooter } from "@/domains/auth/components/auth-legal";
 import { useForgotPassword } from "@/domains/auth/mutations/use-forgot-password";
+import { TurnstileWidget } from "@/shared/components/turnstile-widget";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
+import { useTurnstileField } from "@/shared/hooks/use-turnstile-field";
 import { Link } from "@/shared/i18n/navigation";
 
 export function ForgotPasswordFormClient() {
   const [form, setForm] = React.useState({ email: "", sent: false });
+  const turnstile = useTurnstileField("forgot-password");
   const t = useTranslations("Auth");
   const locale = useLocale();
   const forgotMutation = useForgotPassword();
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!turnstile.ensureReady(() => toast.error(t("turnstileRequired")))) {
+      return;
+    }
     forgotMutation.mutate(
-      { email: form.email.trim(), locale },
+      {
+        email: form.email.trim(),
+        locale,
+        ...turnstile.tokenFields(),
+      },
       {
         onSuccess: () => {
           setForm((prev) => ({ ...prev, sent: true }));
           toast.success(t("resetSent"));
         },
         onError: (err) => {
-          toast.error(err instanceof Error ? err.message : t("authErrorGeneric"));
+          turnstile.reset();
+          toast.error(
+            err instanceof Error ? err.message : t("authErrorGeneric"),
+          );
         },
       },
     );
@@ -70,7 +83,12 @@ export function ForgotPasswordFormClient() {
               required
             />
           </div>
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
+          <TurnstileWidget {...turnstile.widgetProps} />
+          <Button
+            type="submit"
+            className="w-full"
+            disabled={isSubmitting || turnstile.blocked}
+          >
             {isSubmitting ? t("sendingReset") : t("sendReset")}
           </Button>
         </form>

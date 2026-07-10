@@ -194,7 +194,20 @@
     "saveChanges": "Сохранить",
     "toastUpdated": "Отзыв обновлён.",
     "toastUpdateError": "Не удалось обновить отзыв. Попробуйте ещё раз.",
-    "toastEditExpired": "10 минут на редактирование истекли."
+    "toastEditExpired": "10 минут на редактирование истекли.",
+    "deleteReview": "Удалить отзыв",
+    "toastDeleted": "Отзыв удалён.",
+    "toastDeleteError": "Не удалось удалить отзыв. Попробуйте ещё раз.",
+    "ownerReplyLabel": "Ответ владельца",
+    "ownerReplyPlaceholder": "Ответить на этот отзыв…",
+    "ownerReplySubmit": "Отправить ответ",
+    "ownerReplyUpdate": "Обновить ответ",
+    "ownerReplySubmitting": "Отправка…",
+    "toastReplyPosted": "Ответ опубликован.",
+    "toastReplyError": "Не удалось опубликовать ответ. Попробуйте ещё раз.",
+    "validationOwnerReply": "Напишите короткий ответ.",
+    "validationOwnerReplyMax": "Ответ должен быть не длиннее {max} символов.",
+    "ownerReplyLength": "{current}/{max} символов"
   },
   "seo": {
     "businessTitle": "{name} — {category}",

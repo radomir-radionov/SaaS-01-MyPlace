@@ -7,6 +7,8 @@ import { prepareE2e } from "./prepare-e2e.mjs";
 loadDotenv();
 applyE2ePortEnv();
 process.env.CI = "true";
+// Auth/contact APIs enforce Turnstile when a secret is set; Cypress cannot solve widgets.
+process.env.TURNSTILE_ENABLED = "false";
 
 if (prepareE2e()) {
   process.env.CYPRESS_E2E_SKIP_AUTH = "1";

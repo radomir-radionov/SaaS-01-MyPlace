@@ -106,6 +106,68 @@ export function useUpdateBusinessReview(
   });
 }
 
+function invalidateReviewQueries(
+  queryClient: ReturnType<typeof useQueryClient>,
+  businessId: number,
+  slug: string,
+) {
+  void queryClient.invalidateQueries({ queryKey: ["reviews", businessId] });
+  void queryClient.invalidateQueries({ queryKey: ["services", businessId] });
+  void queryClient.invalidateQueries({ queryKey: ["products", businessId] });
+  void queryClient.invalidateQueries({
+    queryKey: ["resolved-catalog-items", businessId],
+  });
+  void queryClient.invalidateQueries({ queryKey: ["business", slug] });
+  void queryClient.invalidateQueries({ queryKey: ["business", businessId] });
+  void queryClient.invalidateQueries({ queryKey: ["catalog-search"] });
+  void queryClient.invalidateQueries({ queryKey: ["catalog-pages"] });
+}
+
+export function useDeleteBusinessReview(
+  businessId: number | undefined,
+  slug: string,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (reviewId: number) =>
+      fetchAPI<{ success: true }>(
+        `/businesses/${businessId}/reviews/${reviewId}`,
+        { method: "DELETE" },
+      ),
+    onSuccess: () => {
+      if (businessId == null) return;
+      invalidateReviewQueries(queryClient, businessId, slug);
+    },
+  });
+}
+
+export function useReplyToBusinessReview(
+  businessId: number | undefined,
+  slug: string,
+) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      reviewId,
+      reply,
+    }: {
+      reviewId: number;
+      reply: string;
+    }) =>
+      fetchAPI<ReviewPublic>(
+        `/businesses/${businessId}/reviews/${reviewId}/reply`,
+        {
+          method: "POST",
+          body: JSON.stringify({ reply }),
+        },
+      ),
+    onSuccess: () => {
+      if (businessId == null) return;
+      invalidateReviewQueries(queryClient, businessId, slug);
+    },
+  });
+}
+
 export function useCreateBusiness() {
   const queryClient = useQueryClient();
   return useMutation({

@@ -11,20 +11,13 @@ import {
   INVALID_MESSAGE_CONTENT_ERROR,
   MESSAGING_UNAVAILABLE_ERROR,
   NOT_CONVERSATION_PARTICIPANT_ERROR,
-  sendMessageBodySchema,
 } from "@/domains/chat/schemas";
-import { listMessages, sendMessage } from "@/domains/chat/server";
-import { MAX_CONVERSATION_IMAGE_BYTES } from "@/domains/chat/image-constants";
-import { assertImageAllowed } from "@/shared/lib/moderation/assert-image";
-import {
-  assertTextAllowed,
-  contentModerationErrorResponse,
-} from "@/shared/lib/moderation";
-import { enforceImageUploadRateLimits } from "@/shared/lib/abuse/content-abuse-guards";
+import { listMessages } from "@/domains/chat/server";
 import {
   INVALID_IMAGE_BYTES_ERROR,
-  assertSafeImageBuffer,
-} from "@/shared/lib/uploads/image-bytes";
+  sendConversationMessage,
+} from "@/domains/chat/server/send-message";
+import { contentModerationErrorResponse } from "@/shared/lib/moderation";
 
 export const runtime = "nodejs";
 
@@ -103,107 +96,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
     if (!ban.ok) return ban.response;
 
     const { id } = await context.params;
-    const contentType = request.headers.get("content-type") ?? "";
-
-    if (contentType.includes("multipart/form-data")) {
-      let formData: FormData;
-      try {
-        formData = await request.formData();
-      } catch {
-        return Response.json(
-          { error: "Expected multipart form data" },
-          { status: 400 },
-        );
-      }
-
-      const bodyField = formData.get("body");
-      const body =
-        typeof bodyField === "string" ? bodyField.trim().slice(0, 2000) : "";
-
-      const fileField = formData.get("file");
-      let image: { buffer: Buffer; mime: string; size: number } | undefined;
-
-      if (
-        fileField &&
-        typeof fileField !== "string" &&
-        "arrayBuffer" in fileField
-      ) {
-        const rateLimited = await enforceImageUploadRateLimits(
-          request,
-          session.userId,
-          "chat",
-        );
-        if (rateLimited) return rateLimited;
-
-        if (fileField.size > MAX_CONVERSATION_IMAGE_BYTES) {
-          return Response.json(
-            { error: "Image must be 5 MB or smaller." },
-            { status: 400 },
-          );
-        }
-
-        const buffer = Buffer.from(await fileField.arrayBuffer());
-        let safe: { mime: string };
-        try {
-          safe = assertSafeImageBuffer(buffer, {
-            claimedMime: fileField.type,
-          });
-        } catch (error) {
-          if (
-            error instanceof Error &&
-            error.message === INVALID_IMAGE_BYTES_ERROR
-          ) {
-            return Response.json(
-              { error: "Only JPEG, PNG, or WebP images are allowed." },
-              { status: 400 },
-            );
-          }
-          throw error;
-        }
-
-        image = {
-          buffer,
-          mime: safe.mime,
-          size: fileField.size,
-        };
-      }
-
-      if (body.length > 0) {
-        await assertTextAllowed({
-          surface: "chat",
-          fields: [{ name: "message", text: body }],
-        });
-      }
-
-      if (image) {
-        await assertImageAllowed({
-          surface: "chat",
-          image: { buffer: image.buffer, mime: image.mime },
-        });
-      }
-
-      const message = await sendMessage(id, session.userId, { body, image });
-      return Response.json(message);
-    }
-
-    const body = await request.json();
-    const data = sendMessageBodySchema.parse(body);
-    if (data.body.trim().length === 0) {
-      return Response.json(
-        { error: "Message must include text or an image." },
-        { status: 400 },
-      );
-    }
-
-    await assertTextAllowed({
-      surface: "chat",
-      fields: [{ name: "message", text: data.body }],
+    const result = await sendConversationMessage({
+      request,
+      conversationId: id,
+      userId: session.userId,
     });
-
-    const message = await sendMessage(id, session.userId, {
-      body: data.body,
-    });
-    return Response.json(message);
+    if (result instanceof Response) return result;
+    return Response.json(result);
   } catch (error) {
     if (error instanceof z.ZodError) {
       return Response.json(

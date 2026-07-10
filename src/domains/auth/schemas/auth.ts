@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { turnstileTokenField } from "@/shared/lib/abuse/schemas";
 import { routing } from "@/shared/i18n/routing";
 
 const localeEnum = z.enum(
@@ -27,6 +28,7 @@ export const signUpSchema = signUpBase.extend({
   /** Hidden honeypot — must stay empty for real users. */
   companyWebsite: z.string().optional(),
   formToken: z.string().min(1, "Invalid form submission"),
+  turnstileToken: turnstileTokenField,
 });
 
 export type SignUpRequestBody = z.infer<typeof signUpSchema>;
@@ -34,6 +36,7 @@ export type SignUpRequestBody = z.infer<typeof signUpSchema>;
 export const signInPasswordSchema = z.object({
   email: z.string().email(),
   password: z.string().min(1),
+  turnstileToken: turnstileTokenField,
 });
 
 export const signInGoogleSchema = z.object({
@@ -46,6 +49,7 @@ export const signInGoogleSchema = z.object({
 export const forgotPasswordSchema = z.object({
   email: z.string().email(),
   locale: localeEnum,
+  turnstileToken: turnstileTokenField,
 });
 
 export const updatePasswordSchema = z.object({

@@ -44,6 +44,7 @@ describe("isProtectedPath", () => {
     expect(isProtectedPath("/following")).toBe(true);
     expect(isProtectedPath("/your-page")).toBe(true);
     expect(isProtectedPath("/overview")).toBe(true);
+    expect(isProtectedPath("/support-inbox")).toBe(true);
     expect(isProtectedPath("/pages")).toBe(true);
     expect(isProtectedPath("/pages/demo-cafe")).toBe(true);
   });

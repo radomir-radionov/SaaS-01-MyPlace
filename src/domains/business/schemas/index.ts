@@ -95,6 +95,8 @@ export type Review = {
   authorName: string | null;
   authorUserId: string | null;
   submitterFingerprint: string;
+  ownerReply: string | null;
+  ownerRepliedAt: Date | null;
   createdAt: Date;
 };
 
@@ -244,6 +246,19 @@ export const updateReviewBodySchema = z.object({
 
 export type UpdateReviewBody = z.infer<typeof updateReviewBodySchema>;
 
+export const REVIEW_OWNER_REPLY_MAX_LENGTH = 1000;
+export const REVIEW_OWNER_REPLY_MIN_LENGTH = 1;
+
+export const replyToReviewBodySchema = z.object({
+  reply: z
+    .string()
+    .trim()
+    .min(REVIEW_OWNER_REPLY_MIN_LENGTH)
+    .max(REVIEW_OWNER_REPLY_MAX_LENGTH),
+});
+
+export type ReplyToReviewBody = z.infer<typeof replyToReviewBodySchema>;
+
 export type ReviewPublic = Omit<Review, "submitterFingerprint">;
 
 export const reviewSortValues = ["newest", "highest", "lowest"] as const;
@@ -251,3 +266,5 @@ export type ReviewSort = (typeof reviewSortValues)[number];
 
 export * from "./owned-business";
 export * from "./catalog-search";
+export * from "./catalog-items";
+export * from "./maps";

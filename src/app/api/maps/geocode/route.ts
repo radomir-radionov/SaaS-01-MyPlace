@@ -1,14 +1,14 @@
-import { z } from "zod";
 import { buildStaticMapImageUrl } from "@/domains/business/lib/map-embed";
+import { mapsGeocodeQuerySchema } from "@/domains/business/schemas/maps";
 import { geocodeAddress } from "@/domains/business/server/maps-geocode";
-
-const querySchema = z.object({
-  address: z.string().trim().min(3).max(300),
-});
+import { enforceMapsGeocodeRateLimits } from "@/shared/lib/abuse/maps-abuse-guards";
 
 export async function GET(request: Request) {
+  const limited = await enforceMapsGeocodeRateLimits(request);
+  if (limited) return limited;
+
   const { searchParams } = new URL(request.url);
-  const parsed = querySchema.safeParse({
+  const parsed = mapsGeocodeQuerySchema.safeParse({
     address: searchParams.get("address") ?? "",
   });
 

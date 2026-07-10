@@ -53,6 +53,9 @@ vi.mock("@/domains/chat/server", () => ({
 
 vi.mock("@/shared/lib/revalidation/public-catalog", () => ({
   revalidateBusinessCatalogItemPage: mocks.revalidateBusinessCatalogItemPage,
+}));
+
+vi.mock("@/domains/business/server/revalidate-public", () => ({
   revalidateBusinessPublicPagesById: mocks.revalidateBusinessPublicPagesById,
 }));
 

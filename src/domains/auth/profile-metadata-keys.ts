@@ -14,3 +14,6 @@ export const USER_METADATA_AVATAR_URL = "avatar_url";
 export const USER_METADATA_PICTURE = "picture";
 
 export const AVATAR_STORAGE_BUCKET = "avatars" as const;
+
+/** Legacy sign-up metadata key; kept in sync with profiles.role on sign-up. */
+export const ACCOUNT_KIND_USER_METADATA_KEY = "account_kind";

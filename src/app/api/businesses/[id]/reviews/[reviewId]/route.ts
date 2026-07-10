@@ -6,6 +6,7 @@ import {
   INVALID_REVIEW_IMAGE_URL_ERROR,
 } from "@/domains/business/review-image-constants";
 import {
+  deleteReviewForBusiness,
   getBusinessById,
   REVIEW_EDIT_EXPIRED_ERROR,
   REVIEW_FORBIDDEN_ERROR,
@@ -87,5 +88,36 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     const moderationResponse = contentModerationErrorResponse(error);
     if (moderationResponse) return moderationResponse;
     return Response.json({ error: "Failed to update review" }, { status: 500 });
+  }
+}
+
+export async function DELETE(_request: NextRequest, context: RouteContext) {
+  try {
+    const shopperCheck = await requireShopperRole();
+    if (!shopperCheck.ok) return shopperCheck.response;
+
+    const { id, reviewId: reviewIdRaw } = await context.params;
+    const businessId = parseInt(id, 10);
+    const reviewId = parseInt(reviewIdRaw, 10);
+    if (Number.isNaN(businessId) || Number.isNaN(reviewId)) {
+      return Response.json({ error: "Invalid review id" }, { status: 400 });
+    }
+
+    const business = await getBusinessById(businessId);
+    if (!business) {
+      return Response.json({ error: "Business not found" }, { status: 404 });
+    }
+
+    await deleteReviewForBusiness(businessId, reviewId, shopperCheck.userId);
+    revalidateBusinessPublicPages(business.slug);
+    return Response.json({ success: true });
+  } catch (error) {
+    if (error instanceof Error && error.message === REVIEW_NOT_FOUND_ERROR) {
+      return Response.json({ error: "Review not found" }, { status: 404 });
+    }
+    if (error instanceof Error && error.message === REVIEW_FORBIDDEN_ERROR) {
+      return Response.json({ error: "Forbidden" }, { status: 403 });
+    }
+    return Response.json({ error: "Failed to delete review" }, { status: 500 });
   }
 }
