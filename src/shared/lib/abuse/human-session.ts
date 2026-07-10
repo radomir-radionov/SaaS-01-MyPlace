@@ -2,14 +2,17 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 
 import { getClientIp } from "@/shared/lib/abuse/client-ip";
+import {
+  HUMAN_SESSION_COOKIE,
+  HUMAN_SESSION_TTL_MS,
+  HUMAN_SESSION_UI_COOKIE,
+} from "@/shared/lib/abuse/human-session-constants";
 
-/** HttpOnly signed proof that Turnstile already passed this browser. */
-export const HUMAN_SESSION_COOKIE = "mp_hv";
-/** Readable flag so forms can hide the widget without an extra round-trip. */
-export const HUMAN_SESSION_UI_COOKIE = "mp_hv_ui";
-
-/** How long one successful Turnstile covers other forms (12 hours). */
-export const HUMAN_SESSION_TTL_MS = 12 * 60 * 60 * 1_000;
+export {
+  HUMAN_SESSION_COOKIE,
+  HUMAN_SESSION_TTL_MS,
+  HUMAN_SESSION_UI_COOKIE,
+} from "@/shared/lib/abuse/human-session-constants";
 
 function getSigningSecret(): string {
   return (

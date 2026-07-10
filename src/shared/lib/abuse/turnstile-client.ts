@@ -1,4 +1,4 @@
-import { HUMAN_SESSION_UI_COOKIE } from "@/shared/lib/abuse/human-session";
+import { HUMAN_SESSION_UI_COOKIE } from "@/shared/lib/abuse/human-session-constants";
 
 /**
  * True when the browser should render / require a Turnstile token.
