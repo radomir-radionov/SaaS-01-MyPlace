@@ -29,6 +29,7 @@ import {
 } from "@/shared/components/ui/dropdown-menu";
 import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
 import { Button } from "@/shared/components/ui/button";
+import { useHasHydrated } from "@/shared/lib/use-has-hydrated";
 import { cn } from "@/shared/lib/utils";
 
 type UserAccountMenuDropdownProps = Readonly<{
@@ -75,6 +76,7 @@ export function UserAccountMenuDropdown({
   const router = useRouter();
   const pathname = usePathname();
   const signOut = useSignOut();
+  const hasHydrated = useHasHydrated();
 
   const [menuOpen, setMenuOpen] = React.useState(false);
   const [helpSubOpen, setHelpSubOpen] = React.useState(false);
@@ -163,6 +165,11 @@ export function UserAccountMenuDropdown({
         router.refresh();
       },
     });
+  }
+
+  // Defer Radix until after hydration so useId attrs match SSR HTML.
+  if (!hasHydrated) {
+    return <>{trigger}</>;
   }
 
   return (

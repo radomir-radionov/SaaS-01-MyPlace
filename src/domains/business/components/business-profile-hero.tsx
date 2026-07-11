@@ -7,6 +7,7 @@ import {
   BusinessBannerImage,
   BusinessLogoAvatar,
 } from "@/domains/business/components/business-brand-image";
+import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import {
   PageWorkspaceEditButton,
   editableWorkspaceBannerMediaClasses,
@@ -454,13 +455,10 @@ function ProfileAvatar({
             src={logo}
             name={business.name}
             alt={business.name}
-            initialClassName="text-4xl"
             className="size-full object-cover"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-muted text-4xl font-bold text-brand-muted">
-            {business.name.charAt(0)}
-          </div>
+          <CatalogMediaPlaceholder variant="business" />
         )}
       </div>
     </div>

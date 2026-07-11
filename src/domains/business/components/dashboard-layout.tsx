@@ -32,6 +32,7 @@ import { DashboardWorkspaceProvider } from "@/domains/business/components/dashbo
 import { SiteLegalFooter } from "@/domains/marketing/components/site-legal-footer";
 import { AppLogo } from "@/shared/components/app-logo";
 import { isProtectedPath } from "@/shared/i18n/auth-paths";
+import { useHasHydrated } from "@/shared/lib/use-has-hydrated";
 import { cn } from "@/shared/lib/utils";
 import { useTranslations } from "next-intl";
 import {
@@ -468,6 +469,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const unreadMessagesCount = countUnreadConversations(conversationThreads);
   const showMobileUnreadHint = unreadMessagesCount > 0 && showRequestsNav;
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const hasHydrated = useHasHydrated();
 
   useEffect(() => {
     if (sessionLoading) return;
@@ -621,6 +623,32 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const sidebarToggleLabel = sidebarCollapsed
     ? t("layout.expandSidebar")
     : t("layout.collapseSidebar");
+  const mobileMenuButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="relative"
+      aria-label={
+        showMobileUnreadHint
+          ? t("layout.requestsUnread", {
+              count: unreadMessagesCount,
+            })
+          : t("layout.openMenu")
+      }
+    >
+      <Menu className="size-6" />
+      {showMobileUnreadHint ? (
+        <span
+          className={cn(
+            "absolute right-1.5 top-1.5 size-2 rounded-full ring-2 ring-card",
+            sidebarUnreadDotClassName,
+          )}
+          aria-hidden
+        />
+      ) : null}
+    </Button>
+  );
 
   return (
     <div className="flex min-h-screen w-full bg-muted/30">
@@ -707,54 +735,33 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
         >
           <AppLogo labelClassName="hidden sm:block" />
           <div className="flex shrink-0 items-center gap-1">
-            <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-              <SheetTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="relative"
-                  aria-label={
-                    showMobileUnreadHint
-                      ? t("layout.requestsUnread", {
-                          count: unreadMessagesCount,
-                        })
-                      : t("layout.openMenu")
-                  }
+            {hasHydrated ? (
+              <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+                <SheetTrigger asChild>{mobileMenuButton}</SheetTrigger>
+                <SheetContent
+                  className="w-[min(calc(100vw-1.5rem),20rem)] sm:w-[24rem]"
+                  aria-label={t("layout.menuSheetLabel")}
                 >
-                  <Menu className="size-6" />
-                  {showMobileUnreadHint ? (
-                    <span
-                      className={cn(
-                        "absolute right-1.5 top-1.5 size-2 rounded-full ring-2 ring-card",
-                        sidebarUnreadDotClassName,
-                      )}
-                      aria-hidden
-                    />
-                  ) : null}
-                </Button>
-              </SheetTrigger>
-              <SheetContent
-                className="w-[min(calc(100vw-1.5rem),20rem)] sm:w-[24rem]"
-                aria-label={t("layout.menuSheetLabel")}
-              >
-                <div className="mt-8 flex flex-col gap-2">
-                  {navSections.map((section) => (
-                    <DashboardNavSectionBlock
-                      key={section.id}
-                      section={section}
-                      pathname={pathname}
+                  <div className="mt-8 flex flex-col gap-2">
+                    {navSections.map((section) => (
+                      <DashboardNavSectionBlock
+                        key={section.id}
+                        section={section}
+                        pathname={pathname}
+                        onNavigate={closeMobileNav}
+                      />
+                    ))}
+                    <DashboardSidebarAuth
+                      className="mt-2"
+                      onAfterSignOut={closeMobileNav}
                       onNavigate={closeMobileNav}
                     />
-                  ))}
-                  <DashboardSidebarAuth
-                    className="mt-2"
-                    onAfterSignOut={closeMobileNav}
-                    onNavigate={closeMobileNav}
-                  />
-                </div>
-              </SheetContent>
-            </Sheet>
+                  </div>
+                </SheetContent>
+              </Sheet>
+            ) : (
+              mobileMenuButton
+            )}
           </div>
         </div>
         <div

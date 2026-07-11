@@ -22,6 +22,35 @@ function focusFirstDialogField(container: HTMLElement) {
   firstField?.focus();
 }
 
+/** Matches portaled SearchableSelect / MultiSearchableSelect listboxes. */
+function isPortaledSelectNode(node: EventTarget | null | undefined): boolean {
+  if (!(node instanceof Element)) return false;
+  return (
+    node.closest("[data-searchable-select-list]") != null ||
+    node.closest("[data-catalog-filter-floating]") != null
+  );
+}
+
+function preventDismissOnPortaledSelect(event: {
+  preventDefault: () => void;
+  target: EventTarget | null;
+  detail?: { originalEvent?: Event };
+}) {
+  const original = event.detail?.originalEvent;
+  const path =
+    original && typeof original.composedPath === "function"
+      ? original.composedPath()
+      : [];
+  const candidates: Array<EventTarget | null | undefined> = [
+    event.target,
+    original?.target,
+    ...path,
+  ];
+  if (candidates.some((node) => isPortaledSelectNode(node))) {
+    event.preventDefault();
+  }
+}
+
 const DialogOverlay = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Overlay>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Overlay>
@@ -40,31 +69,56 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, onOpenAutoFocus, ...props }, ref) => (
-  <DialogPortal>
-    <DialogOverlay />
-    <DialogPrimitive.Content
-      ref={ref}
-      aria-describedby={undefined}
-      className={cn(
-        "fixed left-[50%] top-[50%] z-50 grid w-[calc(100vw-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-0 overflow-hidden rounded-lg border bg-background p-0 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:w-full",
-        className
-      )}
-      onOpenAutoFocus={(event) => {
-        onOpenAutoFocus?.(event);
-        if (event.defaultPrevented) return;
+>(
+  (
+    {
+      className,
+      children,
+      onOpenAutoFocus,
+      onPointerDownOutside,
+      onInteractOutside,
+      onFocusOutside,
+      ...props
+    },
+    ref,
+  ) => (
+    <DialogPortal>
+      <DialogOverlay />
+      <DialogPrimitive.Content
+        ref={ref}
+        aria-describedby={undefined}
+        className={cn(
+          "fixed left-[50%] top-[50%] z-50 grid w-[calc(100vw-1rem)] max-w-lg translate-x-[-50%] translate-y-[-50%] gap-0 overflow-hidden rounded-lg border bg-background p-0 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:w-full",
+          className,
+        )}
+        onOpenAutoFocus={(event) => {
+          onOpenAutoFocus?.(event);
+          if (event.defaultPrevented) return;
 
-        event.preventDefault();
-        if (event.currentTarget instanceof HTMLElement) {
-          focusFirstDialogField(event.currentTarget);
-        }
-      }}
-      {...props}
-    >
-      {children}
-    </DialogPrimitive.Content>
-  </DialogPortal>
-));
+          event.preventDefault();
+          if (event.currentTarget instanceof HTMLElement) {
+            focusFirstDialogField(event.currentTarget);
+          }
+        }}
+        onPointerDownOutside={(event) => {
+          preventDismissOnPortaledSelect(event);
+          onPointerDownOutside?.(event);
+        }}
+        onInteractOutside={(event) => {
+          preventDismissOnPortaledSelect(event);
+          onInteractOutside?.(event);
+        }}
+        onFocusOutside={(event) => {
+          preventDismissOnPortaledSelect(event);
+          onFocusOutside?.(event);
+        }}
+        {...props}
+      >
+        {children}
+      </DialogPrimitive.Content>
+    </DialogPortal>
+  ),
+);
 DialogContent.displayName = DialogPrimitive.Content.displayName;
 
 const DialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (

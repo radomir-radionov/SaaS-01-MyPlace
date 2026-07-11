@@ -27,37 +27,11 @@ export function BusinessBannerImage({
   );
 }
 
-function LogoInitialFallback({
-  name,
-  className,
-}: Readonly<{
-  name: string;
-  className?: string;
-}>) {
-  const initial = name.trim().charAt(0).toUpperCase();
-  if (initial) {
-    return (
-      <div
-        className={cn(
-          "flex h-full w-full items-center justify-center bg-muted font-bold text-brand-muted",
-          className,
-        )}
-        aria-hidden
-      >
-        {initial}
-      </div>
-    );
-  }
-
-  return <CatalogMediaPlaceholder variant="business" />;
-}
-
 export function BusinessLogoAvatar({
   src,
   name,
   alt,
   className,
-  initialClassName,
   fill = true,
   width,
   height,
@@ -66,15 +40,12 @@ export function BusinessLogoAvatar({
   name: string;
   alt?: string;
   className?: string;
-  initialClassName?: string;
   fill?: boolean;
   width?: number;
   height?: number;
 }>) {
   const trimmed = src?.trim() ?? "";
-  const fallback = (
-    <LogoInitialFallback name={name} className={initialClassName} />
-  );
+  const fallback = <CatalogMediaPlaceholder variant="business" />;
 
   if (!trimmed) {
     return fallback;
