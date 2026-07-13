@@ -222,6 +222,7 @@ Google OAuth: add your site URLs under Supabase **Authentication → URL configu
 
 - **Port:** `PORT` (default 3000).
 - **Supabase:** `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` for live auth + data (or the legacy names above); omit URL + publishable to skip middleware auth gating; omit URL + service secret to use demo API data. The server secret must be the **service_role** key; other JWT roles are ignored for the admin client (see Supabase table in this file).
+- **Google Analytics 4:** set `NEXT_PUBLIC_GA_MEASUREMENT_ID` to your GA4 measurement ID (`G-…`). The tag loads only after the visitor accepts analytics cookies (see the cookie consent banner). Custom events: `trackGaEvent` from `@/domains/marketing/lib/google-analytics`.
 
 ## Routes
 

@@ -5,6 +5,7 @@ import {hasLocale} from "next-intl";
 import {notFound} from "next/navigation";
 
 import {CookieConsentBanner} from "@/domains/marketing/components/cookie-consent-banner";
+import {ConsentGatedGoogleAnalytics} from "@/domains/marketing/components/google-analytics";
 import {routing} from "@/shared/i18n/routing";
 
 export function generateStaticParams() {
@@ -44,6 +45,7 @@ export default async function LocaleLayout({
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
       {children}
+      <ConsentGatedGoogleAnalytics />
       <CookieConsentBanner />
     </NextIntlClientProvider>
   );
