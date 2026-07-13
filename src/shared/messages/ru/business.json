@@ -136,7 +136,8 @@
     "favoritesSignInRequired": "Войдите как клиент, чтобы использовать избранное.",
     "favoritesNotAllowed": "Избранное доступно только клиентам.",
     "requestSignInRequired": "Войдите как клиент, чтобы добавлять запросы.",
-    "requestNotAllowed": "Запросы доступны только клиентам."
+    "requestNotAllowed": "Запросы доступны только клиентам.",
+    "ownListingActionNotAllowed": "Нельзя подписаться, добавить в избранное или запросить свою страницу."
   },
   "reviews": {
     "title": "Отзывы",

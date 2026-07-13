@@ -52,6 +52,11 @@ import type { CatalogueItem } from "@/domains/business/components/business-catal
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
 import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
 import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
+import { useOwnedBusinesses } from "@/domains/business/hooks/use-owned-businesses";
+import {
+  isOwnBusinessSlug,
+  isOwnCatalogItem,
+} from "@/domains/business/lib/consumer-ownership";
 import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { CatalogHeroGnawEdges } from "@/domains/marketing/components/catalog-hero-gnaw-edges";
@@ -262,14 +267,32 @@ export function HomeCatalogSearchContent() {
   const searchParams = useSearchParams();
   const initialSearchState = parseHomeSearchState(searchParams);
   const access = useConsumerAccess();
+  const { businessIds: ownedBusinessIds, slugs: ownedSlugs } =
+    useOwnedBusinesses();
   const clientFavorites = useClientFavorites();
   const clientRequests = useClientRequests();
   const { isFollowing, toggleFollow } = useBusinessFollows();
 
+  const canFollowSlug = useCallback(
+    (slug: string) => access.canFollowBusiness && !isOwnBusinessSlug(ownedSlugs, slug),
+    [access.canFollowBusiness, ownedSlugs],
+  );
+
+  const canShopCatalogItem = useCallback(
+    (entry: CatalogueItem) => !isOwnCatalogItem(ownedBusinessIds, entry),
+    [ownedBusinessIds],
+  );
+
+  const canShopHit = useCallback(
+    (hit: CatalogSearchItemHit) =>
+      canShopCatalogItem(catalogSearchHitToCatalogueItem(hit)),
+    [canShopCatalogItem],
+  );
+
   /** localStorage persists after sign-out — only show “following” UI when the session may use it. */
   const displayIsFollowing = useCallback(
-    (slug: string) => access.canFollowBusiness && isFollowing(slug),
-    [access.canFollowBusiness, isFollowing],
+    (slug: string) => canFollowSlug(slug) && isFollowing(slug),
+    [canFollowSlug, isFollowing],
   );
 
   const handleAddToFavorites = useCallback(
@@ -287,6 +310,10 @@ export function HomeCatalogSearchContent() {
         }
         return;
       }
+      if (!canShopCatalogItem(entry)) {
+        toast.error(tBusiness("toast.ownListingActionNotAllowed"));
+        return;
+      }
       if (clientFavorites.isFavorite(entry)) {
         clientFavorites.removeFromFavorites(entry);
         return;
@@ -296,6 +323,7 @@ export function HomeCatalogSearchContent() {
     [
       access.canAddToFavorites,
       access.isGuest,
+      canShopCatalogItem,
       clientFavorites,
       router,
       tBusiness,
@@ -317,6 +345,10 @@ export function HomeCatalogSearchContent() {
         }
         return;
       }
+      if (!canShopCatalogItem(entry)) {
+        toast.error(tBusiness("toast.ownListingActionNotAllowed"));
+        return;
+      }
       if (clientRequests.isInRequest(entry)) {
         clientRequests.removeFromRequest(entry);
         toast.success(tBusiness("catalogue.removedFromRequest"));
@@ -325,7 +357,7 @@ export function HomeCatalogSearchContent() {
       clientRequests.addToRequest(entry);
       toast.success(tBusiness("catalogue.addedToRequest"));
     },
-    [access.canAddToRequest, access.isGuest, clientRequests, router, tBusiness],
+    [access.canAddToRequest, access.isGuest, canShopCatalogItem, clientRequests, router, tBusiness],
   );
 
   const handleToggleRequestForHit = useCallback(
@@ -365,13 +397,17 @@ export function HomeCatalogSearchContent() {
         });
         return;
       }
-      if (!access.canFollowBusiness) {
-        toast.error(tBusiness("toast.followNotAllowed"));
+      if (!canFollowSlug(slug)) {
+        if (isOwnBusinessSlug(ownedSlugs, slug)) {
+          toast.error(tBusiness("toast.ownListingActionNotAllowed"));
+        } else {
+          toast.error(tBusiness("toast.followNotAllowed"));
+        }
         return;
       }
       toggleFollow(slug);
     },
-    [access.canFollowBusiness, access.isGuest, router, tBusiness, toggleFollow],
+    [access.isGuest, canFollowSlug, ownedSlugs, router, tBusiness, toggleFollow],
   );
 
   const [input, setInput] = useState(initialSearchState.input);
@@ -818,6 +854,8 @@ export function HomeCatalogSearchContent() {
                 : undefined
             }
             isFavorite={access.canAddToFavorites ? isHitFavorite : undefined}
+            canFollowSlug={canFollowSlug}
+            canShopHit={canShopHit}
             hasMore={hasMore}
             isLoadingMore={isLoadingMore}
             onLoadMore={loadMore}
@@ -857,6 +895,8 @@ export function HomeCatalogSearchContent() {
                 : undefined
             }
             isFavorite={access.canAddToFavorites ? isHitFavorite : undefined}
+            canFollowSlug={canFollowSlug}
+            canShopHit={canShopHit}
             hasMore={hasMore}
             isLoadingMore={isLoadingMore}
             onLoadMore={loadMore}
@@ -876,12 +916,16 @@ export function HomeCatalogSearchContent() {
         focusReviewId={focusReviewId}
         formatCategory={formatCategory}
         onAddToFavorites={
-          access.canAddToFavorites && catalogDetail
+          access.canAddToFavorites &&
+          catalogDetail &&
+          canShopCatalogItem(catalogDetail.entry)
             ? handleAddToFavorites
             : undefined
         }
         onAddToRequest={
-          access.canAddToRequest && catalogDetail
+          access.canAddToRequest &&
+          catalogDetail &&
+          canShopCatalogItem(catalogDetail.entry)
             ? handleAddToRequest
             : undefined
         }
@@ -942,6 +986,8 @@ function CatalogGridCard({
   isInRequest,
   onToggleFavorite,
   isFavorite,
+  canFollowSlug,
+  canShopHit,
 }: {
   item: CatalogGridItem;
   priority?: boolean;
@@ -954,21 +1000,30 @@ function CatalogGridCard({
   isInRequest?: (hit: CatalogSearchItemHit) => boolean;
   onToggleFavorite?: (hit: CatalogSearchItemHit) => void;
   isFavorite?: (hit: CatalogSearchItemHit) => boolean;
+  canFollowSlug?: (slug: string) => boolean;
+  canShopHit?: (hit: CatalogSearchItemHit) => boolean;
 }) {
   if (item.type === "business") {
+    const showFollow = canFollowSlug?.(item.business.slug) ?? true;
     return (
       <CatalogSearchBusinessCard
         business={item.business}
         priority={priority}
         fetchPriority={fetchPriority}
         loading={loading}
-        follow={{
-          isFollowing: isFollowing(item.business.slug),
-          onToggle: () => onToggleBusinessFollow(item.business.slug),
-        }}
+        follow={
+          showFollow
+            ? {
+                isFollowing: isFollowing(item.business.slug),
+                onToggle: () => onToggleBusinessFollow(item.business.slug),
+              }
+            : undefined
+        }
       />
     );
   }
+
+  const showShopActions = canShopHit?.(item.hit) ?? true;
 
   return (
     <CatalogSearchItemCard
@@ -978,7 +1033,7 @@ function CatalogGridCard({
       loading={loading}
       onSelect={() => onOpenItemDetail(item.hit)}
       requestAction={
-        onToggleRequest && isInRequest
+        showShopActions && onToggleRequest && isInRequest
           ? {
               isInRequest: isInRequest(item.hit),
               onToggle: () => onToggleRequest(item.hit),
@@ -986,7 +1041,7 @@ function CatalogGridCard({
           : undefined
       }
       favoriteAction={
-        onToggleFavorite && isFavorite
+        showShopActions && onToggleFavorite && isFavorite
           ? {
               isFavorite: isFavorite(item.hit),
               onToggle: () => onToggleFavorite(item.hit),
@@ -1007,6 +1062,8 @@ function CatalogResultGrid({
   isInRequest,
   onToggleFavorite,
   isFavorite,
+  canFollowSlug,
+  canShopHit,
 }: {
   items: CatalogGridItem[];
   gridClass: string;
@@ -1017,6 +1074,8 @@ function CatalogResultGrid({
   isInRequest?: (hit: CatalogSearchItemHit) => boolean;
   onToggleFavorite?: (hit: CatalogSearchItemHit) => void;
   isFavorite?: (hit: CatalogSearchItemHit) => boolean;
+  canFollowSlug?: (slug: string) => boolean;
+  canShopHit?: (hit: CatalogSearchItemHit) => boolean;
 }) {
   return (
     <ul className={cn(gridClass, "list-none p-0")}>
@@ -1041,6 +1100,8 @@ function CatalogResultGrid({
             isInRequest={isInRequest}
             onToggleFavorite={onToggleFavorite}
             isFavorite={isFavorite}
+            canFollowSlug={canFollowSlug}
+            canShopHit={canShopHit}
           />
         </li>
       ))}
@@ -1112,6 +1173,8 @@ function CatalogResultSections({
   isInRequest,
   onToggleFavorite,
   isFavorite,
+  canFollowSlug,
+  canShopHit,
   hasMore = false,
   isLoadingMore = false,
   onLoadMore,
@@ -1127,6 +1190,8 @@ function CatalogResultSections({
   isInRequest?: (hit: CatalogSearchItemHit) => boolean;
   onToggleFavorite?: (hit: CatalogSearchItemHit) => void;
   isFavorite?: (hit: CatalogSearchItemHit) => boolean;
+  canFollowSlug?: (slug: string) => boolean;
+  canShopHit?: (hit: CatalogSearchItemHit) => boolean;
   hasMore?: boolean;
   isLoadingMore?: boolean;
   onLoadMore?: () => void;
@@ -1163,6 +1228,8 @@ function CatalogResultSections({
           isInRequest={isInRequest}
           onToggleFavorite={onToggleFavorite}
           isFavorite={isFavorite}
+          canFollowSlug={canFollowSlug}
+          canShopHit={canShopHit}
         />
         {loadMoreFooter}
       </section>
@@ -1238,6 +1305,8 @@ function CatalogResultSections({
             isInRequest={isInRequest}
             onToggleFavorite={onToggleFavorite}
             isFavorite={isFavorite}
+            canFollowSlug={canFollowSlug}
+            canShopHit={canShopHit}
           />
         </section>
       ))}

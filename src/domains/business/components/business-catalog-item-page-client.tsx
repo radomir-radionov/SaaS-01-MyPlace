@@ -6,6 +6,10 @@ import { useRouter } from "@/shared/i18n/navigation";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
 import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
+import { useOwnedBusinesses } from "@/domains/business/hooks/use-owned-businesses";
+import {
+  isOwnBusinessId,
+} from "@/domains/business/lib/consumer-ownership";
 import {
   buildCatalogueItems,
   UNCATEGORIZED,
@@ -52,8 +56,12 @@ export function BusinessCatalogItemPageClient({
   const t = useTranslations("business");
   const router = useRouter();
   const access = useConsumerAccess();
+  const { businessIds: ownedBusinessIds } = useOwnedBusinesses();
   const clientFavorites = useClientFavorites();
   const clientRequests = useClientRequests();
+  const isOwnListing = isOwnBusinessId(ownedBusinessIds, business.id);
+  const canRequestFromThisBusiness = access.canAddToRequest && !isOwnListing;
+  const canFavoriteFromThisBusiness = access.canAddToFavorites && !isOwnListing;
 
   const entry: CatalogueItem =
     kind === "service"
@@ -95,11 +103,11 @@ export function BusinessCatalogItemPageClient({
     [business.slug, router],
   );
 
-  const onAddToRequest = access.canAddToRequest
+  const onAddToRequest = canRequestFromThisBusiness
     ? (catalogueEntry: CatalogueItem) =>
         clientRequests.toggleInRequest(catalogueEntry)
     : undefined;
-  const onAddToFavorites = access.canAddToFavorites
+  const onAddToFavorites = canFavoriteFromThisBusiness
     ? (catalogueEntry: CatalogueItem) =>
         clientFavorites.toggleFavorite(catalogueEntry)
     : undefined;
@@ -156,7 +164,7 @@ export function BusinessCatalogItemPageClient({
                       entry={relatedEntry}
                       onSelect={handleRelatedSelect}
                       requestAction={
-                        access.canAddToRequest
+                        canRequestFromThisBusiness
                           ? {
                               isInRequest: clientRequests.isInRequest(
                                 relatedEntry,
@@ -167,7 +175,7 @@ export function BusinessCatalogItemPageClient({
                           : undefined
                       }
                       favoriteAction={
-                        access.canAddToFavorites
+                        canFavoriteFromThisBusiness
                           ? {
                               isFavorite:
                                 clientFavorites.isFavorite(relatedEntry),

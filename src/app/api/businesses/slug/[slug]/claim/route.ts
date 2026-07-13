@@ -1,14 +1,9 @@
-import {
-  claimDemoBusinessIfUnowned,
-  CLAIMABLE_DEMO_SLUG,
-  listBusinessesOwnedByUser,
-} from "@/domains/business/server/ownership";
+import { CLAIMABLE_DEMO_SLUG } from "@/domains/business/server/ownership";
+
 import {
   requireOwnerRole,
   requireSessionUser,
 } from "@/app/api/_lib/business-access-auth";
-import { requireOwnerWithinPageLimit } from "@/app/api/_lib/owner-page-limit";
-import { revalidateBusinessPublicPages } from "@/shared/lib/revalidation/public-catalog";
 
 type RouteContext = { params: Promise<{ slug: string }> };
 
@@ -31,33 +26,10 @@ export async function POST(_request: Request, context: RouteContext) {
       );
     }
 
-    const owned = await listBusinessesOwnedByUser(session.userId);
-    const alreadyOwnsTarget = owned.some((business) => business.slug === slug);
-    if (!alreadyOwnsTarget) {
-      const pageLimit = await requireOwnerWithinPageLimit(
-        session.userId,
-        ownerCheck.role,
-      );
-      if (!pageLimit.ok) return pageLimit.response;
-    }
-
-    const result = await claimDemoBusinessIfUnowned(slug, session.userId);
-    if (!result.ok) {
-      const status =
-        result.reason === "not_found"
-          ? 404
-          : result.reason === "already_owned"
-            ? 409
-            : 400;
-      return Response.json({ error: result.reason }, { status });
-    }
-
-    revalidateBusinessPublicPages(slug, { includeHome: true });
-
-    return Response.json({
-      businessId: result.businessId,
-      alreadyOwned: result.alreadyOwned,
-    });
+    return Response.json(
+      { error: "The demo page is shared and cannot be claimed" },
+      { status: 400 },
+    );
   } catch {
     return Response.json({ error: "Failed to claim business" }, { status: 500 });
   }

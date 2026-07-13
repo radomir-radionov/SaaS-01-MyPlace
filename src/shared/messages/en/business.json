@@ -136,7 +136,8 @@
     "favoritesSignInRequired": "Sign in as a client to use favorites.",
     "favoritesNotAllowed": "Favorites are available for client accounts only.",
     "requestSignInRequired": "Sign in as a client to add requests.",
-    "requestNotAllowed": "Requests are available for client accounts only."
+    "requestNotAllowed": "Requests are available for client accounts only.",
+    "ownListingActionNotAllowed": "You can't follow, favorite, or request your own page."
   },
   "reviews": {
     "title": "Reviews",

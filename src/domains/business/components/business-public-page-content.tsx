@@ -10,6 +10,11 @@ import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { useOptimisticBusinessFollow } from "@/domains/business/hooks/use-optimistic-business-follow";
 import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
 import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
+import { useOwnedBusinesses } from "@/domains/business/hooks/use-owned-businesses";
+import {
+  isOwnBusinessId,
+  isOwnCatalogItem,
+} from "@/domains/business/lib/consumer-ownership";
 import { catalogItemStorageKey, parseCatalogItemStorageKey } from "@/domains/business/catalog-item-storage-key";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { Button } from "@/shared/components/ui/button";
@@ -70,11 +75,17 @@ export function BusinessPublicPageContent({
   const tRetry = useTranslations("errorPage");
   const router = useRouter();
   const access = useConsumerAccess();
+  const { businessIds: ownedBusinessIds } = useOwnedBusinesses();
   const clientFavorites = useClientFavorites();
   const clientRequests = useClientRequests();
   const { data: business, isLoading, error } = useBusinessBySlug(slug, {
     initialData: initialBusiness,
   });
+  const isOwnListing =
+    business != null && isOwnBusinessId(ownedBusinessIds, business.id);
+  const canFollowThisBusiness = access.canFollowBusiness && !isOwnListing;
+  const canFavoriteThisBusiness = access.canAddToFavorites && !isOwnListing;
+  const canRequestFromThisBusiness = access.canAddToRequest && !isOwnListing;
   const {
     isFollowing: businessIsFollowing,
     followersCount,
@@ -84,8 +95,8 @@ export function BusinessPublicPageContent({
   } = useOptimisticBusinessFollow({
     businessId: business?.id,
     slug: business?.slug,
-    canFollow: access.canFollowBusiness,
-    enabled: Boolean(business && access.canFollowBusiness && !access.isGuest),
+    canFollow: canFollowThisBusiness,
+    enabled: Boolean(business && canFollowThisBusiness && !access.isGuest),
   });
 
   const servicesAll = useServicesByBusinessId(business?.id, {
@@ -149,13 +160,18 @@ export function BusinessPublicPageContent({
       });
       return;
     }
-    if (!access.canFollowBusiness) {
-      toast.error(t("toast.followNotAllowed"));
+    if (!canFollowThisBusiness) {
+      if (isOwnListing) {
+        toast.error(t("toast.ownListingActionNotAllowed"));
+      } else {
+        toast.error(t("toast.followNotAllowed"));
+      }
       return;
     }
     toggleBusinessFollow();
   }, [
-    access.canFollowBusiness,
+    canFollowThisBusiness,
+    isOwnListing,
     access.isGuest,
     business,
     router,
@@ -236,13 +252,17 @@ export function BusinessPublicPageContent({
         }
         return;
       }
+      if (isOwnCatalogItem(ownedBusinessIds, entry)) {
+        toast.error(t("toast.ownListingActionNotAllowed"));
+        return;
+      }
       if (clientFavorites.isFavorite(entry)) {
         clientFavorites.removeFromFavorites(entry);
         return;
       }
       clientFavorites.addToFavorites(entry);
     },
-    [access.canAddToFavorites, access.isGuest, clientFavorites, t],
+    [access.canAddToFavorites, access.isGuest, clientFavorites, ownedBusinessIds, t],
   );
 
   const handleAddToRequest = useCallback(
@@ -253,6 +273,10 @@ export function BusinessPublicPageContent({
         } else {
           toast.error(t("toast.requestNotAllowed"));
         }
+        return;
+      }
+      if (isOwnCatalogItem(ownedBusinessIds, entry)) {
+        toast.error(t("toast.ownListingActionNotAllowed"));
         return;
       }
       if (clientRequests.isInRequest(entry)) {
@@ -266,7 +290,7 @@ export function BusinessPublicPageContent({
         `/requests?item=${encodeURIComponent(catalogItemStorageKey(entry))}`,
       );
     },
-    [access.canAddToRequest, access.isGuest, clientRequests, router, t],
+    [access.canAddToRequest, access.isGuest, clientRequests, ownedBusinessIds, router, t],
   );
 
   const handleHeaderFavoritesClick = useCallback(() => {
@@ -362,16 +386,16 @@ export function BusinessPublicPageContent({
           followersCount={followersCount}
           isFollowersCountPending={isFollowersCountPending}
           isFollowPending={isFollowTogglePending}
-          showFollow={access.canFollowBusiness}
+          showFollow={canFollowThisBusiness}
           showMessage={access.canAccessMessages || access.isGuest}
           onFollow={handleFollow}
           onMessage={handleMessage}
           onShare={handleShare}
           onAddToFavorites={
-            access.canAddToFavorites ? handleAddToFavorites : undefined
+            canFavoriteThisBusiness ? handleAddToFavorites : undefined
           }
           onAddToRequest={
-            access.canAddToRequest ? handleAddToRequest : undefined
+            canRequestFromThisBusiness ? handleAddToRequest : undefined
           }
           isFavorite={clientFavorites.isFavorite}
           isInRequest={clientRequests.isInRequest}
