@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
+import { Link, useRouter } from "@/shared/i18n/navigation";
 import { replaceBrowserUrl } from "@/shared/lib/replace-browser-url";
 import { setsEqualStrings } from "@/shared/lib/sync-consumer-saved-set";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
@@ -304,7 +304,6 @@ export function ConsumerFavoritesPageClient({
   const clientFavorites = useClientFavorites();
   const clientRequests = useClientRequests();
   const tRetry = useTranslations("errorPage");
-  const pathname = usePathname();
   // After hydration, client store is authoritative — including empty.
   const itemKeys = useMemo(
     () => (hasHydrated ? clientFavorites.itemKeys : [...initialItemKeys]),
@@ -427,8 +426,8 @@ export function ConsumerFavoritesPageClient({
       sort,
       kind,
     });
-    replaceBrowserUrl(pathname, nextQuery);
-  }, [kind, pathname, priceRangeInput, searchQuery, sort]);
+    replaceBrowserUrl(nextQuery);
+  }, [kind, priceRangeInput, searchQuery, sort]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
