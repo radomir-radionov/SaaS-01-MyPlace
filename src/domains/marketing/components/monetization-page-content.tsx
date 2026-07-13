@@ -130,7 +130,7 @@ export async function MonetizationPageContent() {
             <p className="mt-3 text-xs text-muted-foreground">
               {tAdvertise("hint")}
             </p>
-            <div className="mt-6 w-full">
+            <div className="mt-6 flex w-full flex-col items-center">
               <Button variant="gradient" className="w-full sm:w-auto" asChild>
                 <Link href="/help/contact" prefetch={false}>
                   <MessageCircle aria-hidden />
