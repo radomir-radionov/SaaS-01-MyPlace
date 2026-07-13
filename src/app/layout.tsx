@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { Inter, Outfit } from "next/font/google";
+import Script from "next/script";
 import { QueryProvider } from "@/shared/lib/query/query-provider";
 import { Toaster } from "@/shared/components/ui/sonner";
 import { getLocale } from "next-intl/server";
+import { getGaMeasurementId } from "@/domains/marketing/lib/google-analytics-config";
 import { DEFAULT_OG_IMAGE_PATH } from "@/shared/lib/seo/constants";
 import { getMetadataSiteUrl, joinSitePath } from "@/shared/lib/site-url";
 import "./globals.css";
@@ -44,10 +46,40 @@ export default async function RootLayout({
 }>) {
   const locale = await getLocale();
   const inter = locale === "ru" ? interCyrillic : interLatin;
+  const gaMeasurementId = getGaMeasurementId();
+
   return (
     <html lang={locale} className={`${inter.variable} ${outfit.variable}`}>
       <head>
         <link rel="preconnect" href="https://images.unsplash.com" />
+        {gaMeasurementId ? (
+          <>
+            <Script id="ga-consent-default" strategy="beforeInteractive">
+              {`
+                window.dataLayer = window.dataLayer || [];
+                function gtag(){dataLayer.push(arguments);}
+                gtag('consent', 'default', {
+                  'analytics_storage': 'denied',
+                  'ad_storage': 'denied',
+                  'ad_user_data': 'denied',
+                  'ad_personalization': 'denied',
+                  'wait_for_update': 500
+                });
+              `}
+            </Script>
+            <Script
+              id="ga-loader"
+              src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}
+              strategy="beforeInteractive"
+            />
+            <Script id="ga-config" strategy="beforeInteractive">
+              {`
+                gtag('js', new Date());
+                gtag('config', '${gaMeasurementId}');
+              `}
+            </Script>
+          </>
+        ) : null}
       </head>
       <body>
         <QueryProvider>
