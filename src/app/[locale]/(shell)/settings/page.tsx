@@ -16,8 +16,8 @@ export async function generateMetadata({params}: Props): Promise<Metadata> {
   return buildPrivateShellMetadata({
     locale,
     href: "/settings",
-    title: t("settings.title"),
-    description: t("settings.preferencesDescription"),
+    title: t("settings.metaTitle"),
+    description: t("settings.metaDescription"),
   });
 }
 

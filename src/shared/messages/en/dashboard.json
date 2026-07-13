@@ -274,6 +274,8 @@
     "activityRowShape": "id: activity-{index} · occurredAt (ISO-8601)"
   },
   "settings": {
+    "metaTitle": "Settings — MyPlace",
+    "metaDescription": "Choose your language and regional preferences on MyPlace.",
     "title": "Settings",
     "exampleBadge": "Example data",
     "exampleIntro": "Static placeholders below show the shape of account, preferences, and public-page fields you will load from Supabase or `/api/*` later.",
