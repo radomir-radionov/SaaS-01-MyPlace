@@ -17,7 +17,6 @@ import { useDashboardWorkspace } from "@/domains/business/components/dashboard-w
 import { useDeleteBusiness } from "@/domains/business/mutations";
 import {
   EXAMPLE_DEMO_PAGE,
-  EXAMPLE_DEMO_PAGE_SLUG,
 } from "@/domains/business/example-demo-page";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { useRouter } from "@/shared/i18n/navigation";
@@ -29,7 +28,6 @@ export function DashboardPagesContent() {
   const { data: user, isLoading: sessionLoading } = useCurrentUser();
   const {
     ownedBusinesses,
-    demoPageClaimStatus,
     isLoading: workspaceLoading,
     refetch,
     pageLimits,
@@ -78,12 +76,6 @@ export function DashboardPagesContent() {
     return null;
   }
 
-  const showsExamplePage = !ownedBusinesses.some(
-    (page) => page.slug === EXAMPLE_DEMO_PAGE_SLUG,
-  );
-  const demoClaimedByOther =
-    showsExamplePage && demoPageClaimStatus === "taken";
-
   function handleCreateClick() {
     if (!pageLimits.canCreateBusiness) {
       toast.error(t("limits.businesses", { limit: pageLimits.maxBusinesses }));
@@ -117,58 +109,40 @@ export function DashboardPagesContent() {
       </div>
 
       <div className={DASHBOARD_PAGES_GRID_CLASS}>
-        {showsExamplePage ? (
-          <DashboardPageGridCard
-            name={EXAMPLE_DEMO_PAGE.name}
-            slug={EXAMPLE_DEMO_PAGE.slug}
-            subtitle={`${tPages("exampleCategory")} · ${EXAMPLE_DEMO_PAGE.slug}`}
-            description={
-              demoClaimedByOther
-                ? tPages("exampleTakenDescription")
-                : tPages("exampleDescription")
-            }
-            imageUrl={EXAMPLE_DEMO_PAGE.logo}
-            isExample
-            editHref={`/pages/${EXAMPLE_DEMO_PAGE.slug}`}
-            editLabel={tPages("editExample")}
-            viewHref={`/business/${EXAMPLE_DEMO_PAGE.slug}`}
-            viewLabel={tPages("viewExample")}
-          />
-        ) : null}
-        {ownedBusinesses.map((page) => {
-          const isDemoPage = page.slug === EXAMPLE_DEMO_PAGE_SLUG;
-          return (
+        <DashboardPageGridCard
+          name={EXAMPLE_DEMO_PAGE.name}
+          slug={EXAMPLE_DEMO_PAGE.slug}
+          subtitle={`${tPages("exampleCategory")} · ${EXAMPLE_DEMO_PAGE.slug}`}
+          description={tPages("exampleDescription")}
+          imageUrl={EXAMPLE_DEMO_PAGE.logo}
+          isExample
+          editHref={`/pages/${EXAMPLE_DEMO_PAGE.slug}`}
+          editLabel={tPages("editExample")}
+          viewHref={`/business/${EXAMPLE_DEMO_PAGE.slug}`}
+          viewLabel={tPages("viewExample")}
+        />
+        {ownedBusinesses.map((page) => (
           <DashboardPageGridCard
             key={page.businessId}
             name={page.name}
             slug={page.slug}
             badge={
-              isDemoPage
-                ? undefined
-                : page.pageActive
-                  ? tPages("activeBadge")
-                  : tPages("inactiveBadge")
+              page.pageActive ? tPages("activeBadge") : tPages("inactiveBadge")
             }
-            badgeVariant={
-              isDemoPage ? undefined : page.pageActive ? "success" : "secondary"
-            }
+            badgeVariant={page.pageActive ? "success" : "secondary"}
             editHref={`/pages/${page.slug}`}
             editLabel={tPages("editPage")}
             viewHref={`/business/${page.slug}`}
             viewLabel={tPages("viewLivePage")}
-            onDelete={
-              isDemoPage
-                ? undefined
-                : () =>
-                    setDeleteTarget({
-                      businessId: page.businessId,
-                      name: page.name,
-                    })
+            onDelete={() =>
+              setDeleteTarget({
+                businessId: page.businessId,
+                name: page.name,
+              })
             }
-            deleteLabel={isDemoPage ? undefined : tPages("deletePage")}
+            deleteLabel={tPages("deletePage")}
           />
-          );
-        })}
+        ))}
         {pageLimits.canCreateBusiness ? (
           <DashboardPageCreateCard
             ariaLabel={t("layout.createPage")}

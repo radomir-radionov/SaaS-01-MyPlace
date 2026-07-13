@@ -10,6 +10,8 @@ import {
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { catalogItemStorageKey } from "@/domains/business/catalog-item-storage-key";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
+import { useOwnedBusinesses } from "@/domains/business/hooks/use-owned-businesses";
+import { isOwnCatalogItem } from "@/domains/business/lib/consumer-ownership";
 import { createPersistedSetStore } from "@/shared/lib/create-persisted-set-store";
 import { writeFavoriteCatalogItemKeysCookie } from "@/shared/lib/favorite-catalog-item-keys-cookie";
 import {
@@ -69,6 +71,7 @@ const FAVORITES_SYNC_OPTIONS = {
 /** Client favorites for catalog services/products (synced across devices when signed in). */
 export function useClientFavorites() {
   const { data: user } = useCurrentUser();
+  const { businessIds: ownedBusinessIds } = useOwnedBusinesses();
   const userId = user?.id ?? null;
   const userCreatedAt = user?.created_at;
   const syncedUserRef = useRef<string | null>(null);
@@ -123,6 +126,7 @@ export function useClientFavorites() {
     let added = false;
     favoritesStore.mutate((prev) => {
       if (prev.has(key)) return prev;
+      if (isOwnCatalogItem(ownedBusinessIds, entry)) return prev;
       const next = new Set(prev);
       next.add(key);
       added = true;
@@ -130,7 +134,7 @@ export function useClientFavorites() {
     });
     if (added) pushToServer();
     return added;
-  }, [pushToServer]);
+  }, [ownedBusinessIds, pushToServer]);
 
   const removeFromFavorites = useCallback((entry: CatalogueItem): void => {
     const key = catalogItemStorageKey(entry);
@@ -152,6 +156,7 @@ export function useClientFavorites() {
         next.delete(key);
         nextState = false;
       } else {
+        if (isOwnCatalogItem(ownedBusinessIds, entry)) return prev;
         next.add(key);
         nextState = true;
       }
@@ -159,7 +164,7 @@ export function useClientFavorites() {
     });
     pushToServer();
     return nextState;
-  }, [pushToServer]);
+  }, [ownedBusinessIds, pushToServer]);
 
   const clearFavorites = useCallback(() => {
     favoritesStore.replace(new Set());

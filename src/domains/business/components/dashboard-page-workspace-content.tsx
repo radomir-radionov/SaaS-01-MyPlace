@@ -9,13 +9,9 @@ import { hasOwnerNavAccess } from "@/domains/auth/user-role";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { BusinessPublicPageContent } from "@/domains/business/components/business-public-page-content";
 import { EXAMPLE_DEMO_PAGE_SLUG } from "@/domains/business/example-demo-page";
-import {
-  useActivateBusinessPage,
-  useClaimDemoBusiness,
-} from "@/domains/business/mutations";
+import { useActivateBusinessPage } from "@/domains/business/mutations";
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 import { useBusinessBySlug } from "@/domains/business/queries";
-import { ApiError } from "@/domains/business/queries/api-client";
 import type { BusinessPublic, Product, Service } from "@/domains/business/schemas";
 import { Button } from "@/shared/components/ui/button";
 import { ScrollToTopButton } from "@/shared/components/scroll-to-top-button";
@@ -38,22 +34,18 @@ export function DashboardPageWorkspaceContent({
   initialServices,
   initialProducts,
 }: DashboardPageWorkspaceContentProps) {
-  const t = useTranslations("dashboard");
   const tPages = useTranslations("dashboard.pages");
   const tWs = useTranslations("dashboard.pages.workspace");
   const router = useRouter();
   const { data: user, isLoading: sessionLoading } = useCurrentUser();
   const {
     ownedBusinesses,
-    demoPageClaimStatus,
     isLoading: workspaceLoading,
     refetch,
-    pageLimits,
   } = useDashboardWorkspace();
   const { data: business, isLoading, error } = useBusinessBySlug(slug, {
     initialData: initialBusiness,
   });
-  const claimDemo = useClaimDemoBusiness(slug);
   const activatePage = useActivateBusinessPage();
   const previewScrollRef = useRef<HTMLDivElement>(null);
   const [previewBannerExpanded, setPreviewBannerExpanded] = useState(false);
@@ -67,15 +59,12 @@ export function DashboardPageWorkspaceContent({
   const isDemoSlug = slug === EXAMPLE_DEMO_PAGE_SLUG;
   const pageIsInactive =
     ownedPage != null && !ownedPage.pageActive && !isDemoSlug;
-  const isDemoPreview =
-    isDemoSlug && !ownsPage && demoPageClaimStatus === "taken";
+  const isDemoPreview = isDemoSlug;
   const demoPreviewSession = isDemoPreview ? slug : null;
   if (demoPreviewSession !== previewBannerSession) {
     setPreviewBannerSession(demoPreviewSession);
     setPreviewBannerExpanded(demoPreviewSession != null);
   }
-  const canClaimDemo = pageLimits.canCreateBusiness;
-
   useEffect(() => {
     if (!isDemoPreview) return;
     const timer = window.setTimeout(
@@ -154,50 +143,7 @@ export function DashboardPageWorkspaceContent({
     );
   }
 
-  async function handleClaimDemo() {
-    try {
-      await claimDemo.mutateAsync();
-      await refetch();
-      toast.success(tWs("claimDemoSuccess"));
-    } catch (err) {
-      if (err instanceof ApiError && err.code === "OWNER_LIMIT_BUSINESSES") {
-        toast.error(t("limits.businesses", { limit: err.limit ?? pageLimits.maxBusinesses }));
-        return;
-      }
-      const message = err instanceof Error ? err.message : "";
-      if (message.includes("already_owned") || message.includes("409")) {
-        toast.error(tWs("claimDemoTaken"));
-      } else {
-        toast.error(tWs("claimDemoError"));
-      }
-    }
-  }
-
-  if (!ownsPage && !isDemoPreview) {
-    if (isDemoSlug) {
-      return (
-        <div className="mx-auto max-w-md space-y-6 py-12 text-center">
-          <div className="space-y-2">
-            <h1 className="text-xl font-heading font-bold">{tWs("claimDemoTitle")}</h1>
-            <p className="text-sm text-muted-foreground">
-              {tWs("claimDemoDescription")}
-            </p>
-          </div>
-          <div className="flex flex-col gap-2 sm:flex-row sm:justify-center">
-            <Button
-              type="button"
-              onClick={() => void handleClaimDemo()}
-              disabled={claimDemo.isPending || !canClaimDemo}
-            >
-              {claimDemo.isPending ? tWs("claimDemoPending") : tWs("claimDemoAction")}
-            </Button>
-            <Button variant="outline" asChild>
-              <Link href="/pages">{tWs("backToPages")}</Link>
-            </Button>
-          </div>
-        </div>
-      );
-    }
+  if (!ownsPage && !isDemoSlug) {
     return (
       <div className="space-y-4 py-12 text-center">
         <p className="text-muted-foreground">{tWs("notAuthorized")}</p>

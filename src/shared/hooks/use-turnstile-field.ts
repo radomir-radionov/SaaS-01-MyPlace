@@ -26,12 +26,8 @@ type TurnstileWidgetProps = React.ComponentProps<typeof TurnstileWidget>;
  */
 export function useTurnstileField(action: TurnstileAction) {
   const [token, setToken] = React.useState<string | null>(null);
-  const [showWidget, setShowWidget] = React.useState(false);
+  const [showWidget, setShowWidget] = React.useState(shouldShowTurnstileWidget);
   const ref = React.useRef<TurnstileWidgetHandle>(null);
-
-  React.useEffect(() => {
-    setShowWidget(shouldShowTurnstileWidget());
-  }, []);
 
   const required = showWidget;
   const blocked = required && !token;

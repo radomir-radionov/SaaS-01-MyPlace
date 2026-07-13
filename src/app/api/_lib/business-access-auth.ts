@@ -5,7 +5,7 @@ import {
   readRoleFromUserMetadata,
 } from "@/domains/auth/server/user-profile";
 import type { UserRole } from "@/domains/auth/schemas/user-profile";
-import { isBusinessOwnedByUser } from "@/domains/business/server/ownership";
+import { isBusinessOwnedByUser, isSharedDemoBusiness } from "@/domains/business/server/ownership";
 import { isBusinessPageActive } from "@/domains/business/server/page-active";
 import { NextResponse } from "next/server";
 
@@ -15,6 +15,7 @@ export type BusinessAccessAction =
   | "delete_business";
 
 export const PROFILE_BANNED_CODE = "PROFILE_BANNED";
+export const DEMO_PAGE_READ_ONLY_CODE = "DEMO_PAGE_READ_ONLY";
 
 export async function requireSessionUser(): Promise<
   | { ok: true; userId: string }
@@ -81,6 +82,19 @@ export async function requireBusinessAccess(
 > {
   const session = await requireActiveSessionUser();
   if (!session.ok) return session;
+
+  if (await isSharedDemoBusiness(businessId)) {
+    return {
+      ok: false,
+      response: NextResponse.json(
+        {
+          error: "The demo page is shared and cannot be modified.",
+          code: DEMO_PAGE_READ_ONLY_CODE,
+        },
+        { status: 403 },
+      ),
+    };
+  }
 
   const role = await resolveUserRole(session.userId);
 

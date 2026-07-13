@@ -1,8 +1,18 @@
 import type { MyBusinessRow } from "@/domains/business/schemas/owned-business";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
 
-/** Demo listing owners can claim when it has no owner yet. */
+/** Shared demo page slug — preview-only for all owners; never assignable. */
 export const CLAIMABLE_DEMO_SLUG = "demo-cafe";
+
+export function isSharedDemoPageSlug(slug: string): boolean {
+  return slug === CLAIMABLE_DEMO_SLUG;
+}
+
+export async function isSharedDemoBusiness(businessId: number): Promise<boolean> {
+  const { getBusinessById } = await import("./index");
+  const business = await getBusinessById(businessId);
+  return business != null && isSharedDemoPageSlug(business.slug);
+}
 
 /** Demo: business id → owner user id */
 const demoBusinessOwners = new Map<number, string>();
@@ -36,6 +46,7 @@ export async function isBusinessOwnedByUser(
   businessId: number,
   userId: string,
 ): Promise<boolean> {
+  if (await isSharedDemoBusiness(businessId)) return false;
   const ownerId = await getBusinessOwnerUserId(businessId);
   return ownerId === userId;
 }
@@ -59,15 +70,9 @@ export async function setBusinessOwner(
 export type DemoPageClaimStatus = "available" | "owned_by_you" | "taken";
 
 export async function getDemoPageClaimStatus(
-  userId: string,
+  _userId: string,
 ): Promise<DemoPageClaimStatus> {
-  const { getBusinessBySlug } = await import("./index");
-  const business = await getBusinessBySlug(CLAIMABLE_DEMO_SLUG);
-  if (!business) return "available";
-  const ownerId = await getBusinessOwnerUserId(business.id);
-  if (ownerId == null) return "available";
-  if (ownerId === userId) return "owned_by_you";
-  return "taken";
+  return "available";
 }
 
 export type ClaimDemoResult =
@@ -76,25 +81,12 @@ export type ClaimDemoResult =
 
 export async function claimDemoBusinessIfUnowned(
   slug: string,
-  userId: string,
+  _userId: string,
 ): Promise<ClaimDemoResult> {
   if (slug !== CLAIMABLE_DEMO_SLUG) {
     return { ok: false, reason: "not_claimable" };
   }
-  const { getBusinessBySlug } = await import("./index");
-  const business = await getBusinessBySlug(slug);
-  if (!business) {
-    return { ok: false, reason: "not_found" };
-  }
-  const ownerId = await getBusinessOwnerUserId(business.id);
-  if (ownerId === userId) {
-    return { ok: true, businessId: business.id, alreadyOwned: true };
-  }
-  if (ownerId != null) {
-    return { ok: false, reason: "already_owned" };
-  }
-  await setBusinessOwner(business.id, userId);
-  return { ok: true, businessId: business.id, alreadyOwned: false };
+  return { ok: false, reason: "not_claimable" };
 }
 
 export async function listBusinessesOwnedByUser(
@@ -107,7 +99,7 @@ export async function listBusinessesOwnedByUser(
     for (const [businessId, ownerId] of demoBusinessOwners) {
       if (ownerId !== userId) continue;
       const b = await getBusinessById(businessId);
-      if (b) {
+      if (b && !isSharedDemoPageSlug(b.slug)) {
         const { isBusinessPageActive } = await import("./page-active");
         out.push({
           businessId: b.id,
@@ -132,10 +124,12 @@ export async function listBusinessesOwnedByUser(
       name: string;
       page_active: boolean;
     }[]
-  ).map((row) => ({
-    businessId: row.id,
-    slug: row.slug,
-    name: row.name,
-    pageActive: row.page_active,
-  }));
+  )
+    .filter((row) => !isSharedDemoPageSlug(row.slug))
+    .map((row) => ({
+      businessId: row.id,
+      slug: row.slug,
+      name: row.name,
+      pageActive: row.page_active,
+    }));
 }

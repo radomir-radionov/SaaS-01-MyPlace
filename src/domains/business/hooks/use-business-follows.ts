@@ -8,6 +8,8 @@ import {
   useSyncExternalStore,
 } from "react";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
+import { useOwnedBusinesses } from "@/domains/business/hooks/use-owned-businesses";
+import { isOwnBusinessSlug } from "@/domains/business/lib/consumer-ownership";
 import { createPersistedSetStore } from "@/shared/lib/create-persisted-set-store";
 import { writeFollowedBusinessSlugsCookie } from "@/shared/lib/followed-business-slugs-cookie";
 import {
@@ -52,6 +54,7 @@ const FOLLOWS_SYNC_OPTIONS = {
 /** Saved follows for seller pages (synced across devices when signed in). */
 export function useBusinessFollows() {
   const { data: user } = useCurrentUser();
+  const { slugs: ownedSlugs } = useOwnedBusinesses();
   const userId = user?.id ?? null;
   const userCreatedAt = user?.created_at;
   const syncedUserRef = useRef<string | null>(null);
@@ -108,6 +111,7 @@ export function useBusinessFollows() {
         next.delete(slug);
         nextState = false;
       } else {
+        if (isOwnBusinessSlug(ownedSlugs, slug)) return prev;
         next.add(slug);
         nextState = true;
       }
@@ -115,7 +119,7 @@ export function useBusinessFollows() {
     });
     pushToServer();
     return nextState;
-  }, [pushToServer]);
+  }, [ownedSlugs, pushToServer]);
 
   const removeFollows = useCallback((slugs: readonly string[]): void => {
     if (slugs.length === 0) return;

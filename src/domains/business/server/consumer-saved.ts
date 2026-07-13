@@ -1,4 +1,10 @@
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
+import {
+  filterCatalogItemKeysForOwner,
+  filterFollowedSlugsForOwner,
+  getOwnedBusinessIdsForUser,
+  getOwnedBusinessSlugsForUser,
+} from "@/domains/business/server/consumer-ownership";
 
 export const CONSUMER_SAVED_UNAVAILABLE = "CONSUMER_SAVED_UNAVAILABLE";
 
@@ -42,7 +48,11 @@ export async function listUserFavoriteKeys(userId: string): Promise<string[]> {
     throw error;
   }
 
-  return (data ?? []).map((row) => row.item_key);
+  const ownedBusinessIds = await getOwnedBusinessIdsForUser(userId);
+  return filterCatalogItemKeysForOwner(
+    (data ?? []).map((row) => row.item_key),
+    ownedBusinessIds,
+  );
 }
 
 export async function replaceUserFavoriteKeys(
@@ -52,7 +62,10 @@ export async function replaceUserFavoriteKeys(
   const sb = getSupabaseAdmin();
   if (!sb) throw new Error(CONSUMER_SAVED_UNAVAILABLE);
 
-  const nextKeys = limitKeys(keys);
+  const ownedBusinessIds = await getOwnedBusinessIdsForUser(userId);
+  const nextKeys = limitKeys(
+    filterCatalogItemKeysForOwner(keys, ownedBusinessIds),
+  );
 
   const { error: deleteError } = await sb
     .from("user_consumer_favorites")
@@ -96,7 +109,11 @@ export async function listUserRequestKeys(userId: string): Promise<string[]> {
     throw error;
   }
 
-  return (data ?? []).map((row) => row.item_key);
+  const ownedBusinessIds = await getOwnedBusinessIdsForUser(userId);
+  return filterCatalogItemKeysForOwner(
+    (data ?? []).map((row) => row.item_key),
+    ownedBusinessIds,
+  );
 }
 
 export async function getUserActiveRequestKey(
@@ -116,7 +133,12 @@ export async function getUserActiveRequestKey(
     throw error;
   }
 
-  return data?.item_key ?? null;
+  const itemKey = data?.item_key ?? null;
+  if (itemKey == null) return null;
+
+  const ownedBusinessIds = await getOwnedBusinessIdsForUser(userId);
+  const [allowed] = filterCatalogItemKeysForOwner([itemKey], ownedBusinessIds);
+  return allowed ?? null;
 }
 
 export async function replaceUserRequestKeys(
@@ -127,7 +149,10 @@ export async function replaceUserRequestKeys(
   const sb = getSupabaseAdmin();
   if (!sb) throw new Error(CONSUMER_SAVED_UNAVAILABLE);
 
-  const nextKeys = limitKeys(keys);
+  const ownedBusinessIds = await getOwnedBusinessIdsForUser(userId);
+  const nextKeys = limitKeys(
+    filterCatalogItemKeysForOwner(keys, ownedBusinessIds),
+  );
   const nextActive =
     activeItemKey != null && nextKeys.includes(activeItemKey)
       ? activeItemKey
@@ -190,7 +215,11 @@ export async function listUserFollowedSlugs(userId: string): Promise<string[]> {
     throw error;
   }
 
-  return (data ?? []).map((row) => row.business_slug);
+  const ownedSlugs = await getOwnedBusinessSlugsForUser(userId);
+  return filterFollowedSlugsForOwner(
+    (data ?? []).map((row) => row.business_slug),
+    ownedSlugs,
+  );
 }
 
 export async function replaceUserFollowedSlugs(
@@ -200,7 +229,10 @@ export async function replaceUserFollowedSlugs(
   const sb = getSupabaseAdmin();
   if (!sb) throw new Error(CONSUMER_SAVED_UNAVAILABLE);
 
-  const nextSlugs = limitKeys([...new Set(slugs)]);
+  const ownedSlugs = await getOwnedBusinessSlugsForUser(userId);
+  const nextSlugs = limitKeys(
+    filterFollowedSlugsForOwner([...new Set(slugs)], ownedSlugs),
+  );
 
   const { error: deleteError } = await sb
     .from("user_consumer_follows")
