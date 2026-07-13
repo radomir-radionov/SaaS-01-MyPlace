@@ -122,6 +122,15 @@ export function getOptionalCookieConsentCategories() {
   return optionalCategories;
 }
 
+export function getCookieConsent(): CookieConsentPayload | null {
+  if (typeof window === "undefined") return null;
+  return parseCookieConsent(consentStore.getSnapshot());
+}
+
+export function hasAnalyticsConsent(): boolean {
+  return getCookieConsent()?.categories.analytics === true;
+}
+
 export function useCookieConsent() {
   const rawConsent = useSyncExternalStore(
     consentStore.subscribe,

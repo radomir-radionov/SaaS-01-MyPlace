@@ -421,8 +421,8 @@ export function HomeCatalogSearchContent() {
       category,
       location,
     });
-    replaceBrowserUrl(pathname, nextQuery);
-  }, [category, input, kind, location, pathname, sort]);
+    replaceBrowserUrl(nextQuery);
+  }, [category, input, kind, location, sort]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;

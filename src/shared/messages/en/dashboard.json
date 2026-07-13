@@ -274,6 +274,8 @@
     "activityRowShape": "id: activity-{index} · occurredAt (ISO-8601)"
   },
   "settings": {
+    "metaTitle": "Settings — MyPlace",
+    "metaDescription": "Choose your language and regional preferences on MyPlace.",
     "title": "Settings",
     "exampleBadge": "Example data",
     "exampleIntro": "Static placeholders below show the shape of account, preferences, and public-page fields you will load from Supabase or `/api/*` later.",
@@ -334,10 +336,10 @@
     "activatePageError": "Could not activate page",
     "activatePageSuccess": "Page is now active",
     "createDialogTitle": "Create a new page",
-    "createDialogDescription": "Give your business a name. You can fill in the rest after.",
-    "createNameLabel": "Business name",
+    "createDialogDescription": "Choose a name and category. You can fill in the rest after.",
+    "createNameLabel": "Name",
     "createNamePlaceholder": "My Cafe",
-    "createCategoryLabel": "Business category",
+    "createCategoryLabel": "Category",
     "categoryPlaceholder": "Select a category",
     "createSubmit": "Create page",
     "creating": "Creating…",

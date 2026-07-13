@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { SignUpFormClient } from "@/domains/auth/components/sign-up-form-client";
 import {
   nextParamToAppHref,
   sanitizeNextPath,
 } from "@/shared/i18n/auth-paths";
 import { createFormTimingToken } from "@/shared/lib/abuse/form-timing";
+import { buildPrivateShellMetadata } from "@/shared/lib/seo/private-page-metadata";
 
 type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -13,9 +15,17 @@ type Props = Readonly<{
   searchParams: Promise<SearchParams>;
 }>;
 
-export const metadata: Metadata = {
-  robots: { index: false, follow: true },
-};
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  const t = await getTranslations({ locale, namespace: "Auth" });
+
+  return buildPrivateShellMetadata({
+    locale,
+    href: "/sign-up",
+    title: t("metaSignUpTitle"),
+    description: t("metaSignUpDescription"),
+  });
+}
 
 function firstSearchParam(value: string | string[] | undefined): string | null {
   if (Array.isArray(value)) return value[0] ?? null;

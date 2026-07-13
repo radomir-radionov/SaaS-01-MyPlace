@@ -61,6 +61,7 @@ Human-readable guides with flow diagrams live in [`docs/`](docs/):
 | [docs/auth.md](docs/auth.md) | Cookie sessions, `/api/auth/*` |
 | [docs/seo.md](docs/seo.md) | Metadata, sitemap, robots, indexability |
 | [docs/api-resources.md](docs/api-resources.md) | Every `/api/*` resource with flows |
+| [docs/moderation.md](docs/moderation.md) | Catalog status, reports, support inbox |
 | [docs/roles.md](docs/roles.md) | Guest/client/owner/admin matrix |
 | [docs/chat.md](docs/chat.md) | Messaging & `/requests` inbox |
 | [docs/seller-pages.md](docs/seller-pages.md) | Owner `/pages` workspace |
@@ -78,10 +79,12 @@ Human-readable guides with flow diagrams live in [`docs/`](docs/):
 
 ## Data Model
 
-- **Businesses** — slug, name, email, password, description, category, address, phone, hours, logo, banner, social links.
-- **Services** — businessId, name, description, duration, price, category, image, active.
-- **Products** — businessId, name, description, price, category, image, active.
-- **Reviews** — businessId, rating, comment, authorName, submitter fingerprint, createdAt.
+- **Businesses** — slug, name, email, password, description, category, address, phone, hours, logo, banner, social links, `page_active`.
+- **Services / Products** — businessId, name, description, price (services also duration), category, image, **`status`** (`pending` / `active` / `rejected` / `hidden`).
+- **Reviews** — businessId, rating, comment, authorName, optional owner reply, submitter fingerprint, createdAt.
+- **Profiles** — role, optional legacy subscription_tier, **`status`** (`active` / `warning` / `banned`).
+
+See [docs/database.md](docs/database.md) and [docs/moderation.md](docs/moderation.md).
 
 ## API (Route Handlers)
 
@@ -219,6 +222,7 @@ Google OAuth: add your site URLs under Supabase **Authentication → URL configu
 
 - **Port:** `PORT` (default 3000).
 - **Supabase:** `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SECRET_KEY` for live auth + data (or the legacy names above); omit URL + publishable to skip middleware auth gating; omit URL + service secret to use demo API data. The server secret must be the **service_role** key; other JWT roles are ignored for the admin client (see Supabase table in this file).
+- **Google Analytics 4:** set `NEXT_PUBLIC_GA_MEASUREMENT_ID` to your GA4 measurement ID (`G-…`). The tag loads only after the visitor accepts analytics cookies (see the cookie consent banner). Custom events: `trackGaEvent` from `@/domains/marketing/lib/google-analytics`.
 
 ## Routes
 

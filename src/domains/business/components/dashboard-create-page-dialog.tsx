@@ -24,6 +24,7 @@ import {
   popupDialogBodyClass,
   popupDialogContentClass,
   popupDialogFooterClass,
+  popupDialogFormStackBottomClass,
   popupDialogFormStackClass,
   popupDialogHeaderClass,
 } from "@/shared/components/ui/popup-layout";
@@ -109,7 +110,7 @@ export function DashboardCreatePageDialog({
             <DialogDescription>{t("createDialogDescription")}</DialogDescription>
           </DialogHeader>
           <div className={popupDialogBodyClass}>
-            <div className={popupDialogFormStackClass}>
+            <div className={cn(popupDialogFormStackClass, popupDialogFormStackBottomClass)}>
             <div className="grid gap-2">
               <Label htmlFor="create-page-name">{t("createNameLabel")}</Label>
               <Input

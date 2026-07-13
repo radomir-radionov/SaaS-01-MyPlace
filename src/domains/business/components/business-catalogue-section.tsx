@@ -17,7 +17,6 @@ import {
   findCatalogueItemView,
   parseCatalogItemQueryParam,
 } from "@/domains/business/lib/catalog-item-deep-link";
-import { usePathname } from "@/shared/i18n/navigation";
 import type { CatalogCategories, Product, Service } from "@/domains/business/schemas";
 import type { CatalogKind } from "@/domains/business/hooks/use-dashboard-page-catalog-edit";
 import {
@@ -138,7 +137,6 @@ export function BusinessCatalogueSection({
 }: BusinessCatalogueSectionProps) {
   const t = useTranslations("business");
   const tRetry = useTranslations("errorPage");
-  const pathname = usePathname();
   const searchParams = useSyncedSearchParams();
   const deepLinkEnabled = !editable && !previewOnly;
   const consumedDeepLinkRef = useRef<string | null>(null);
@@ -158,8 +156,8 @@ export function BusinessCatalogueSection({
     const params = new URLSearchParams(searchParams.toString());
     if (!params.has(CATALOG_ITEM_QUERY_PARAM)) return;
     params.delete(CATALOG_ITEM_QUERY_PARAM);
-    replaceBrowserUrl(pathname, params.toString());
-  }, [pathname, searchParams]);
+    replaceBrowserUrl(params.toString());
+  }, [searchParams]);
 
   const syncItemToUrl = useCallback(
     (entry: CatalogueItem) => {
@@ -167,9 +165,9 @@ export function BusinessCatalogueSection({
       const params = new URLSearchParams(searchParams.toString());
       if (params.get(CATALOG_ITEM_QUERY_PARAM) === key) return;
       params.set(CATALOG_ITEM_QUERY_PARAM, key);
-      replaceBrowserUrl(pathname, params.toString());
+      replaceBrowserUrl(params.toString());
     },
-    [pathname, searchParams],
+    [searchParams],
   );
 
   const allItems = useMemo(

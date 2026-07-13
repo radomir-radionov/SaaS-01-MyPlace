@@ -13,7 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ChevronLeft, CircleAlert, X } from "lucide-react";
-import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
+import { Link, useRouter } from "@/shared/i18n/navigation";
 import { replaceBrowserUrl } from "@/shared/lib/replace-browser-url";
 import { setsEqualStrings } from "@/shared/lib/sync-consumer-saved-set";
 import { useSyncedSearchParams } from "@/shared/lib/use-synced-search-params";
@@ -527,7 +527,6 @@ export function ConsumerRequestsPageClient({
   const tBusiness = useTranslations("business");
   const tRetry = useTranslations("errorPage");
   const router = useRouter();
-  const pathname = usePathname();
   const searchParams = useSyncedSearchParams();
   const hasHydrated = useHasHydrated();
   const itemFromUrl = searchParams.get("item");
@@ -820,8 +819,8 @@ export function ConsumerRequestsPageClient({
     const nextQuery = nextParams.toString();
     if (currentQuery === nextQuery) return;
 
-    replaceBrowserUrl(pathname, nextQuery);
-  }, [kindFilter, pathname, searchParams]);
+    replaceBrowserUrl(nextQuery);
+  }, [kindFilter, searchParams]);
 
   const buildRequestsQuery = useCallback(
     (patch: {
@@ -873,9 +872,9 @@ export function ConsumerRequestsPageClient({
 
   const syncRequestsUrl = useCallback(
     (patch: Parameters<typeof buildRequestsQuery>[0]) => {
-      replaceBrowserUrl(pathname, buildRequestsQuery(patch));
+      replaceBrowserUrl(buildRequestsQuery(patch));
     },
-    [buildRequestsQuery, pathname],
+    [buildRequestsQuery],
   );
 
   useEffect(() => {

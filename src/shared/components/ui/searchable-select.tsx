@@ -84,12 +84,14 @@ function resolveDisplayLabel(
   return placeholder ?? "";
 }
 
-function resolveListPortalRoot(
-  anchor: HTMLElement | null,
-): HTMLElement | null {
-  if (!anchor) return null;
-  const dialog = anchor.closest('[role="dialog"]');
-  return dialog instanceof HTMLElement ? dialog : document.body;
+/** Portaled list marker — Dialog must ignore outside dismiss for this node. */
+export const SEARCHABLE_SELECT_LIST_ATTR = "data-searchable-select-list";
+export const SEARCHABLE_SELECT_LIST_SELECTOR = `[${SEARCHABLE_SELECT_LIST_ATTR}]`;
+
+function resolveListPortalRoot(): HTMLElement | null {
+  if (typeof document === "undefined") return null;
+  // Always body + fixed so overflow:hidden dialogs do not clip the menu.
+  return document.body;
 }
 
 function useListLayout(
@@ -98,9 +100,7 @@ function useListLayout(
   listAlign: "start" | "end",
   listMinWidth: number | undefined,
 ) {
-  const [layout, setLayout] = useState<
-    (ListLayout & { position: "fixed" | "absolute" }) | null
-  >(null);
+  const [layout, setLayout] = useState<ListLayout | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -113,22 +113,18 @@ function useListLayout(
         setLayout(null);
         return;
       }
-      const portalRoot = resolveListPortalRoot(anchor);
-      if (!portalRoot) return;
-      const portalRect = portalRoot.getBoundingClientRect();
-      const position: "fixed" | "absolute" =
-        portalRoot === document.body ? "fixed" : "absolute";
 
       const margin = 8;
-      const gap = 4;
+      const gap = 2;
       const viewportBottomInset = 24;
       const viewportTopInset = 12;
-      const preferredMaxHeight = Math.min(384, window.innerHeight * 0.7);
+      const preferredMaxHeight = Math.min(320, window.innerHeight * 0.5);
       const spaceBelow =
         window.innerHeight - rect.bottom - gap - margin - viewportBottomInset;
       const spaceAbove = rect.top - gap - margin - viewportTopInset;
+      // Prefer opening upward when the trigger sits in the lower half (e.g. above a map).
       const placement: ListLayout["placement"] =
-        spaceBelow < 160 && spaceAbove > spaceBelow ? "top" : "bottom";
+        spaceBelow < 220 && spaceAbove > spaceBelow ? "top" : "bottom";
       const available =
         placement === "bottom" ? spaceBelow : spaceAbove;
       const maxHeight = Math.max(
@@ -136,12 +132,8 @@ function useListLayout(
         Math.min(preferredMaxHeight, available),
       );
       const width = Math.max(rect.width, listMinWidth ?? 0);
-      const viewportLeft =
-        listAlign === "end" ? rect.right - width : rect.left;
       const left =
-        position === "fixed"
-          ? viewportLeft
-          : viewportLeft - portalRect.left;
+        listAlign === "end" ? rect.right - width : rect.left;
 
       setLayout(
         placement === "bottom"
@@ -150,22 +142,14 @@ function useListLayout(
               placement,
               left,
               width,
-              position,
-              top:
-                position === "fixed"
-                  ? rect.bottom + gap
-                  : rect.bottom - portalRect.top + gap,
+              top: rect.bottom + gap,
             }
           : {
               maxHeight,
               placement,
               left,
               width,
-              position,
-              bottom:
-                position === "fixed"
-                  ? window.innerHeight - rect.top + gap
-                  : portalRect.bottom - rect.top + gap,
+              bottom: window.innerHeight - rect.top + gap,
             },
       );
     };
@@ -234,7 +218,7 @@ export function SearchableSelect({
     if (!isControlled) {
       setUncontrolledOpen(true);
     }
-    setPortalRoot(resolveListPortalRoot(containerRef.current));
+    setPortalRoot(resolveListPortalRoot());
     onOpenChange?.(true);
   }, [isControlled, onOpenChange]);
 
@@ -257,7 +241,7 @@ export function SearchableSelect({
       return;
     }
     startTransition(() => {
-      setPortalRoot(resolveListPortalRoot(containerRef.current));
+      setPortalRoot(resolveListPortalRoot());
     });
   }, [isControlled, open]);
 
@@ -381,14 +365,31 @@ export function SearchableSelect({
   useEffect(() => {
     if (!open) return;
     const onPointerDown = (event: MouseEvent) => {
-      if (containerRef.current?.contains(event.target as Node)) {
-        return;
-      }
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      if (containerRef.current?.contains(target)) return;
+      if (listScrollRef.current?.contains(target)) return;
       close();
     };
     document.addEventListener("mousedown", onPointerDown);
     return () => document.removeEventListener("mousedown", onPointerDown);
   }, [close, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const el = listScrollRef.current;
+    if (!el) return;
+
+    const onWheel = (event: WheelEvent) => {
+      // Own the wheel so the dialog/page behind never steals it.
+      event.preventDefault();
+      event.stopPropagation();
+      el.scrollTop += event.deltaY;
+    };
+
+    el.addEventListener("wheel", onWheel, { capture: true, passive: false });
+    return () => el.removeEventListener("wheel", onWheel, { capture: true });
+  }, [open, listLayout]);
 
   useEffect(() => {
     if (!open || !listScrollRef.current) return;
@@ -459,17 +460,25 @@ export function SearchableSelect({
     portalReady && open && listLayout && portalRoot ? (
       <div
         ref={listScrollRef}
+        data-searchable-select-list=""
         style={{
-          position: listLayout.position,
-          zIndex: 200,
+          position: "fixed",
+          // Above Leaflet panes (~200–700) and dialog (z-50).
+          zIndex: 1100,
           maxHeight: listLayout.maxHeight,
           width: listLayout.width,
           left: listLayout.left,
           top: listLayout.top,
           bottom: listLayout.bottom,
+          // Modal dialogs set body { pointer-events: none }; re-enable on this
+          // portaled list or clicks/wheel fall through to the overlay and dismiss.
+          pointerEvents: "auto",
         }}
-        className="min-h-0 overflow-y-auto overscroll-y-contain scroll-pb-4 rounded-md border bg-popover text-popover-foreground shadow-md [scrollbar-gutter:stable]"
-        onWheel={(event) => event.stopPropagation()}
+        className="pointer-events-auto touch-pan-y overflow-y-auto overscroll-y-contain rounded-md border bg-popover text-popover-foreground shadow-md [scrollbar-gutter:stable]"
+        onPointerDown={(event) => {
+          // Keep Dialog from treating the portaled list as an outside click.
+          event.stopPropagation();
+        }}
       >
         <ul
           id={listId}
@@ -506,7 +515,14 @@ export function SearchableSelect({
                 )}
                 onMouseEnter={() => setHighlightIndex(index)}
                 onPointerDown={(event) => {
+                  // Prevent focus move + keep Dialog dismiss handlers from
+                  // treating this as an outside interaction after unmount.
                   event.preventDefault();
+                  event.stopPropagation();
+                }}
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
                   selectEntry(entry);
                 }}
               >
@@ -530,6 +546,7 @@ export function SearchableSelect({
           <li
             className="mt-1 list-none border-t border-border pt-1 pb-1"
             onMouseDown={(event) => event.preventDefault()}
+            onPointerDown={(event) => event.stopPropagation()}
           >
             {listFooter}
           </li>

@@ -32,6 +32,7 @@ import { DashboardWorkspaceProvider } from "@/domains/business/components/dashbo
 import { SiteLegalFooter } from "@/domains/marketing/components/site-legal-footer";
 import { AppLogo } from "@/shared/components/app-logo";
 import { isProtectedPath } from "@/shared/i18n/auth-paths";
+import { useHasHydrated } from "@/shared/lib/use-has-hydrated";
 import { cn } from "@/shared/lib/utils";
 import { useTranslations } from "next-intl";
 import {
@@ -51,7 +52,6 @@ import {
 } from "lucide-react";
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
 import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
-import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
 import { usePruneStaleFollows } from "@/domains/business/hooks/use-prune-stale-follows";
 import {
   Sheet,
@@ -168,7 +168,6 @@ function browseShellNavSections(
     showNavCounts: boolean;
     followCount: number;
     favoritesCount: number;
-    requestCount: number;
     unreadMessagesCount: number;
   }>,
 ): DashboardNavSection[] {
@@ -195,18 +194,18 @@ function browseShellNavSections(
   }
 
   if (options.showRequestsNav) {
-    const hasUnreadMessages = options.unreadMessagesCount > 0;
+    // Only unread chats — not the saved-request item count (that looked like a
+    // notification while /requests was active).
+    const unreadMessagesCount = navBadgeCount(
+      options.unreadMessagesCount,
+      options.showNavCounts,
+    );
     items.push({
       href: "/requests",
       label: t("layout.requests"),
       icon: ClipboardList,
-      badgeCount: hasUnreadMessages
-        ? undefined
-        : navBadgeCount(options.requestCount, options.showNavCounts),
-      badgeIncrement: hasUnreadMessages
-        ? navBadgeCount(options.unreadMessagesCount, options.showNavCounts)
-        : undefined,
-      badgeAttention: hasUnreadMessages,
+      badgeCount: unreadMessagesCount,
+      badgeAttention: unreadMessagesCount != null,
     });
   }
 
@@ -344,7 +343,7 @@ function DashboardNavItem({
                 <span
                   className={cn(
                     "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums",
-                    item.badgeIncrement == null && isActive
+                    item.badgeAttention
                       ? sidebarUnreadBadgeClassName
                       : "bg-muted text-muted-foreground",
                   )}
@@ -418,7 +417,6 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const { data: user, isLoading: sessionLoading } = useCurrentUser();
   const { followedSlugs } = useBusinessFollows();
   const { itemKeys: favoriteItemKeys } = useClientFavorites();
-  const { itemKeys: requestItemKeys } = useClientRequests();
   const showOwnerMyPage = hasOwnerNavAccess(user);
   const showOwnerOverview = canAccessOwnerOverview(user);
   const isBrowseShell = user == null || isBrowseShellUser(user);
@@ -470,13 +468,8 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   );
   const unreadMessagesCount = countUnreadConversations(conversationThreads);
   const showMobileUnreadHint = unreadMessagesCount > 0 && showRequestsNav;
-  const activeRequestCount = useMemo(() => {
-    const ownerConversationCount =
-      conversationThreads?.filter((thread) => thread.ownerUserId === user?.id)
-        .length ?? 0;
-    return Math.max(requestItemKeys.length, ownerConversationCount);
-  }, [conversationThreads, requestItemKeys.length, user?.id]);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const hasHydrated = useHasHydrated();
 
   useEffect(() => {
     if (sessionLoading) return;
@@ -537,7 +530,6 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
       showNavCounts: !sidebarCollapsed && user != null && !sessionLoading,
       followCount: followedSlugs.length,
       favoritesCount: favoriteItemKeys.length,
-      requestCount: activeRequestCount,
       unreadMessagesCount,
     };
 
@@ -620,7 +612,6 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     sidebarCollapsed,
     followedSlugs.length,
     favoriteItemKeys.length,
-    activeRequestCount,
     unreadMessagesCount,
     user,
     sessionLoading,
@@ -632,6 +623,32 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const sidebarToggleLabel = sidebarCollapsed
     ? t("layout.expandSidebar")
     : t("layout.collapseSidebar");
+  const mobileMenuButton = (
+    <Button
+      type="button"
+      variant="ghost"
+      size="icon"
+      className="relative"
+      aria-label={
+        showMobileUnreadHint
+          ? t("layout.requestsUnread", {
+              count: unreadMessagesCount,
+            })
+          : t("layout.openMenu")
+      }
+    >
+      <Menu className="size-6" />
+      {showMobileUnreadHint ? (
+        <span
+          className={cn(
+            "absolute right-1.5 top-1.5 size-2 rounded-full ring-2 ring-card",
+            sidebarUnreadDotClassName,
+          )}
+          aria-hidden
+        />
+      ) : null}
+    </Button>
+  );
 
   return (
     <div className="flex min-h-screen w-full bg-muted/30">
@@ -718,54 +735,33 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
         >
           <AppLogo labelClassName="hidden sm:block" />
           <div className="flex shrink-0 items-center gap-1">
-            <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-              <SheetTrigger asChild>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="relative"
-                  aria-label={
-                    showMobileUnreadHint
-                      ? t("layout.requestsUnread", {
-                          count: unreadMessagesCount,
-                        })
-                      : t("layout.openMenu")
-                  }
+            {hasHydrated ? (
+              <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+                <SheetTrigger asChild>{mobileMenuButton}</SheetTrigger>
+                <SheetContent
+                  className="w-[min(calc(100vw-1.5rem),20rem)] sm:w-[24rem]"
+                  aria-label={t("layout.menuSheetLabel")}
                 >
-                  <Menu className="size-6" />
-                  {showMobileUnreadHint ? (
-                    <span
-                      className={cn(
-                        "absolute right-1.5 top-1.5 size-2 rounded-full ring-2 ring-card",
-                        sidebarUnreadDotClassName,
-                      )}
-                      aria-hidden
-                    />
-                  ) : null}
-                </Button>
-              </SheetTrigger>
-              <SheetContent
-                className="w-[min(calc(100vw-1.5rem),20rem)] sm:w-[24rem]"
-                aria-label={t("layout.menuSheetLabel")}
-              >
-                <div className="mt-8 flex flex-col gap-2">
-                  {navSections.map((section) => (
-                    <DashboardNavSectionBlock
-                      key={section.id}
-                      section={section}
-                      pathname={pathname}
+                  <div className="mt-8 flex flex-col gap-2">
+                    {navSections.map((section) => (
+                      <DashboardNavSectionBlock
+                        key={section.id}
+                        section={section}
+                        pathname={pathname}
+                        onNavigate={closeMobileNav}
+                      />
+                    ))}
+                    <DashboardSidebarAuth
+                      className="mt-2"
+                      onAfterSignOut={closeMobileNav}
                       onNavigate={closeMobileNav}
                     />
-                  ))}
-                  <DashboardSidebarAuth
-                    className="mt-2"
-                    onAfterSignOut={closeMobileNav}
-                    onNavigate={closeMobileNav}
-                  />
-                </div>
-              </SheetContent>
-            </Sheet>
+                  </div>
+                </SheetContent>
+              </Sheet>
+            ) : (
+              mobileMenuButton
+            )}
           </div>
         </div>
         <div

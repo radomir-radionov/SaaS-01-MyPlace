@@ -7,6 +7,7 @@ import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 import { Link, useRouter } from "@/shared/i18n/navigation";
 import { BusinessLogoAvatar } from "@/domains/business/components/business-brand-image";
+import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { cn } from "@/shared/lib/utils";
 
 export const DASHBOARD_PAGES_GRID_CLASS =
@@ -187,21 +188,23 @@ function PageAvatar({
           width={44}
           height={44}
           className="size-11 rounded-full object-cover"
-          initialClassName="text-sm"
         />
       </div>
     );
   }
-  const initial = name.trim().charAt(0).toUpperCase() || "?";
   return (
     <span
       aria-hidden
       className={cn(
-        "flex size-11 shrink-0 items-center justify-center rounded-full",
-        "bg-muted text-sm font-semibold text-muted-foreground ring-2 ring-background",
+        "flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full",
+        "ring-2 ring-background",
       )}
     >
-      {initial}
+      <CatalogMediaPlaceholder
+        variant="business"
+        className="bg-muted"
+        iconClassName="size-5 opacity-55"
+      />
     </span>
   );
 }

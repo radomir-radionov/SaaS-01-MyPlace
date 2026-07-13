@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { BusinessCategorySelect } from "@/domains/business/components/business-category-select";
 import { BusinessLogoAvatar } from "@/domains/business/components/business-brand-image";
+import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import {
   dashboardDialogFormStackClass,
   dashboardDialogBodyScrollClass,
@@ -92,13 +93,13 @@ function DashboardPageBasicsEditForm({
                   src={logoUrl}
                   name={local.name}
                   alt={local.name}
-                  initialClassName="text-6xl"
                   className="size-full object-cover"
                 />
               ) : (
-                <div className="flex h-full w-full items-center justify-center bg-muted text-6xl font-bold text-brand-muted">
-                  {local.name.charAt(0) || "?"}
-                </div>
+                <CatalogMediaPlaceholder
+                  variant="business"
+                  iconClassName="size-16 opacity-55 sm:size-20"
+                />
               )}
             </div>
           </div>

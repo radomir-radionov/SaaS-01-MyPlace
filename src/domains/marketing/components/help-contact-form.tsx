@@ -256,7 +256,9 @@ export function HelpContactForm() {
         ) : null}
       </div>
 
-      <TurnstileWidget {...turnstile.widgetProps} />
+      {turnstile.showWidget ? (
+        <TurnstileWidget {...turnstile.widgetProps} />
+      ) : null}
 
       <Button
         type="submit"

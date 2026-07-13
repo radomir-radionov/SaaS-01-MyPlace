@@ -274,6 +274,8 @@
     "activityRowShape": "id: activity-{index} · occurredAt (ISO-8601)"
   },
   "settings": {
+    "metaTitle": "Настройки — MyPlace",
+    "metaDescription": "Выберите язык и региональные параметры на MyPlace.",
     "title": "Настройки",
     "exampleBadge": "Пример данных",
     "exampleIntro": "Ниже — статичные заглучки: так позже будут выглядеть поля аккаунта, предпочтений и публичной страницы из Supabase или `/api/*`.",
@@ -334,10 +336,10 @@
     "activatePageError": "Не удалось активировать страницу",
     "activatePageSuccess": "Страница активирована",
     "createDialogTitle": "Новая страница",
-    "createDialogDescription": "Укажите название бизнеса. Остальное можно заполнить позже.",
-    "createNameLabel": "Название бизнеса",
+    "createDialogDescription": "Укажите название и категорию. Остальное можно заполнить позже.",
+    "createNameLabel": "Название",
     "createNamePlaceholder": "Моё кафе",
-    "createCategoryLabel": "Категория бизнеса",
+    "createCategoryLabel": "Категория",
     "categoryPlaceholder": "Выберите категорию",
     "createSubmit": "Создать страницу",
     "creating": "Создание…",

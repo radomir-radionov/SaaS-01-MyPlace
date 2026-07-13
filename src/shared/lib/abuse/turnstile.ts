@@ -1,4 +1,8 @@
 import { getClientIp } from "@/shared/lib/abuse/client-ip";
+import {
+  hasValidHumanSession,
+  markHumanSession,
+} from "@/shared/lib/abuse/human-session";
 
 export const TURNSTILE_FAILED_ERROR =
   "Verification failed. Please try again.";
@@ -42,7 +46,8 @@ function turnstileNotConfiguredResponse(): Response {
 }
 
 /**
- * Validates a Turnstile token via Cloudflare Siteverify.
+ * Validates a Turnstile token via Cloudflare Siteverify, or skips when this
+ * browser/IP already passed within the human-session window.
  * Returns a Response on failure, or null when verification passes / is skipped.
  */
 export async function assertTurnstileToken(
@@ -50,6 +55,10 @@ export async function assertTurnstileToken(
   token: string | undefined | null,
 ): Promise<Response | null> {
   if (!shouldEnforceTurnstile()) {
+    return null;
+  }
+
+  if (await hasValidHumanSession(request)) {
     return null;
   }
 
@@ -89,6 +98,7 @@ export async function assertTurnstileToken(
       return turnstileFailedResponse();
     }
 
+    await markHumanSession(request);
     return null;
   } catch (error) {
     console.error("[turnstile] siteverify failed", error);

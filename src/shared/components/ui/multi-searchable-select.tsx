@@ -80,12 +80,10 @@ type ListEntry =
   | { kind: "custom"; value: string; label: string }
   | { kind: "pinned"; value: string; label: string };
 
-function resolveListPortalRoot(
-  anchor: HTMLElement | null,
-): HTMLElement | null {
-  if (!anchor) return null;
-  const dialog = anchor.closest('[role="dialog"]');
-  return dialog instanceof HTMLElement ? dialog : document.body;
+function resolveListPortalRoot(): HTMLElement | null {
+  if (typeof document === "undefined") return null;
+  // Always body + fixed so overflow:hidden dialogs do not clip the menu.
+  return document.body;
 }
 
 function useListLayout(
@@ -94,9 +92,7 @@ function useListLayout(
   listAlign: "start" | "end",
   listMinWidth: number | undefined,
 ) {
-  const [layout, setLayout] = useState<
-    (ListLayout & { position: "fixed" | "absolute" }) | null
-  >(null);
+  const [layout, setLayout] = useState<ListLayout | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -109,22 +105,17 @@ function useListLayout(
         setLayout(null);
         return;
       }
-      const portalRoot = resolveListPortalRoot(anchor);
-      if (!portalRoot) return;
-      const portalRect = portalRoot.getBoundingClientRect();
-      const position: "fixed" | "absolute" =
-        portalRoot === document.body ? "fixed" : "absolute";
 
       const margin = 8;
-      const gap = 4;
+      const gap = 2;
       const viewportBottomInset = 24;
       const viewportTopInset = 12;
-      const preferredMaxHeight = Math.min(384, window.innerHeight * 0.7);
+      const preferredMaxHeight = Math.min(320, window.innerHeight * 0.5);
       const spaceBelow =
         window.innerHeight - rect.bottom - gap - margin - viewportBottomInset;
       const spaceAbove = rect.top - gap - margin - viewportTopInset;
       const placement: ListLayout["placement"] =
-        spaceBelow < 160 && spaceAbove > spaceBelow ? "top" : "bottom";
+        spaceBelow < 220 && spaceAbove > spaceBelow ? "top" : "bottom";
       const available =
         placement === "bottom" ? spaceBelow : spaceAbove;
       const maxHeight = Math.max(
@@ -132,12 +123,8 @@ function useListLayout(
         Math.min(preferredMaxHeight, available),
       );
       const width = Math.max(rect.width, listMinWidth ?? 0);
-      const viewportLeft =
-        listAlign === "end" ? rect.right - width : rect.left;
       const left =
-        position === "fixed"
-          ? viewportLeft
-          : viewportLeft - portalRect.left;
+        listAlign === "end" ? rect.right - width : rect.left;
 
       setLayout(
         placement === "bottom"
@@ -146,22 +133,14 @@ function useListLayout(
               placement,
               left,
               width,
-              position,
-              top:
-                position === "fixed"
-                  ? rect.bottom + gap
-                  : rect.bottom - portalRect.top + gap,
+              top: rect.bottom + gap,
             }
           : {
               maxHeight,
               placement,
               left,
               width,
-              position,
-              bottom:
-                position === "fixed"
-                  ? window.innerHeight - rect.top + gap
-                  : portalRect.bottom - rect.top + gap,
+              bottom: window.innerHeight - rect.top + gap,
             },
       );
     };
@@ -302,7 +281,7 @@ export function MultiSearchableSelect({
         setUncontrolledOpen(next);
       }
       if (next) {
-        setPortalRoot(resolveListPortalRoot(containerRef.current));
+        setPortalRoot(resolveListPortalRoot());
       } else {
         setPortalRoot(null);
       }
@@ -320,7 +299,7 @@ export function MultiSearchableSelect({
       return;
     }
     startTransition(() => {
-      setPortalRoot(resolveListPortalRoot(containerRef.current));
+      setPortalRoot(resolveListPortalRoot());
     });
   }, [isControlled, open]);
 
@@ -419,6 +398,19 @@ export function MultiSearchableSelect({
   }, [close, open]);
 
   useEffect(() => {
+    if (!open) return;
+    const el = listScrollRef.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      event.stopPropagation();
+      el.scrollTop += event.deltaY;
+    };
+    el.addEventListener("wheel", onWheel, { capture: true, passive: false });
+    return () => el.removeEventListener("wheel", onWheel, { capture: true });
+  }, [open, listLayout]);
+
+  useEffect(() => {
     if (!open || !listScrollRef.current) return;
     const highlighted = listScrollRef.current.querySelector(
       `[id="${listId}-${activeHighlightIndex}"]`,
@@ -478,18 +470,21 @@ export function MultiSearchableSelect({
       <div
         ref={listScrollRef}
         style={{
-          position: listLayout.position,
-          zIndex: 200,
+          position: "fixed",
+          zIndex: 1100,
           maxHeight: listLayout.maxHeight,
           width: listLayout.width,
           left: listLayout.left,
           top: listLayout.top,
           bottom: listLayout.bottom,
+          // Modal dialogs set body { pointer-events: none }; re-enable on this
+          // portaled list or clicks/wheel fall through to the overlay and dismiss.
+          pointerEvents: "auto",
         }}
         data-catalog-filter-floating=""
-        className="min-h-0 overflow-y-auto overscroll-y-contain scroll-pb-4 rounded-md border bg-popover text-popover-foreground shadow-md [scrollbar-gutter:stable]"
+        data-searchable-select-list=""
+        className="pointer-events-auto touch-pan-y overflow-y-auto overscroll-y-contain rounded-md border bg-popover text-popover-foreground shadow-md [scrollbar-gutter:stable]"
         onPointerDown={(event) => event.stopPropagation()}
-        onWheel={(event) => event.stopPropagation()}
       >
         <ul
           id={listId}
@@ -530,6 +525,10 @@ export function MultiSearchableSelect({
                   onPointerDown={(event) => {
                     event.preventDefault();
                     event.stopPropagation();
+                  }}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    event.stopPropagation();
                     toggleValue(entry.value);
                   }}
                 >
@@ -553,6 +552,7 @@ export function MultiSearchableSelect({
             <li
               className="mt-1 list-none border-t border-border pt-1 pb-1"
               onMouseDown={(event) => event.preventDefault()}
+              onPointerDown={(event) => event.stopPropagation()}
             >
               {listFooter}
             </li>

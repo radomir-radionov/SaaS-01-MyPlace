@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { UserMinus } from "lucide-react";
-import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
+import { Link, useRouter } from "@/shared/i18n/navigation";
 import { replaceBrowserUrl } from "@/shared/lib/replace-browser-url";
 import { setsEqualStrings } from "@/shared/lib/sync-consumer-saved-set";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
@@ -102,7 +102,6 @@ export function ConsumerFollowingPageClient({
 }: ConsumerFollowingPageClientProps) {
   const t = useTranslations("dashboard.consumer.following");
   const tBusiness = useTranslations("business");
-  const pathname = usePathname();
   const router = useRouter();
   const access = useConsumerAccess();
   const hasHydrated = useHasHydrated();
@@ -161,8 +160,8 @@ export function ConsumerFollowingPageClient({
     if (typeof window === "undefined") return;
 
     const nextQuery = buildFollowingSearchQuery({ searchQuery, sort });
-    replaceBrowserUrl(pathname, nextQuery);
-  }, [pathname, searchQuery, sort]);
+    replaceBrowserUrl(nextQuery);
+  }, [searchQuery, sort]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
