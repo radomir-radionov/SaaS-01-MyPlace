@@ -14,7 +14,7 @@ import {motion} from "framer-motion";
 import {useTranslations} from "next-intl";
 
 import {
-  AboutCtaBandGroup,
+  AboutCtaBand,
   AboutFeatureCard,
   AboutPreviewMockup,
   MarketingHeroHighlight,
@@ -57,7 +57,6 @@ export function AboutOwnerContent({
   compact = false,
 }: AboutOwnerContentProps) {
   const t = useTranslations("about");
-  const tExplore = useTranslations("about.owner.exploreMore");
 
   return (
     <>
@@ -72,32 +71,16 @@ export function AboutOwnerContent({
               >
                 <div className={aboutHeroPillClass}>
                   <Zap className="mr-2 size-4" aria-hidden />
-                  {isAuthenticated ? t("member.pill") : t("pill")}
+                  {t("pill")}
                 </div>
                 <h1 className={aboutHeroTitleClass}>
-                  {isAuthenticated ? (
-                    <>
-                      {t("member.heroTitleBefore")}{" "}
-                      <MarketingHeroHighlight>
-                        {t("member.heroTitleHighlight")}
-                      </MarketingHeroHighlight>
-                      {t("member.heroTitleAfter")
-                        ? ` ${t("member.heroTitleAfter")}`
-                        : null}
-                    </>
-                  ) : (
-                    <>
-                      {t("heroTitleBefore")}{" "}
-                      <MarketingHeroHighlight>
-                        {t("heroTitleHighlight")}
-                      </MarketingHeroHighlight>{" "}
-                      {t("heroTitleAfter")}
-                    </>
-                  )}
+                  {t("heroTitleBefore")}{" "}
+                  <MarketingHeroHighlight>
+                    {t("heroTitleHighlight")}
+                  </MarketingHeroHighlight>{" "}
+                  {t("heroTitleAfter")}
                 </h1>
-                <p className={aboutHeroSubtitleClass}>
-                  {isAuthenticated ? t("member.heroSubtitle") : t("heroSubtitle")}
-                </p>
+                <p className={aboutHeroSubtitleClass}>{t("heroSubtitle")}</p>
               </motion.div>
 
               <motion.div
@@ -226,28 +209,14 @@ export function AboutOwnerContent({
         </div>
       </section>
 
-      <AboutCtaBandGroup
+      <AboutCtaBand
         compact={compact}
-        items={[
-          {
-            title: isAuthenticated ? t("member.ctaBandTitle") : t("ctaBandTitle"),
-            subtitle: isAuthenticated
-              ? t("member.ctaBandSubtitle")
-              : t("ctaBandSubtitle"),
-            buttonLabel: isAuthenticated
-              ? t("member.ctaBandButton")
-              : t("ctaBandButton"),
-            buttonHref: isAuthenticated ? memberPrimaryHref : "/sign-up",
-            variant: "primary",
-          },
-          {
-            title: tExplore("title"),
-            subtitle: tExplore("subtitle"),
-            buttonLabel: tExplore("button"),
-            buttonHref: "/pages",
-            variant: "outline",
-          },
-        ]}
+        title={t("ctaBandTitle")}
+        subtitle={t("ctaBandSubtitle")}
+        buttonLabel={
+          isAuthenticated ? t("member.ctaBandButton") : t("ctaBandButton")
+        }
+        buttonHref={isAuthenticated ? memberPrimaryHref : "/sign-up"}
       />
     </>
   );

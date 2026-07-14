@@ -70,13 +70,6 @@
     "ctaBandSubtitle": "Review your page, listings, and anything new since your last visit.",
     "ctaBandButton": "Open dashboard"
   },
-  "owner": {
-    "exploreMore": {
-      "title": "Plans for growing sellers",
-      "subtitle": "Compare free and paid tiers for publishing, discovery, and support.",
-      "button": "View pricing"
-    }
-  },
   "client": {
     "pill": "Discover local sellers",
     "heroTitleBefore": "Find",
