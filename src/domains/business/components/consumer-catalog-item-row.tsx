@@ -15,6 +15,7 @@ import {
 } from "@/domains/business/components/request-status-badge";
 import { CatalogueItemRating } from "@/domains/business/components/catalogue-item-rating";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
+import { BusinessDisplayName } from "@/domains/business/components/business-display-name";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import {
   REQUEST_ROW_THUMBNAIL_SIZE_PX,
@@ -132,7 +133,11 @@ export function ConsumerCatalogItemRow({
         <p className="truncate text-sm leading-tight">
           {business ? (
             <>
-              <span className="font-semibold text-foreground">{business.name}</span>
+              <BusinessDisplayName
+                name={business.name}
+                slug={business.slug}
+                className="font-semibold text-foreground"
+              />
               <span className="px-1 text-neutral-500">/</span>
               <span className="text-neutral-600">{item.name}</span>
             </>

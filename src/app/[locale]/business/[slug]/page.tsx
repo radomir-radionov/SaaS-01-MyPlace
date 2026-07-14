@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { BusinessPublicPageContent } from "@/domains/business/components/business-public-page-content";
+import { resolveBusinessDisplayName } from "@/domains/business/lib/resolve-business-display-name";
+import { translateBusinessCategoryForLocale } from "@/domains/business/lib/translate-business-category";
 import { loadPublicBusinessPageData } from "@/domains/business/server/public-business-seo";
 import { buildBusinessPageJsonLd } from "@/shared/lib/seo/business-json-ld";
 import { JsonLd } from "@/shared/lib/seo/json-ld";
@@ -34,16 +36,21 @@ export async function generateMetadata({
 
   const t = await getTranslations({ locale, namespace: "business" });
   const { business } = data;
+  const displayName = resolveBusinessDisplayName(business, locale);
+  const displayCategory = translateBusinessCategoryForLocale(
+    business.category,
+    locale,
+  );
   const description =
     business.description.trim() ||
     t("seo.businessDescriptionFallback", {
-      name: business.name,
-      category: business.category,
+      name: displayName,
+      category: displayCategory,
       address: business.address,
     });
   const title = t("seo.businessTitle", {
-    name: business.name,
-    category: business.category,
+    name: displayName,
+    category: displayCategory,
   });
 
   return buildLocalizedMetadata({
@@ -63,8 +70,9 @@ export default async function BusinessPublicPage({ params }: PageProps) {
   setRequestLocale(locale);
   const data = await loadPageData(slug);
   const t = await getTranslations({ locale, namespace: "business" });
+  const displayName = resolveBusinessDisplayName(data.business, locale);
   const jsonLd = buildBusinessPageJsonLd(
-    data.business,
+    { ...data.business, name: displayName },
     data.reviewStats,
     data.services,
     data.products,
@@ -75,7 +83,7 @@ export default async function BusinessPublicPage({ params }: PageProps) {
     <>
       <JsonLd data={jsonLd} />
       <header className="sr-only">
-        <h1>{data.business.name}</h1>
+        <h1>{displayName}</h1>
         <p>{data.business.description}</p>
         <nav aria-label={t("catalogue.title")}>
           <a href="#catalogue">{t("catalogue.tabs.services")}</a>

@@ -57,11 +57,12 @@ import {
 } from "@/domains/business/server/catalog-item-slug";
 import {
   applyDemoProductImage,
+  applyDemoProductImageForSlug,
   applyDemoServiceImage,
+  applyDemoServiceImageForSlug,
 } from "@/domains/business/demo-catalog-images";
 import {
   DEMO_BUSINESS_REGISTRY,
-  getDemoMedia,
 } from "@/domains/business/demo-pages";
 import { isBusinessPageActive } from "@/domains/business/server/page-active";
 
@@ -504,8 +505,8 @@ for (const [businessIndex, seed] of DEMO_BUSINESS_REGISTRY.entries()) {
         price: serviceSeed.price,
         currency: "BYN",
         category: serviceSeed.category,
-        image: null,
-        images: [],
+        image: serviceSeed.image,
+        images: [serviceSeed.image],
         status: "active",
         sortOrder,
         averageRating: serviceSeed.averageRating ?? null,
@@ -536,8 +537,8 @@ for (const [businessIndex, seed] of DEMO_BUSINESS_REGISTRY.entries()) {
         price: productSeed.price,
         currency: "BYN",
         category: productSeed.category,
-        image: null,
-        images: [],
+        image: productSeed.image,
+        images: [productSeed.image],
         status: "active",
         sortOrder,
         averageRating: productSeed.averageRating ?? null,
@@ -959,10 +960,9 @@ export async function getServicesByBusinessId(
     throw new Error(error.message);
   }
   const slug = await resolveBusinessSlug(businessId);
-  const media = getDemoMedia(slug ?? "");
   return (data as ServiceRow[])
     .map(mapService)
-    .map((s) => applyDemoServiceImage(media, s));
+    .map((s) => applyDemoServiceImageForSlug(slug, s));
 }
 
 export async function getServiceById(id: number): Promise<Service | undefined> {
@@ -982,7 +982,10 @@ export async function getServiceById(id: number): Promise<Service | undefined> {
     }
     throw new Error(error.message);
   }
-  return data ? mapService(data as ServiceRow) : undefined;
+  if (!data) return undefined;
+  const row = data as ServiceRow;
+  const slug = await resolveBusinessSlug(row.business_id);
+  return applyDemoServiceImageForSlug(slug, mapService(row));
 }
 
 export async function getServiceByBusinessSlug(
@@ -1025,7 +1028,15 @@ export async function getServiceByBusinessSlug(
     }
     throw new Error(error.message);
   }
-  return data ? { business, service: mapService(data as ServiceRow) } : undefined;
+  return data
+    ? {
+        business,
+        service: applyDemoServiceImageForSlug(
+          businessSlug,
+          mapService(data as ServiceRow),
+        ),
+      }
+    : undefined;
 }
 
 export async function getProductByBusinessSlug(
@@ -1068,7 +1079,15 @@ export async function getProductByBusinessSlug(
     }
     throw new Error(error.message);
   }
-  return data ? { business, product: mapProduct(data as ProductRow) } : undefined;
+  return data
+    ? {
+        business,
+        product: applyDemoProductImageForSlug(
+          businessSlug,
+          mapProduct(data as ProductRow),
+        ),
+      }
+    : undefined;
 }
 
 export async function updateService(
@@ -1237,7 +1256,10 @@ export async function getProductById(id: number): Promise<Product | undefined> {
     }
     throw new Error(error.message);
   }
-  return data ? mapProduct(data as ProductRow) : undefined;
+  if (!data) return undefined;
+  const row = data as ProductRow;
+  const slug = await resolveBusinessSlug(row.business_id);
+  return applyDemoProductImageForSlug(slug, mapProduct(row));
 }
 
 export async function updateProduct(
@@ -1374,10 +1396,9 @@ export async function getProductsByBusinessId(
     throw new Error(error.message);
   }
   const slug = await resolveBusinessSlug(businessId);
-  const media = getDemoMedia(slug ?? "");
   return (data as ProductRow[])
     .map(mapProduct)
-    .map((g) => applyDemoProductImage(media, g));
+    .map((g) => applyDemoProductImageForSlug(slug, g));
 }
 
 /** DB batch size when scanning services/products for home browse pagination. */
@@ -1573,11 +1594,11 @@ async function fetchActiveServiceBrowseHits(
     if (error) throw new Error(error.message);
     const batch = (data as ServiceBrowseRow[] | null) ?? [];
     for (const raw of batch) {
-      const s = mapService(raw);
       const biz = embedCatalogBusiness(raw.businesses);
       if (!biz || !businessMatchesCatalogFilters(biz, filters)) {
         continue;
       }
+      const s = applyDemoServiceImageForSlug(biz.slug, mapService(raw));
       if (skipped < offset) {
         skipped += 1;
         continue;
@@ -1631,11 +1652,11 @@ async function fetchActiveProductBrowseHits(
     if (error) throw new Error(error.message);
     const batch = (data as ProductBrowseRow[] | null) ?? [];
     for (const raw of batch) {
-      const g = mapProduct(raw);
       const biz = embedCatalogBusiness(raw.businesses);
       if (!biz || !businessMatchesCatalogFilters(biz, filters)) {
         continue;
       }
+      const g = applyDemoProductImageForSlug(biz.slug, mapProduct(raw));
       if (skipped < offset) {
         skipped += 1;
         continue;
@@ -2034,9 +2055,9 @@ async function searchServiceCatalogHits(
     if (error) throw new Error(error.message);
     const batch = (data as ServiceBrowseRow[] | null) ?? [];
     for (const raw of batch) {
-      const s = mapService(raw);
       const biz = embedCatalogBusiness(raw.businesses);
       if (!biz || !businessMatchesCatalogFilters(biz, filters)) continue;
+      const s = applyDemoServiceImageForSlug(biz.slug, mapService(raw));
       if (skipped < offset) {
         skipped += 1;
         continue;
@@ -2094,9 +2115,9 @@ async function searchProductCatalogHits(
     if (error) throw new Error(error.message);
     const batch = (data as ProductBrowseRow[] | null) ?? [];
     for (const raw of batch) {
-      const g = mapProduct(raw);
       const biz = embedCatalogBusiness(raw.businesses);
       if (!biz || !businessMatchesCatalogFilters(biz, filters)) continue;
+      const g = applyDemoProductImageForSlug(biz.slug, mapProduct(raw));
       if (skipped < offset) {
         skipped += 1;
         continue;

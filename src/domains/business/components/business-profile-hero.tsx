@@ -19,6 +19,7 @@ import { useTranslations } from "next-intl";
 import type { BusinessPublic } from "@/domains/business/schemas";
 import type { BusinessBasicsDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
 import { BusinessDisplayName } from "@/domains/business/components/business-display-name";
+import { useBusinessCategoryLabel } from "@/domains/business/hooks/use-business-category-label";
 import { BusinessProfileFollowersStat } from "@/domains/business/components/business-profile-followers-stat";
 import { BusinessProfileRatingStat } from "@/domains/business/components/business-profile-rating-stat";
 import { getBusinessCategoryIconClassName } from "@/domains/business/business-category-icons";
@@ -139,6 +140,7 @@ export function BusinessProfileCard({
   const name = editable && basicsDraft ? basicsDraft.name : business.name;
   const category =
     editable && basicsDraft ? basicsDraft.category : business.category;
+  const categoryLabel = useBusinessCategoryLabel(category);
   const descriptionSource =
     editable && basicsDraft ? basicsDraft.description : business.description;
   const description = trimDisplayDescription(descriptionSource);
@@ -252,7 +254,7 @@ export function BusinessProfileCard({
           getBusinessCategoryIconClassName(category),
         )}
       >
-        {category}
+        {categoryLabel}
       </span>
     </div>
   );
@@ -391,7 +393,7 @@ export function BusinessProfileCard({
                     getBusinessCategoryIconClassName(category),
                   )}
                 >
-                  {category}
+                  {categoryLabel}
                 </span>
                 <span aria-hidden>&bull;</span>
                 <BusinessProfileRatingStat

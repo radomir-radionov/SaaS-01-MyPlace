@@ -12,6 +12,7 @@ import {
   getBusinessCategoryIcon,
   getBusinessCategoryIconClassName,
 } from "@/domains/business/business-category-icons";
+import { useBusinessCategoryLabelResolver } from "@/domains/business/hooks/use-business-category-label";
 import {
   SearchableSelect,
   searchableSelectFooterActionClass,
@@ -43,6 +44,7 @@ export function BusinessCategorySelect({
   const t = useTranslations("business");
   const fallbackId = useId();
   const inputId = id ?? fallbackId;
+  const getCategoryLabel = useBusinessCategoryLabelResolver();
 
   const { options, pinnedOptions } = useMemo(() => {
     const extra =
@@ -76,6 +78,7 @@ export function BusinessCategorySelect({
       getOptionIconClassName={(optionValue) =>
         getBusinessCategoryIconClassName(optionValue)
       }
+      getOptionLabel={getCategoryLabel}
       className={cn("w-full", className)}
       listFooter={
         <button

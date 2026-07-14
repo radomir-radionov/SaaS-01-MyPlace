@@ -5,6 +5,8 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
 import type { BusinessPublic } from "@/domains/business/schemas";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
+import { BusinessDisplayName } from "@/domains/business/components/business-display-name";
+import { useBusinessCategoryLabel } from "@/domains/business/hooks/use-business-category-label";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { getBusinessCategoryIconClassName } from "@/domains/business/business-category-icons";
 import { Button } from "@/shared/components/ui/button";
@@ -22,6 +24,7 @@ export function ConsumerFollowedBusinessRow({
   className,
 }: ConsumerFollowedBusinessRowProps) {
   const t = useTranslations("dashboard.consumer");
+  const categoryLabel = useBusinessCategoryLabel(business.category);
   const heroUrl = business.banner ?? business.logo;
   const imageFallback = (
     <CatalogMediaPlaceholder
@@ -60,7 +63,7 @@ export function ConsumerFollowedBusinessRow({
           href={`/business/${business.slug}`}
           className="truncate font-semibold text-foreground hover:text-brand-accent"
         >
-          {business.name}
+          <BusinessDisplayName name={business.name} slug={business.slug} />
         </Link>
         {business.category ? (
           <p
@@ -69,7 +72,7 @@ export function ConsumerFollowedBusinessRow({
               getBusinessCategoryIconClassName(business.category),
             )}
           >
-            {business.category}
+            {categoryLabel}
           </p>
         ) : null}
       </div>

@@ -11,6 +11,7 @@ import { BusinessPublicChrome } from "@/domains/business/components/business-pub
 import { BusinessPublicHeaderAccount } from "@/domains/business/components/business-public-header-account";
 import { BusinessPublicPageSkeleton } from "@/domains/business/components/business-public-page-skeleton";
 import { BusinessProfileBanner } from "@/domains/business/components/business-profile-hero";
+import { BusinessDisplayName } from "@/domains/business/components/business-display-name";
 import { BusinessReviewsSection } from "@/domains/business/components/business-reviews-section";
 import { pageMainReviewsClassName } from "@/domains/business/components/business-public-page-layout";
 import type { ReviewItemKind } from "@/domains/business/schemas";
@@ -93,7 +94,7 @@ export function BusinessReviewsPageClient({
           <div className="business-card relative mb-4 min-w-0 p-4 min-[375px]:mb-6 min-[375px]:p-6 sm:mb-8 sm:px-10 sm:py-8">
             <div className="min-w-0 text-center min-[375px]:text-left">
               <h1 className="text-balance text-xl font-bold tracking-tight text-brand-text min-[375px]:text-2xl sm:text-3xl">
-                {business.name}
+                <BusinessDisplayName name={business.name} slug={business.slug} />
               </h1>
               <p className="mt-1.5 text-xs text-brand-muted min-[375px]:mt-2 min-[375px]:text-sm">
                 {itemFilter.itemKind && itemFilter.itemId

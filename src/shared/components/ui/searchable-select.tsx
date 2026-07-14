@@ -47,6 +47,8 @@ type SearchableSelectProps = Readonly<{
   getOptionIcon?: (value: string, label: string) => LucideIcon | undefined;
   /** Optional className for option icons. */
   getOptionIconClassName?: (value: string, label: string) => string | undefined;
+  /** Display label for a stored option value (value stays canonical). */
+  getOptionLabel?: (value: string) => string;
   /** Let the trigger grow to fit the selected label (no ellipsis when closed). */
   triggerFitContent?: boolean;
   /** Minimum width (px) for the dropdown panel. */
@@ -76,11 +78,12 @@ function resolveDisplayLabel(
   allValue: string | undefined,
   allLabel: string | undefined,
   placeholder: string | undefined,
+  getOptionLabel?: (value: string) => string,
 ): string {
   if (allValue !== undefined && value === allValue) {
     return allLabel ?? placeholder ?? "";
   }
-  if (value.trim()) return value;
+  if (value.trim()) return getOptionLabel?.(value) ?? value;
   return placeholder ?? "";
 }
 
@@ -192,6 +195,7 @@ export function SearchableSelect({
   listFooter,
   getOptionIcon,
   getOptionIconClassName,
+  getOptionLabel,
   triggerFitContent = false,
   listMinWidth,
   listAlign = "start",
@@ -250,6 +254,7 @@ export function SearchableSelect({
     allValue,
     allLabel,
     placeholder,
+    getOptionLabel,
   );
 
   const trimmedQuery = query.trim();
@@ -279,8 +284,9 @@ export function SearchableSelect({
 
     for (const option of optionsToShow) {
       if (allValue !== undefined && option === allValue) continue;
-      if (matches(option)) {
-        entries.push({ kind: "option", value: option, label: option });
+      const label = getOptionLabel?.(option) ?? option;
+      if (matches(label) || matches(option)) {
+        entries.push({ kind: "option", value: option, label });
       }
     }
 
@@ -298,7 +304,7 @@ export function SearchableSelect({
         entries.push({
           kind: "option",
           value: trimmedValue,
-          label: trimmedValue,
+          label: getOptionLabel?.(trimmedValue) ?? trimmedValue,
         });
       }
     }
@@ -338,6 +344,7 @@ export function SearchableSelect({
     allLabel,
     allValue,
     allowCustomValue,
+    getOptionLabel,
     options,
     pinnedOptions,
     suggestedOptions,

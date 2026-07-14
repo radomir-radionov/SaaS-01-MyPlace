@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+
+import { BUSINESS_CATEGORIES } from "@/domains/business/business-categories";
+import {
+  BUSINESS_CATEGORY_LABELS_RU,
+  businessCategoryToI18nKey,
+  getBusinessCategoryI18nKey,
+  translateBusinessCategoryForLocale,
+} from "@/domains/business/lib/translate-business-category";
+
+describe("translateBusinessCategoryForLocale", () => {
+  it("returns Russian labels for preset categories", () => {
+    expect(
+      translateBusinessCategoryForLocale("Gifts & Flowers", "ru"),
+    ).toBe("Подарки и цветы");
+    expect(
+      translateBusinessCategoryForLocale("Hair Salon", "en"),
+    ).toBe("Hair Salon");
+  });
+
+  it("returns custom categories unchanged", () => {
+    expect(
+      translateBusinessCategoryForLocale("My Custom Shop", "ru"),
+    ).toBe("My Custom Shop");
+  });
+
+  it("covers every preset category", () => {
+    for (const category of BUSINESS_CATEGORIES) {
+      const key = businessCategoryToI18nKey(category);
+      expect(BUSINESS_CATEGORY_LABELS_RU[key], category).toBeTruthy();
+      expect(getBusinessCategoryI18nKey(category)).toBe(key);
+    }
+  });
+});
