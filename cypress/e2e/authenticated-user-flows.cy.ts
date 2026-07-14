@@ -15,7 +15,7 @@ describe("Authenticated user flows", () => {
       cy.visit("/following");
       cy.assertSignedInFollowingPage();
 
-      cy.visit("/business/demo-cafe", { failOnStatusCode: false });
+      cy.visit("/business/demo-salon", { failOnStatusCode: false });
       cy.contains("h2", "Catalogue", { timeout: 15000 }).should("be.visible");
       cy.get('button[aria-label="Follow"], button[aria-label="Following"]', {
         timeout: 15000,

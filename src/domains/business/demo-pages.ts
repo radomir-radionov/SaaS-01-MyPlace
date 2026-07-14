@@ -1,0 +1,117 @@
+import type {
+  DemoProductSeed,
+  DemoReviewSeed,
+  DemoServiceSeed,
+} from "@/domains/business/demo-catalog-types";
+import {
+  DEMO_CRAFTSMAN_PRODUCTS,
+  DEMO_CRAFTSMAN_REVIEWS,
+  DEMO_CRAFTSMAN_SERVICES,
+} from "@/domains/business/demo-craftsman-catalog";
+import { DEMO_CRAFTSMAN_MEDIA } from "@/domains/business/demo-craftsman-media";
+import {
+  DEMO_SALON_PRODUCTS,
+  DEMO_SALON_REVIEWS,
+  DEMO_SALON_SERVICES,
+} from "@/domains/business/demo-salon-catalog";
+import { DEMO_SALON_MEDIA } from "@/domains/business/demo-salon-media";
+import type { DemoMediaConfig } from "@/domains/business/demo-catalog-types";
+import {
+  DEMO_TATTOO_PRODUCTS,
+  DEMO_TATTOO_REVIEWS,
+  DEMO_TATTOO_SERVICES,
+} from "@/domains/business/demo-tattoo-catalog";
+import { DEMO_TATTOO_MEDIA } from "@/domains/business/demo-tattoo-media";
+
+export type DemoSlug = "demo-salon" | "demo-tattoo" | "demo-craftsman";
+
+export const SHARED_DEMO_SLUGS = new Set<DemoSlug>([
+  "demo-salon",
+  "demo-tattoo",
+  "demo-craftsman",
+]);
+
+export type DemoBusinessSeed = {
+  slug: DemoSlug;
+  name: string;
+  email: string;
+  description: string;
+  category: string;
+  address: string;
+  phone: string;
+  businessHours: string;
+  media: DemoMediaConfig;
+  services: DemoServiceSeed[];
+  products: DemoProductSeed[];
+  reviews: DemoReviewSeed[];
+};
+
+export const DEMO_BUSINESS_REGISTRY: DemoBusinessSeed[] = [
+  {
+    slug: "demo-salon",
+    name: "Demo Salon",
+    email: "salon@example.test",
+    description:
+      "Hair and beauty studio for cuts, color, and styling in a relaxed neighborhood setting.",
+    category: "Hair Salon",
+    address: "456 Oak Ave, Minsk, Belarus",
+    phone: "+375 17 200-10-00",
+    businessHours: "Tue–Sat 9:00–20:00",
+    media: DEMO_SALON_MEDIA,
+    services: DEMO_SALON_SERVICES,
+    products: DEMO_SALON_PRODUCTS,
+    reviews: DEMO_SALON_REVIEWS,
+  },
+  {
+    slug: "demo-tattoo",
+    name: "Minsk Ink Studio",
+    email: "tattoo@example.test",
+    description:
+      "Custom tattoos and piercings with a focus on clean lines and client comfort.",
+    category: "Tattoo & Piercing",
+    address: "vulica Kastryčnickaja 12, Minsk, Belarus",
+    phone: "+375 17 200-10-03",
+    businessHours: "Wed–Sat 12:00–20:00",
+    media: DEMO_TATTOO_MEDIA,
+    services: DEMO_TATTOO_SERVICES,
+    products: DEMO_TATTOO_PRODUCTS,
+    reviews: DEMO_TATTOO_REVIEWS,
+  },
+  {
+    slug: "demo-craftsman",
+    name: "Oak & Thread Workshop",
+    email: "craftsman@example.test",
+    description:
+      "Handmade wood, leather, and ceramics from a local maker studio in Minsk.",
+    category: "Handmade & Crafts",
+    address: "vulica Frunze 8, Minsk, Belarus",
+    phone: "+375 17 200-10-04",
+    businessHours: "Mon–Sat 10:00–19:00",
+    media: DEMO_CRAFTSMAN_MEDIA,
+    services: DEMO_CRAFTSMAN_SERVICES,
+    products: DEMO_CRAFTSMAN_PRODUCTS,
+    reviews: DEMO_CRAFTSMAN_REVIEWS,
+  },
+];
+
+export const EXAMPLE_DEMO_PAGES = DEMO_BUSINESS_REGISTRY.map((demo) => ({
+  slug: demo.slug,
+  name: demo.name,
+  logo: demo.media.logo,
+  banner: demo.media.banner,
+  category: demo.category,
+}));
+
+export const EXAMPLE_DEMO_PAGE_SLUG: DemoSlug = "demo-salon";
+
+export function isSharedDemoPageSlug(slug: string): slug is DemoSlug {
+  return SHARED_DEMO_SLUGS.has(slug as DemoSlug);
+}
+
+export function getDemoBusinessSeed(slug: string): DemoBusinessSeed | null {
+  return DEMO_BUSINESS_REGISTRY.find((demo) => demo.slug === slug) ?? null;
+}
+
+export function getDemoMedia(slug: string): DemoMediaConfig | null {
+  return getDemoBusinessSeed(slug)?.media ?? null;
+}

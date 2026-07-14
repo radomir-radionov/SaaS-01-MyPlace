@@ -24,7 +24,7 @@ vi.mock("@/app/api/_lib/business-access-auth", () => ({
 vi.mock("@/domains/business/server/ownership", () => ({
   listBusinessesOwnedByUser: domainMocks.listBusinessesOwnedByUser,
   getDemoPageClaimStatus: domainMocks.getDemoPageClaimStatus,
-  CLAIMABLE_DEMO_SLUG: "demo-cafe",
+  CLAIMABLE_DEMO_SLUG: "demo-salon",
 }));
 vi.mock("@/domains/auth/server/user-profile", () => ({
   getOrCreateUserProfile: profileMocks.getOrCreateUserProfile,

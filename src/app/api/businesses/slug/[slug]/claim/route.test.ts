@@ -12,12 +12,13 @@ vi.mock("@/app/api/_lib/business-access-auth", () => ({
   requireOwnerRole: accessMocks.requireOwnerRole,
 }));
 vi.mock("@/domains/business/server/ownership", () => ({
-  CLAIMABLE_DEMO_SLUG: "demo-cafe",
+  isSharedDemoPageSlug: (slug: string) =>
+    slug === "demo-salon" || slug === "demo-tattoo" || slug === "demo-craftsman",
 }));
 
 import { POST } from "./route";
 
-const ctx = mockRouteContext({ slug: "demo-cafe" });
+const ctx = mockRouteContext({ slug: "demo-salon" });
 
 describe("POST /api/businesses/slug/:slug/claim", () => {
   beforeEach(() => {
@@ -39,7 +40,7 @@ describe("POST /api/businesses/slug/:slug/claim", () => {
       response: Response.json({ error: "Unauthorized" }, { status: 401 }),
     });
     const response = await POST(
-      new Request("https://myplace.test/api/businesses/slug/demo-cafe/claim", {
+      new Request("https://myplace.test/api/businesses/slug/demo-salon/claim", {
         method: "POST",
       }),
       ctx,
@@ -59,14 +60,14 @@ describe("POST /api/businesses/slug/:slug/claim", () => {
 
   test("rejects claiming the shared demo page", async () => {
     const response = await POST(
-      new Request("https://myplace.test/api/businesses/slug/demo-cafe/claim", {
+      new Request("https://myplace.test/api/businesses/slug/demo-salon/claim", {
         method: "POST",
       }),
       ctx,
     );
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toEqual({
-      error: "The demo page is shared and cannot be claimed",
+      error: "Demo pages are shared and cannot be claimed",
     });
   });
 
@@ -77,7 +78,7 @@ describe("POST /api/businesses/slug/:slug/claim", () => {
       role: "admin",
     });
     const response = await POST(
-      new Request("https://myplace.test/api/businesses/slug/demo-cafe/claim", {
+      new Request("https://myplace.test/api/businesses/slug/demo-salon/claim", {
         method: "POST",
       }),
       ctx,

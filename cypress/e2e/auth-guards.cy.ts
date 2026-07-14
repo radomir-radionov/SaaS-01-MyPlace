@@ -19,7 +19,7 @@ describe("Auth guard flow", () => {
     cy.location("pathname").should("eq", "/");
     cy.contains("h1", "Find").should("be.visible");
 
-    cy.visit("/business/demo-cafe", { failOnStatusCode: false });
+    cy.visit("/business/demo-salon", { failOnStatusCode: false });
     cy.location("pathname").should("include", "/business/");
   });
 });

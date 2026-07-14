@@ -103,7 +103,7 @@ Request/response bodies are validated with Zod via shared insert schemas. In Nex
 
 **Prerequisites:** Node.js 22.12+ or 24+ (CI uses Node 24).
 
-Without `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (or the legacy equivalents), the app serves **in-memory demo data** (e.g. slug `demo-cafe`). To use a real database, create a Supabase project, apply migrations, then set env vars below.
+Without `SUPABASE_URL` and `SUPABASE_SECRET_KEY` (or the legacy equivalents), the app serves **in-memory demo data** for `demo-salon`, `demo-tattoo`, and `demo-craftsman`. To use a real database, create a Supabase project, apply migrations, then set env vars below.
 
 ```bash
 cd Page-Builder
@@ -180,7 +180,7 @@ npm run e2e:open
 **Test Supabase seed (recommended):**
 
 1. Apply migrations from `supabase/migrations/`.
-2. Keep public demo slug `demo-cafe` claimable.
+2. Shared preview demos (`demo-salon`, `demo-tattoo`, `demo-craftsman`) stay unowned and read-only in the owner editor.
 3. Set `E2E_*` emails/passwords in `.env.local` or GitHub Actions secrets (same dedicated test project as `SUPABASE_URL`).
 4. Provision or sync Auth users from those credentials:
 

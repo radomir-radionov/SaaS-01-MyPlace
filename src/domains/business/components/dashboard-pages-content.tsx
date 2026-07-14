@@ -16,8 +16,8 @@ import {
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 import { useDeleteBusiness } from "@/domains/business/mutations";
 import {
-  EXAMPLE_DEMO_PAGE,
-} from "@/domains/business/example-demo-page";
+  EXAMPLE_DEMO_PAGES,
+} from "@/domains/business/demo-pages";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { useRouter } from "@/shared/i18n/navigation";
 
@@ -109,18 +109,21 @@ export function DashboardPagesContent() {
       </div>
 
       <div className={DASHBOARD_PAGES_GRID_CLASS}>
-        <DashboardPageGridCard
-          name={EXAMPLE_DEMO_PAGE.name}
-          slug={EXAMPLE_DEMO_PAGE.slug}
-          subtitle={`${tPages("exampleCategory")} · ${EXAMPLE_DEMO_PAGE.slug}`}
-          description={tPages("exampleDescription")}
-          imageUrl={EXAMPLE_DEMO_PAGE.logo}
-          isExample
-          editHref={`/pages/${EXAMPLE_DEMO_PAGE.slug}`}
-          editLabel={tPages("editExample")}
-          viewHref={`/business/${EXAMPLE_DEMO_PAGE.slug}`}
-          viewLabel={tPages("viewExample")}
-        />
+        {EXAMPLE_DEMO_PAGES.map((demo) => (
+          <DashboardPageGridCard
+            key={demo.slug}
+            name={demo.name}
+            slug={demo.slug}
+            subtitle={`${demo.category} · ${demo.slug}`}
+            description={tPages("exampleDescription")}
+            imageUrl={demo.logo}
+            isExample
+            editHref={`/pages/${demo.slug}`}
+            editLabel={tPages("editExample")}
+            viewHref={`/business/${demo.slug}`}
+            viewLabel={tPages("viewExample")}
+          />
+        ))}
         {ownedBusinesses.map((page) => (
           <DashboardPageGridCard
             key={page.businessId}

@@ -39,7 +39,7 @@ describe("PUT /api/businesses/:id/catalog-reorder", () => {
       role: "owner",
     });
     domainMocks.reorderCatalogItems.mockResolvedValue(undefined);
-    domainMocks.getBusinessById.mockResolvedValue({ id: 1, slug: "demo-cafe" });
+    domainMocks.getBusinessById.mockResolvedValue({ id: 1, slug: "demo-salon" });
   });
 
   test("returns 401 when unauthorized", async () => {

@@ -46,7 +46,7 @@ describe("isProtectedPath", () => {
     expect(isProtectedPath("/overview")).toBe(true);
     expect(isProtectedPath("/support-inbox")).toBe(true);
     expect(isProtectedPath("/pages")).toBe(true);
-    expect(isProtectedPath("/pages/demo-cafe")).toBe(true);
+    expect(isProtectedPath("/pages/demo-salon")).toBe(true);
   });
 
   test("keeps public browse shell routes open", () => {

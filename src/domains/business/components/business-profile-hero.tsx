@@ -18,6 +18,7 @@ import {
 import { useTranslations } from "next-intl";
 import type { BusinessPublic } from "@/domains/business/schemas";
 import type { BusinessBasicsDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
+import { BusinessDisplayName } from "@/domains/business/components/business-display-name";
 import { BusinessProfileFollowersStat } from "@/domains/business/components/business-profile-followers-stat";
 import { BusinessProfileRatingStat } from "@/domains/business/components/business-profile-rating-stat";
 import { getBusinessCategoryIconClassName } from "@/domains/business/business-category-icons";
@@ -341,7 +342,7 @@ export function BusinessProfileCard({
         />
         <div className="min-w-0 space-y-2">
           <h1 className="text-balance text-xl font-bold tracking-tight text-brand-text min-[375px]:text-2xl">
-            {name}
+            <BusinessDisplayName name={name} slug={slug} />
           </h1>
           {profileSlugCategoryRow}
           {profileStatsRow}
@@ -361,7 +362,7 @@ export function BusinessProfileCard({
           />
           <div className="min-w-0 flex-1 space-y-2">
             <h1 className="text-balance text-xl font-bold tracking-tight text-brand-text min-[375px]:text-2xl min-[649px]:text-2xl lg:text-3xl">
-              {name}
+              <BusinessDisplayName name={name} slug={slug} />
             </h1>
             {profileSlugCategoryRow}
             {profileStatsRow}
@@ -379,7 +380,7 @@ export function BusinessProfileCard({
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-0.5">
               <h1 className="text-balance text-2xl font-bold tracking-tight text-brand-text 2xl:text-3xl">
-                {name}
+                <BusinessDisplayName name={name} slug={slug} />
               </h1>
               <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium text-brand-muted 2xl:text-sm">
                 <span>@{business.slug}</span>

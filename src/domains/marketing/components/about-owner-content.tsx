@@ -43,7 +43,7 @@ import {Button} from "@/shared/components/ui/button";
 import {Link} from "@/shared/i18n/navigation";
 import {cn} from "@/shared/lib/utils";
 
-const DEMO_SLUG = "demo-cafe";
+const DEMO_SLUG = "demo-salon";
 
 type AboutOwnerContentProps = Readonly<{
   isAuthenticated: boolean;

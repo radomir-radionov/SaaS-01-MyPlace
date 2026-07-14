@@ -1,4 +1,4 @@
-import { CLAIMABLE_DEMO_SLUG } from "@/domains/business/server/ownership";
+import { isSharedDemoPageSlug } from "@/domains/business/server/ownership";
 
 import {
   requireOwnerRole,
@@ -19,15 +19,15 @@ export async function POST(_request: Request, context: RouteContext) {
     }
 
     const { slug } = await context.params;
-    if (slug !== CLAIMABLE_DEMO_SLUG) {
+    if (!isSharedDemoPageSlug(slug)) {
       return Response.json(
-        { error: "Only the demo page can be claimed this way" },
+        { error: "Only shared demo pages can be claimed this way" },
         { status: 400 },
       );
     }
 
     return Response.json(
-      { error: "The demo page is shared and cannot be claimed" },
+      { error: "Demo pages are shared and cannot be claimed" },
       { status: 400 },
     );
   } catch {

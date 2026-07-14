@@ -6,6 +6,7 @@ import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import { Card } from "@/shared/components/ui/card";
 import { Link, useRouter } from "@/shared/i18n/navigation";
+import { BusinessDisplayName } from "@/domains/business/components/business-display-name";
 import { BusinessLogoAvatar } from "@/domains/business/components/business-brand-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { cn } from "@/shared/lib/utils";
@@ -90,7 +91,7 @@ export function DashboardPageGridCard({
           <div className="min-w-0 flex-1 space-y-1">
             <div className="flex items-start justify-between gap-2">
               <p className="line-clamp-2 font-semibold leading-snug tracking-tight">
-                {name}
+                <BusinessDisplayName name={name} slug={slug} />
               </p>
               {badge ? (
                 <Badge

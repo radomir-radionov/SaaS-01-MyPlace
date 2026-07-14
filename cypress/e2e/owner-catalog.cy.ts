@@ -18,7 +18,11 @@ describe("Owner catalog management", () => {
   it("renders an owned page workspace link when pages exist", () => {
     cy.intercept("GET", "/api/businesses/mine", {
       businesses: [mockOwnedBusiness],
-      demoPage: { slug: "demo-cafe", claimStatus: "available" },
+      demoPages: [
+        { slug: "demo-salon", claimStatus: "available" },
+        { slug: "demo-tattoo", claimStatus: "available" },
+        { slug: "demo-craftsman", claimStatus: "available" },
+      ],
       subscription: null,
     }).as("myBusinesses");
 
@@ -33,7 +37,7 @@ describe("Owner catalog management", () => {
   it("always shows catalogue add buttons in the page workspace editor", () => {
     cy.intercept("GET", "/api/businesses/mine", {
       businesses: [mockOwnedBusiness],
-      demoPage: { slug: DEMO_BUSINESS_SLUG, claimStatus: "owned" },
+      demoPages: [{ slug: DEMO_BUSINESS_SLUG, claimStatus: "owned" }],
       subscription: null,
     }).as("myBusinesses");
 

@@ -34,8 +34,8 @@ const ctx = mockRouteContext({ id: "1", reviewId: "9" });
 
 const business = {
   id: 1,
-  slug: "demo-cafe",
-  name: "Demo Cafe",
+  slug: "demo-salon",
+  name: "Demo Salon",
   email: "cafe@example.com",
   password: "secret",
   description: "Desc",
@@ -114,7 +114,7 @@ describe("PATCH /api/businesses/:id/reviews/:reviewId", () => {
       "user-1",
     );
     expect(domainMocks.revalidateBusinessPublicPages).toHaveBeenCalledWith(
-      "demo-cafe",
+      "demo-salon",
     );
   });
 
@@ -237,7 +237,7 @@ describe("DELETE /api/businesses/:id/reviews/:reviewId", () => {
       "user-1",
     );
     expect(domainMocks.revalidateBusinessPublicPages).toHaveBeenCalledWith(
-      "demo-cafe",
+      "demo-salon",
     );
   });
 

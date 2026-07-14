@@ -64,7 +64,7 @@ describe("catalog-item-moderation helpers", () => {
 describe("moderateAndFinalizeCatalogItem", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.getBusinessById.mockResolvedValue({ id: 1, slug: "demo-cafe" });
+    mocks.getBusinessById.mockResolvedValue({ id: 1, slug: "demo-salon" });
     mocks.setServiceStatus.mockResolvedValue({ id: 1, status: "active" });
   });
 

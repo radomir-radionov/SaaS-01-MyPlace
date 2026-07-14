@@ -1,8 +1,8 @@
 import {
-  CLAIMABLE_DEMO_SLUG,
   getDemoPageClaimStatus,
   listBusinessesOwnedByUser,
 } from "@/domains/business/server/ownership";
+import { EXAMPLE_DEMO_PAGES } from "@/domains/business/demo-pages";
 import { requireSessionUser } from "@/app/api/_lib/business-access-auth";
 import { getOwnerPageLimitsForUser } from "@/app/api/_lib/owner-page-limit";
 import {
@@ -35,10 +35,10 @@ export async function GET() {
     );
     return Response.json({
       businesses: list,
-      demoPage: {
-        slug: CLAIMABLE_DEMO_SLUG,
+      demoPages: EXAMPLE_DEMO_PAGES.map((demo) => ({
+        slug: demo.slug,
         claimStatus: demoClaimStatus,
-      },
+      })),
       pageLimits,
     });
   } catch {

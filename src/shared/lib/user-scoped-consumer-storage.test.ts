@@ -59,7 +59,7 @@ describe("resetConsumerStoreForUserChange", () => {
     installLocalStorage({
       "myplace-client-request-items": "[\"service:1:1\"]",
       "myplace-client-favorite-items": "[\"product:1:2\"]",
-      "myplace-followed-business-slugs": "[\"demo-cafe\"]",
+      "myplace-followed-business-slugs": "[\"demo-salon\"]",
       "myplace-active-request-item": "service:1:1",
     });
     vi.stubGlobal("document", { cookie: "" });

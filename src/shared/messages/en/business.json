@@ -15,6 +15,7 @@
   "telegram": "Telegram",
   "email": "Email",
   "comingSoon": "Coming soon",
+  "demoVersionLabel": "(Demo version)",
   "profile": {
     "follow": "Follow",
     "following": "Following",

@@ -20,7 +20,9 @@ describe("hasIndexableBusinessAddress", () => {
 
 describe("isDemoSeedBusinessSlug", () => {
   test("recognizes seeded demo slugs", () => {
-    expect(isDemoSeedBusinessSlug("demo-cafe")).toBe(true);
+    expect(isDemoSeedBusinessSlug("demo-salon")).toBe(true);
+    expect(isDemoSeedBusinessSlug("demo-tattoo")).toBe(true);
+    expect(isDemoSeedBusinessSlug("demo-craftsman")).toBe(true);
     expect(isDemoSeedBusinessSlug("test-8mus5")).toBe(false);
   });
 });
@@ -78,7 +80,7 @@ describe("isBusinessPubliclyIndexable", () => {
 
     expect(
       isBusinessPubliclyIndexable({
-        slug: "demo-cafe",
+        slug: "demo-salon",
         address: "123 Main St, Minsk, Belarus",
         pageActive: true,
       }),
