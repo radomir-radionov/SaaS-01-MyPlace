@@ -1,8 +1,11 @@
 "use client";
 
-import { isSharedDemoPageSlug } from "@/domains/business/demo-pages";
+import {
+  isSharedDemoBusinessSlug,
+  resolveBusinessDisplayName,
+} from "@/domains/business/lib/resolve-business-display-name";
 import { cn } from "@/shared/lib/utils";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 type BusinessDisplayNameProps = Readonly<{
   name: string;
@@ -17,12 +20,14 @@ export function BusinessDisplayName({
   className,
   suffixClassName,
 }: BusinessDisplayNameProps) {
+  const locale = useLocale();
   const t = useTranslations("business");
-  const showDemoLabel = isSharedDemoPageSlug(slug);
+  const showDemoLabel = isSharedDemoBusinessSlug(slug);
+  const displayName = resolveBusinessDisplayName({ name, slug }, locale);
 
   return (
     <span className={className}>
-      {name}
+      {displayName}
       {showDemoLabel ? (
         <span
           className={cn(

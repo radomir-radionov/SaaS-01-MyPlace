@@ -3,6 +3,7 @@ export type DemoServiceSeed = {
   description: string;
   price: string;
   category: string;
+  image: string;
   averageRating?: number;
   reviewCount?: number;
 };
@@ -12,6 +13,7 @@ export type DemoProductSeed = {
   description: string;
   price: string;
   category: string;
+  image: string;
   averageRating?: number;
   reviewCount?: number;
 };

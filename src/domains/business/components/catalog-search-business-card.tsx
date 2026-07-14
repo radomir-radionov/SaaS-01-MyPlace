@@ -9,6 +9,7 @@ import {
   hasCatalogueItemRating,
 } from "@/domains/business/components/catalogue-rating-utils";
 import { BusinessDisplayName } from "@/domains/business/components/business-display-name";
+import { useBusinessCategoryLabel } from "@/domains/business/hooks/use-business-category-label";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { CatalogItemCardViewPageAction } from "@/domains/business/components/catalog-item-card-view-page-action";
@@ -45,6 +46,7 @@ export function CatalogSearchBusinessCard({
   const t = useTranslations("home.card");
   const tBusiness = useTranslations("business");
   const router = useRouter();
+  const categoryLabel = useBusinessCategoryLabel(business.category);
   const heroUrl = business.banner ?? business.logo;
   const imageFallback = <CatalogMediaPlaceholder variant="business" />;
   const hasRating = hasCatalogueItemRating({
@@ -145,7 +147,7 @@ export function CatalogSearchBusinessCard({
         </p>
         <p className={CATALOG_SEARCH_PAGE_FOOTER_CLASS}>
           <span className={cn("font-medium", getBusinessCategoryIconClassName(business.category))}>
-            {business.category}
+            {categoryLabel}
           </span>
           <span className="px-1.5" aria-hidden>
             •

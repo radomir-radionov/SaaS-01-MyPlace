@@ -40,6 +40,8 @@ type MultiSearchableSelectProps = Readonly<{
   getOptionIcon?: (value: string, label: string) => LucideIcon | undefined;
   /** Optional className for option icons. */
   getOptionIconClassName?: (value: string, label: string) => string | undefined;
+  /** Display label for a stored option value (value stays canonical). */
+  getOptionLabel?: (value: string) => string;
   /** Let the trigger grow to fit the selected label (no ellipsis when closed). */
   triggerFitContent?: boolean;
   /** Minimum width (px) for the dropdown panel. */
@@ -223,10 +225,13 @@ function normalizeSelection(values: readonly string[]): string[] {
 function buildClosedLabel(
   values: readonly string[],
   placeholder: string | undefined,
+  getOptionLabel?: (value: string) => string,
 ): string {
   if (values.length === 0) return placeholder ?? "";
-  if (values.length === 1) return values[0] ?? "";
-  return `${values[0]} +${values.length - 1}`;
+  const first = values[0] ?? "";
+  const firstLabel = getOptionLabel?.(first) ?? first;
+  if (values.length === 1) return firstLabel;
+  return `${firstLabel} +${values.length - 1}`;
 }
 
 export function MultiSearchableSelect({
@@ -245,6 +250,7 @@ export function MultiSearchableSelect({
   listFooter,
   getOptionIcon,
   getOptionIconClassName,
+  getOptionLabel,
   triggerFitContent = false,
   listMinWidth,
   listAlign = "start",
@@ -317,8 +323,9 @@ export function MultiSearchableSelect({
         : suggestedOptions;
 
     for (const option of optionsToShow) {
-      if (matches(option)) {
-        entries.push({ kind: "option", value: option, label: option });
+      const label = getOptionLabel?.(option) ?? option;
+      if (matches(label) || matches(option)) {
+        entries.push({ kind: "option", value: option, label });
       }
     }
 
@@ -352,7 +359,7 @@ export function MultiSearchableSelect({
     }
 
     return entries;
-  }, [allowCustomValue, options, pinnedOptions, suggestedOptions, trimmedQuery]);
+  }, [allowCustomValue, getOptionLabel, options, pinnedOptions, suggestedOptions, trimmedQuery]);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -458,7 +465,11 @@ export function MultiSearchableSelect({
     }
   };
 
-  const closedDisplayText = buildClosedLabel(normalizedValues, placeholder);
+  const closedDisplayText = buildClosedLabel(
+    normalizedValues,
+    placeholder,
+    getOptionLabel,
+  );
   const showClosedDisplay = !open && closedDisplayText.length > 0;
   const openPlaceholderText =
     open && query.length === 0 && normalizedValues.length > 0

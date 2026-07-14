@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
 import { CatalogSearchBusinessCard } from "@/domains/business/components/catalog-search-business-card";
+import { useBusinessCategoryLabelResolver } from "@/domains/business/hooks/use-business-category-label";
 import { CATALOG_LCP_PRIORITY_CARD_COUNT } from "@/domains/business/components/business-catalogue-grid";
 import { buildExploreLocationHref } from "@/domains/business/lib/explore-slug";
 import type { CatalogSearchBusinessHit } from "@/domains/business/schemas";
@@ -27,6 +28,10 @@ export function ExploreLocationPageContent({
   popularCategories,
 }: ExploreLocationPageContentProps) {
   const t = useTranslations("home.explore");
+  const resolveCategoryLabel = useBusinessCategoryLabelResolver();
+  const displayCategoryLabel = categoryLabel
+    ? resolveCategoryLabel(categoryLabel)
+    : null;
 
   return (
     <div className="w-full space-y-6">
@@ -40,7 +45,7 @@ export function ExploreLocationPageContent({
           <li className="inline-flex items-center" aria-hidden>
             <span className={breadcrumbSeparatorClass}>/</span>
           </li>
-          {categoryLabel ? (
+          {displayCategoryLabel ? (
             <>
               <li className="inline-flex items-center">
                 <Link
@@ -55,7 +60,7 @@ export function ExploreLocationPageContent({
               </li>
               <li className="inline-flex items-center">
                 <span className={breadcrumbActiveClass} aria-current="page">
-                  {categoryLabel}
+                  {displayCategoryLabel}
                 </span>
               </li>
             </>
@@ -71,24 +76,24 @@ export function ExploreLocationPageContent({
 
       <header className="max-w-3xl">
         <h1 className="font-heading text-3xl font-bold tracking-tight text-brand-text md:text-4xl">
-          {categoryLabel
+          {displayCategoryLabel
             ? t("titleWithCategory", {
                 location: locationLabel,
-                category: categoryLabel,
+                category: displayCategoryLabel,
               })
             : t("title", { location: locationLabel })}
         </h1>
         <p className="mt-3 text-base leading-relaxed text-brand-muted">
-          {categoryLabel
+          {displayCategoryLabel
             ? t("subtitleWithCategory", {
                 location: locationLabel,
-                category: categoryLabel,
+                category: displayCategoryLabel,
               })
             : t("subtitle", { location: locationLabel })}
         </p>
       </header>
 
-      {!categoryLabel && popularCategories.length > 0 ? (
+      {!displayCategoryLabel && popularCategories.length > 0 ? (
         <section aria-label={t("categoriesLabel")}>
           <ul className="flex flex-wrap gap-2">
             {popularCategories.map((category) => (
@@ -97,7 +102,7 @@ export function ExploreLocationPageContent({
                   href={buildExploreLocationHref(locationLabel, category)}
                   className="inline-flex rounded-full border border-brand-border bg-card px-3 py-1.5 text-sm text-brand-text transition-colors hover:border-brand-text"
                 >
-                  {category}
+                  {resolveCategoryLabel(category)}
                 </Link>
               </li>
             ))}

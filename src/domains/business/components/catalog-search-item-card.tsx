@@ -15,6 +15,7 @@ import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-m
 import { CatalogItemCardRequestAction } from "@/domains/business/components/catalog-item-card-request-action";
 import { CatalogItemCardFavoriteAction } from "@/domains/business/components/catalog-item-card-favorite-action";
 import { CatalogSearchCardImageCta } from "@/domains/business/components/catalog-search-card-image-cta";
+import { BusinessDisplayName } from "@/domains/business/components/business-display-name";
 import {
   CATALOG_SEARCH_ITEM_CARD_BODY_CLASS,
   CATALOG_SEARCH_ITEM_CARD_IMAGE_ASPECT_CLASS,
@@ -122,7 +123,11 @@ export function CatalogSearchItemCard({
           {formattedPrice}
         </span>
         <p className="line-clamp-1 text-sm leading-snug xl:text-base">
-          <span className="font-semibold text-foreground">{business.name}</span>
+          <BusinessDisplayName
+            name={business.name}
+            slug={business.slug}
+            className="font-semibold text-foreground"
+          />
           <span className="font-normal text-muted-foreground"> / {item.name}</span>
         </p>
         <div className="flex items-center gap-1 text-xs xl:text-sm">

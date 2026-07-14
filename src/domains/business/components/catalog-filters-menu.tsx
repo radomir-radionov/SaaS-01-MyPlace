@@ -12,6 +12,7 @@ import {
   getBusinessCategoryIconClassName,
 } from "@/domains/business/business-category-icons";
 import { CatalogLocationFilter } from "@/domains/business/components/catalog-location-filter";
+import { useBusinessCategoryLabelResolver } from "@/domains/business/hooks/use-business-category-label";
 import { Button } from "@/shared/components/ui/button";
 import {
   DropdownMenu,
@@ -102,6 +103,7 @@ export function CatalogFilterFields({
 }: CatalogFilterFieldsProps) {
   const categoryInputId = useId();
   const inline = layout === "inline";
+  const getCategoryLabel = useBusinessCategoryLabelResolver();
 
   const categoryOptions = useMemo(
     () =>
@@ -145,6 +147,7 @@ export function CatalogFilterFields({
           getOptionIconClassName={(value) =>
             getBusinessCategoryIconClassName(value)
           }
+          getOptionLabel={getCategoryLabel}
           triggerFitContent={inline}
           listMinWidth={280}
           className={cn(inline ? "bg-background" : "w-full bg-background")}

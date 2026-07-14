@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
 import { BusinessReviewsPageClient } from "@/domains/business/components/business-reviews-page-client";
+import { resolveBusinessDisplayName } from "@/domains/business/lib/resolve-business-display-name";
 import { getReviewsForBusiness } from "@/domains/business/server";
 import { loadPublicBusinessPageData } from "@/domains/business/server/public-business-seo";
 import { buildReviewsPageJsonLd } from "@/shared/lib/seo/business-json-ld";
@@ -28,11 +29,12 @@ export async function generateMetadata({
   }
 
   const t = await getTranslations({ locale, namespace: "business" });
-  const title = t("seo.reviewsTitle", { name: data.business.name });
+  const displayName = resolveBusinessDisplayName(data.business, locale);
+  const title = t("seo.reviewsTitle", { name: displayName });
   const description = truncateMetaDescription(
     data.business.description.trim() ||
       t("seo.businessDescriptionFallback", {
-        name: data.business.name,
+        name: displayName,
         category: data.business.category,
         address: data.business.address,
       }),
@@ -62,8 +64,9 @@ export default async function BusinessReviewsPage({ params }: PageProps) {
     offset: 0,
   });
 
+  const displayName = resolveBusinessDisplayName(data.business, locale);
   const jsonLd = buildReviewsPageJsonLd(
-    data.business,
+    { ...data.business, name: displayName },
     data.reviewStats,
     reviews,
     locale,

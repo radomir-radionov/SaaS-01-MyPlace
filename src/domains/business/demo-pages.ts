@@ -33,7 +33,10 @@ export const SHARED_DEMO_SLUGS = new Set<DemoSlug>([
 
 export type DemoBusinessSeed = {
   slug: DemoSlug;
+  /** English display name for shared demo pages. */
   name: string;
+  /** Russian display name for shared demo pages. */
+  nameRu: string;
   email: string;
   description: string;
   category: string;
@@ -50,6 +53,7 @@ export const DEMO_BUSINESS_REGISTRY: DemoBusinessSeed[] = [
   {
     slug: "demo-salon",
     name: "Demo Salon",
+    nameRu: "Демо-салон",
     email: "salon@example.test",
     description:
       "Hair and beauty studio for cuts, color, and styling in a relaxed neighborhood setting.",
@@ -65,6 +69,7 @@ export const DEMO_BUSINESS_REGISTRY: DemoBusinessSeed[] = [
   {
     slug: "demo-tattoo",
     name: "Minsk Ink Studio",
+    nameRu: "Студия Minsk Ink",
     email: "tattoo@example.test",
     description:
       "Custom tattoos and piercings with a focus on clean lines and client comfort.",
@@ -80,6 +85,7 @@ export const DEMO_BUSINESS_REGISTRY: DemoBusinessSeed[] = [
   {
     slug: "demo-craftsman",
     name: "Oak & Thread Workshop",
+    nameRu: "Мастерская «Дуб и Нить»",
     email: "craftsman@example.test",
     description:
       "Handmade wood, leather, and ceramics from a local maker studio in Minsk.",
