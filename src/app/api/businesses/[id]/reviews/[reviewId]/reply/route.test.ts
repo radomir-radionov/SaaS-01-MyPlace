@@ -31,8 +31,8 @@ const ctx = mockRouteContext({ id: "1", reviewId: "9" });
 
 const business = {
   id: 1,
-  slug: "demo-cafe",
-  name: "Demo Cafe",
+  slug: "demo-salon",
+  name: "Demo Salon",
   email: "cafe@example.com",
   password: "secret",
   description: "Desc",
@@ -122,7 +122,7 @@ describe("POST /api/businesses/:id/reviews/:reviewId/reply", () => {
       validBody.reply,
     );
     expect(domainMocks.revalidateBusinessPublicPages).toHaveBeenCalledWith(
-      "demo-cafe",
+      "demo-salon",
     );
   });
 

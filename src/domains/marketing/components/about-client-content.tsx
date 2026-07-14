@@ -35,7 +35,7 @@ import {Button} from "@/shared/components/ui/button";
 import {Link} from "@/shared/i18n/navigation";
 import {cn} from "@/shared/lib/utils";
 
-const DEMO_SLUG = "demo-cafe";
+const DEMO_SLUG = "demo-salon";
 
 type AboutClientContentProps = Readonly<{
   isAuthenticated: boolean;
@@ -191,22 +191,22 @@ export function AboutClientContent({
                 tabProducts={t("previewTabProducts")}
                 listings={[
                   {
-                    name: t("previewListings.cafe.name"),
-                    category: t("previewListings.cafe.category"),
-                    rating: t("previewListings.cafe.rating"),
+                    name: t("previewListings.salon.name"),
+                    category: t("previewListings.salon.category"),
+                    rating: t("previewListings.salon.rating"),
                     accentClass: "from-amber-100 via-orange-50 to-rose-100",
                     favorited: true,
                   },
                   {
-                    name: t("previewListings.yoga.name"),
-                    category: t("previewListings.yoga.category"),
-                    rating: t("previewListings.yoga.rating"),
+                    name: t("previewListings.tattoo.name"),
+                    category: t("previewListings.tattoo.category"),
+                    rating: t("previewListings.tattoo.rating"),
                     accentClass: "from-violet-100 via-fuchsia-50 to-pink-100",
                   },
                   {
-                    name: t("previewListings.studio.name"),
-                    category: t("previewListings.studio.category"),
-                    rating: t("previewListings.studio.rating"),
+                    name: t("previewListings.craftsman.name"),
+                    category: t("previewListings.craftsman.category"),
+                    rating: t("previewListings.craftsman.rating"),
                     accentClass: "from-sky-100 via-indigo-50 to-violet-100",
                   },
                 ]}

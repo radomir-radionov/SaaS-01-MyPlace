@@ -8,6 +8,7 @@ import {
   displayAverageRating,
   hasCatalogueItemRating,
 } from "@/domains/business/components/catalogue-rating-utils";
+import { BusinessDisplayName } from "@/domains/business/components/business-display-name";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { CatalogItemCardViewPageAction } from "@/domains/business/components/catalog-item-card-view-page-action";
@@ -117,7 +118,7 @@ export function CatalogSearchBusinessCard({
       <div className={CATALOG_SEARCH_PAGE_BODY_CLASS}>
         <div className="flex items-start justify-between gap-2">
           <p className="min-w-0 flex-1 line-clamp-1 text-base font-semibold leading-snug text-foreground">
-            {business.name}
+            <BusinessDisplayName name={business.name} slug={business.slug} />
           </p>
           <div className="flex shrink-0 items-center gap-0.5 text-sm leading-none">
             <Star

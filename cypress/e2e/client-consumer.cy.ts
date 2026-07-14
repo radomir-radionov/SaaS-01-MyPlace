@@ -9,7 +9,7 @@ describe("Client consumer flows", () => {
   });
 
   it("follows a business and opens following page", () => {
-    cy.visit("/business/demo-cafe", { failOnStatusCode: false });
+    cy.visit("/business/demo-salon", { failOnStatusCode: false });
     cy.followBusinessOnPage();
 
     cy.visit("/following");

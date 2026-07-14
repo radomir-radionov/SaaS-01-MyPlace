@@ -12,8 +12,8 @@ describe("joinSitePath", () => {
     expect(joinSitePath("https://example.com", "/ru")).toBe(
       "https://example.com/ru",
     );
-    expect(joinSitePath("https://example.com", "/business/demo-cafe")).toBe(
-      "https://example.com/business/demo-cafe",
+    expect(joinSitePath("https://example.com", "/business/demo-salon")).toBe(
+      "https://example.com/business/demo-salon",
     );
   });
 });

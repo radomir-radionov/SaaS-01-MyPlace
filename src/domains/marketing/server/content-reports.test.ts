@@ -77,7 +77,7 @@ describe("content reports threshold", () => {
     mocks.selectEq.mockResolvedValue({ data: [], error: null });
     mocks.getBusinessById.mockResolvedValue({
       id: 10,
-      slug: "demo-cafe",
+      slug: "demo-salon",
       name: "Demo",
     });
     mocks.setServiceStatus.mockResolvedValue({

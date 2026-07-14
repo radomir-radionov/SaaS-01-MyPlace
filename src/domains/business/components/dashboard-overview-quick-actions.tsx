@@ -10,7 +10,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
-import { EXAMPLE_DEMO_PAGE_SLUG } from "@/domains/business/example-demo-page";
+import { EXAMPLE_DEMO_PAGE_SLUG } from "@/domains/business/demo-pages";
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 
 export function DashboardOverviewQuickActions() {

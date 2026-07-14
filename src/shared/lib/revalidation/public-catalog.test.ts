@@ -32,32 +32,32 @@ describe("public-catalog revalidation", () => {
   });
 
   test("revalidateBusinessPublicPages busts business paths only by default", () => {
-    revalidateBusinessPublicPages("demo-cafe");
+    revalidateBusinessPublicPages("demo-salon");
 
     const paths = revalidatePathMock.mock.calls.map(([path]) => path);
-    expect(paths).toContain("/business/demo-cafe");
-    expect(paths).toContain("/ru/business/demo-cafe");
-    expect(paths).toContain("/business/demo-cafe/reviews");
-    expect(paths).toContain("/ru/business/demo-cafe/reviews");
+    expect(paths).toContain("/business/demo-salon");
+    expect(paths).toContain("/ru/business/demo-salon");
+    expect(paths).toContain("/business/demo-salon/reviews");
+    expect(paths).toContain("/ru/business/demo-salon/reviews");
     expect(paths).not.toContain("/");
     expect(paths).not.toContain("/ru");
   });
 
   test("revalidateBusinessPublicPages can include home when listings change", () => {
-    revalidateBusinessPublicPages("demo-cafe", { includeHome: true });
+    revalidateBusinessPublicPages("demo-salon", { includeHome: true });
 
     const paths = revalidatePathMock.mock.calls.map(([path]) => path);
     expect(paths).toContain("/");
     expect(paths).toContain("/ru");
-    expect(paths).toContain("/business/demo-cafe");
+    expect(paths).toContain("/business/demo-salon");
   });
 
   test("revalidateBusinessCatalogItemPage busts item and business paths", () => {
-    revalidateBusinessCatalogItemPage("demo-cafe", "latte", "product");
+    revalidateBusinessCatalogItemPage("demo-salon", "latte", "product");
 
     const paths = revalidatePathMock.mock.calls.map(([path]) => path);
-    expect(paths).toContain("/business/demo-cafe/products/latte");
-    expect(paths).toContain("/business/demo-cafe");
+    expect(paths).toContain("/business/demo-salon/products/latte");
+    expect(paths).toContain("/business/demo-salon");
     expect(paths).not.toContain("/");
   });
 });

@@ -56,14 +56,13 @@ import {
   slugifyCatalogItemName,
 } from "@/domains/business/server/catalog-item-slug";
 import {
-  applyDemoCafeProductImage,
-  applyDemoCafeServiceImage,
-  DEMO_CAFE_MEDIA,
-} from "@/domains/business/demo-cafe-media";
+  applyDemoProductImage,
+  applyDemoServiceImage,
+} from "@/domains/business/demo-catalog-images";
 import {
-  DEMO_CAFE_PRODUCTS,
-  DEMO_CAFE_SERVICES,
-} from "@/domains/business/demo-cafe-catalog";
+  DEMO_BUSINESS_REGISTRY,
+  getDemoMedia,
+} from "@/domains/business/demo-pages";
 import { isBusinessPageActive } from "@/domains/business/server/page-active";
 
 function parseSocialLinks(v: unknown): SocialLink[] | null {
@@ -142,18 +141,20 @@ function mapBusiness(row: BusinessRow): Business {
   });
 }
 
-/** Fills missing profile/social media for demo-cafe when DB rows predate seeds. */
+/** Fills missing profile/social media for shared demo pages when DB rows predate seeds. */
 function applyDemoSocialDefaults(business: Business): Business {
-  if (business.slug !== "demo-cafe") return business;
+  const seed = DEMO_BUSINESS_REGISTRY.find((demo) => demo.slug === business.slug);
+  if (!seed) return business;
+  const media = seed.media;
   return {
     ...business,
-    logo: business.logo ?? DEMO_CAFE_MEDIA.logo,
-    banner: business.banner ?? DEMO_CAFE_MEDIA.banner,
-    instagram: business.instagram ?? DEMO_CAFE_MEDIA.instagram,
-    telegram: business.telegram ?? DEMO_CAFE_MEDIA.telegram,
+    logo: business.logo ?? media.logo,
+    banner: business.banner ?? media.banner,
+    instagram: business.instagram ?? media.instagram,
+    telegram: business.telegram ?? media.telegram,
     socialLinks: business.socialLinks?.length
       ? business.socialLinks
-      : [...DEMO_CAFE_MEDIA.socialLinks],
+      : [...media.socialLinks],
   };
 }
 
@@ -456,101 +457,95 @@ function normalizeSocialLinks(v: unknown): SocialLink[] | null | undefined {
   return out.length ? out : undefined;
 }
 
-const demoBusinesses: Business[] = [];
-
-demoBusinesses.push({
-  id: 1,
-  slug: "demo-cafe",
-  name: "Demo Cafe",
-  email: "cafe@example.test",
+const demoBusinesses: Business[] = DEMO_BUSINESS_REGISTRY.map((seed, index) => ({
+  id: index + 1,
+  slug: seed.slug,
+  name: seed.name,
+  email: seed.email,
   password: "demo-password",
-  description:
-    "Small-batch roasting with a focus on ethical sourcing and a calm neighborhood spot for espresso, lunch, and remote work.",
-  category: "Cafe & Coffee",
-  address: "123 Main St, Minsk, Belarus",
-  phone: "+1 555-0100",
-  businessHours: "Mon–Fri 7:00–18:00",
-  logo: DEMO_CAFE_MEDIA.logo,
-  banner: DEMO_CAFE_MEDIA.banner,
-  instagram: DEMO_CAFE_MEDIA.instagram,
-  telegram: DEMO_CAFE_MEDIA.telegram,
-  socialLinks: [...DEMO_CAFE_MEDIA.socialLinks] satisfies SocialLink[],
+  description: seed.description,
+  category: seed.category,
+  address: seed.address,
+  phone: seed.phone,
+  businessHours: seed.businessHours,
+  logo: seed.media.logo,
+  banner: seed.media.banner,
+  instagram: seed.media.instagram,
+  telegram: seed.media.telegram,
+  socialLinks: [...seed.media.socialLinks] satisfies SocialLink[],
   catalogCategories: null,
   pageActive: true,
-} as Business);
+})) as Business[];
 
-demoBusinesses.push({
-  id: 2,
-  slug: "demo-salon",
-  name: "Demo Salon",
-  email: "salon@example.test",
-  password: "demo-password",
-  description:
-    "Hair and beauty studio for cuts, color, and styling in a relaxed neighborhood setting.",
-  category: "Beauty",
-  address: "456 Oak Ave, Minsk, Belarus",
-  phone: "+1 555-0200",
-  businessHours: "Tue–Sat 9:00–20:00",
-  logo: null,
-  banner: null,
-  instagram: null,
-  telegram: null,
-  socialLinks: null,
-  catalogCategories: null,
-  pageActive: true,
-} as Business);
+const demoServices: Service[] = [];
+const demoProducts: Product[] = [];
 
-const demoServiceSortByCategory = new Map<string, number>();
-const demoServiceSlugs = new Set<string>();
-const demoServices: Service[] = DEMO_CAFE_SERVICES.map((seed, index) => {
-  const catKey = catalogCategoryKey(seed.category);
-  const sortOrder = demoServiceSortByCategory.get(catKey) ?? 0;
-  demoServiceSortByCategory.set(catKey, sortOrder + 1);
-  const slug = resolveUniqueCatalogItemSlugDemo(seed.name, demoServiceSlugs);
-  demoServiceSlugs.add(slug);
-  return applyDemoCafeServiceImage("demo-cafe", {
-    id: index + 1,
-    businessId: 1,
-    slug,
-    name: seed.name,
-    description: seed.description,
-    price: seed.price,
-    currency: DEFAULT_CATALOG_CURRENCY,
-    category: seed.category,
-    image: null,
-    images: [],
-    status: "active",
-    sortOrder,
-    averageRating: seed.averageRating ?? null,
-    reviewCount: seed.reviewCount ?? 0,
-  });
-});
+for (const [businessIndex, seed] of DEMO_BUSINESS_REGISTRY.entries()) {
+  const businessId = businessIndex + 1;
+  const demoServiceSortByCategory = new Map<string, number>();
+  const demoServiceSlugs = new Set<string>();
 
-const demoProductSortByCategory = new Map<string, number>();
-const demoProductSlugs = new Set<string>();
-const demoProducts: Product[] = DEMO_CAFE_PRODUCTS.map((seed, index) => {
-  const catKey = catalogCategoryKey(seed.category);
-  const sortOrder = demoProductSortByCategory.get(catKey) ?? 0;
-  demoProductSortByCategory.set(catKey, sortOrder + 1);
-  const slug = resolveUniqueCatalogItemSlugDemo(seed.name, demoProductSlugs);
-  demoProductSlugs.add(slug);
-  return applyDemoCafeProductImage("demo-cafe", {
-    id: index + 1,
-    businessId: 1,
-    slug,
-    name: seed.name,
-    description: seed.description,
-    price: seed.price,
-    currency: DEFAULT_CATALOG_CURRENCY,
-    category: seed.category,
-    image: null,
-    images: [],
-    status: "active",
-    sortOrder,
-    averageRating: seed.averageRating ?? null,
-    reviewCount: seed.reviewCount ?? 0,
-  });
-});
+  for (const serviceSeed of seed.services) {
+    const catKey = catalogCategoryKey(serviceSeed.category);
+    const sortOrder = demoServiceSortByCategory.get(catKey) ?? 0;
+    demoServiceSortByCategory.set(catKey, sortOrder + 1);
+    const itemSlug = resolveUniqueCatalogItemSlugDemo(
+      serviceSeed.name,
+      demoServiceSlugs,
+    );
+    demoServiceSlugs.add(itemSlug);
+    demoServices.push(
+      applyDemoServiceImage(seed.media, {
+        id: demoServices.length + 1,
+        businessId,
+        slug: itemSlug,
+        name: serviceSeed.name,
+        description: serviceSeed.description,
+        price: serviceSeed.price,
+        currency: "BYN",
+        category: serviceSeed.category,
+        image: null,
+        images: [],
+        status: "active",
+        sortOrder,
+        averageRating: serviceSeed.averageRating ?? null,
+        reviewCount: serviceSeed.reviewCount ?? 0,
+      }),
+    );
+  }
+
+  const demoProductSortByCategory = new Map<string, number>();
+  const demoProductSlugs = new Set<string>();
+
+  for (const productSeed of seed.products) {
+    const catKey = catalogCategoryKey(productSeed.category);
+    const sortOrder = demoProductSortByCategory.get(catKey) ?? 0;
+    demoProductSortByCategory.set(catKey, sortOrder + 1);
+    const itemSlug = resolveUniqueCatalogItemSlugDemo(
+      productSeed.name,
+      demoProductSlugs,
+    );
+    demoProductSlugs.add(itemSlug);
+    demoProducts.push(
+      applyDemoProductImage(seed.media, {
+        id: demoProducts.length + 1,
+        businessId,
+        slug: itemSlug,
+        name: productSeed.name,
+        description: productSeed.description,
+        price: productSeed.price,
+        currency: "BYN",
+        category: productSeed.category,
+        image: null,
+        images: [],
+        status: "active",
+        sortOrder,
+        averageRating: productSeed.averageRating ?? null,
+        reviewCount: productSeed.reviewCount ?? 0,
+      }),
+    );
+  }
+}
 
 /** Pre-migration DBs lack `currency` on services/products; PostgREST returns PGRST204. */
 function isMissingCatalogCurrencyColumnError(message: string): boolean {
@@ -964,9 +959,10 @@ export async function getServicesByBusinessId(
     throw new Error(error.message);
   }
   const slug = await resolveBusinessSlug(businessId);
+  const media = getDemoMedia(slug ?? "");
   return (data as ServiceRow[])
     .map(mapService)
-    .map((s) => applyDemoCafeServiceImage(slug, s));
+    .map((s) => applyDemoServiceImage(media, s));
 }
 
 export async function getServiceById(id: number): Promise<Service | undefined> {
@@ -1378,9 +1374,10 @@ export async function getProductsByBusinessId(
     throw new Error(error.message);
   }
   const slug = await resolveBusinessSlug(businessId);
+  const media = getDemoMedia(slug ?? "");
   return (data as ProductRow[])
     .map(mapProduct)
-    .map((g) => applyDemoCafeProductImage(slug, g));
+    .map((g) => applyDemoProductImage(media, g));
 }
 
 /** DB batch size when scanning services/products for home browse pagination. */

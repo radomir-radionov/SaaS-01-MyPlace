@@ -115,7 +115,7 @@ describe("PUT /api/services/:id", () => {
       userId: "user-1",
       role: "owner",
     });
-    domainMocks.getBusinessById.mockResolvedValue({ id: 1, slug: "demo-cafe" });
+    domainMocks.getBusinessById.mockResolvedValue({ id: 1, slug: "demo-salon" });
   });
 
   test("returns 403 when forbidden", async () => {
@@ -207,7 +207,7 @@ describe("DELETE /api/services/:id", () => {
       userId: "user-1",
       role: "owner",
     });
-    domainMocks.getBusinessById.mockResolvedValue({ id: 1, slug: "demo-cafe" });
+    domainMocks.getBusinessById.mockResolvedValue({ id: 1, slug: "demo-salon" });
   });
 
   test("deletes service", async () => {

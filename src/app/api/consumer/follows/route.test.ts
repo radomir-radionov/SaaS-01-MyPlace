@@ -41,8 +41,8 @@ describe("/api/consumer/follows", () => {
       role: "client",
     });
     rateLimitMocks.enforceConsumerSyncRateLimits.mockResolvedValue(null);
-    domainMocks.listUserFollowedSlugs.mockResolvedValue(["demo-cafe"]);
-    domainMocks.replaceUserFollowedSlugs.mockResolvedValue(["demo-cafe"]);
+    domainMocks.listUserFollowedSlugs.mockResolvedValue(["demo-salon"]);
+    domainMocks.replaceUserFollowedSlugs.mockResolvedValue(["demo-salon"]);
   });
 
   test("GET returns 401 when unauthorized", async () => {
@@ -57,7 +57,7 @@ describe("/api/consumer/follows", () => {
   test("GET returns followed slugs", async () => {
     const response = await GET(getRequest());
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ slugs: ["demo-cafe"] });
+    await expect(response.json()).resolves.toEqual({ slugs: ["demo-salon"] });
   });
 
   test("GET returns 429 when rate limited", async () => {
@@ -87,13 +87,13 @@ describe("/api/consumer/follows", () => {
       new NextRequest("https://myplace.test/api/consumer/follows", {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ slugs: ["demo-cafe"] }),
+        body: JSON.stringify({ slugs: ["demo-salon"] }),
       }),
     );
     expect(response.status).toBe(200);
     expect(domainMocks.replaceUserFollowedSlugs).toHaveBeenCalledWith(
       "user-1",
-      ["demo-cafe"],
+      ["demo-salon"],
     );
   });
 
@@ -105,7 +105,7 @@ describe("/api/consumer/follows", () => {
       new NextRequest("https://myplace.test/api/consumer/follows", {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ slugs: ["demo-cafe"] }),
+        body: JSON.stringify({ slugs: ["demo-salon"] }),
       }),
     );
     expect(response.status).toBe(429);
@@ -131,7 +131,7 @@ describe("/api/consumer/follows", () => {
       new NextRequest("https://myplace.test/api/consumer/follows", {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ slugs: ["demo-cafe"] }),
+        body: JSON.stringify({ slugs: ["demo-salon"] }),
       }),
     );
     expect(response.status).toBe(503);
@@ -143,7 +143,7 @@ describe("/api/consumer/follows", () => {
       new NextRequest("https://myplace.test/api/consumer/follows", {
         method: "PUT",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ slugs: ["demo-cafe"] }),
+        body: JSON.stringify({ slugs: ["demo-salon"] }),
       }),
     );
     expect(response.status).toBe(500);

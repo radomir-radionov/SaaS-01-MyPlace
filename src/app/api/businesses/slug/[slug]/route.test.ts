@@ -26,8 +26,8 @@ import { GET } from "./route";
 
 const business = {
   id: 1,
-  slug: "demo-cafe",
-  name: "Demo Cafe",
+  slug: "demo-salon",
+  name: "Demo Salon",
   email: "cafe@example.com",
   password: "secret",
   description: "Desc",
@@ -54,12 +54,12 @@ describe("GET /api/businesses/slug/:slug", () => {
   test("returns business by slug", async () => {
     mocks.getBusinessBySlug.mockResolvedValue(business);
     const response = await GET(
-      new Request("https://myplace.test/api/businesses/slug/demo-cafe"),
-      mockRouteContext({ slug: "demo-cafe" }),
+      new Request("https://myplace.test/api/businesses/slug/demo-salon"),
+      mockRouteContext({ slug: "demo-salon" }),
     );
     expect(response.status).toBe(200);
     const body = (await response.json()) as { slug: string };
-    expect(body.slug).toBe("demo-cafe");
+    expect(body.slug).toBe("demo-salon");
   });
 
   test("returns 404 when not found", async () => {
@@ -77,8 +77,8 @@ describe("GET /api/businesses/slug/:slug", () => {
     mocks.getSessionUser.mockResolvedValue(null);
 
     const response = await GET(
-      new Request("https://myplace.test/api/businesses/slug/demo-cafe"),
-      mockRouteContext({ slug: "demo-cafe" }),
+      new Request("https://myplace.test/api/businesses/slug/demo-salon"),
+      mockRouteContext({ slug: "demo-salon" }),
     );
     expect(response.status).toBe(404);
   });
@@ -90,8 +90,8 @@ describe("GET /api/businesses/slug/:slug", () => {
     mocks.isBusinessOwnedByUser.mockResolvedValue(true);
 
     const response = await GET(
-      new Request("https://myplace.test/api/businesses/slug/demo-cafe"),
-      mockRouteContext({ slug: "demo-cafe" }),
+      new Request("https://myplace.test/api/businesses/slug/demo-salon"),
+      mockRouteContext({ slug: "demo-salon" }),
     );
     expect(response.status).toBe(200);
   });
@@ -99,8 +99,8 @@ describe("GET /api/businesses/slug/:slug", () => {
   test("returns 500 when lookup fails", async () => {
     mocks.getBusinessBySlug.mockRejectedValue(new Error("db down"));
     const response = await GET(
-      new Request("https://myplace.test/api/businesses/slug/demo-cafe"),
-      mockRouteContext({ slug: "demo-cafe" }),
+      new Request("https://myplace.test/api/businesses/slug/demo-salon"),
+      mockRouteContext({ slug: "demo-salon" }),
     );
     expect(response.status).toBe(500);
   });

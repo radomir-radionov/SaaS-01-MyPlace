@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { hasOwnerNavAccess } from "@/domains/auth/user-role";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { BusinessPublicPageContent } from "@/domains/business/components/business-public-page-content";
-import { EXAMPLE_DEMO_PAGE_SLUG } from "@/domains/business/example-demo-page";
+import { isSharedDemoPageSlug } from "@/domains/business/demo-pages";
 import { useActivateBusinessPage } from "@/domains/business/mutations";
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 import { useBusinessBySlug } from "@/domains/business/queries";
@@ -56,7 +56,7 @@ export function DashboardPageWorkspaceContent({
   const canAccess = hasOwnerNavAccess(user);
   const ownedPage = ownedBusinesses.find((b) => b.slug === slug);
   const ownsPage = ownedPage != null;
-  const isDemoSlug = slug === EXAMPLE_DEMO_PAGE_SLUG;
+  const isDemoSlug = isSharedDemoPageSlug(slug);
   const pageIsInactive =
     ownedPage != null && !ownedPage.pageActive && !isDemoSlug;
   const isDemoPreview = isDemoSlug;

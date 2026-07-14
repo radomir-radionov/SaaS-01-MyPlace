@@ -93,20 +93,20 @@
     "previewTabServices": "Services",
     "previewTabProducts": "Products",
     "previewListings": {
-      "cafe": {
-        "name": "Demo Cafe",
-        "category": "Food & drink",
-        "rating": "4.8"
+      "salon": {
+        "name": "Demo Salon",
+        "category": "Hair salon",
+        "rating": "4.9"
       },
-      "yoga": {
-        "name": "Bloom Yoga",
-        "category": "Wellness",
-        "rating": "4.6"
-      },
-      "studio": {
-        "name": "Craft Studio",
-        "category": "Workshops",
+      "tattoo": {
+        "name": "Minsk Ink Studio",
+        "category": "Tattoo & piercing",
         "rating": "5.0"
+      },
+      "craftsman": {
+        "name": "Oak & Thread Workshop",
+        "category": "Handmade & crafts",
+        "rating": "4.9"
       }
     },
     "section2Title": "Everything you need as a buyer",

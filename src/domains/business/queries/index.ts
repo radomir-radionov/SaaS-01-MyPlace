@@ -187,10 +187,10 @@ export type DemoPageClaimStatus = "available" | "owned_by_you" | "taken";
 
 export type MyBusinessesResponse = {
   businesses: MyBusinessRow[];
-  demoPage: {
+  demoPages: {
     slug: string;
     claimStatus: DemoPageClaimStatus;
-  };
+  }[];
   pageLimits: OwnerPageLimits;
 };
 

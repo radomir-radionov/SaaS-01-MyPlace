@@ -1,12 +1,14 @@
 import type { MyBusinessRow } from "@/domains/business/schemas/owned-business";
+import {
+  isSharedDemoPageSlug,
+  SHARED_DEMO_SLUGS,
+} from "@/domains/business/demo-pages";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
 
-/** Shared demo page slug — preview-only for all owners; never assignable. */
-export const CLAIMABLE_DEMO_SLUG = "demo-cafe";
+export { isSharedDemoPageSlug, SHARED_DEMO_SLUGS };
 
-export function isSharedDemoPageSlug(slug: string): boolean {
-  return slug === CLAIMABLE_DEMO_SLUG;
-}
+/** @deprecated Use SHARED_DEMO_SLUGS — kept for legacy claim route checks. */
+export const CLAIMABLE_DEMO_SLUG = "demo-salon";
 
 export async function isSharedDemoBusiness(businessId: number): Promise<boolean> {
   const { getBusinessById } = await import("./index");
@@ -83,7 +85,7 @@ export async function claimDemoBusinessIfUnowned(
   slug: string,
   _userId: string,
 ): Promise<ClaimDemoResult> {
-  if (slug !== CLAIMABLE_DEMO_SLUG) {
+  if (!isSharedDemoPageSlug(slug)) {
     return { ok: false, reason: "not_claimable" };
   }
   return { ok: false, reason: "not_claimable" };

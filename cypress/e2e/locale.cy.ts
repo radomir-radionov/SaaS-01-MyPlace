@@ -11,7 +11,7 @@ describe("Locale routing", () => {
     cy.wait(500);
     cy.location("pathname").should("eq", "/ru");
 
-    cy.visit("/ru/business/demo-cafe", { failOnStatusCode: false });
+    cy.visit("/ru/business/demo-salon", { failOnStatusCode: false });
     cy.location("pathname").should("include", "/ru/business/");
   });
 });

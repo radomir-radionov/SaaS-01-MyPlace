@@ -25,12 +25,12 @@ describe("revalidateBusinessPublicPagesById", () => {
   });
 
   test("resolves slug from business id", async () => {
-    getBusinessByIdMock.mockResolvedValue({ slug: "demo-cafe" });
+    getBusinessByIdMock.mockResolvedValue({ slug: "demo-salon" });
 
     await revalidateBusinessPublicPagesById(42, { includeHome: true });
 
     expect(getBusinessByIdMock).toHaveBeenCalledWith(42);
-    expect(revalidatePathMock).toHaveBeenCalledWith("/business/demo-cafe");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/business/demo-salon");
     expect(revalidatePathMock).toHaveBeenCalledWith("/");
   });
 

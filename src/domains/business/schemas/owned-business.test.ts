@@ -6,10 +6,10 @@ describe("owned-business types", () => {
   test("MyBusinessRow shape is assignable", () => {
     const row: MyBusinessRow = {
       businessId: 1,
-      slug: "demo-cafe",
-      name: "Demo Cafe",
+      slug: "demo-salon",
+      name: "Demo Salon",
       pageActive: true,
     };
-    expect(row.slug).toBe("demo-cafe");
+    expect(row.slug).toBe("demo-salon");
   });
 });

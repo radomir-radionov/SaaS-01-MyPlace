@@ -35,8 +35,8 @@ afterEach(() => {
 
 const business = {
   id: 1,
-  slug: "demo-cafe",
-  name: "Demo Cafe",
+  slug: "demo-salon",
+  name: "Demo Salon",
   email: "cafe@example.com",
   password: "secret",
   description: "Desc",

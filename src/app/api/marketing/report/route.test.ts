@@ -47,9 +47,9 @@ async function loadRoute() {
     targetType: "business_profile",
     reason: "spam",
     targetId: "1",
-    targetLabel: "Demo Cafe",
-    businessSlug: "demo-cafe",
-    url: "https://myplace.test/business/demo-cafe",
+    targetLabel: "Demo Salon",
+    businessSlug: "demo-salon",
+    url: "https://myplace.test/business/demo-salon",
   });
   mocks.recordContentReportAndMaybeAct.mockResolvedValue(undefined);
   mocks.insertSupportMessage.mockResolvedValue({ id: 42 });
@@ -66,7 +66,7 @@ describe("POST /api/marketing/report", () => {
     const response = await POST(
       nextJsonRequest("/api/marketing/report", "POST", {
         targetType: "business_profile",
-        businessSlug: "demo-cafe",
+        businessSlug: "demo-salon",
         reason: "spam",
       }),
     );
@@ -88,7 +88,7 @@ describe("POST /api/marketing/report", () => {
     const response = await POST(
       nextJsonRequest("/api/marketing/report", "POST", {
         targetType: "business_profile",
-        businessSlug: "demo-cafe",
+        businessSlug: "demo-salon",
         reason: "spam",
       }),
     );
@@ -108,7 +108,7 @@ describe("POST /api/marketing/report", () => {
     const response = await POST(
       nextJsonRequest("/api/marketing/report", "POST", {
         targetType: "business_profile",
-        businessSlug: "demo-cafe",
+        businessSlug: "demo-salon",
         reason: "spam",
       }),
     );
@@ -123,7 +123,7 @@ describe("POST /api/marketing/report", () => {
       targetId: "7",
       targetLabel: "Mug",
       itemId: 7,
-      url: "https://myplace.test/business/demo-cafe/products/mug",
+      url: "https://myplace.test/business/demo-salon/products/mug",
     });
     const response = await POST(
       nextJsonRequest("/api/marketing/report", "POST", {
@@ -156,7 +156,7 @@ describe("POST /api/marketing/report", () => {
     const response = await POST(
       nextJsonRequest("/api/marketing/report", "POST", {
         targetType: "business_profile",
-        businessSlug: "demo-cafe",
+        businessSlug: "demo-salon",
         reason: "spam",
       }),
     );
@@ -185,7 +185,7 @@ describe("POST /api/marketing/report", () => {
     const response = await POST(
       nextJsonRequest("/api/marketing/report", "POST", {
         targetType: "business_profile",
-        businessSlug: "demo-cafe",
+        businessSlug: "demo-salon",
         reason: "spam",
       }),
     );
@@ -232,7 +232,7 @@ describe("POST /api/marketing/report", () => {
       const response = await POST(
         nextJsonRequest("/api/marketing/report", "POST", {
           targetType: "business_profile",
-          businessSlug: "demo-cafe",
+          businessSlug: "demo-salon",
           reason: "spam",
         }),
       );
@@ -246,7 +246,7 @@ describe("POST /api/marketing/report", () => {
     const response = await POST(
       nextJsonRequest("/api/marketing/report", "POST", {
         targetType: "business_profile",
-        businessSlug: "demo-cafe",
+        businessSlug: "demo-salon",
         reason: "spam",
       }),
     );
@@ -264,7 +264,7 @@ describe("POST /api/marketing/report", () => {
     const response = await POST(
       nextJsonRequest("/api/marketing/report", "POST", {
         targetType: "business_profile",
-        businessSlug: "demo-cafe",
+        businessSlug: "demo-salon",
         reason: "spam",
       }),
     );

@@ -1,4 +1,4 @@
-import { DEMO_CAFE_MEDIA } from "@/domains/business/demo-cafe-media";
+import { getDemoMedia } from "@/domains/business/demo-pages";
 import { portfolioImagesFromSocialLinks } from "@/domains/business/lib/portfolio-gallery";
 import type { BusinessPublic, SocialLink } from "@/domains/business/schemas";
 import { buildBusinessContactLinks } from "@/domains/business/components/business-contact-links";
@@ -144,8 +144,7 @@ export function findMapsDirectionsUrl(
 }
 
 function getDemoOverrides(slug: string) {
-  if (slug !== "demo-cafe") return null;
-  return DEMO_CAFE_MEDIA;
+  return getDemoMedia(slug);
 }
 
 export function resolveOpeningHours(

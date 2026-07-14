@@ -50,7 +50,7 @@ describe("consumer-saved schemas", () => {
   test("accepts follow slugs", () => {
     expect(
       consumerFollowSlugsBodySchema.safeParse({
-        slugs: ["demo-cafe", "bakery"],
+        slugs: ["demo-salon", "bakery"],
       }).success,
     ).toBe(true);
   });

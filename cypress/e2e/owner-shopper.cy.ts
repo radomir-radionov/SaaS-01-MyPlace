@@ -9,7 +9,7 @@ describe("Owner shopper flows", () => {
   });
 
   it("can follow another business as a shopper", () => {
-    cy.visit("/business/demo-cafe", { failOnStatusCode: false });
+    cy.visit("/business/demo-salon", { failOnStatusCode: false });
     cy.followBusinessOnPage();
   });
 

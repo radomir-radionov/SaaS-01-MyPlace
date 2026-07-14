@@ -13,8 +13,8 @@ import {
 
 describe("insertBusinessSchema", () => {
   const valid = {
-    slug: "demo-cafe",
-    name: "Demo Cafe",
+    slug: "demo-salon",
+    name: "Demo Salon",
     email: "cafe@example.com",
     password: "secret",
     description: "A cozy cafe",

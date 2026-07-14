@@ -43,7 +43,7 @@ export function DashboardWorkspaceProvider({ children }: { children: ReactNode }
     () => data?.businesses ?? [],
     [data],
   );
-  const demoPageClaimStatus = data?.demoPage.claimStatus ?? "available";
+  const demoPageClaimStatus = data?.demoPages[0]?.claimStatus ?? "available";
   const pageLimits = useMemo(
     () => data?.pageLimits ?? ownerPageLimitsFromCount(ownedBusinesses.length),
     [data?.pageLimits, ownedBusinesses.length],

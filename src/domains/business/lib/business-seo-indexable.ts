@@ -5,10 +5,9 @@ import {
 
 /** Database seed listings used for demos — not meant to rank in production search. */
 export const DEMO_SEED_BUSINESS_SLUGS = new Set([
-  "demo-cafe",
   "demo-salon",
-  "minsk-corner-bakery",
-  "minsk-design-studio",
+  "demo-tattoo",
+  "demo-craftsman",
 ]);
 
 export function hasIndexableBusinessAddress(
