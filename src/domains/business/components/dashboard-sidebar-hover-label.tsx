@@ -31,5 +31,18 @@ export function dashboardSidebarItemShellClassName(className?: string) {
 
 /** Fixed-width slot so icons and logo stay aligned when the sidebar collapses. */
 export function dashboardSidebarIconRailClassName(className?: string) {
-  return cn("flex size-10 shrink-0 items-center justify-center", className);
+  return cn("flex h-9 w-9 shrink-0 items-center justify-center", className);
+}
+
+export function dashboardSidebarNavLabelClassName(
+  collapsed: boolean,
+  className?: string,
+) {
+  return cn(
+    "truncate text-left transition-[margin,opacity,width] duration-200 ease-out",
+    collapsed
+      ? "pointer-events-none ml-0 w-0 overflow-hidden opacity-0"
+      : "ml-0 min-w-0 flex-1 opacity-100",
+    className,
+  );
 }

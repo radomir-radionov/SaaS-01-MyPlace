@@ -25,5 +25,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function MonetizationPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
-  return <MonetizationPageContent />;
+  return <MonetizationPageContent locale={locale} />;
 }

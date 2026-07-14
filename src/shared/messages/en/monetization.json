@@ -2,5 +2,10 @@
   "metaTitle": "Monetization — MyPlace",
   "metaDescription": "Support MyPlace, advertise your business, or order custom features.",
   "title": "Monetization",
-  "subtitle": "MyPlace is free for all users."
+  "subtitle": "MyPlace is free for everyone. Support the project, advertise your business to local buyers, or order custom features for your page.",
+  "sectionNav": {
+    "support": "Support",
+    "advertise": "Advertise",
+    "custom": "Custom"
+  }
 }

@@ -85,9 +85,7 @@ function AppLogoContent({
           "truncate font-bold tracking-tight transition-[margin,opacity,width] duration-200 ease-out",
           logoVariant === "brand" ? "brand-wordmark" : "text-foreground",
           showLabel
-            ? iconWrapperClassName
-              ? "ml-3 min-w-0 flex-1 opacity-100"
-              : "ml-0 min-w-0 flex-1 opacity-100"
+            ? "ml-0 min-w-0 flex-1 opacity-100"
             : "pointer-events-none ml-0 w-0 overflow-hidden opacity-0",
           labelClassName,
         )}

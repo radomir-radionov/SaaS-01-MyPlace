@@ -61,32 +61,16 @@ export function AboutClientContent({
               >
                 <div className={aboutHeroPillClass}>
                   <Search className="mr-2 size-4" aria-hidden />
-                  {isAuthenticated ? t("member.pill") : t("pill")}
+                  {t("pill")}
                 </div>
                 <h1 className={aboutHeroTitleClass}>
-                  {isAuthenticated ? (
-                    <>
-                      {t("member.heroTitleBefore")}{" "}
-                      <MarketingHeroHighlight>
-                        {t("member.heroTitleHighlight")}
-                      </MarketingHeroHighlight>
-                      {t("member.heroTitleAfter")
-                        ? ` ${t("member.heroTitleAfter")}`
-                        : null}
-                    </>
-                  ) : (
-                    <>
-                      {t("heroTitleBefore")}{" "}
-                      <MarketingHeroHighlight>
-                        {t("heroTitleHighlight")}
-                      </MarketingHeroHighlight>{" "}
-                      {t("heroTitleAfter")}
-                    </>
-                  )}
+                  {t("heroTitleBefore")}{" "}
+                  <MarketingHeroHighlight>
+                    {t("heroTitleHighlight")}
+                  </MarketingHeroHighlight>{" "}
+                  {t("heroTitleAfter")}
                 </h1>
-                <p className={aboutHeroSubtitleClass}>
-                  {isAuthenticated ? t("member.heroSubtitle") : t("heroSubtitle")}
-                </p>
+                <p className={aboutHeroSubtitleClass}>{t("heroSubtitle")}</p>
               </motion.div>
 
               <motion.div
@@ -244,10 +228,8 @@ export function AboutClientContent({
 
       <AboutCtaBand
         compact={compact}
-        title={isAuthenticated ? t("member.ctaBandTitle") : t("ctaBandTitle")}
-        subtitle={
-          isAuthenticated ? t("member.ctaBandSubtitle") : t("ctaBandSubtitle")
-        }
+        title={t("ctaBandTitle")}
+        subtitle={t("ctaBandSubtitle")}
         buttonLabel={
           isAuthenticated ? t("member.ctaBandButton") : t("ctaBandButton")
         }

@@ -36,5 +36,7 @@ export default async function PrivacyPage({ params, searchParams }: Props) {
   const consentRequired =
     firstSearchParam(resolvedSearchParams.consent) === "required";
 
-  return <PrivacyPolicyPageContent consentRequired={consentRequired} />;
+  return (
+    <PrivacyPolicyPageContent locale={locale} consentRequired={consentRequired} />
+  );
 }
