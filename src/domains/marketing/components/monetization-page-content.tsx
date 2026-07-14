@@ -18,6 +18,8 @@ import { Link } from "@/shared/i18n/navigation";
 import { getDonationCards, hasDonationCards } from "@/shared/lib/donation-card";
 import { cn } from "@/shared/lib/utils";
 
+const ADVERTISE_PLACEMENT_KEYS = ["home", "search", "businessPage"] as const;
+
 const CUSTOM_EXAMPLE_KEYS = [
   "customComponent",
   "pageSection",
@@ -44,12 +46,16 @@ const sectionIconClassName = cn(
   "bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] text-white",
 );
 
-export async function MonetizationPageContent() {
+type MonetizationPageContentProps = Readonly<{
+  locale: string;
+}>;
+
+export async function MonetizationPageContent({ locale }: MonetizationPageContentProps) {
   const [tPage, tDonation, tAdvertise, tCustom] = await Promise.all([
-    getTranslations("monetization"),
-    getTranslations("donation"),
-    getTranslations("advertise"),
-    getTranslations("custom"),
+    getTranslations({ locale, namespace: "monetization" }),
+    getTranslations({ locale, namespace: "donation" }),
+    getTranslations({ locale, namespace: "advertise" }),
+    getTranslations({ locale, namespace: "custom" }),
   ]);
   const donationCards = getDonationCards();
   const showCards = hasDonationCards();
@@ -63,9 +69,23 @@ export async function MonetizationPageContent() {
         <p className="mx-auto mt-3 max-w-3xl text-base text-muted-foreground md:text-lg">
           {tPage("subtitle")}
         </p>
+        <nav
+          aria-label={tPage("title")}
+          className="mx-auto mt-6 flex max-w-3xl flex-wrap items-center justify-center gap-2"
+        >
+          {(["support", "advertise", "custom"] as const).map((sectionId) => (
+            <a
+              key={sectionId}
+              href={`#${sectionId}`}
+              className="rounded-full border border-border/70 bg-background/80 px-4 py-2 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+            >
+              {tPage(`sectionNav.${sectionId}`)}
+            </a>
+          ))}
+        </nav>
       </header>
 
-      <div className="mx-auto grid max-w-5xl gap-4 md:grid-cols-2 md:gap-6">
+      <div className="mx-auto grid max-w-5xl items-start gap-4 md:grid-cols-2 md:gap-6">
         <section
           id="support"
           className="scroll-mt-24 rounded-xl border bg-muted/30 p-6 md:p-8"
@@ -124,10 +144,28 @@ export async function MonetizationPageContent() {
             <h2 className="mt-4 text-lg font-semibold tracking-tight">
               {tAdvertise("title")}
             </h2>
+            <p className="mt-3 text-sm font-medium text-foreground md:text-base">
+              {tAdvertise("subtitle")}
+            </p>
             <p className="mt-3 text-sm text-muted-foreground md:text-base">
               {tAdvertise("body")}
             </p>
-            <p className="mt-3 text-xs text-muted-foreground">
+            <ul className="mt-5 w-full space-y-3 text-left">
+              {ADVERTISE_PLACEMENT_KEYS.map((key) => (
+                <li
+                  key={key}
+                  className="rounded-lg border border-border/60 bg-background/80 p-4"
+                >
+                  <h3 className="text-sm font-semibold tracking-tight">
+                    {tAdvertise(`placements.${key}.title`)}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {tAdvertise(`placements.${key}.description`)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4 text-xs text-muted-foreground">
               {tAdvertise("hint")}
             </p>
             <div className="mt-6 flex w-full flex-col items-center">

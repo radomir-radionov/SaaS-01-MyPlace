@@ -5,5 +5,19 @@
   "subtitle": "Reach more local shoppers in search and on the marketplace.",
   "body": "Business owners can add an ad to promote services and products to nearby buyers.",
   "hint": "We set up each placement individually — tell us about your business and goals.",
-  "cta": "Contact us"
+  "cta": "Contact us",
+  "placements": {
+    "home": {
+      "title": "Home catalog",
+      "description": "Featured placement on the main marketplace feed where buyers browse local businesses."
+    },
+    "search": {
+      "title": "Search and explore",
+      "description": "Higher visibility in category, city, or keyword results when people look for your niche."
+    },
+    "businessPage": {
+      "title": "Cross-promotion",
+      "description": "Highlight a service, offer, or new listing with a banner or promo block linked to your page."
+    }
+  }
 }

@@ -27,5 +27,5 @@ export default async function TermsPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
 
-  return <TermsPageContent />;
+  return <TermsPageContent locale={locale} />;
 }

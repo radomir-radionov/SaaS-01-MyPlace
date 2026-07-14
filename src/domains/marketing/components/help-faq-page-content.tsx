@@ -15,8 +15,12 @@ const FAQ_KEYS = [
   "account",
 ] as const;
 
-export async function HelpFaqPageContent() {
-  const t = await getTranslations("help");
+type HelpFaqPageContentProps = Readonly<{
+  locale: string;
+}>;
+
+export async function HelpFaqPageContent({ locale }: HelpFaqPageContentProps) {
+  const t = await getTranslations({ locale, namespace: "help" });
 
   return (
     <div className="w-full">

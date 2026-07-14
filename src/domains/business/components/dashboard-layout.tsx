@@ -27,6 +27,7 @@ import {
   DashboardSidebarHoverLabel,
   dashboardSidebarIconRailClassName,
   dashboardSidebarItemShellClassName,
+  dashboardSidebarNavLabelClassName,
 } from "@/domains/business/components/dashboard-sidebar-hover-label";
 import { DashboardWorkspaceProvider } from "@/domains/business/components/dashboard-workspace-context";
 import { SiteLegalFooter } from "@/domains/marketing/components/site-legal-footer";
@@ -255,12 +256,7 @@ function browseShellNavSections(
 }
 
 const sidebarNavLabelClass = (collapsed: boolean) =>
-  cn(
-    "truncate text-left transition-[margin,opacity,width] duration-200 ease-out",
-    collapsed
-      ? "pointer-events-none ml-0 w-0 overflow-hidden opacity-0"
-      : "ml-3 min-w-0 flex-1 opacity-100",
-  );
+  dashboardSidebarNavLabelClassName(collapsed);
 
 function DashboardNavItem({
   item,

@@ -1,4 +1,4 @@
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
 import {
   getLegalOperatorDetailsForLocale,
@@ -25,11 +25,12 @@ const OPERATOR_SECTION_KEYS = new Set<(typeof SECTION_KEYS)[number]>([
   "law",
 ]);
 
-export async function TermsPageContent() {
-  const [t, locale] = await Promise.all([
-    getTranslations("terms"),
-    getLocale(),
-  ]);
+type TermsPageContentProps = Readonly<{
+  locale: string;
+}>;
+
+export async function TermsPageContent({ locale }: TermsPageContentProps) {
+  const t = await getTranslations({ locale, namespace: "terms" });
   const operator = getLegalOperatorDetailsForLocale(locale);
   const operatorValues = {
     operatorName: operator.name,

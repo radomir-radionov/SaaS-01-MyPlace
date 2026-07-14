@@ -2,8 +2,12 @@ import { getTranslations } from "next-intl/server";
 
 import { HelpContactForm } from "@/domains/marketing/components/help-contact-form";
 
-export async function HelpContactPageContent() {
-  const t = await getTranslations("help");
+type HelpContactPageContentProps = Readonly<{
+  locale: string;
+}>;
+
+export async function HelpContactPageContent({ locale }: HelpContactPageContentProps) {
+  const t = await getTranslations({ locale, namespace: "help" });
 
   return (
     <div className="w-full">

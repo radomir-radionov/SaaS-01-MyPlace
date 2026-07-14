@@ -1,4 +1,4 @@
-import { getLocale, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
 import {
   getLegalOperatorDetailsForLocale,
@@ -25,6 +25,7 @@ const OPERATOR_SECTION_KEYS = new Set<(typeof SECTION_KEYS)[number]>([
 ]);
 
 type PrivacyPolicyPageContentProps = Readonly<{
+  locale: string;
   consentRequired?: boolean;
 }>;
 
@@ -33,12 +34,10 @@ function sectionBodyClassName(): string {
 }
 
 export async function PrivacyPolicyPageContent({
+  locale,
   consentRequired = false,
 }: PrivacyPolicyPageContentProps) {
-  const [t, locale] = await Promise.all([
-    getTranslations("privacy"),
-    getLocale(),
-  ]);
+  const t = await getTranslations({ locale, namespace: "privacy" });
   const operator = getLegalOperatorDetailsForLocale(locale);
   const operatorValues = {
     operatorName: operator.name,

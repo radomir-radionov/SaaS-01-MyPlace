@@ -9,6 +9,7 @@ import {
   DashboardSidebarHoverLabel,
   dashboardSidebarIconRailClassName,
   dashboardSidebarItemShellClassName,
+  dashboardSidebarNavLabelClassName,
 } from "@/domains/business/components/dashboard-sidebar-hover-label";
 import { Button } from "@/shared/components/ui/button";
 import { Link } from "@/shared/i18n/navigation";
@@ -63,14 +64,7 @@ export function DashboardSidebarAuth({
             <span className={dashboardSidebarIconRailClassName()}>
               <LogIn className="size-5 shrink-0" />
             </span>
-            <span
-              className={cn(
-                "truncate text-left transition-[margin,opacity,width] duration-200 ease-out",
-                collapsed
-                  ? "pointer-events-none ml-0 w-0 overflow-hidden opacity-0"
-                  : "ml-3 min-w-0 flex-1 opacity-100",
-              )}
-            >
+            <span className={dashboardSidebarNavLabelClassName(collapsed)}>
               {signInLabel}
             </span>
           </Link>
@@ -94,10 +88,8 @@ export function DashboardSidebarAuth({
             </span>
             <span
               className={cn(
-                "truncate text-left transition-[margin,opacity,width] duration-200 ease-out",
-                collapsed
-                  ? "pointer-events-none ml-0 w-0 overflow-hidden opacity-0"
-                  : "ml-3 max-w-[12rem] truncate opacity-100",
+                dashboardSidebarNavLabelClassName(collapsed),
+                !collapsed && "max-w-[12rem]",
               )}
             >
               {signUpLabel}
