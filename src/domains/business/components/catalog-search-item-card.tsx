@@ -102,7 +102,7 @@ export function CatalogSearchItemCard({
             priority={priority}
             fetchPriority={fetchPriority}
             loading={loading}
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+            sizes="(max-width: 420px) 100vw, (max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
             className="transition-transform duration-300 group-hover:scale-[1.02]"
             fallback={imageFallback}
           />

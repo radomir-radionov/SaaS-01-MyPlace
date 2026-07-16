@@ -56,13 +56,17 @@ export function useHomeMobileToolbarSlot(): HomeMobileToolbarContextValue | null
   return useContext(HomeMobileToolbarContext);
 }
 
-/** Registers a page-owned toolbar into the layout-level mobile chrome slot. */
+/**
+ * Registers a page-owned toolbar into the layout-level mobile chrome slot.
+ * Skips unmount cleanup so sibling route changes (e.g. /following → /favorites)
+ * keep the previous toolbar until the next page overwrites it — avoids header
+ * disappearing while the next RSC payload suspends.
+ */
 export function useCatalogMobileToolbarSlot(toolbar: ReactNode | null) {
   const slot = useHomeMobileToolbarSlot();
 
   useEffect(() => {
     if (!slot) return;
     slot.setToolbar(toolbar);
-    return () => slot.setToolbar(null);
   }, [slot, toolbar]);
 }

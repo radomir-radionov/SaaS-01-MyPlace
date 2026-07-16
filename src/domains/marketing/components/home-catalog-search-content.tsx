@@ -781,7 +781,6 @@ export function HomeCatalogSearchContent() {
   useEffect(() => {
     if (!homeMobileToolbarSlot) return;
     homeMobileToolbarSlot.setToolbar(mobileHomeToolbar);
-    return () => homeMobileToolbarSlot.setToolbar(null);
   }, [homeMobileToolbarSlot, mobileHomeToolbar]);
 
   return (
@@ -879,9 +878,7 @@ export function HomeCatalogSearchContent() {
             }
             isInRequest={access.canAddToRequest ? isHitInRequest : undefined}
             onToggleFavorite={
-              access.canAddToFavorites || access.isGuest
-                ? handleToggleFavoriteForHit
-                : undefined
+              access.canAddToFavorites ? handleToggleFavoriteForHit : undefined
             }
             isFavorite={access.canAddToFavorites ? isHitFavorite : undefined}
             canFollowSlug={canFollowSlug}
@@ -920,9 +917,7 @@ export function HomeCatalogSearchContent() {
             }
             isInRequest={access.canAddToRequest ? isHitInRequest : undefined}
             onToggleFavorite={
-              access.canAddToFavorites || access.isGuest
-                ? handleToggleFavoriteForHit
-                : undefined
+              access.canAddToFavorites ? handleToggleFavoriteForHit : undefined
             }
             isFavorite={access.canAddToFavorites ? isHitFavorite : undefined}
             canFollowSlug={canFollowSlug}
@@ -960,7 +955,7 @@ export function HomeCatalogSearchContent() {
             : undefined
         }
         isFavorite={
-          catalogDetail?.entry
+          access.canAddToFavorites && catalogDetail?.entry
             ? clientFavorites.isFavorite(catalogDetail.entry)
             : false
         }
