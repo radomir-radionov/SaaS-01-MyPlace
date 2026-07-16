@@ -147,6 +147,24 @@ export function useClientFavorites() {
     pushToServer();
   }, [pushToServer]);
 
+  const removeFavoriteKeys = useCallback(
+    (keysToRemove: readonly string[]): void => {
+      if (keysToRemove.length === 0) return;
+      const removalSet = new Set(keysToRemove);
+      let removed = false;
+      favoritesStore.mutate((prev) => {
+        const next = new Set(prev);
+        for (const key of removalSet) {
+          removed = next.delete(key) || removed;
+        }
+        return removed ? next : prev;
+      });
+      if (!removed) return;
+      pushToServer();
+    },
+    [pushToServer],
+  );
+
   const toggleFavorite = useCallback((entry: CatalogueItem): boolean => {
     const key = catalogItemStorageKey(entry);
     let nextState = false;
@@ -176,6 +194,7 @@ export function useClientFavorites() {
     isFavorite,
     addToFavorites,
     removeFromFavorites,
+    removeFavoriteKeys,
     toggleFavorite,
     clearFavorites,
   };

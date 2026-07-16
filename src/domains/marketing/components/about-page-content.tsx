@@ -1,17 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { resolveUserRoleFromPublicUser } from "@/domains/auth/user-role";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { useDashboardWorkspace } from "@/domains/business/components/dashboard-workspace-context";
 import {
-  ABOUT_AUDIENCE_EXPLICIT_KEY,
   type AboutAudience,
-  readStoredAboutAudience,
   resolveDefaultAboutAudience,
-  setStoredAboutAudience,
-  subscribeAboutAudience,
 } from "@/domains/marketing/components/about-audience";
 import { AboutAudiencePicker } from "@/domains/marketing/components/about-audience-picker";
 import { AboutClientContent } from "@/domains/marketing/components/about-client-content";
@@ -26,27 +22,16 @@ export function AboutPageContent() {
   const { ownedBusinesses } = useDashboardWorkspace();
   const authResolved = !isPending && !isError;
   const role = resolveUserRoleFromPublicUser(data);
-  const roleAudience = resolveDefaultAboutAudience(role, {
-    hasOwnedBusinesses: ownedBusinesses.length > 0,
-  });
-
-  const audience = useSyncExternalStore(
-    subscribeAboutAudience,
-    (): AboutAudience => readStoredAboutAudience(roleAudience),
-    (): AboutAudience => roleAudience,
-  );
+  const roleAudience = resolveDefaultAboutAudience(role);
+  const [audience, setAudience] = useState<AboutAudience>(roleAudience);
 
   useEffect(() => {
     if (isPending) return;
-    const explicit =
-      sessionStorage.getItem(ABOUT_AUDIENCE_EXPLICIT_KEY) === "1";
-    if (!explicit) {
-      setStoredAboutAudience(roleAudience);
-    }
-  }, [isPending, roleAudience]);
+    setAudience(resolveDefaultAboutAudience(resolveUserRoleFromPublicUser(data)));
+  }, [isPending, data]);
 
   const handleAudienceChange = (next: AboutAudience) => {
-    setStoredAboutAudience(next, { explicit: true });
+    setAudience(next);
   };
 
   const memberPrimaryHref = useMemo(

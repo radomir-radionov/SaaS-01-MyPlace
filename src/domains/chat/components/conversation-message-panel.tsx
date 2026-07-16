@@ -37,9 +37,11 @@ import {
 import { useSendConversationMessage } from "@/domains/chat/mutations";
 import type { ConversationMessage } from "@/domains/chat/schemas";
 import { ApiError } from "@/domains/chat/queries/api-client";
+import { ConversationRequestedItemStrip } from "@/domains/chat/components/conversation-requested-item-strip";
 import { ConversationImageLightbox } from "@/domains/chat/components/conversation-image-lightbox";
 import { isMessageReadByPeer } from "@/domains/chat/lib/is-message-read-by-peer";
 import { ReportUserButton } from "@/domains/marketing/components/report-user-button";
+import { useHomeMobileChromeMenu } from "@/domains/marketing/components/home-mobile-chrome-context";
 import {
   extForConversationImageMime,
   MAX_CONVERSATION_IMAGE_BYTES,
@@ -227,6 +229,7 @@ export function ConversationMessagePanel({
   const clientFavorites = useClientFavorites();
   const clientRequests = useClientRequests();
   const queryClient = useQueryClient();
+  const shellMenuSlot = useHomeMobileChromeMenu();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState("");
   const [attachedFile, setAttachedFile] = useState<File | null>(null);
@@ -435,11 +438,48 @@ export function ConversationMessagePanel({
       ? `@${thread.peer.handle}`
       : `@${thread.business.slug}`
     : `@${thread.business.slug}`;
+  const isMobileChatChrome = headerAction != null;
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <header className="px-3 py-3 sm:px-4">
-        <div className="flex items-center justify-between gap-3">
+      <header
+        className={cn(
+          "border-b border-border/60 bg-card",
+          isMobileChatChrome
+            ? "sticky top-0 z-30 px-2 py-2 md:static md:border-0 md:px-4 md:py-3"
+            : "px-3 py-3 sm:px-4",
+        )}
+      >
+        {isMobileChatChrome ? (
+          <div className="flex items-center gap-1 md:hidden">
+            {headerAction}
+            <div className="min-w-0 flex-1">
+              <h2 className="truncate text-sm font-semibold text-foreground">
+                {headerTitle}
+              </h2>
+              <p className="truncate text-xs text-muted-foreground">
+                {headerSubtitle}
+              </p>
+            </div>
+            {thread.peer?.userId ? (
+              <ReportUserButton
+                userId={thread.peer.userId}
+                conversationId={thread.id}
+                iconOnly
+              />
+            ) : null}
+            {shellMenuSlot ? (
+              <div className="shrink-0">{shellMenuSlot}</div>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div
+          className={cn(
+            "flex items-center justify-between gap-3",
+            isMobileChatChrome && "hidden md:flex",
+          )}
+        >
           <div className="min-w-0 flex-1">
             <h2 className="truncate font-heading text-lg font-semibold">
               {headerTitle}
@@ -459,25 +499,37 @@ export function ConversationMessagePanel({
           </div>
         </div>
         {requestedItem ? (
-          <div className="mt-3 md:hidden">
-            <ConsumerCatalogItemRow
-              entry={requestedItem}
-              isSelected
-              deliveryState={deliveryState}
-              deliverySentLabel={t("messageSent")}
-              deliveryReadLabel={t("messageRead")}
-              footerAction={
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  className={consumerCatalogItemMoreButtonClassName}
-                  onClick={() => setItemDetailOpen(true)}
-                >
-                  {tRequests("viewRequestedItem")}
-                </Button>
-              }
-            />
+          <div
+            className={cn(
+              isMobileChatChrome ? "mt-1.5" : "mt-3",
+              "md:hidden",
+            )}
+          >
+            {isMobileChatChrome ? (
+              <ConversationRequestedItemStrip
+                entry={requestedItem}
+                onOpen={() => setItemDetailOpen(true)}
+              />
+            ) : (
+              <ConsumerCatalogItemRow
+                entry={requestedItem}
+                isSelected
+                deliveryState={deliveryState}
+                deliverySentLabel={t("messageSent")}
+                deliveryReadLabel={t("messageRead")}
+                footerAction={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className={consumerCatalogItemMoreButtonClassName}
+                    onClick={() => setItemDetailOpen(true)}
+                  >
+                    {tRequests("viewRequestedItem")}
+                  </Button>
+                }
+              />
+            )}
           </div>
         ) : null}
       </header>

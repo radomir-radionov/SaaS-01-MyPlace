@@ -12,6 +12,7 @@ type CatalogPriceRangeInputProps = Readonly<{
   value: string;
   onChange: (value: string) => void;
   className?: string;
+  variant?: "pill" | "menu";
 }>;
 
 export function CatalogPriceRangeInput({
@@ -21,23 +22,36 @@ export function CatalogPriceRangeInput({
   value,
   onChange,
   className,
+  variant = "pill",
 }: CatalogPriceRangeInputProps) {
+  const isMenu = variant === "menu";
+
   return (
     <div className={cn("relative min-w-0", className)}>
-      <Label htmlFor={id} className="sr-only">
+      <Label
+        htmlFor={id}
+        className={isMenu ? "text-xs font-medium text-muted-foreground" : "sr-only"}
+      >
         {label}
       </Label>
-      <Banknote
-        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-        aria-hidden
-      />
+      {isMenu ? null : (
+        <Banknote
+          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+          aria-hidden
+        />
+      )}
       <Input
         id={id}
         inputMode="decimal"
         value={value}
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
-        className="h-9 w-full rounded-full border-0 bg-neutral-100 pl-9 shadow-none focus-visible:ring-1 focus-visible:ring-ring"
+        className={cn(
+          "w-full shadow-none focus-visible:ring-1 focus-visible:ring-ring",
+          isMenu
+            ? "mt-1.5 h-9 rounded-md border border-input bg-background px-3 text-sm"
+            : "h-9 rounded-full border-0 bg-neutral-100 pl-9 pr-3 text-sm",
+        )}
       />
     </div>
   );

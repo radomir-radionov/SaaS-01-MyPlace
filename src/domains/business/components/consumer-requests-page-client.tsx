@@ -56,6 +56,8 @@ import { ConversationMessagePanel } from "@/domains/chat/components/conversation
 import { Button } from "@/shared/components/ui/button";
 import { SegmentedControl } from "@/shared/components/segmented-control";
 import { Skeleton } from "@/shared/components/ui/skeleton";
+import { AppLogo } from "@/shared/components/app-logo";
+import { useHomeMobileChromeMenu } from "@/domains/marketing/components/home-mobile-chrome-context";
 import { cn } from "@/shared/lib/utils";
 import type { ResolvedCatalogBusinessPayload } from "@/domains/business/queries/resolved-catalog-item-query";
 import { CATALOG_LCP_FETCH_PRIORITY_INDEX } from "@/domains/business/components/business-catalogue-grid";
@@ -926,8 +928,8 @@ export function ConsumerRequestsPageClient({
     <Button
       type="button"
       variant="ghost"
-      size="sm"
-      className="h-8 shrink-0 gap-1 rounded-full bg-muted/80 px-3 py-1.5 text-foreground hover:bg-muted md:hidden"
+      size="icon"
+      className="size-9 shrink-0 md:hidden"
       onClick={() => {
         if (conversationFromUrl) {
           syncRequestsUrl({
@@ -939,9 +941,9 @@ export function ConsumerRequestsPageClient({
         }
         syncRequestsUrl({ business: null, item: null, clearConversation: true });
       }}
+      aria-label={tLayout("back")}
     >
-      <ChevronLeft className="size-4 shrink-0" aria-hidden />
-      {tLayout("back")}
+      <ChevronLeft className="size-5 shrink-0" aria-hidden />
     </Button>
   ) : undefined;
 
@@ -1216,7 +1218,26 @@ export function ConsumerRequestsPageClient({
     );
   }
 
-  if (entries.length === 0) {
+  if (
+    itemKeys.length > 0 &&
+    entries.length === 0 &&
+    missingKeys.length > 0 &&
+    !isLoading
+  ) {
+    return (
+      <RequestsWorkspaceSkeleton
+        header={
+          <RequestsListHeader
+            kindFilter={kindFilter}
+            onKindFilterChange={setKindFilter}
+            t={t}
+          />
+        }
+      />
+    );
+  }
+
+  if (entries.length === 0 && itemKeys.length > 0 && missingKeys.length === 0) {
     return (
       <div className={cn(pageShellClassName, "justify-center")}>
         <ConsumerSavedEmptyState
@@ -1502,27 +1523,57 @@ function RequestsListHeader({
   t,
   showKindFilter = true,
 }: RequestsListHeaderProps) {
+  const menuSlot = useHomeMobileChromeMenu();
+  const kindOptions = [
+    { value: "all" as const, label: t("tabs.all") },
+    { value: "service" as const, label: t("tabs.services") },
+    { value: "product" as const, label: t("tabs.products") },
+  ];
+
   return (
-    <div className="space-y-3 px-4 py-3">
-      <h2 className="text-sm font-medium text-muted-foreground">
-        {t("listLabel")}
-      </h2>
-      {showKindFilter ? (
-        <SegmentedControl
-          value={kindFilter}
-          onChange={onKindFilterChange}
-          options={[
-            { value: "all" as const, label: t("tabs.all") },
-            { value: "service" as const, label: t("tabs.services") },
-            { value: "product" as const, label: t("tabs.products") },
-          ]}
-          ariaLabel={t("tabsLabel")}
-          compact
-          stretch
-          className="w-full"
-          controlClassName="sm:w-full"
+    <>
+      <div className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-card px-2 py-2 md:hidden">
+        <AppLogo
+          showLabel={false}
+          className="shrink-0"
+          iconWrapperClassName="flex size-9 items-center justify-center"
         />
-      ) : null}
-    </div>
+        {showKindFilter ? (
+          <SegmentedControl
+            value={kindFilter}
+            onChange={onKindFilterChange}
+            options={kindOptions}
+            ariaLabel={t("tabsLabel")}
+            compact
+            stretch
+            size="sm"
+            className="min-w-0 flex-1"
+          />
+        ) : (
+          <p className="min-w-0 flex-1 truncate text-sm font-medium text-foreground">
+            {t("listLabel")}
+          </p>
+        )}
+        {menuSlot ? <div className="shrink-0">{menuSlot}</div> : null}
+      </div>
+
+      <div className="hidden space-y-3 px-4 py-3 md:block">
+        <h2 className="text-sm font-medium text-muted-foreground">
+          {t("listLabel")}
+        </h2>
+        {showKindFilter ? (
+          <SegmentedControl
+            value={kindFilter}
+            onChange={onKindFilterChange}
+            options={kindOptions}
+            ariaLabel={t("tabsLabel")}
+            compact
+            stretch
+            className="w-full"
+            controlClassName="sm:w-full"
+          />
+        ) : null}
+      </div>
+    </>
   );
 }
