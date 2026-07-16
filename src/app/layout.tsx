@@ -9,9 +9,24 @@ import { DEFAULT_OG_IMAGE_PATH } from "@/shared/lib/seo/constants";
 import { getMetadataSiteUrl, joinSitePath } from "@/shared/lib/site-url";
 import "./globals.css";
 
-const interLatin = Inter({ subsets: ["latin"], variable: "--font-inter" });
-const interCyrillic = Inter({ subsets: ["cyrillic"], variable: "--font-inter" });
-const outfit = Outfit({ subsets: ["latin"], variable: "--font-outfit" });
+const interLatin = Inter({
+  subsets: ["latin"],
+  variable: "--font-inter",
+  display: "swap",
+});
+const interCyrillic = Inter({
+  subsets: ["cyrillic"],
+  variable: "--font-inter",
+  display: "swap",
+});
+/** Heading font — not preloaded so it stays off the LCP critical path. */
+const outfit = Outfit({
+  subsets: ["latin"],
+  variable: "--font-outfit",
+  weight: ["600", "700"],
+  display: "optional",
+  preload: false,
+});
 
 const defaultTitle = "MyPlace - Simple Pages for Services and Products";
 const defaultDescription =
@@ -51,28 +66,31 @@ export default async function RootLayout({
   return (
     <html lang={locale} className={`${inter.variable} ${outfit.variable}`}>
       <head>
-        <link rel="preconnect" href="https://images.unsplash.com" />
+        {gaMeasurementId ? (
+          <Script id="ga-consent-default" strategy="beforeInteractive">
+            {`
+              window.dataLayer = window.dataLayer || [];
+              function gtag(){dataLayer.push(arguments);}
+              gtag('consent', 'default', {
+                'analytics_storage': 'denied',
+                'ad_storage': 'denied',
+                'ad_user_data': 'denied',
+                'ad_personalization': 'denied',
+                'wait_for_update': 500
+              });
+            `}
+          </Script>
+        ) : null}
+      </head>
+      <body>
         {gaMeasurementId ? (
           <>
-            <Script id="ga-consent-default" strategy="beforeInteractive">
-              {`
-                window.dataLayer = window.dataLayer || [];
-                function gtag(){dataLayer.push(arguments);}
-                gtag('consent', 'default', {
-                  'analytics_storage': 'denied',
-                  'ad_storage': 'denied',
-                  'ad_user_data': 'denied',
-                  'ad_personalization': 'denied',
-                  'wait_for_update': 500
-                });
-              `}
-            </Script>
             <Script
               id="ga-loader"
               src={`https://www.googletagmanager.com/gtag/js?id=${gaMeasurementId}`}
-              strategy="beforeInteractive"
+              strategy="afterInteractive"
             />
-            <Script id="ga-config" strategy="beforeInteractive">
+            <Script id="ga-config" strategy="afterInteractive">
               {`
                 gtag('js', new Date());
                 gtag('config', '${gaMeasurementId}');
@@ -80,8 +98,6 @@ export default async function RootLayout({
             </Script>
           </>
         ) : null}
-      </head>
-      <body>
         <QueryProvider>
           <div className="mx-auto min-h-screen w-full max-w-app">
             {children}

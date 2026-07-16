@@ -36,7 +36,6 @@ export async function loadPublicServicePageData(
     reviewStats,
     indexable: isBusinessPubliclyIndexable({
       slug: result.business.slug,
-      address: result.business.address,
       pageActive: true,
     }),
   };
@@ -59,7 +58,6 @@ export async function loadPublicProductPageData(
     reviewStats,
     indexable: isBusinessPubliclyIndexable({
       slug: result.business.slug,
-      address: result.business.address,
       pageActive: true,
     }),
   };

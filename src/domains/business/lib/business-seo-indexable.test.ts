@@ -56,11 +56,17 @@ describe("isBusinessPubliclyIndexable", () => {
     vi.unstubAllEnvs();
   });
 
-  test("requires page active and a parseable city", () => {
+  test("requires page active", () => {
     expect(
       isBusinessPubliclyIndexable({
         slug: "real-shop",
-        address: "1 Example St, Minsk, Belarus",
+        pageActive: true,
+      }),
+    ).toBe(true);
+
+    expect(
+      isBusinessPubliclyIndexable({
+        slug: "test1-5pdca",
         pageActive: true,
       }),
     ).toBe(true);
@@ -68,8 +74,7 @@ describe("isBusinessPubliclyIndexable", () => {
     expect(
       isBusinessPubliclyIndexable({
         slug: "test-8mus5",
-        address: "",
-        pageActive: true,
+        pageActive: false,
       }),
     ).toBe(false);
   });
@@ -81,7 +86,6 @@ describe("isBusinessPubliclyIndexable", () => {
     expect(
       isBusinessPubliclyIndexable({
         slug: "demo-salon",
-        address: "123 Main St, Minsk, Belarus",
         pageActive: true,
       }),
     ).toBe(false);

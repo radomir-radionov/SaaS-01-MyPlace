@@ -32,7 +32,6 @@ export async function loadPublicBusinessPageData(
   const pageActive = await isBusinessPageActive(business.id);
   let indexable = isBusinessPubliclyIndexable({
     slug: business.slug,
-    address: business.address,
     pageActive,
   });
 
