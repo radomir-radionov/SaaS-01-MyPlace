@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Loader2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -40,6 +41,7 @@ export function SignInFormClient({
   const locale = useLocale();
   const router = useRouter();
   const authErrorToastShown = React.useRef(false);
+  const [isFinishingAuth, setIsFinishingAuth] = React.useState(false);
   const signInMutation = useSignInWithPassword();
   const googleMutation = useSignInWithGoogle();
 
@@ -56,6 +58,7 @@ export function SignInFormClient({
     if (!turnstile.ensureReady(() => toast.error(t("turnstileRequired")))) {
       return;
     }
+    setIsFinishingAuth(true);
     signInMutation.mutate(
       {
         email: credentials.email.trim(),
@@ -72,6 +75,7 @@ export function SignInFormClient({
           router.replace(nextHref);
         },
         onError: (err) => {
+          setIsFinishingAuth(false);
           turnstile.handleSubmitError(err);
           toast.error(
             err instanceof Error ? err.message : t("authErrorGeneric"),
@@ -82,10 +86,12 @@ export function SignInFormClient({
   }
 
   function handleGoogleSignIn() {
+    setIsFinishingAuth(true);
     googleMutation.mutate(
       { locale, next: nextHref === "/" ? undefined : nextHref },
       {
         onError: (err) => {
+          setIsFinishingAuth(false);
           toast.error(
             err instanceof Error ? err.message : t("authErrorGeneric"),
           );
@@ -94,8 +100,8 @@ export function SignInFormClient({
     );
   }
 
-  const isSubmitting = signInMutation.isPending;
-  const isGoogleLoading = googleMutation.isPending;
+  const isSubmitting = signInMutation.isPending || isFinishingAuth;
+  const isGoogleLoading = googleMutation.isPending || isFinishingAuth;
 
   return (
     <AuthFormShell
@@ -159,7 +165,14 @@ export function SignInFormClient({
           className="w-full"
           disabled={isSubmitting || isGoogleLoading || turnstile.blocked}
         >
-          {isSubmitting ? t("signingIn") : t("signIn")}
+          {isSubmitting ? (
+            <>
+              <Loader2 className="mr-2 size-4 shrink-0 animate-spin" aria-hidden />
+              {t("signingIn")}
+            </>
+          ) : (
+            t("signIn")
+          )}
         </Button>
       </form>
 
@@ -168,6 +181,7 @@ export function SignInFormClient({
       <GoogleSignInButton
         onClick={handleGoogleSignIn}
         disabled={isGoogleLoading || isSubmitting}
+        loading={isGoogleLoading}
       >
         {isGoogleLoading ? t("oauthRedirecting") : t("continueWithGoogle")}
       </GoogleSignInButton>
