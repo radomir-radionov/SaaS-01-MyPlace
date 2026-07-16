@@ -1,7 +1,7 @@
 import { setRequestLocale } from "next-intl/server";
 
 import { AuthSnapshotShell } from "@/domains/auth/components/auth-snapshot-shell";
-import { ConsumerSavedStateHydrator } from "@/domains/business/components/consumer-saved-state-hydrator";
+import { ConsumerSavedShellProvider } from "@/domains/business/components/consumer-saved-shell-provider";
 import { DashboardLayout } from "@/domains/business/components/dashboard-layout";
 import { getConsumerSavedShellSnapshot } from "@/domains/business/server/get-consumer-saved-shell-snapshot";
 
@@ -17,8 +17,9 @@ export default async function ShellLayout({ children, params }: Props) {
 
   return (
     <AuthSnapshotShell>
-      <ConsumerSavedStateHydrator snapshot={consumerSavedSnapshot} />
-      <DashboardLayout>{children}</DashboardLayout>
+      <ConsumerSavedShellProvider snapshot={consumerSavedSnapshot}>
+        <DashboardLayout>{children}</DashboardLayout>
+      </ConsumerSavedShellProvider>
     </AuthSnapshotShell>
   );
 }

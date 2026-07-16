@@ -14,6 +14,7 @@ import { isOwnCatalogItem } from "@/domains/business/lib/consumer-ownership";
 import { createPersistedSetStore } from "@/shared/lib/create-persisted-set-store";
 import { writeFavoriteCatalogItemKeysCookie } from "@/shared/lib/favorite-catalog-item-keys-cookie";
 import {
+  invalidateInFlightConsumerSavedSync,
   pushPersistedSetToServer,
   syncPersistedSetWithServerWithRetry,
   type SyncPersistedSetWithServerOptions,
@@ -106,6 +107,7 @@ export function seedClientFavoritesStore(
   keys: readonly string[],
   userId: string,
 ): void {
+  invalidateInFlightConsumerSavedSync();
   markConsumerStorageOwnerForUser(FAVORITE_ITEMS_OWNER_STORAGE_KEY, userId);
   favoritesStore.replace(new Set(keys));
   markConsumerSavedSessionSynced(favoritesSessionSync, userId);

@@ -25,6 +25,16 @@ describe("mergeConsumerKeySets", () => {
       }),
     ).toEqual(["a", "c"]);
   });
+
+  it("keeps local-only keys when preserving local order and remote is empty", () => {
+    expect(
+      mergeConsumerKeySets({
+        localKeys: ["demo-cafe"],
+        remoteKeys: [],
+        preserveLocalOrder: true,
+      }),
+    ).toEqual(["demo-cafe"]);
+  });
 });
 
 describe("setsEqualStrings", () => {
