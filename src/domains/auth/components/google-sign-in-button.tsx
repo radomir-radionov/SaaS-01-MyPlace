@@ -1,11 +1,14 @@
 "use client";
 
 import * as React from "react";
+import { Loader2 } from "lucide-react";
+
 import { cn } from "@/shared/lib/utils";
 
 type GoogleSignInButtonProps = Readonly<{
   onClick: () => void;
   disabled?: boolean;
+  loading?: boolean;
   children: React.ReactNode;
   className?: string;
 }>;
@@ -14,6 +17,7 @@ type GoogleSignInButtonProps = Readonly<{
 export function GoogleSignInButton({
   onClick,
   disabled,
+  loading = false,
   children,
   className,
 }: GoogleSignInButtonProps) {
@@ -22,12 +26,17 @@ export function GoogleSignInButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
+      aria-busy={loading}
       className={cn(
         "inline-flex h-10 w-full items-center justify-center gap-3 rounded-full border border-[#747775] bg-white px-4 text-sm font-medium text-[#1f1f1f] shadow-sm transition-[background-color,box-shadow,border-color] hover:border-[#6b6f71] hover:bg-[#f8f9fa] hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4285F4]/35 focus-visible:ring-offset-2 active:bg-[#f1f3f4] disabled:pointer-events-none disabled:opacity-50",
         className,
       )}
     >
-      <GoogleGLogo className="size-5 shrink-0" />
+      {loading ? (
+        <Loader2 className="size-5 shrink-0 animate-spin" aria-hidden />
+      ) : (
+        <GoogleGLogo className="size-5 shrink-0" />
+      )}
       <span>{children}</span>
     </button>
   );
