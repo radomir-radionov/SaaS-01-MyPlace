@@ -4,7 +4,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useSyncExternalStore,
 } from "react";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
@@ -16,14 +15,22 @@ import { createPersistedSetStore } from "@/shared/lib/create-persisted-set-store
 import { writeFavoriteCatalogItemKeysCookie } from "@/shared/lib/favorite-catalog-item-keys-cookie";
 import {
   pushPersistedSetToServer,
-  schedulePersistedSetServerSync,
+  syncPersistedSetWithServerWithRetry,
+  type SyncPersistedSetWithServerOptions,
 } from "@/shared/lib/sync-consumer-saved-set";
 import {
   FAVORITE_ITEMS_OWNER_STORAGE_KEY,
   isNewUserConsumerStorageCleanupWindow,
+  markConsumerStorageOwnerForUser,
   registerBrowserConsumerSavedStateReset,
   resetConsumerStoreForUserChange,
 } from "@/shared/lib/user-scoped-consumer-storage";
+import {
+  clearConsumerSavedSessionSync,
+  createConsumerSavedSessionSync,
+  ensureConsumerSavedSessionSync,
+  markConsumerSavedSessionSynced,
+} from "@/domains/business/lib/consumer-saved-session-sync";
 
 const LEGACY_STORAGE_KEY = "myplace-client-cart-items";
 const STORAGE_KEY = "myplace-client-favorite-items";
@@ -61,12 +68,48 @@ registerBrowserConsumerSavedStateReset(() => {
   favoritesStore.replace(new Set());
 });
 
-const FAVORITES_SYNC_OPTIONS = {
+const FAVORITES_SYNC_OPTIONS: SyncPersistedSetWithServerOptions = {
   store: favoritesStore,
   endpoint: "/consumer/favorites",
   bodyKey: "keys" as const,
   preserveLocalOrder: true,
 };
+
+/** Pulls favorite item keys from the server into the browser store (e.g. right after sign-in). */
+export function pullClientFavoritesFromServer(): Promise<void> {
+  return syncPersistedSetWithServerWithRetry(FAVORITES_SYNC_OPTIONS);
+}
+
+const favoritesSessionSync = createConsumerSavedSessionSync();
+
+async function syncFavoritesForUser(
+  userId: string,
+  userCreatedAt: string | undefined,
+): Promise<void> {
+  const resetLocalState = resetConsumerStoreForUserChange({
+    ownerStorageKey: FAVORITE_ITEMS_OWNER_STORAGE_KEY,
+    userId,
+    reset: () => favoritesStore.replace(new Set()),
+  });
+  if (
+    resetLocalState &&
+    isNewUserConsumerStorageCleanupWindow(userCreatedAt)
+  ) {
+    pushPersistedSetToServer(FAVORITES_SYNC_OPTIONS);
+    return;
+  }
+  await syncPersistedSetWithServerWithRetry(FAVORITES_SYNC_OPTIONS);
+}
+
+/** Seeds the in-memory store from RSC so sidebar counts are correct on first paint. */
+export function seedClientFavoritesStore(
+  keys: readonly string[],
+  userId: string,
+): void {
+  markConsumerStorageOwnerForUser(FAVORITE_ITEMS_OWNER_STORAGE_KEY, userId);
+  favoritesStore.replace(new Set(keys));
+  markConsumerSavedSessionSynced(favoritesSessionSync, userId);
+}
 
 /** Client favorites for catalog services/products (synced across devices when signed in). */
 export function useClientFavorites() {
@@ -74,7 +117,6 @@ export function useClientFavorites() {
   const { businessIds: ownedBusinessIds } = useOwnedBusinesses();
   const userId = user?.id ?? null;
   const userCreatedAt = user?.created_at;
-  const syncedUserRef = useRef<string | null>(null);
 
   const keys = useSyncExternalStore(
     favoritesStore.subscribe,
@@ -87,24 +129,13 @@ export function useClientFavorites() {
 
   useEffect(() => {
     if (!userId) {
-      syncedUserRef.current = null;
+      clearConsumerSavedSessionSync(favoritesSessionSync);
       return;
     }
-    const resetLocalState = resetConsumerStoreForUserChange({
-      ownerStorageKey: FAVORITE_ITEMS_OWNER_STORAGE_KEY,
-      userId,
-      reset: () => favoritesStore.replace(new Set()),
-    });
-    if (syncedUserRef.current === userId) return;
-    syncedUserRef.current = userId;
-    if (
-      resetLocalState &&
-      isNewUserConsumerStorageCleanupWindow(userCreatedAt)
-    ) {
-      pushPersistedSetToServer(FAVORITES_SYNC_OPTIONS);
-      return;
-    }
-    schedulePersistedSetServerSync(FAVORITES_SYNC_OPTIONS);
+
+    ensureConsumerSavedSessionSync(favoritesSessionSync, userId, () =>
+      syncFavoritesForUser(userId, userCreatedAt),
+    );
   }, [userCreatedAt, userId]);
 
   useEffect(() => {

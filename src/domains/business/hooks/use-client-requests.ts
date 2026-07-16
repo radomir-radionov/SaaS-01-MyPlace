@@ -17,7 +17,7 @@ import { createPersistedValueStore } from "@/shared/lib/create-persisted-value-s
 import { writeRequestCatalogItemKeysCookie } from "@/shared/lib/request-catalog-item-keys-cookie";
 import {
   pushConsumerRequestsToServer,
-  scheduleConsumerRequestsServerSync,
+  syncConsumerRequestsWithServer,
 } from "@/shared/lib/sync-consumer-requests";
 import {
   isNewUserConsumerStorageCleanupWindow,
@@ -99,15 +99,27 @@ export function useClientRequests() {
       },
     });
     if (syncedUserRef.current === userId) return;
-    syncedUserRef.current = userId;
-    if (
-      resetLocalState &&
-      isNewUserConsumerStorageCleanupWindow(userCreatedAt)
-    ) {
-      pushConsumerRequestsToServer(requestsSyncStore);
-      return;
-    }
-    scheduleConsumerRequestsServerSync(requestsSyncStore);
+
+    let cancelled = false;
+    void (async () => {
+      try {
+        if (
+          resetLocalState &&
+          isNewUserConsumerStorageCleanupWindow(userCreatedAt)
+        ) {
+          pushConsumerRequestsToServer(requestsSyncStore);
+        } else {
+          await syncConsumerRequestsWithServer(requestsSyncStore);
+        }
+        if (!cancelled) syncedUserRef.current = userId;
+      } catch {
+        // Retries exhausted; leave syncedUserRef unset so a remount can retry.
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [userCreatedAt, userId]);
 
   useEffect(() => {

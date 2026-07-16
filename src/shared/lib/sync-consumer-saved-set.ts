@@ -1,5 +1,5 @@
 import type { PersistedSetStore } from "@/shared/lib/create-persisted-set-store";
-import { fetchAPI } from "@/shared/lib/api/fetch-api";
+import { ApiError, fetchAPI } from "@/shared/lib/api/fetch-api";
 
 type MergeSetsOptions = Readonly<{
   localKeys: Iterable<string>;
@@ -43,13 +43,32 @@ export function setsEqualStrings(a: Iterable<string>, b: Iterable<string>): bool
   return true;
 }
 
-type SyncPersistedSetWithServerOptions = Readonly<{
+export type SyncPersistedSetWithServerOptions = Readonly<{
   store: PersistedSetStore;
   endpoint: string;
   bodyKey: "keys" | "slugs";
   preserveLocalOrder?: boolean;
   sortMerged?: (values: string[]) => string[];
 }>;
+
+const RETRYABLE_SYNC_STATUSES = new Set([401, 429, 500, 502, 503, 504]);
+
+function isRetryableSyncError(error: unknown): boolean {
+  if (error instanceof ApiError) {
+    return RETRYABLE_SYNC_STATUSES.has(error.status);
+  }
+  return true;
+}
+
+function syncRetryDelayMs(attempt: number): number {
+  return Math.min(250 * 2 ** attempt, 4_000);
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
 
 let syncGeneration = 0;
 
@@ -108,10 +127,31 @@ export async function syncPersistedSetWithServer({
   }
 }
 
+/** Retries transient auth/network failures so sidebar counts hydrate soon after sign-in. */
+export async function syncPersistedSetWithServerWithRetry(
+  options: SyncPersistedSetWithServerOptions,
+  maxAttempts = 5,
+): Promise<void> {
+  let lastError: unknown;
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    try {
+      await syncPersistedSetWithServer(options);
+      return;
+    } catch (error) {
+      lastError = error;
+      if (!isRetryableSyncError(error) || attempt === maxAttempts - 1) {
+        throw error;
+      }
+      await sleep(syncRetryDelayMs(attempt));
+    }
+  }
+  throw lastError;
+}
+
 export function schedulePersistedSetServerSync(
   options: SyncPersistedSetWithServerOptions,
 ): void {
-  void syncPersistedSetWithServer(options).catch(() => {
+  void syncPersistedSetWithServerWithRetry(options).catch(() => {
     // Local state remains usable; next sign-in or mutation retries sync.
   });
 }
