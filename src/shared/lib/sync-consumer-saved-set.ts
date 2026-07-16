@@ -72,6 +72,11 @@ function sleep(ms: number): Promise<void> {
 
 let syncGeneration = 0;
 
+/** Aborts in-flight pull/merge so a stale GET cannot overwrite freshly seeded local state. */
+export function invalidateInFlightConsumerSavedSync(): void {
+  syncGeneration += 1;
+}
+
 /** Pulls remote saved values, merges with local, and PUTs when needed. */
 export async function syncPersistedSetWithServer({
   store,

@@ -56,6 +56,7 @@ import {
 } from "lucide-react";
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
 import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
+import { useConsumerSavedShellSnapshot } from "@/domains/business/components/consumer-saved-shell-provider";
 import { usePruneStaleFollows } from "@/domains/business/hooks/use-prune-stale-follows";
 import {
   Sheet,
@@ -419,8 +420,17 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const tCommon = useTranslations("common");
   useGuestConsumerSavedStateCleanup();
   const { data: user, isLoading: sessionLoading } = useCurrentUser();
+  const consumerSavedShellSnapshot = useConsumerSavedShellSnapshot();
   const { followedSlugs } = useBusinessFollows();
   const { itemKeys: favoriteItemKeys } = useClientFavorites();
+  const followCount = Math.max(
+    followedSlugs.length,
+    consumerSavedShellSnapshot?.followedSlugs.length ?? 0,
+  );
+  const favoritesCount = Math.max(
+    favoriteItemKeys.length,
+    consumerSavedShellSnapshot?.favoriteKeys.length ?? 0,
+  );
   const showOwnerMyPage = hasOwnerNavAccess(user);
   const showOwnerOverview = canAccessOwnerOverview(user);
   const isBrowseShell = user == null || isBrowseShellUser(user);
@@ -534,8 +544,8 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
       showFavoritesNav: !sessionLoading && showFavoritesNav,
       showRequestsNav: !sessionLoading && showRequestsNav,
       showNavCounts: !sidebarCollapsed && user != null && !sessionLoading,
-      followCount: followedSlugs.length,
-      favoritesCount: favoriteItemKeys.length,
+      followCount,
+      favoritesCount,
       unreadMessagesCount,
     };
 
@@ -618,6 +628,10 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     sidebarCollapsed,
     followedSlugs.length,
     favoriteItemKeys.length,
+    followCount,
+    favoritesCount,
+    consumerSavedShellSnapshot?.followedSlugs.length,
+    consumerSavedShellSnapshot?.favoriteKeys.length,
     unreadMessagesCount,
     user,
     sessionLoading,

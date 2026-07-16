@@ -12,6 +12,7 @@ import { isOwnBusinessSlug } from "@/domains/business/lib/consumer-ownership";
 import { createPersistedSetStore } from "@/shared/lib/create-persisted-set-store";
 import { writeFollowedBusinessSlugsCookie } from "@/shared/lib/followed-business-slugs-cookie";
 import {
+  invalidateInFlightConsumerSavedSync,
   pushPersistedSetToServer,
   syncPersistedSetWithServerWithRetry,
   type SyncPersistedSetWithServerOptions,
@@ -54,6 +55,7 @@ const FOLLOWS_SYNC_OPTIONS: SyncPersistedSetWithServerOptions = {
   store: followsStore,
   endpoint: "/consumer/follows",
   bodyKey: "slugs" as const,
+  preserveLocalOrder: true,
   sortMerged: (values: string[]) =>
     [...values].sort((a, b) => a.localeCompare(b)),
 };
@@ -89,6 +91,7 @@ export function seedBusinessFollowsStore(
   slugs: readonly string[],
   userId: string,
 ): void {
+  invalidateInFlightConsumerSavedSync();
   markConsumerStorageOwnerForUser(FOLLOWED_SLUGS_OWNER_STORAGE_KEY, userId);
   followsStore.replace(new Set(slugs));
   markConsumerSavedSessionSynced(followsSessionSync, userId);
