@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link, useRouter } from "@/shared/i18n/navigation";
@@ -353,15 +353,13 @@ export function ConsumerFavoritesPageClient({
   const [kind, setKind] = useState<FavoriteKind>(
     () => getInitialFavoritesSearchState().kind,
   );
-  const hasAutoSelectedKindRef = useRef(false);
-  useEffect(() => {
-    if (hasAutoSelectedKindRef.current || entries.length === 0 || isLoading) return;
+  const effectiveKind = useMemo(() => {
+    if (isLoading || entries.length === 0) return kind;
 
     if (typeof window !== "undefined") {
       const params = new URLSearchParams(window.location.search);
       if (params.get("kind") === "products" || params.get("kind") === "services") {
-        hasAutoSelectedKindRef.current = true;
-        return;
+        return kind;
       }
     }
 
@@ -369,19 +367,13 @@ export function ConsumerFavoritesPageClient({
     const productCount = entries.filter((entry) => entry.kind === "product").length;
 
     if (kind === "services" && serviceCount === 0 && productCount > 0) {
-      setKind("products");
-      hasAutoSelectedKindRef.current = true;
-      return;
+      return "products";
     }
     if (kind === "products" && productCount === 0 && serviceCount > 0) {
-      setKind("services");
-      hasAutoSelectedKindRef.current = true;
-      return;
+      return "services";
     }
 
-    if (serviceCount > 0 || productCount > 0) {
-      hasAutoSelectedKindRef.current = true;
-    }
+    return kind;
   }, [entries, isLoading, kind]);
 
   const addedOrderByKey = useMemo(() => {
@@ -469,10 +461,10 @@ export function ConsumerFavoritesPageClient({
       searchQuery,
       priceRangeInput,
       sort,
-      kind,
+      kind: effectiveKind,
     });
     replaceBrowserUrl(nextQuery);
-  }, [kind, priceRangeInput, searchQuery, sort]);
+  }, [effectiveKind, priceRangeInput, searchQuery, sort]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -493,7 +485,7 @@ export function ConsumerFavoritesPageClient({
     searchQuery.trim().length > 0 ||
     priceRangeInput.trim().length > 0 ||
     sort !== "newest" ||
-    kind !== "services";
+    effectiveKind !== "services";
 
   const homeMobileMenu = useHomeMobileChromeMenu();
 
@@ -526,7 +518,7 @@ export function ConsumerFavoritesPageClient({
       clearAllLabel: t("clearFiltersAll"),
       clearShortLabel: t("clearFilters"),
       hasActiveSearchOrFilters,
-      kind,
+      kind: effectiveKind,
       onKindChange: (value: "businesses" | "services" | "products") => {
         if (value === "services" || value === "products") {
           setKind(value);
@@ -545,7 +537,7 @@ export function ConsumerFavoritesPageClient({
     browseKindLabels,
     clearFilters,
     hasActiveSearchOrFilters,
-    kind,
+    effectiveKind,
     priceRangeInput,
     searchQuery,
     sort,
@@ -582,7 +574,7 @@ export function ConsumerFavoritesPageClient({
         secondaryRow={
           <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-2">
             <SegmentedControl
-              value={kind}
+              value={effectiveKind}
               onChange={(value) => {
                 if (value === "services" || value === "products") {
                   setKind(value);
@@ -615,7 +607,7 @@ export function ConsumerFavoritesPageClient({
     const { minPrice, maxPrice } = parsePriceRangeInput(priceRangeInput);
 
     let filtered = entries.filter((entry) => {
-      if (kind === "services") return entry.kind === "service";
+      if (effectiveKind === "services") return entry.kind === "service";
       return entry.kind === "product";
     });
 
@@ -656,7 +648,7 @@ export function ConsumerFavoritesPageClient({
   }, [
     addedOrderByKey,
     entries,
-    kind,
+    effectiveKind,
     priceRangeInput,
     searchQuery,
     sort,
@@ -666,7 +658,7 @@ export function ConsumerFavoritesPageClient({
     () => filteredEntries.findIndex((entry) => Boolean(entry.item.image)),
     [filteredEntries],
   );
-  const alternateKind = kind === "services" ? "products" : "services";
+  const alternateKind = effectiveKind === "services" ? "products" : "services";
   const kindMismatchHint = useMemo((): FavoriteKind | null => {
     if (entries.length === 0 || filteredEntries.length > 0) return null;
     if (searchQuery.trim().length > 0 || priceRangeInput.trim().length > 0) {
@@ -751,7 +743,7 @@ export function ConsumerFavoritesPageClient({
       ) : showResolveSkeleton ? (
         <>
           {filtersPanel}
-          <CatalogResultGridSkeleton kind={kind} count={8} />
+          <CatalogResultGridSkeleton kind={effectiveKind} count={8} />
         </>
       ) : isError ? (
         <ConsumerSavedEmptyPage>
@@ -762,7 +754,7 @@ export function ConsumerFavoritesPageClient({
           />
         </ConsumerSavedEmptyPage>
       ) : entries.length === 0 && missingKeys.length > 0 && !isLoading ? (
-        <CatalogResultGridSkeleton kind={kind} count={Math.min(itemKeys.length, 8)} />
+        <CatalogResultGridSkeleton kind={effectiveKind} count={Math.min(itemKeys.length, 8)} />
       ) : entries.length === 0 && missingKeys.length === 0 ? (
         <ConsumerSavedEmptyPage>
           <ConsumerSavedEmptyState

@@ -1,7 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 
-import { getClientIp } from "@/shared/lib/abuse/client-ip";
 import {
   HUMAN_SESSION_COOKIE,
   HUMAN_SESSION_TTL_MS,
@@ -49,19 +48,15 @@ function uiCookieOptions(maxAgeSeconds: number) {
   };
 }
 
-/** `expMs.ip.signature` — IP-bound so a stolen cookie is less useful off-network. */
-export function createHumanSessionToken(
-  ip: string,
-  nowMs = Date.now(),
-): string {
+/** `expMs.signature` — browser-bound via HttpOnly signed cookie (not IP-bound; VPNs change exit IPs). */
+export function createHumanSessionToken(nowMs = Date.now()): string {
   const expMs = nowMs + HUMAN_SESSION_TTL_MS;
-  const payload = `${expMs}.${ip || "unknown"}`;
+  const payload = String(expMs);
   return `${payload}.${signPayload(payload)}`;
 }
 
 export function verifyHumanSessionToken(
   token: string,
-  ip: string,
   nowMs = Date.now(),
 ): boolean {
   const lastDot = token.lastIndexOf(".");
@@ -70,13 +65,6 @@ export function verifyHumanSessionToken(
   const payload = token.slice(0, lastDot);
   const signature = token.slice(lastDot + 1);
   if (!payload || !signature) return false;
-
-  const firstDot = payload.indexOf(".");
-  if (firstDot <= 0) return false;
-
-  const expRaw = payload.slice(0, firstDot);
-  const tokenIp = payload.slice(firstDot + 1);
-  if (!expRaw || !tokenIp) return false;
 
   const expected = signPayload(payload);
   const signatureBuffer = Buffer.from(signature);
@@ -88,25 +76,29 @@ export function verifyHumanSessionToken(
     return false;
   }
 
-  const expMs = Number(expRaw);
+  const expMs = Number(payload);
   if (!Number.isFinite(expMs) || expMs <= nowMs) return false;
 
-  const normalizedIp = ip || "unknown";
-  return tokenIp === normalizedIp;
+  return true;
 }
 
-export async function hasValidHumanSession(request: Request): Promise<boolean> {
+export async function hasValidHumanSession(): Promise<boolean> {
   const cookieStore = await cookies();
   const token = cookieStore.get(HUMAN_SESSION_COOKIE)?.value;
   if (!token) return false;
-  return verifyHumanSessionToken(token, getClientIp(request));
+  return verifyHumanSessionToken(token);
 }
 
-export async function markHumanSession(request: Request): Promise<void> {
-  const ip = getClientIp(request);
-  const token = createHumanSessionToken(ip);
+export async function markHumanSession(): Promise<void> {
+  const token = createHumanSessionToken();
   const maxAgeSeconds = Math.floor(HUMAN_SESSION_TTL_MS / 1000);
   const cookieStore = await cookies();
   cookieStore.set(HUMAN_SESSION_COOKIE, token, cookieOptions(maxAgeSeconds));
   cookieStore.set(HUMAN_SESSION_UI_COOKIE, "1", uiCookieOptions(maxAgeSeconds));
+}
+
+export async function clearHumanSession(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(HUMAN_SESSION_COOKIE);
+  cookieStore.delete(HUMAN_SESSION_UI_COOKIE);
 }

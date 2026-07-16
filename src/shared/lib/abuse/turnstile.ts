@@ -1,13 +1,14 @@
-import { getClientIp } from "@/shared/lib/abuse/client-ip";
 import {
+  clearHumanSession,
   hasValidHumanSession,
   markHumanSession,
 } from "@/shared/lib/abuse/human-session";
+import {
+  TURNSTILE_FAILED_ERROR,
+  TURNSTILE_NOT_CONFIGURED_ERROR,
+} from "@/shared/lib/abuse/turnstile-constants";
 
-export const TURNSTILE_FAILED_ERROR =
-  "Verification failed. Please try again.";
-export const TURNSTILE_NOT_CONFIGURED_ERROR =
-  "Bot protection is not configured on this deployment.";
+export { TURNSTILE_FAILED_ERROR, TURNSTILE_NOT_CONFIGURED_ERROR };
 
 const SITEVERIFY_URL =
   "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -34,7 +35,8 @@ export function getTurnstileSiteKey(): string | null {
   return key || null;
 }
 
-function turnstileFailedResponse(): Response {
+async function turnstileFailedResponse(): Promise<Response> {
+  await clearHumanSession();
   return Response.json({ error: TURNSTILE_FAILED_ERROR }, { status: 400 });
 }
 
@@ -47,7 +49,7 @@ function turnstileNotConfiguredResponse(): Response {
 
 /**
  * Validates a Turnstile token via Cloudflare Siteverify, or skips when this
- * browser/IP already passed within the human-session window.
+ * browser already passed within the human-session window.
  * Returns a Response on failure, or null when verification passes / is skipped.
  */
 export async function assertTurnstileToken(
@@ -58,7 +60,7 @@ export async function assertTurnstileToken(
     return null;
   }
 
-  if (await hasValidHumanSession(request)) {
+  if (await hasValidHumanSession()) {
     return null;
   }
 
@@ -73,14 +75,14 @@ export async function assertTurnstileToken(
   }
 
   try {
-    const remoteip = getClientIp(request);
+    // Omit remoteip: VPN/proxy exit IPs often differ from x-forwarded-for and
+    // cause siteverify to reject otherwise valid tokens.
     const result = await fetch(SITEVERIFY_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         secret,
         response: trimmed,
-        ...(remoteip !== "unknown" ? { remoteip } : {}),
       }),
     });
 
@@ -98,7 +100,7 @@ export async function assertTurnstileToken(
       return turnstileFailedResponse();
     }
 
-    await markHumanSession(request);
+    await markHumanSession();
     return null;
   } catch (error) {
     console.error("[turnstile] siteverify failed", error);

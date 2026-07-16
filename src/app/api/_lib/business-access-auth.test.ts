@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   readRoleFromUserMetadata: vi.fn(),
   isBusinessOwnedByUser: vi.fn(),
   isBusinessPageActive: vi.fn(),
+  isSharedDemoBusiness: vi.fn(),
 }));
 
 vi.mock("@/domains/auth/server/get-session-user", () => ({
@@ -20,6 +21,7 @@ vi.mock("@/domains/auth/server/user-profile", () => ({
 
 vi.mock("@/domains/business/server/ownership", () => ({
   isBusinessOwnedByUser: mocks.isBusinessOwnedByUser,
+  isSharedDemoBusiness: mocks.isSharedDemoBusiness,
 }));
 
 vi.mock("@/domains/business/server/page-active", () => ({
@@ -160,6 +162,19 @@ describe("requireBusinessAccess", () => {
     mocks.getSessionUser.mockResolvedValue(sessionUser());
     mocks.isBusinessOwnedByUser.mockResolvedValue(true);
     mocks.isBusinessPageActive.mockResolvedValue(true);
+    mocks.isSharedDemoBusiness.mockResolvedValue(false);
+  });
+
+  test("mutate_catalog blocks shared demo business", async () => {
+    mocks.isSharedDemoBusiness.mockResolvedValue(true);
+    mocks.getOrCreateUserProfile.mockResolvedValue(profile("owner"));
+    const result = await requireBusinessAccess(1, "mutate_catalog");
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.response.status).toBe(403);
+      const body = (await result.response.json()) as { code?: string };
+      expect(body.code).toBe("DEMO_PAGE_READ_ONLY");
+    }
   });
 
   test("mutate_catalog blocks banned profiles", async () => {
