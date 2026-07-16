@@ -4,7 +4,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useSyncExternalStore,
 } from "react";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
@@ -14,14 +13,22 @@ import { createPersistedSetStore } from "@/shared/lib/create-persisted-set-store
 import { writeFollowedBusinessSlugsCookie } from "@/shared/lib/followed-business-slugs-cookie";
 import {
   pushPersistedSetToServer,
-  schedulePersistedSetServerSync,
+  syncPersistedSetWithServerWithRetry,
+  type SyncPersistedSetWithServerOptions,
 } from "@/shared/lib/sync-consumer-saved-set";
 import {
   FOLLOWED_SLUGS_OWNER_STORAGE_KEY,
   isNewUserConsumerStorageCleanupWindow,
+  markConsumerStorageOwnerForUser,
   registerBrowserConsumerSavedStateReset,
   resetConsumerStoreForUserChange,
 } from "@/shared/lib/user-scoped-consumer-storage";
+import {
+  clearConsumerSavedSessionSync,
+  createConsumerSavedSessionSync,
+  ensureConsumerSavedSessionSync,
+  markConsumerSavedSessionSynced,
+} from "@/domains/business/lib/consumer-saved-session-sync";
 
 const STORAGE_KEY = "myplace-followed-business-slugs";
 const baseFollowsStore = createPersistedSetStore(STORAGE_KEY, {
@@ -43,7 +50,7 @@ registerBrowserConsumerSavedStateReset(() => {
   followsStore.replace(new Set());
 });
 
-const FOLLOWS_SYNC_OPTIONS = {
+const FOLLOWS_SYNC_OPTIONS: SyncPersistedSetWithServerOptions = {
   store: followsStore,
   endpoint: "/consumer/follows",
   bodyKey: "slugs" as const,
@@ -51,13 +58,48 @@ const FOLLOWS_SYNC_OPTIONS = {
     [...values].sort((a, b) => a.localeCompare(b)),
 };
 
+/** Pulls followed slugs from the server into the browser store (e.g. right after sign-in). */
+export function pullBusinessFollowsFromServer(): Promise<void> {
+  return syncPersistedSetWithServerWithRetry(FOLLOWS_SYNC_OPTIONS);
+}
+
+const followsSessionSync = createConsumerSavedSessionSync();
+
+async function syncFollowsForUser(
+  userId: string,
+  userCreatedAt: string | undefined,
+): Promise<void> {
+  const resetLocalState = resetConsumerStoreForUserChange({
+    ownerStorageKey: FOLLOWED_SLUGS_OWNER_STORAGE_KEY,
+    userId,
+    reset: () => followsStore.replace(new Set()),
+  });
+  if (
+    resetLocalState &&
+    isNewUserConsumerStorageCleanupWindow(userCreatedAt)
+  ) {
+    pushPersistedSetToServer(FOLLOWS_SYNC_OPTIONS);
+    return;
+  }
+  await syncPersistedSetWithServerWithRetry(FOLLOWS_SYNC_OPTIONS);
+}
+
+/** Seeds the in-memory store from RSC so sidebar counts are correct on first paint. */
+export function seedBusinessFollowsStore(
+  slugs: readonly string[],
+  userId: string,
+): void {
+  markConsumerStorageOwnerForUser(FOLLOWED_SLUGS_OWNER_STORAGE_KEY, userId);
+  followsStore.replace(new Set(slugs));
+  markConsumerSavedSessionSynced(followsSessionSync, userId);
+}
+
 /** Saved follows for seller pages (synced across devices when signed in). */
 export function useBusinessFollows() {
   const { data: user } = useCurrentUser();
   const { slugs: ownedSlugs } = useOwnedBusinesses();
   const userId = user?.id ?? null;
   const userCreatedAt = user?.created_at;
-  const syncedUserRef = useRef<string | null>(null);
 
   const slugs = useSyncExternalStore(
     followsStore.subscribe,
@@ -72,24 +114,13 @@ export function useBusinessFollows() {
 
   useEffect(() => {
     if (!userId) {
-      syncedUserRef.current = null;
+      clearConsumerSavedSessionSync(followsSessionSync);
       return;
     }
-    const resetLocalState = resetConsumerStoreForUserChange({
-      ownerStorageKey: FOLLOWED_SLUGS_OWNER_STORAGE_KEY,
-      userId,
-      reset: () => followsStore.replace(new Set()),
-    });
-    if (syncedUserRef.current === userId) return;
-    syncedUserRef.current = userId;
-    if (
-      resetLocalState &&
-      isNewUserConsumerStorageCleanupWindow(userCreatedAt)
-    ) {
-      pushPersistedSetToServer(FOLLOWS_SYNC_OPTIONS);
-      return;
-    }
-    schedulePersistedSetServerSync(FOLLOWS_SYNC_OPTIONS);
+
+    ensureConsumerSavedSessionSync(followsSessionSync, userId, () =>
+      syncFollowsForUser(userId, userCreatedAt),
+    );
   }, [userCreatedAt, userId]);
 
   useEffect(() => {

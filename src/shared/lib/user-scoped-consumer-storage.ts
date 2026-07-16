@@ -23,6 +23,29 @@ export function registerBrowserConsumerSavedStateReset(reset: () => void): void 
   browserConsumerSavedStateResetters.add(reset);
 }
 
+/** Marks browser consumer stores as owned by the signed-in user (prevents sign-in wipe). */
+export function markConsumerStorageOwnerForUser(
+  ownerStorageKey: string,
+  userId: string,
+): void {
+  if (typeof window === "undefined") return;
+
+  try {
+    localStorage.setItem(
+      ownerStorageKey,
+      `${CONSUMER_STORAGE_OWNER_VERSION}:${userId}`,
+    );
+  } catch {
+    // Ignore quota / private mode.
+  }
+}
+
+export function markAllConsumerSavedStateOwnersForUser(userId: string): void {
+  markConsumerStorageOwnerForUser(REQUEST_ITEMS_OWNER_STORAGE_KEY, userId);
+  markConsumerStorageOwnerForUser(FAVORITE_ITEMS_OWNER_STORAGE_KEY, userId);
+  markConsumerStorageOwnerForUser(FOLLOWED_SLUGS_OWNER_STORAGE_KEY, userId);
+}
+
 /**
  * Consumer saved-state stores are browser-backed, but their data belongs to the
  * signed-in user. Reset local state before syncing when a different account uses
