@@ -7,6 +7,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link, useRouter } from "@/shared/i18n/navigation";
 import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
+import { useGuestConsumerSavedStateCleanup } from "@/domains/auth/hooks/use-guest-consumer-saved-state-cleanup";
 import { useOptimisticBusinessFollow } from "@/domains/business/hooks/use-optimistic-business-follow";
 import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
 import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
@@ -75,6 +76,7 @@ export function BusinessPublicPageContent({
   const tRetry = useTranslations("errorPage");
   const router = useRouter();
   const access = useConsumerAccess();
+  useGuestConsumerSavedStateCleanup();
   const { businessIds: ownedBusinessIds } = useOwnedBusinesses();
   const clientFavorites = useClientFavorites();
   const clientRequests = useClientRequests();
@@ -138,7 +140,10 @@ export function BusinessPublicPageContent({
     void productsInfinite.refetch();
   }, [servicesInfinite, productsInfinite]);
 
-  const selectionCount = clientFavorites.itemKeys.length;
+  const selectionCount =
+    !access.isLoading && access.canAddToFavorites
+      ? clientFavorites.itemKeys.length
+      : 0;
 
   const formatCategory = useCallback(
     (c: string) => (c === UNCATEGORIZED ? t("otherCategory") : c),
@@ -303,6 +308,8 @@ export function BusinessPublicPageContent({
 
   const showChrome = !embedded && !editable;
 
+  const showHeaderFavorites = !access.isLoading && access.canAddToFavorites;
+
   const editableBodyProps: BusinessEditablePageBodyProps | null =
     business && editable
       ? {
@@ -326,8 +333,10 @@ export function BusinessPublicPageContent({
       {showChrome ? (
         <BusinessPublicChrome
           showBack
-          favoritesCount={selectionCount}
-          onFavoritesClick={handleHeaderFavoritesClick}
+          favoritesCount={showHeaderFavorites ? selectionCount : undefined}
+          onFavoritesClick={
+            showHeaderFavorites ? handleHeaderFavoritesClick : undefined
+          }
           account={<BusinessPublicHeaderAccount />}
         />
       ) : null}

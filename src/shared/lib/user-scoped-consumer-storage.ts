@@ -53,8 +53,8 @@ function clearCookie(name: string): void {
   document.cookie = `${name}=; path=/; max-age=0; SameSite=Lax`;
 }
 
-/** Clears browser-mirrored consumer state before a newly signed-up user enters the shell. */
-export function clearBrowserConsumerSavedStateForUser(userId: string): void {
+/** Clears browser-mirrored consumer state when the session ends (sign-out or guest browse). */
+export function clearBrowserConsumerSavedStateOnSignOut(): void {
   if (typeof window === "undefined") return;
 
   for (const reset of browserConsumerSavedStateResetters) {
@@ -70,10 +70,9 @@ export function clearBrowserConsumerSavedStateForUser(userId: string): void {
     localStorage.removeItem(FAVORITE_CATALOG_ITEM_KEYS_COOKIE);
     localStorage.removeItem(FOLLOWED_BUSINESS_SLUGS_COOKIE);
     localStorage.removeItem(ACTIVE_REQUEST_ITEM_STORAGE_KEY);
-    const ownerValue = `${CONSUMER_STORAGE_OWNER_VERSION}:${userId}`;
-    localStorage.setItem(REQUEST_ITEMS_OWNER_STORAGE_KEY, ownerValue);
-    localStorage.setItem(FAVORITE_ITEMS_OWNER_STORAGE_KEY, ownerValue);
-    localStorage.setItem(FOLLOWED_SLUGS_OWNER_STORAGE_KEY, ownerValue);
+    localStorage.removeItem(REQUEST_ITEMS_OWNER_STORAGE_KEY);
+    localStorage.removeItem(FAVORITE_ITEMS_OWNER_STORAGE_KEY);
+    localStorage.removeItem(FOLLOWED_SLUGS_OWNER_STORAGE_KEY);
   } catch {
     // Ignore quota / private mode.
   }
@@ -81,6 +80,22 @@ export function clearBrowserConsumerSavedStateForUser(userId: string): void {
   clearCookie(REQUEST_CATALOG_ITEM_KEYS_COOKIE);
   clearCookie(FAVORITE_CATALOG_ITEM_KEYS_COOKIE);
   clearCookie(FOLLOWED_BUSINESS_SLUGS_COOKIE);
+}
+
+/** Clears browser-mirrored consumer state before a newly signed-up user enters the shell. */
+export function clearBrowserConsumerSavedStateForUser(userId: string): void {
+  if (typeof window === "undefined") return;
+
+  clearBrowserConsumerSavedStateOnSignOut();
+
+  try {
+    const ownerValue = `${CONSUMER_STORAGE_OWNER_VERSION}:${userId}`;
+    localStorage.setItem(REQUEST_ITEMS_OWNER_STORAGE_KEY, ownerValue);
+    localStorage.setItem(FAVORITE_ITEMS_OWNER_STORAGE_KEY, ownerValue);
+    localStorage.setItem(FOLLOWED_SLUGS_OWNER_STORAGE_KEY, ownerValue);
+  } catch {
+    // Ignore quota / private mode.
+  }
 }
 
 export function isNewUserConsumerStorageCleanupWindow(

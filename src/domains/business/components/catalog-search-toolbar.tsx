@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import { cn } from "@/shared/lib/utils";
+import { shellMobileHeaderInnerClassName } from "@/shared/components/shell-mobile-header";
 
 export type CatalogResultSort = "newest" | "highest" | "lowest";
 
@@ -203,7 +204,7 @@ export function CatalogSearchToolbar({
   if (isUnified) {
     return (
       <div
-        className="flex h-10 w-full min-w-0 flex-nowrap items-center gap-1 rounded-xl border border-border/60 bg-card px-1 shadow-xs"
+        className={shellMobileHeaderInnerClassName}
         role="search"
       >
         {leadingSlot ? <div className="shrink-0">{leadingSlot}</div> : null}
