@@ -11,12 +11,20 @@ import {
   getBusinessCategoryIcon,
   getBusinessCategoryIconClassName,
 } from "@/domains/business/business-category-icons";
+import type { CatalogResultSort } from "@/domains/business/components/catalog-search-toolbar";
+import {
+  CatalogBrowseKindToggle,
+  type CatalogToolbarBrowseKind,
+} from "@/domains/business/components/catalog-browse-kind-toggle";
 import { CatalogLocationFilter } from "@/domains/business/components/catalog-location-filter";
+import { CatalogPriceRangeInput } from "@/domains/business/components/catalog-price-range-input";
 import { useBusinessCategoryLabelResolver } from "@/domains/business/hooks/use-business-category-label";
 import { Button } from "@/shared/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import { MultiSearchableSelect } from "@/shared/components/ui/multi-searchable-select";
@@ -202,7 +210,7 @@ export function CatalogFilterFields({
   );
 }
 
-type CatalogFiltersMenuProps = CatalogFilterFieldsProps &
+type CatalogFiltersMenuProps = Partial<CatalogFilterFieldsProps> &
   Readonly<{
     open: boolean;
     onOpenChange: (open: boolean) => void;
@@ -210,6 +218,24 @@ type CatalogFiltersMenuProps = CatalogFilterFieldsProps &
     activeFilterCount: number;
     contentAlign?: "start" | "center" | "end";
     className?: string;
+    iconOnly?: boolean;
+    kind?: CatalogToolbarBrowseKind;
+    onKindChange?: (value: CatalogToolbarBrowseKind) => void;
+    browseKindLabels?: Record<CatalogToolbarBrowseKind, string>;
+    browseKindAriaLabel?: string;
+    kindOptions?: readonly CatalogToolbarBrowseKind[];
+    sort?: CatalogResultSort;
+    onSortChange?: (value: CatalogResultSort) => void;
+    sortAriaLabel?: string;
+    sortLabels?: Readonly<{
+      newest: string;
+      highest: string;
+      lowest: string;
+    }>;
+    priceRangeInput?: string;
+    onPriceRangeInputChange?: (value: string) => void;
+    priceRangeLabel?: string;
+    priceRangePlaceholder?: string;
   }>;
 
 /** Mobile filters: opens category/location controls in a dropdown menu. */
@@ -220,8 +246,38 @@ export function CatalogFiltersMenu({
   activeFilterCount,
   contentAlign = "start",
   className,
+  iconOnly = false,
+  kind,
+  onKindChange,
+  browseKindLabels,
+  browseKindAriaLabel,
+  kindOptions,
+  sort,
+  onSortChange,
+  sortAriaLabel,
+  sortLabels,
+  priceRangeInput,
+  onPriceRangeInputChange,
+  priceRangeLabel,
+  priceRangePlaceholder,
   ...fields
 }: CatalogFiltersMenuProps) {
+  const showKindToggle =
+    kind != null &&
+    onKindChange != null &&
+    browseKindLabels != null &&
+    browseKindAriaLabel != null;
+  const showSortMenu =
+    sort != null &&
+    onSortChange != null &&
+    sortAriaLabel != null &&
+    sortLabels != null;
+  const showPriceRange =
+    priceRangeLabel != null &&
+    priceRangePlaceholder != null &&
+    priceRangeInput != null &&
+    onPriceRangeInputChange != null;
+  const priceRangeInputId = useId();
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange} modal={false}>
       <DropdownMenuTrigger asChild>
@@ -230,16 +286,30 @@ export function CatalogFiltersMenu({
           variant="outline"
           size="sm"
           className={cn(
-            "h-9 shrink-0 gap-1.5 border-border bg-background shadow-xs max-[439px]:w-9 max-[439px]:px-0",
+            "relative shrink-0 gap-1.5 border-border bg-background shadow-xs",
+            iconOnly ? "size-8 px-0" : "h-9 max-[439px]:w-9 max-[439px]:px-0",
             className,
           )}
           aria-label={toggleLabel}
           aria-expanded={open}
         >
           <SlidersHorizontal className="size-4 shrink-0" aria-hidden />
-          <span className="max-[439px]:hidden">{toggleLabel}</span>
+          {iconOnly ? null : (
+            <span className="max-[439px]:hidden">{toggleLabel}</span>
+          )}
           {activeFilterCount > 0 ? (
-            <span className="rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold leading-none text-primary-foreground max-[439px]:absolute max-[439px]:-right-1 max-[439px]:-top-1 max-[439px]:size-5 max-[439px]:p-0">
+            <span
+              aria-hidden
+              className={cn(
+                "absolute right-0 top-0 flex size-4 min-w-4 -translate-y-1/2 translate-x-1/2 items-center justify-center rounded-full bg-primary text-[10px] font-semibold leading-none text-primary-foreground",
+                iconOnly ? "" : "hidden max-[439px]:flex",
+              )}
+            >
+              {activeFilterCount}
+            </span>
+          ) : null}
+          {activeFilterCount > 0 && !iconOnly ? (
+            <span className="rounded-full bg-primary px-1.5 py-0.5 text-xs font-semibold tabular-nums leading-none text-primary-foreground max-[439px]:hidden">
               {activeFilterCount}
             </span>
           ) : null}
@@ -254,7 +324,60 @@ export function CatalogFiltersMenu({
         onInteractOutside={preventMenuCloseOnFilterFloating}
         onFocusOutside={preventMenuCloseOnFilterFloating}
       >
-        <CatalogFilterFields {...fields} layout="menu" />
+        {showSortMenu ? (
+          <div className="space-y-2 border-b border-border/60 pb-3">
+            <p className="text-xs font-medium text-muted-foreground">
+              {sortAriaLabel}
+            </p>
+            <DropdownMenuRadioGroup
+              value={sort}
+              onValueChange={(value) => onSortChange(value as CatalogResultSort)}
+            >
+              <DropdownMenuRadioItem value="newest">
+                {sortLabels.newest}
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="highest">
+                {sortLabels.highest}
+              </DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="lowest">
+                {sortLabels.lowest}
+              </DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
+          </div>
+        ) : null}
+        {showKindToggle ? (
+          <div className="space-y-2 border-b border-border/60 pb-3">
+            <p className="text-xs font-medium text-muted-foreground">
+              {browseKindAriaLabel}
+            </p>
+            <CatalogBrowseKindToggle
+              value={kind}
+              onChange={onKindChange}
+              labels={browseKindLabels}
+              ariaLabel={browseKindAriaLabel}
+              kindOptions={kindOptions ?? ["businesses", "services", "products"]}
+              className="w-full"
+            />
+          </div>
+        ) : null}
+        {showPriceRange ? (
+          <div className="space-y-0">
+            <CatalogPriceRangeInput
+              id={priceRangeInputId}
+              variant="menu"
+              label={priceRangeLabel}
+              placeholder={priceRangePlaceholder}
+              value={priceRangeInput}
+              onChange={onPriceRangeInputChange}
+            />
+          </div>
+        ) : null}
+        {fields.categories != null && fields.locations != null ? (
+          <CatalogFilterFields
+            {...(fields as CatalogFilterFieldsProps)}
+            layout="menu"
+          />
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

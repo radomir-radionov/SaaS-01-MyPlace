@@ -60,6 +60,11 @@ import {
 import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
 import { useSearchParams } from "next/navigation";
 import { CatalogHeroGnawEdges } from "@/domains/marketing/components/catalog-hero-gnaw-edges";
+import {
+  useHomeMobileChromeMenu,
+  useHomeMobileToolbarSlot,
+} from "@/domains/marketing/components/home-mobile-chrome-context";
+import { AppLogo } from "@/shared/components/app-logo";
 import { normalizeCatalogCurrency } from "@/domains/business/lib/catalog-currencies";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 
@@ -705,15 +710,94 @@ export function HomeCatalogSearchContent() {
     highest: tBusiness("reviews.sortHighest"),
     lowest: tBusiness("reviews.sortLowest"),
   };
+  const homeMobileMenu = useHomeMobileChromeMenu();
+  const homeMobileToolbarSlot = useHomeMobileToolbarSlot();
+
+  const catalogToolbarProps = {
+    input,
+    onInputChange: setInput,
+    searchLabel: t("searchLabel"),
+    searchPlaceholder: t("searchPlaceholder"),
+    isLoading: toolbarLoading,
+    loadingLabel: t("loading"),
+    showCategoryLocation: true as const,
+    filterFields: {
+      category,
+      location,
+      onCategoryChange: setCategory,
+      onLocationChange: setLocation,
+      categories: facets?.categories ?? [],
+      locations: facets?.locations ?? [],
+      popularLocations: facets?.popularLocations ?? [],
+      facetsLoading,
+      categoryLabel: t("filters.categoryLabel"),
+      categoryAllLabel: t("filters.categoryAll"),
+      categoryEmptyLabel: t("filters.categoryEmpty"),
+      categoryOtherLabel: t("filters.categoryOther"),
+      categoryNotListedLabel: t("filters.categoryNotListed"),
+      locationLabel: t("filters.locationLabel"),
+      locationAllLabel: t("filters.locationAll"),
+      useCurrentLocationLabel: t("filters.locationUseCurrent"),
+      geolocationDeniedMessage: t("filters.locationGeolocationDenied"),
+      geolocationFailedMessage: t("filters.locationGeolocationFailed"),
+      reverseGeocodeFailedMessage: t("filters.locationReverseGeocodeFailed"),
+      pickOnMapLabel: t("filters.locationPickOnMap"),
+      mapDialogTitle: t("filters.locationMapDialogTitle"),
+      mapDialogHint: t("filters.locationMapDialogHint"),
+      mapDialogWarning: t("filters.locationMapDialogWarning"),
+      mapBusinesses: businessesForLocationMap,
+    },
+    filtersToggleLabel: t("filters.toggle"),
+    clearAllLabel: t("filters.clearAll"),
+    clearShortLabel: t("filters.clearShort"),
+    onClearAll: resetCatalogSearch,
+    hasActiveSearchOrFilters,
+    showKindToggle: true as const,
+    kind,
+    sort,
+    onSortChange: setSort,
+    onKindChange: setKind,
+    browseKindLabels,
+    browseKindAriaLabel: t("filters.typeLabel"),
+    sortAriaLabel: tBusiness("reviews.sortLabel"),
+    sortLabels,
+  };
+
+  const mobileHomeToolbar = useMemo(
+    () => (
+      <CatalogSearchToolbar
+        {...catalogToolbarProps}
+        inputId="catalog-search-mobile"
+        variant="unified"
+        embedKindInFilters
+        embedSortInFilters
+        leadingSlot={
+          <AppLogo
+            showLabel={false}
+            className="shrink-0"
+            iconWrapperClassName="flex size-8 items-center justify-center"
+          />
+        }
+        trailingSlot={homeMobileMenu}
+      />
+    ),
+    [catalogToolbarProps, homeMobileMenu],
+  );
+
+  useEffect(() => {
+    if (!homeMobileToolbarSlot) return;
+    homeMobileToolbarSlot.setToolbar(mobileHomeToolbar);
+    return () => homeMobileToolbarSlot.setToolbar(null);
+  }, [homeMobileToolbarSlot, mobileHomeToolbar]);
 
   return (
     <div className="mx-auto w-full max-w-none">
-      <div className="relative -mx-3 -mt-3 mb-2 w-[calc(100%+1.5rem)] md:-mx-5 md:-mt-4 md:w-[calc(100%+2.5rem)]">
+      <div className="relative -mx-3 mb-2 hidden w-[calc(100%+1.5rem)] sm:-mt-3 sm:block md:-mx-5 md:w-[calc(100%+2.5rem)]">
         <div className="relative overflow-hidden border-b border-white/15">
           <CatalogHeroGnawEdges />
 
-          <div className="relative z-[2] px-5 py-8 text-center min-[375px]:px-7 sm:px-14 sm:py-12 md:px-20 md:py-14">
-            <h1 className="text-balance font-heading text-2xl font-bold leading-tight tracking-tight text-white sm:text-3xl md:text-4xl">
+          <div className="relative z-[2] px-5 py-5 text-center min-[375px]:px-7 sm:px-14 sm:py-12 md:px-20 md:py-14">
+            <h1 className="text-balance font-heading text-xl font-bold leading-tight tracking-tight text-white min-[375px]:text-2xl sm:text-3xl md:text-4xl">
               {t("titleBefore")}{" "}
               <span className="font-extrabold text-white">
                 {t("titleHighlight")}
@@ -723,13 +807,13 @@ export function HomeCatalogSearchContent() {
               ) : null}
             </h1>
 
-            <p className="mx-auto mt-3 max-w-2xl text-sm leading-relaxed text-white/80 min-[375px]:text-base md:mt-4 md:text-lg">
+            <p className="mx-auto mt-3 hidden max-w-2xl text-sm leading-relaxed text-white/80 min-[375px]:text-base sm:block md:mt-4 md:text-lg">
               {t("subtitle")}
             </p>
 
             {facetsLoading || (facets?.exploreCities.length ?? 0) > 0 ? (
               <div
-                className="mx-auto mt-5 max-w-2xl"
+                className="mx-auto mt-5 hidden max-w-2xl sm:block"
                 aria-busy={facetsLoading}
               >
                 <p className="text-xs font-medium uppercase tracking-wide text-white/60">
@@ -765,61 +849,13 @@ export function HomeCatalogSearchContent() {
       </div>
 
       <div
-        className="sticky top-16 z-20 isolate -mx-3 mb-2 w-[calc(100%+1.5rem)] border-b border-border/60 bg-background/90 px-3 pb-2 pt-2 backdrop-blur-sm supports-[backdrop-filter]:bg-background/75 md:-mx-5 md:w-[calc(100%+2.5rem)] md:px-5 lg:top-0"
+        className="sticky top-0 z-20 isolate -mx-3 mb-2 hidden w-[calc(100%+1.5rem)] border-b border-border/60 bg-background/90 px-3 pb-2 pt-2 backdrop-blur-sm supports-[backdrop-filter]:bg-background/75 md:-mx-5 md:w-[calc(100%+2.5rem)] md:px-5 lg:block"
         role="search"
         aria-label={t("searchLabel")}
       >
         <CatalogSearchToolbar
+          {...catalogToolbarProps}
           inputId="catalog-search"
-          input={input}
-          onInputChange={setInput}
-          searchLabel={t("searchLabel")}
-          searchPlaceholder={t("searchPlaceholder")}
-          isLoading={toolbarLoading}
-          loadingLabel={t("loading")}
-          showCategoryLocation
-          filterFields={{
-            category,
-            location,
-            onCategoryChange: setCategory,
-            onLocationChange: setLocation,
-            categories: facets?.categories ?? [],
-            locations: facets?.locations ?? [],
-            popularLocations: facets?.popularLocations ?? [],
-            facetsLoading,
-            categoryLabel: t("filters.categoryLabel"),
-            categoryAllLabel: t("filters.categoryAll"),
-            categoryEmptyLabel: t("filters.categoryEmpty"),
-            categoryOtherLabel: t("filters.categoryOther"),
-            categoryNotListedLabel: t("filters.categoryNotListed"),
-            locationLabel: t("filters.locationLabel"),
-            locationAllLabel: t("filters.locationAll"),
-            useCurrentLocationLabel: t("filters.locationUseCurrent"),
-            geolocationDeniedMessage: t("filters.locationGeolocationDenied"),
-            geolocationFailedMessage: t("filters.locationGeolocationFailed"),
-            reverseGeocodeFailedMessage: t(
-              "filters.locationReverseGeocodeFailed",
-            ),
-            pickOnMapLabel: t("filters.locationPickOnMap"),
-            mapDialogTitle: t("filters.locationMapDialogTitle"),
-            mapDialogHint: t("filters.locationMapDialogHint"),
-            mapDialogWarning: t("filters.locationMapDialogWarning"),
-            mapBusinesses: businessesForLocationMap,
-          }}
-          filtersToggleLabel={t("filters.toggle")}
-          clearAllLabel={t("filters.clearAll")}
-          clearShortLabel={t("filters.clearShort")}
-          onClearAll={resetCatalogSearch}
-          hasActiveSearchOrFilters={hasActiveSearchOrFilters}
-          showKindToggle
-          kind={kind}
-          sort={sort}
-          onSortChange={setSort}
-          onKindChange={setKind}
-          browseKindLabels={browseKindLabels}
-          browseKindAriaLabel={t("filters.typeLabel")}
-          sortAriaLabel={tBusiness("reviews.sortLabel")}
-          sortLabels={sortLabels}
         />
       </div>
 

@@ -58,9 +58,13 @@ export function useResolvedFollowedBusinesses(
   );
 
   const isLoading = items.some((i) => i.isLoading);
+  const staleSlugs = useMemo(
+    () => items.filter((item) => item.isNotFound).map((item) => item.slug),
+    [items],
+  );
   const businesses = items
     .map((i) => i.business)
     .filter((b): b is BusinessPublic => b != null);
 
-  return { items, businesses, isLoading };
+  return { items, businesses, isLoading, staleSlugs };
 }

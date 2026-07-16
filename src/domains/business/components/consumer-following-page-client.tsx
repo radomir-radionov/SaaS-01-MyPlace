@@ -23,6 +23,11 @@ import {
 import { CatalogResultGridSkeleton } from "@/domains/business/components/catalog-search-card-skeleton";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
+import { AppLogo } from "@/shared/components/app-logo";
+import {
+  useCatalogMobileToolbarSlot,
+  useHomeMobileChromeMenu,
+} from "@/domains/marketing/components/home-mobile-chrome-context";
 import {
   CATALOG_LCP_FETCH_PRIORITY_INDEX,
   CATALOG_SEARCH_BUSINESS_GRID_CLASS,
@@ -112,11 +117,11 @@ export function ConsumerFollowingPageClient({
     [hasHydrated, initialFollowedSlugs, storedFollowedSlugs],
   );
   const canResolveFollows = access.canFollowBusiness;
-  const { items, isLoading } = useResolvedFollowedBusinesses(
+  const { items, isLoading, staleSlugs } = useResolvedFollowedBusinesses(
     canResolveFollows ? followedSlugs : [],
     initialBusinessesBySlug,
   );
-  usePruneStaleFollows(followedSlugs, canResolveFollows);
+  usePruneStaleFollows(followedSlugs, canResolveFollows, items);
 
   useEffect(() => {
     if (!hasHydrated) return;
@@ -179,29 +184,67 @@ export function ConsumerFollowingPageClient({
   const hasActiveSearchOrFilters =
     searchQuery.trim().length > 0 || sort !== "newest";
 
-  const sortLabels = {
-    newest: tBusiness("reviews.sortNewest"),
-    highest: tBusiness("reviews.sortHighest"),
-    lowest: tBusiness("reviews.sortLowest"),
-  };
+  const homeMobileMenu = useHomeMobileChromeMenu();
+
+  const catalogToolbarProps = useMemo(() => {
+    const labels = {
+      newest: tBusiness("reviews.sortNewest"),
+      highest: tBusiness("reviews.sortHighest"),
+      lowest: tBusiness("reviews.sortLowest"),
+    };
+
+    return {
+      input: searchQuery,
+      onInputChange: setSearchQuery,
+      searchLabel: t("searchLabel"),
+      searchPlaceholder: t("searchPlaceholder"),
+      sort,
+      onSortChange: setSort,
+      sortAriaLabel: tBusiness("reviews.sortLabel"),
+      sortLabels: labels,
+      onClearAll: clearFilters,
+      clearAllLabel: t("clearFiltersAll"),
+      clearShortLabel: t("clearFilters"),
+      hasActiveSearchOrFilters,
+      showKindToggle: false as const,
+    };
+  }, [
+    clearFilters,
+    hasActiveSearchOrFilters,
+    searchQuery,
+    sort,
+    t,
+    tBusiness,
+  ]);
+
+  const mobileToolbar = useMemo(
+    () => (
+      <CatalogSearchToolbar
+        {...catalogToolbarProps}
+        inputId="following-search-mobile"
+        variant="unified"
+        leadingSlot={
+          <AppLogo
+            showLabel={false}
+            className="shrink-0"
+            iconWrapperClassName="flex size-8 items-center justify-center"
+          />
+        }
+        trailingSlot={homeMobileMenu}
+      />
+    ),
+    [catalogToolbarProps, homeMobileMenu],
+  );
+
+  useCatalogMobileToolbarSlot(mobileToolbar);
 
   const filtersPanel = (
-    <CatalogSearchToolbar
-      inputId="following-search"
-      input={searchQuery}
-      onInputChange={setSearchQuery}
-      searchLabel={t("searchLabel")}
-      searchPlaceholder={t("searchPlaceholder")}
-      sort={sort}
-      onSortChange={setSort}
-      sortAriaLabel={tBusiness("reviews.sortLabel")}
-      sortLabels={sortLabels}
-      onClearAll={clearFilters}
-      clearAllLabel={t("clearFiltersAll")}
-      clearShortLabel={t("clearFilters")}
-      hasActiveSearchOrFilters={hasActiveSearchOrFilters}
-      showKindToggle={false}
-    />
+    <div className="hidden lg:block">
+      <CatalogSearchToolbar
+        {...catalogToolbarProps}
+        inputId="following-search"
+      />
+    </div>
   );
 
   const filteredItems = useMemo(() => {
@@ -281,7 +324,7 @@ export function ConsumerFollowingPageClient({
   }
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-4 lg:space-y-6">
       {followedSlugs.length === 0 ? (
         <ConsumerSavedEmptyPage>
           <ConsumerSavedEmptyState
@@ -295,6 +338,13 @@ export function ConsumerFollowingPageClient({
           />
         </ConsumerSavedEmptyPage>
       ) : showResolveSkeleton ? (
+        <>
+          {filtersPanel}
+          <CatalogResultGridSkeleton kind="businesses" count={6} />
+        </>
+      ) : followedSlugs.length > 0 &&
+        staleSlugs.length > 0 &&
+        !isLoading ? (
         <>
           {filtersPanel}
           <CatalogResultGridSkeleton kind="businesses" count={6} />

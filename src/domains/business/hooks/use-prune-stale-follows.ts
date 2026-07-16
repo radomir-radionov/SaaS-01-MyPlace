@@ -2,17 +2,26 @@
 
 import { useEffect, useRef } from "react";
 import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
-import { useResolvedFollowedBusinesses } from "@/domains/business/hooks/use-resolved-followed-businesses";
+import {
+  useResolvedFollowedBusinesses,
+  type ResolvedFollowedBusiness,
+} from "@/domains/business/hooks/use-resolved-followed-businesses";
 
 /** Drops followed slugs that no longer exist so sidebar counts match the list. */
 export function usePruneStaleFollows(
   slugs: readonly string[],
   enabled: boolean,
+  resolvedItems?: readonly ResolvedFollowedBusiness[],
 ): void {
   const { removeFollows } = useBusinessFollows();
-  const { items, isLoading } = useResolvedFollowedBusinesses(
-    enabled ? slugs : [],
+  const resolved = useResolvedFollowedBusinesses(
+    enabled && resolvedItems == null ? slugs : [],
   );
+  const items = resolvedItems ?? resolved.items;
+  const isLoading =
+    resolvedItems != null
+      ? resolvedItems.some((item) => item.isLoading)
+      : resolved.isLoading;
   const prunedKeyRef = useRef("");
 
   useEffect(() => {

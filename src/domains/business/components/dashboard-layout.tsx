@@ -31,6 +31,7 @@ import {
 } from "@/domains/business/components/dashboard-sidebar-hover-label";
 import { DashboardWorkspaceProvider } from "@/domains/business/components/dashboard-workspace-context";
 import { SiteLegalFooter } from "@/domains/marketing/components/site-legal-footer";
+import { HomeMobileChromeProvider } from "@/domains/marketing/components/home-mobile-chrome-context";
 import { AppLogo } from "@/shared/components/app-logo";
 import { isProtectedPath } from "@/shared/i18n/auth-paths";
 import { useHasHydrated } from "@/shared/lib/use-has-hydrated";
@@ -132,6 +133,10 @@ function isPageEditorWorkspace(pathname: string): boolean {
 
 function isRequestsWorkspace(pathname: string): boolean {
   return pathname === "/requests";
+}
+
+function isConsumerBrowsePath(pathname: string): boolean {
+  return pathname === "/following" || pathname === "/favorites";
 }
 
 function isFullHeightWorkspace(pathname: string): boolean {
@@ -440,6 +445,9 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const showRequestsNav = canAddToRequest(user);
   const canPollUnreadMessages = canAccessMessages(user);
   const onHomePage = pathname === "/";
+  const onRequestsPage = isRequestsWorkspace(pathname);
+  const useUnifiedMobileChrome =
+    onHomePage || onRequestsPage || isConsumerBrowsePath(pathname);
   const [messagesPollReady, setMessagesPollReady] = useState(!onHomePage);
   useEffect(() => {
     if (!onHomePage) {
@@ -450,7 +458,6 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     const timeoutId = window.setTimeout(() => setMessagesPollReady(true), 3_000);
     return () => window.clearTimeout(timeoutId);
   }, [onHomePage]);
-  const onRequestsPage = isRequestsWorkspace(pathname);
   const { data: conversationThreads } = useConversations(
     canPollUnreadMessages && messagesPollReady,
     {
@@ -646,6 +653,52 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     </Button>
   );
 
+  const mobileNavSheet = hasHydrated ? (
+    <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+      <SheetTrigger asChild>{mobileMenuButton}</SheetTrigger>
+      <SheetContent
+        className="w-[min(calc(100vw-1.5rem),20rem)] sm:w-[24rem]"
+        aria-label={t("layout.menuSheetLabel")}
+      >
+        <div className="mt-8 flex flex-col gap-2">
+          {navSections.map((section) => (
+            <DashboardNavSectionBlock
+              key={section.id}
+              section={section}
+              pathname={pathname}
+              onNavigate={closeMobileNav}
+            />
+          ))}
+          <DashboardSidebarAuth
+            className="mt-2"
+            onAfterSignOut={closeMobileNav}
+            onNavigate={closeMobileNav}
+          />
+        </div>
+      </SheetContent>
+    </Sheet>
+  ) : (
+    mobileMenuButton
+  );
+
+  const pageContent = (
+    <>
+      <AccountBannedBanner />
+      {children}
+    </>
+  );
+
+  const mainContentPadding = cn(
+    "mx-auto w-full max-w-none",
+    isPageEditorWorkspace(pathname)
+      ? "flex min-h-0 flex-1 flex-col px-3 pb-4 pt-0 sm:px-4 md:px-5 md:pb-6 md:pt-0 lg:px-6"
+      : isRequestsWorkspace(pathname)
+        ? "flex min-h-0 flex-1 flex-col p-0"
+        : onHomePage || isConsumerBrowsePath(pathname)
+          ? "flex-1 px-3 pb-4 pt-0 sm:px-4 sm:pt-4 md:px-5 md:py-6 lg:px-6"
+          : "flex-1 px-3 py-4 sm:px-4 md:px-5 md:py-6 lg:px-6",
+  );
+
   return (
     <div className="flex min-h-screen w-full bg-muted/30">
       <aside
@@ -723,56 +776,26 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
             : "flex min-h-screen flex-col",
         )}
       >
-        <div
-          className={cn(
-            "sticky top-0 z-30 flex h-16 items-center justify-between gap-2 bg-card px-3 lg:hidden",
-            !isRequestsWorkspace(pathname) && "border-b border-border",
-          )}
-        >
-          <AppLogo labelClassName="hidden sm:block" />
-          <div className="flex shrink-0 items-center gap-1">
-            {hasHydrated ? (
-              <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-                <SheetTrigger asChild>{mobileMenuButton}</SheetTrigger>
-                <SheetContent
-                  className="w-[min(calc(100vw-1.5rem),20rem)] sm:w-[24rem]"
-                  aria-label={t("layout.menuSheetLabel")}
-                >
-                  <div className="mt-8 flex flex-col gap-2">
-                    {navSections.map((section) => (
-                      <DashboardNavSectionBlock
-                        key={section.id}
-                        section={section}
-                        pathname={pathname}
-                        onNavigate={closeMobileNav}
-                      />
-                    ))}
-                    <DashboardSidebarAuth
-                      className="mt-2"
-                      onAfterSignOut={closeMobileNav}
-                      onNavigate={closeMobileNav}
-                    />
-                  </div>
-                </SheetContent>
-              </Sheet>
-            ) : (
-              mobileMenuButton
+        {!useUnifiedMobileChrome ? (
+          <div
+            className={cn(
+              "sticky top-0 z-30 flex h-16 items-center justify-between gap-2 bg-card px-3 lg:hidden",
+              !isRequestsWorkspace(pathname) && "border-b border-border",
             )}
+          >
+            <AppLogo labelClassName="hidden sm:block" />
+            <div className="flex shrink-0 items-center gap-1">
+              {mobileNavSheet}
+            </div>
           </div>
-        </div>
-        <div
-          className={cn(
-            "mx-auto w-full max-w-none",
-            isPageEditorWorkspace(pathname)
-              ? "flex min-h-0 flex-1 flex-col px-3 pb-4 pt-0 sm:px-4 md:px-5 md:pb-6 md:pt-0 lg:px-6"
-              : isRequestsWorkspace(pathname)
-                ? "flex min-h-0 flex-1 flex-col p-0"
-                : "flex-1 px-3 py-4 sm:px-4 md:px-5 md:py-6 lg:px-6",
-          )}
-        >
-          <AccountBannedBanner />
-          {children}
-        </div>
+        ) : null}
+        {useUnifiedMobileChrome ? (
+          <HomeMobileChromeProvider menuSlot={mobileNavSheet}>
+            <div className={mainContentPadding}>{pageContent}</div>
+          </HomeMobileChromeProvider>
+        ) : (
+          <div className={mainContentPadding}>{pageContent}</div>
+        )}
         {!isFullHeightWorkspace(pathname) ? (
           <SiteLegalFooter compact className="mt-auto shrink-0" />
         ) : null}

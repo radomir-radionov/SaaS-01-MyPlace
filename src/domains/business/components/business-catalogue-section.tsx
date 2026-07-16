@@ -453,10 +453,10 @@ export function BusinessCatalogueSection({
 
   return (
     <>
-      <section id="catalogue" className="mb-6 border-b border-brand-border pb-6">
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-            <div className="min-w-0 space-y-1">
+      <section id="catalogue" className="mb-4 border-b border-brand-border pb-4 sm:mb-6 sm:pb-6">
+        <div className="flex flex-col gap-2 sm:gap-4">
+          <div className="hidden min-w-0 sm:flex sm:flex-row sm:items-start sm:justify-between sm:gap-4">
+            <div className="space-y-1">
               <h2 className="font-mono text-xs font-black uppercase tracking-[0.12em] text-brand-text">
                 {t("catalogue.title")}
               </h2>
@@ -477,50 +477,85 @@ export function BusinessCatalogueSection({
             />
           </div>
 
-          {editable ? (
-            <CatalogueEditActions
-              manageCategoriesLabel={manageCategoriesLabel}
-              addLabel={addLabel}
-              onManageCategories={onManageCategories}
-              onAddActive={handleAddActive}
-              activeTab={activeTab}
-            />
-          ) : null}
-        </div>
+          <div className="flex flex-col gap-2 rounded-xl border border-border/50 bg-muted/25 p-2 sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0">
+            <h2 className="sr-only">{t("catalogue.title")}</h2>
 
-        {categoryOptions.length > 0 && effectiveCategory != null ? (
-          <div className="mt-5 flex flex-wrap items-center gap-2">
             <SegmentedControl
-              value={effectiveCategory}
-              onChange={selectCategory}
-              options={categoryOptions.map((category) => ({
-                value: category,
-                label: formatCategory(category),
-                ariaLabel: t("catalogue.selectCategory", {
-                  category: formatCategory(category),
-                }),
-              }))}
-              ariaLabel={t("catalogue.categoryFilter")}
-              className="w-fit max-w-full"
+              value={activeTab}
+              onChange={selectTab}
+              options={[
+                { value: "services" as const, label: t("catalogue.tabs.services") },
+                { value: "shop" as const, label: t("catalogue.tabs.products") },
+              ]}
+              ariaLabel={t("catalogue.title")}
+              className="w-full sm:hidden"
               compact
               size="sm"
-              scrollable
+              stretch
             />
-            {showDeleteAllInCategory ? (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="h-8 shrink-0 gap-1.5 border-destructive/30 px-3 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                onClick={handleDeleteAllItemsInCategory}
-                aria-label={deleteAllItemsInCategoryLabel}
-              >
-                <Trash2 className="size-3.5" aria-hidden />
-                <span>{deleteAllItemsInCategoryLabel}</span>
-              </Button>
+
+            {categoryOptions.length > 0 && effectiveCategory != null ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <SegmentedControl
+                  value={effectiveCategory}
+                  onChange={selectCategory}
+                  options={categoryOptions.map((category) => ({
+                    value: category,
+                    label: formatCategory(category),
+                    ariaLabel: t("catalogue.selectCategory", {
+                      category: formatCategory(category),
+                    }),
+                  }))}
+                  ariaLabel={t("catalogue.categoryFilter")}
+                  className="min-w-0 flex-1 sm:hidden"
+                  compact
+                  size="sm"
+                  variant="chips"
+                  scrollable
+                />
+                <SegmentedControl
+                  value={effectiveCategory}
+                  onChange={selectCategory}
+                  options={categoryOptions.map((category) => ({
+                    value: category,
+                    label: formatCategory(category),
+                    ariaLabel: t("catalogue.selectCategory", {
+                      category: formatCategory(category),
+                    }),
+                  }))}
+                  ariaLabel={t("catalogue.categoryFilter")}
+                  className="hidden w-fit max-w-full sm:flex"
+                  compact
+                  size="sm"
+                  scrollable
+                />
+                {showDeleteAllInCategory ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-8 shrink-0 gap-1.5 border-destructive/30 px-3 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    onClick={handleDeleteAllItemsInCategory}
+                    aria-label={deleteAllItemsInCategoryLabel}
+                  >
+                    <Trash2 className="size-3.5" aria-hidden />
+                    <span className="max-sm:sr-only">{deleteAllItemsInCategoryLabel}</span>
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+
+            {editable ? (
+              <CatalogueEditActions
+                manageCategoriesLabel={manageCategoriesLabel}
+                addLabel={addLabel}
+                onManageCategories={onManageCategories}
+                onAddActive={handleAddActive}
+                activeTab={activeTab}
+              />
             ) : null}
           </div>
-        ) : null}
+        </div>
       </section>
 
       <div className="space-y-3">

@@ -37,6 +37,11 @@ import {
 } from "@/domains/business/lib/catalog-price-filter";
 import { SegmentedControl } from "@/shared/components/segmented-control";
 import { Button } from "@/shared/components/ui/button";
+import { AppLogo } from "@/shared/components/app-logo";
+import {
+  useCatalogMobileToolbarSlot,
+  useHomeMobileChromeMenu,
+} from "@/domains/marketing/components/home-mobile-chrome-context";
 import { DataLoadError } from "@/shared/components/data-load-error";
 import {
   CATALOG_LCP_FETCH_PRIORITY_INDEX,
@@ -301,15 +306,19 @@ export function ConsumerFavoritesPageClient({
   const router = useRouter();
   const access = useConsumerAccess();
   const hasHydrated = useHasHydrated();
-  const clientFavorites = useClientFavorites();
+  const {
+    itemKeys: clientFavoriteItemKeys,
+    removeFavoriteKeys,
+    ...clientFavorites
+  } = useClientFavorites();
   const clientRequests = useClientRequests();
   const tRetry = useTranslations("errorPage");
   // After hydration, client store is authoritative — including empty.
   const itemKeys = useMemo(
-    () => (hasHydrated ? clientFavorites.itemKeys : [...initialItemKeys]),
-    [clientFavorites.itemKeys, hasHydrated, initialItemKeys],
+    () => (hasHydrated ? clientFavoriteItemKeys : [...initialItemKeys]),
+    [clientFavoriteItemKeys, hasHydrated, initialItemKeys],
   );
-  const { entries, isLoading, isError, refetch, businessesById } =
+  const { entries, missingKeys, isLoading, isError, refetch, businessesById } =
     useResolvedCatalogItemKeys(
       access.canAddToFavorites ? itemKeys : [],
       initialPayloadsByBusinessId,
@@ -317,15 +326,20 @@ export function ConsumerFavoritesPageClient({
 
   useEffect(() => {
     if (!hasHydrated) return;
-    if (!setsEqualStrings(clientFavorites.itemKeys, initialItemKeys)) {
+    if (!setsEqualStrings(clientFavoriteItemKeys, initialItemKeys)) {
       router.refresh();
     }
   }, [
-    clientFavorites.itemKeys,
+    clientFavoriteItemKeys,
     hasHydrated,
     initialItemKeys,
     router,
   ]);
+
+  useEffect(() => {
+    if (isLoading || isError || missingKeys.length === 0) return;
+    removeFavoriteKeys(missingKeys);
+  }, [isError, isLoading, missingKeys, removeFavoriteKeys]);
 
   const [searchQuery, setSearchQuery] = useState(
     () => getInitialFavoritesSearchState().searchQuery,
@@ -450,55 +464,125 @@ export function ConsumerFavoritesPageClient({
     sort !== "newest" ||
     kind !== "services";
 
-  const sortLabels = {
-    newest: tBusiness("reviews.sortNewest"),
-    highest: tBusiness("reviews.sortHighest"),
-    lowest: tBusiness("reviews.sortLowest"),
-  };
+  const homeMobileMenu = useHomeMobileChromeMenu();
+
+  const browseKindLabels = useMemo(
+    () => ({
+      businesses: tHome("filters.typePages"),
+      services: favoriteKindLabels.services,
+      products: favoriteKindLabels.products,
+    }),
+    [favoriteKindLabels.products, favoriteKindLabels.services, tHome],
+  );
+
+  const catalogToolbarProps = useMemo(() => {
+    const labels = {
+      newest: tBusiness("reviews.sortNewest"),
+      highest: tBusiness("reviews.sortHighest"),
+      lowest: tBusiness("reviews.sortLowest"),
+    };
+
+    return {
+      input: searchQuery,
+      onInputChange: setSearchQuery,
+      searchLabel: t("searchLabel"),
+      searchPlaceholder: t("searchPlaceholder"),
+      sort,
+      onSortChange: setSort,
+      sortAriaLabel: tBusiness("reviews.sortLabel"),
+      sortLabels: labels,
+      onClearAll: clearFilters,
+      clearAllLabel: t("clearFiltersAll"),
+      clearShortLabel: t("clearFilters"),
+      hasActiveSearchOrFilters,
+      kind,
+      onKindChange: (value: "businesses" | "services" | "products") => {
+        if (value === "services" || value === "products") {
+          setKind(value);
+        }
+      },
+      kindOptions: ["services", "products"] as const,
+      browseKindLabels,
+      browseKindAriaLabel: tHome("filters.typeLabel"),
+      filtersToggleLabel: tHome("filters.toggle"),
+      priceRangeInput,
+      onPriceRangeInputChange: setPriceRangeInput,
+      priceRangeLabel: t("priceRangeLabel"),
+      priceRangePlaceholder: t("priceRangePlaceholder"),
+    };
+  }, [
+    browseKindLabels,
+    clearFilters,
+    hasActiveSearchOrFilters,
+    kind,
+    priceRangeInput,
+    searchQuery,
+    sort,
+    t,
+    tBusiness,
+    tHome,
+  ]);
+
+  const mobileToolbar = useMemo(
+    () => (
+      <CatalogSearchToolbar
+        {...catalogToolbarProps}
+        inputId="favorites-search-mobile"
+        variant="unified"
+        mobileFiltersMenu
+        embedKindInFilters
+        embedSortInFilters
+        embedPriceInFilters
+        kindFilterDefault="services"
+        leadingSlot={
+          <AppLogo
+            showLabel={false}
+            className="shrink-0"
+            iconWrapperClassName="flex size-8 items-center justify-center"
+          />
+        }
+        trailingSlot={homeMobileMenu}
+      />
+    ),
+    [catalogToolbarProps, homeMobileMenu],
+  );
+
+  useCatalogMobileToolbarSlot(mobileToolbar);
 
   const filtersPanel = (
-    <CatalogSearchToolbar
-      inputId="favorites-search"
-      input={searchQuery}
-      onInputChange={setSearchQuery}
-      searchLabel={t("searchLabel")}
-      searchPlaceholder={t("searchPlaceholder")}
-      sort={sort}
-      onSortChange={setSort}
-      sortAriaLabel={tBusiness("reviews.sortLabel")}
-      sortLabels={sortLabels}
-      onClearAll={clearFilters}
-      clearAllLabel={t("clearFiltersAll")}
-      clearShortLabel={t("clearFilters")}
-      hasActiveSearchOrFilters={hasActiveSearchOrFilters}
-      secondaryRow={
-        <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-2">
-          <SegmentedControl
-            value={kind}
-            onChange={(value) => {
-              if (value === "services" || value === "products") {
-                setKind(value);
-              }
-            }}
-            options={FAVORITE_KIND_OPTIONS.map((option) => ({
-              value: option,
-              label: favoriteKindLabels[option],
-            }))}
-            ariaLabel={tHome("filters.typeLabel")}
-            size="md"
-            className="w-fit max-w-full"
-          />
-          <CatalogPriceRangeInput
-            id="favorites-price-range"
-            label={t("priceRangeLabel")}
-            placeholder={t("priceRangePlaceholder")}
-            value={priceRangeInput}
-            onChange={setPriceRangeInput}
-            className="w-full sm:w-[9.5rem] sm:shrink-0"
-          />
-        </div>
-      }
-    />
+    <div className="hidden lg:block">
+      <CatalogSearchToolbar
+        {...catalogToolbarProps}
+        inputId="favorites-search"
+        secondaryRow={
+          <div className="flex min-w-0 flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-2">
+            <SegmentedControl
+              value={kind}
+              onChange={(value) => {
+                if (value === "services" || value === "products") {
+                  setKind(value);
+                }
+              }}
+              options={FAVORITE_KIND_OPTIONS.map((option) => ({
+                value: option,
+                label: favoriteKindLabels[option],
+              }))}
+              ariaLabel={tHome("filters.typeLabel")}
+              size="md"
+              className="w-fit max-w-full"
+            />
+            <CatalogPriceRangeInput
+              id="favorites-price-range"
+              label={t("priceRangeLabel")}
+              placeholder={t("priceRangePlaceholder")}
+              value={priceRangeInput}
+              onChange={setPriceRangeInput}
+              className="w-full sm:w-[9.5rem] sm:shrink-0"
+            />
+          </div>
+        }
+      />
+    </div>
   );
 
   const filteredEntries = useMemo(() => {
@@ -607,7 +691,7 @@ export function ConsumerFavoritesPageClient({
   }
 
   return (
-    <div className="w-full space-y-6">
+    <div className="w-full space-y-4 lg:space-y-6">
       {itemKeys.length === 0 ? (
         <ConsumerSavedEmptyPage>
           <ConsumerSavedEmptyState
@@ -633,7 +717,9 @@ export function ConsumerFavoritesPageClient({
             onRetry={refetch}
           />
         </ConsumerSavedEmptyPage>
-      ) : entries.length === 0 ? (
+      ) : entries.length === 0 && missingKeys.length > 0 && !isLoading ? (
+        <CatalogResultGridSkeleton kind={kind} count={Math.min(itemKeys.length, 8)} />
+      ) : entries.length === 0 && missingKeys.length === 0 ? (
         <ConsumerSavedEmptyPage>
           <ConsumerSavedEmptyState
             title={t("emptyTitle")}

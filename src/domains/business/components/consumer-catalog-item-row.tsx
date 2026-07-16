@@ -47,6 +47,7 @@ export type ConsumerCatalogItemRowProps = Readonly<{
   priority?: boolean;
   fetchPriority?: "high" | "low" | "auto";
   className?: string;
+  density?: "default" | "compact";
 }>;
 
 export function ConsumerCatalogItemRow({
@@ -63,9 +64,11 @@ export function ConsumerCatalogItemRow({
   priority = false,
   fetchPriority,
   className,
+  density = "default",
 }: ConsumerCatalogItemRowProps) {
   const t = useTranslations("dashboard.consumer");
   const tBusiness = useTranslations("business");
+  const isCompact = density === "compact";
   const { data: business } = useBusinessById(entry.item.businessId);
   const { data: reviewStats } = useBusinessReviews(entry.item.businessId, {
     sort: "newest",
@@ -99,7 +102,12 @@ export function ConsumerCatalogItemRow({
   const businessHref = business ? `/business/${business.slug}` : null;
   const rowContent = (
     <>
-      <div className="relative h-full min-h-20 w-20 shrink-0 self-stretch overflow-hidden rounded-lg bg-neutral-100">
+      <div
+        className={cn(
+          "relative shrink-0 self-stretch overflow-hidden rounded-lg bg-neutral-100",
+          isCompact ? "h-12 w-12" : "h-full min-h-20 w-20",
+        )}
+      >
         {item.image ? (
           <CatalogImage
             src={item.image}
@@ -120,7 +128,8 @@ export function ConsumerCatalogItemRow({
         <p
           className={cn(
             catalogPriceRowClassName,
-            "text-xl font-bold leading-none tracking-tight",
+            "font-bold leading-none tracking-tight",
+            isCompact ? "text-base" : "text-xl",
           )}
         >
           {formatCataloguePriceDisplay(
@@ -130,7 +139,7 @@ export function ConsumerCatalogItemRow({
             item.currency,
           )}
         </p>
-        <p className="truncate text-sm leading-tight">
+        <p className={cn("truncate leading-tight", isCompact ? "text-xs" : "text-sm")}>
           {business ? (
             <>
               <BusinessDisplayName
@@ -145,21 +154,28 @@ export function ConsumerCatalogItemRow({
             <span className="font-semibold text-foreground">{item.name}</span>
           )}
         </p>
-        <CatalogueItemRating
-          averageRating={displayAverageRating}
-          reviewCount={displayReviewCount}
-          size="sm"
-          countDisplay="dot"
-          className="mt-0.5"
-        />
+        {isCompact ? null : (
+          <CatalogueItemRating
+            averageRating={displayAverageRating}
+            reviewCount={displayReviewCount}
+            size="sm"
+            countDisplay="dot"
+            className="mt-0.5"
+          />
+        )}
         {footerAction ? (
           <div
             className={cn(
-              "mt-1 transition-opacity duration-200",
-              "pointer-events-none opacity-0",
-              "group-hover/request-row:pointer-events-auto group-hover/request-row:opacity-100",
-              "group-focus-within/request-row:pointer-events-auto group-focus-within/request-row:opacity-100",
-              isSelected && "pointer-events-auto opacity-100",
+              "transition-opacity duration-200",
+              isCompact
+                ? "mt-0.5"
+                : cn(
+                    "mt-1",
+                    "pointer-events-none opacity-0",
+                    "group-hover/request-row:pointer-events-auto group-hover/request-row:opacity-100",
+                    "group-focus-within/request-row:pointer-events-auto group-focus-within/request-row:opacity-100",
+                    isSelected && "pointer-events-auto opacity-100",
+                  ),
             )}
             onClick={(event) => event.stopPropagation()}
             onKeyDown={(event) => event.stopPropagation()}
@@ -187,8 +203,9 @@ export function ConsumerCatalogItemRow({
   return (
     <div
       className={cn(
-        "group/request-row relative flex gap-4 rounded-xl border border-border/60 bg-card p-3 shadow-sm transition-[background-color,border-color,box-shadow,transform] duration-200",
-        showRightRail && "pr-12",
+        "group/request-row relative flex rounded-xl border border-border/60 bg-card shadow-sm transition-[background-color,border-color,box-shadow,transform] duration-200",
+        isCompact ? "gap-2.5 p-2" : "gap-4 p-3",
+        showRightRail && (isCompact ? "pr-10" : "pr-12"),
         onSelect &&
           "cursor-pointer hover:-translate-y-px hover:border-border hover:bg-muted/40 hover:shadow-md",
         !onSelect && businessHref && "hover:bg-muted/30",

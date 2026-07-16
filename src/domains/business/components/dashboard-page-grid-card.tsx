@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, ExternalLink, Pencil, Plus, Trash2 } from "lucide-react";
 
 import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
@@ -15,7 +15,7 @@ export const DASHBOARD_PAGES_GRID_CLASS =
   "grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3 sm:gap-4";
 
 const pageCardShellClass = cn(
-  "group relative flex h-full min-h-[11rem] min-w-0 flex-col overflow-hidden",
+  "group relative flex h-full min-h-[9.5rem] min-w-0 flex-col overflow-hidden sm:min-h-[11rem]",
   "rounded-2xl border border-border/50 bg-card shadow-none",
   "shadow-[0_1px_2px_hsl(0_0%_0%/0.04)]",
   "transition-[transform,box-shadow,border-color] duration-300 ease-out",
@@ -100,7 +100,12 @@ export function DashboardPageGridCard({
                 >
                   {badge}
                 </Badge>
-              ) : null}
+              ) : (
+                <ChevronRight
+                  className="mt-0.5 size-4 shrink-0 text-muted-foreground md:hidden"
+                  aria-hidden
+                />
+              )}
             </div>
             <p className="truncate text-xs text-muted-foreground">
               {subtitle ?? `@${slug}`}
@@ -108,7 +113,7 @@ export function DashboardPageGridCard({
           </div>
         </div>
         {description ? (
-          <p className="line-clamp-2 text-xs leading-relaxed text-muted-foreground">
+          <p className="line-clamp-2 hidden text-xs leading-relaxed text-muted-foreground sm:block">
             {description}
           </p>
         ) : null}
@@ -226,16 +231,62 @@ function PageCardActions({
   deleteLabel?: string;
 }>) {
   return (
-    <div
-      className={cn(
-        "pointer-events-none mt-auto flex items-center justify-center gap-1.5 pt-1 opacity-0",
-        "transition-opacity duration-200",
-        "group-hover:pointer-events-auto group-hover:opacity-100",
-        "group-focus-within:pointer-events-auto group-focus-within:opacity-100",
-      )}
-      onClick={(event) => event.stopPropagation()}
-      onKeyDown={(event) => event.stopPropagation()}
-    >
+    <>
+      <div
+        className="mt-auto flex items-center gap-2 pt-2 md:hidden"
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.stopPropagation()}
+      >
+        <Button
+          asChild
+          variant="secondary"
+          size="sm"
+          className="h-8 min-w-0 flex-1 px-2 text-xs"
+        >
+          <Link href={editHref}>
+            <Pencil className="mr-1 size-3.5 shrink-0" aria-hidden />
+            <span className="truncate">{editLabel}</span>
+          </Link>
+        </Button>
+        <Button
+          asChild
+          variant="outline"
+          size="sm"
+          className="h-8 min-w-0 flex-1 px-2 text-xs"
+        >
+          <Link href={viewHref} target="_blank" rel="noopener noreferrer">
+            <ExternalLink className="mr-1 size-3.5 shrink-0" aria-hidden />
+            <span className="truncate">{viewLabel}</span>
+          </Link>
+        </Button>
+        {onDelete && deleteLabel ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-8 shrink-0 rounded-full text-destructive hover:bg-destructive/10 hover:text-destructive"
+            onClick={(event) => {
+              event.stopPropagation();
+              onDelete();
+            }}
+            aria-label={deleteLabel}
+            title={deleteLabel}
+          >
+            <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden />
+          </Button>
+        ) : null}
+      </div>
+
+      <div
+        className={cn(
+          "pointer-events-none mt-auto hidden items-center justify-center gap-1.5 pt-1 opacity-0 md:flex",
+          "transition-opacity duration-200",
+          "group-hover:pointer-events-auto group-hover:opacity-100",
+          "group-focus-within:pointer-events-auto group-focus-within:opacity-100",
+        )}
+        onClick={(event) => event.stopPropagation()}
+        onKeyDown={(event) => event.stopPropagation()}
+      >
       <Link
         href={editHref}
         aria-label={editLabel}
@@ -276,6 +327,7 @@ function PageCardActions({
           <Trash2 className="size-3.5" strokeWidth={1.75} aria-hidden />
         </Button>
       ) : null}
-    </div>
+      </div>
+    </>
   );
 }
