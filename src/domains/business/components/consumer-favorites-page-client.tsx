@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Link, useRouter } from "@/shared/i18n/navigation";
@@ -353,6 +353,37 @@ export function ConsumerFavoritesPageClient({
   const [kind, setKind] = useState<FavoriteKind>(
     () => getInitialFavoritesSearchState().kind,
   );
+  const hasAutoSelectedKindRef = useRef(false);
+  useEffect(() => {
+    if (hasAutoSelectedKindRef.current || entries.length === 0 || isLoading) return;
+
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("kind") === "products" || params.get("kind") === "services") {
+        hasAutoSelectedKindRef.current = true;
+        return;
+      }
+    }
+
+    const serviceCount = entries.filter((entry) => entry.kind === "service").length;
+    const productCount = entries.filter((entry) => entry.kind === "product").length;
+
+    if (kind === "services" && serviceCount === 0 && productCount > 0) {
+      setKind("products");
+      hasAutoSelectedKindRef.current = true;
+      return;
+    }
+    if (kind === "products" && productCount === 0 && serviceCount > 0) {
+      setKind("services");
+      hasAutoSelectedKindRef.current = true;
+      return;
+    }
+
+    if (serviceCount > 0 || productCount > 0) {
+      hasAutoSelectedKindRef.current = true;
+    }
+  }, [entries, isLoading, kind]);
+
   const addedOrderByKey = useMemo(() => {
     const indexByKey = new Map<string, number>();
     itemKeys.forEach((key, index) => {
@@ -641,6 +672,25 @@ export function ConsumerFavoritesPageClient({
     () => filteredEntries.findIndex((entry) => Boolean(entry.item.image)),
     [filteredEntries],
   );
+  const alternateKind = kind === "services" ? "products" : "services";
+  const kindMismatchHint = useMemo((): FavoriteKind | null => {
+    if (entries.length === 0 || filteredEntries.length > 0) return null;
+    if (searchQuery.trim().length > 0 || priceRangeInput.trim().length > 0) {
+      return null;
+    }
+    const alternateCount = entries.filter((entry) =>
+      alternateKind === "services"
+        ? entry.kind === "service"
+        : entry.kind === "product",
+    ).length;
+    return alternateCount > 0 ? alternateKind : null;
+  }, [
+    alternateKind,
+    entries,
+    filteredEntries.length,
+    priceRangeInput,
+    searchQuery,
+  ]);
   const lcpCardIndex =
     firstImageCardIndex === -1
       ? CATALOG_LCP_FETCH_PRIORITY_INDEX
@@ -738,8 +788,37 @@ export function ConsumerFavoritesPageClient({
           {filteredEntries.length === 0 ? (
             <div className="flex w-full justify-center py-8">
               <ConsumerSavedEmptyState
-                title={t("filteredEmptyTitle")}
-                description={t("filteredEmptyDescription")}
+                title={
+                  kindMismatchHint === "products"
+                    ? t("emptyProductsTitle")
+                    : kindMismatchHint === "services"
+                      ? t("emptyServicesTitle")
+                      : t("filteredEmptyTitle")
+                }
+                description={
+                  kindMismatchHint != null
+                    ? kindMismatchHint === "products"
+                      ? t("emptyProductsDescription")
+                      : t("emptyServicesDescription")
+                    : t("filteredEmptyDescription")
+                }
+                action={
+                  kindMismatchHint != null ? (
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => setKind(kindMismatchHint)}
+                    >
+                      {t("showKindCta", {
+                        kind: favoriteKindLabels[kindMismatchHint],
+                      })}
+                    </Button>
+                  ) : hasActiveSearchOrFilters ? (
+                    <Button type="button" variant="secondary" onClick={clearFilters}>
+                      {t("clearFiltersAll")}
+                    </Button>
+                  ) : undefined
+                }
               />
             </div>
           ) : (
