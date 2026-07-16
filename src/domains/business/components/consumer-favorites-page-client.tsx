@@ -37,7 +37,7 @@ import {
 } from "@/domains/business/lib/catalog-price-filter";
 import { SegmentedControl } from "@/shared/components/segmented-control";
 import { Button } from "@/shared/components/ui/button";
-import { AppLogo } from "@/shared/components/app-logo";
+import { ShellMobileHeaderBrandLogo } from "@/shared/components/shell-mobile-header";
 import {
   useCatalogMobileToolbarSlot,
   useHomeMobileChromeMenu,
@@ -565,13 +565,7 @@ export function ConsumerFavoritesPageClient({
         embedSortInFilters
         embedPriceInFilters
         kindFilterDefault="services"
-        leadingSlot={
-          <AppLogo
-            showLabel={false}
-            className="shrink-0"
-            iconWrapperClassName="flex size-8 items-center justify-center"
-          />
-        }
+        leadingSlot={<ShellMobileHeaderBrandLogo />}
         trailingSlot={homeMobileMenu}
       />
     ),

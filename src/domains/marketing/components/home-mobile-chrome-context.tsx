@@ -9,6 +9,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { shellMobileHeaderOuterClassName } from "@/shared/components/shell-mobile-header";
+
 const HomeMobileChromeContext = createContext<ReactNode | null>(null);
 
 type HomeMobileChromeProviderProps = Readonly<{
@@ -36,8 +38,8 @@ export function HomeMobileChromeProvider({
     <HomeMobileChromeContext.Provider value={menuSlot}>
       <HomeMobileToolbarContext.Provider value={toolbarContextValue}>
         {toolbar ? (
-          <div className="sticky top-0 z-40 shrink-0 border-b border-border/60 bg-background/95 px-3 py-1.5 backdrop-blur-sm supports-[backdrop-filter]:bg-background/80 lg:hidden">
-            {toolbar}
+          <div className={shellMobileHeaderOuterClassName}>
+            <div className="min-w-0 flex-1">{toolbar}</div>
           </div>
         ) : null}
         {children}

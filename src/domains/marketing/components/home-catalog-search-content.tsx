@@ -64,7 +64,7 @@ import {
   useHomeMobileChromeMenu,
   useHomeMobileToolbarSlot,
 } from "@/domains/marketing/components/home-mobile-chrome-context";
-import { AppLogo } from "@/shared/components/app-logo";
+import { ShellMobileHeaderBrandLogo } from "@/shared/components/shell-mobile-header";
 import { normalizeCatalogCurrency } from "@/domains/business/lib/catalog-currencies";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 
@@ -771,13 +771,7 @@ export function HomeCatalogSearchContent() {
         variant="unified"
         embedKindInFilters
         embedSortInFilters
-        leadingSlot={
-          <AppLogo
-            showLabel={false}
-            className="shrink-0"
-            iconWrapperClassName="flex size-8 items-center justify-center"
-          />
-        }
+        leadingSlot={<ShellMobileHeaderBrandLogo />}
         trailingSlot={homeMobileMenu}
       />
     ),

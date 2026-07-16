@@ -111,7 +111,7 @@ export const BUSINESS_CATALOGUE_PAGE_DETAIL_VIEWPORT_CLASS =
 
 /** Shared responsive grid for business catalogue cards (public + editor). */
 export const BUSINESS_CATALOGUE_GRID_CLASS =
-  "scroll-mt-20 grid w-full min-w-0 list-none justify-center gap-2.5 m-0 p-0 min-[375px]:gap-3 md:gap-4 grid-cols-[minmax(0,min(100%,16rem))] catalog-2col:grid-cols-2 catalog-2col:justify-stretch catalog-3col:grid-cols-3 catalog-4col:grid-cols-4 catalog-5col:grid-cols-5";
+  "scroll-mt-20 grid w-full min-w-0 list-none justify-stretch gap-2.5 m-0 p-0 min-[375px]:gap-3 md:gap-4 grid-cols-1 catalog-2col:grid-cols-2 catalog-3col:grid-cols-3 catalog-4col:grid-cols-4 catalog-5col:grid-cols-5";
 
 /** Home catalog “Pages” — fixed image ratio + fixed body height → uniform cards. */
 export const CATALOG_SEARCH_PAGE_CARD_WIDTH_PX = 346;

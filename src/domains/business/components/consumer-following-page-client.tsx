@@ -23,7 +23,7 @@ import {
 import { CatalogResultGridSkeleton } from "@/domains/business/components/catalog-search-card-skeleton";
 import { Button } from "@/shared/components/ui/button";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { AppLogo } from "@/shared/components/app-logo";
+import { ShellMobileHeaderBrandLogo } from "@/shared/components/shell-mobile-header";
 import {
   useCatalogMobileToolbarSlot,
   useHomeMobileChromeMenu,
@@ -223,13 +223,7 @@ export function ConsumerFollowingPageClient({
         {...catalogToolbarProps}
         inputId="following-search-mobile"
         variant="unified"
-        leadingSlot={
-          <AppLogo
-            showLabel={false}
-            className="shrink-0"
-            iconWrapperClassName="flex size-8 items-center justify-center"
-          />
-        }
+        leadingSlot={<ShellMobileHeaderBrandLogo />}
         trailingSlot={homeMobileMenu}
       />
     ),

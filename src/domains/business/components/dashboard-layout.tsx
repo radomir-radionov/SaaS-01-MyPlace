@@ -20,6 +20,7 @@ import {
   useConversations,
 } from "@/domains/chat/queries";
 import { AccountBannedBanner } from "@/domains/auth/components/account-banned-banner";
+import { useGuestConsumerSavedStateCleanup } from "@/domains/auth/hooks/use-guest-consumer-saved-state-cleanup";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { Button } from "@/shared/components/ui/button";
 import { DashboardSidebarAuth } from "@/domains/business/components/dashboard-sidebar-auth";
@@ -32,6 +33,7 @@ import {
 import { DashboardWorkspaceProvider } from "@/domains/business/components/dashboard-workspace-context";
 import { SiteLegalFooter } from "@/domains/marketing/components/site-legal-footer";
 import { HomeMobileChromeProvider } from "@/domains/marketing/components/home-mobile-chrome-context";
+import { ShellMobileHeaderBrandMenu } from "@/shared/components/shell-mobile-header";
 import { AppLogo } from "@/shared/components/app-logo";
 import { isProtectedPath } from "@/shared/i18n/auth-paths";
 import { useHasHydrated } from "@/shared/lib/use-has-hydrated";
@@ -415,6 +417,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const router = useRouter();
   const t = useTranslations("dashboard");
   const tCommon = useTranslations("common");
+  useGuestConsumerSavedStateCleanup();
   const { data: user, isLoading: sessionLoading } = useCurrentUser();
   const { followedSlugs } = useBusinessFollows();
   const { itemKeys: favoriteItemKeys } = useClientFavorites();
@@ -777,17 +780,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
         )}
       >
         {!useUnifiedMobileChrome ? (
-          <div
-            className={cn(
-              "sticky top-0 z-30 flex h-16 items-center justify-between gap-2 bg-card px-3 lg:hidden",
-              !isRequestsWorkspace(pathname) && "border-b border-border",
-            )}
-          >
-            <AppLogo labelClassName="hidden sm:block" />
-            <div className="flex shrink-0 items-center gap-1">
-              {mobileNavSheet}
-            </div>
-          </div>
+          <ShellMobileHeaderBrandMenu menuSlot={mobileNavSheet} />
         ) : null}
         {useUnifiedMobileChrome ? (
           <HomeMobileChromeProvider menuSlot={mobileNavSheet}>

@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 
 import {
   clearBrowserConsumerSavedStateForUser,
+  clearBrowserConsumerSavedStateOnSignOut,
   isNewUserConsumerStorageCleanupWindow,
   registerBrowserConsumerSavedStateReset,
   resetConsumerStoreForUserChange,
@@ -93,6 +94,35 @@ describe("resetConsumerStoreForUserChange", () => {
     clearBrowserConsumerSavedStateForUser("user-2");
 
     expect(reset).toHaveBeenCalledOnce();
+  });
+});
+
+describe("clearBrowserConsumerSavedStateOnSignOut", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  test("clears browser consumer saved state and owner keys on sign-out", () => {
+    installLocalStorage({
+      "myplace-client-request-items": "[\"service:1:1\"]",
+      "myplace-client-favorite-items": "[\"product:1:2\"]",
+      "myplace-followed-business-slugs": "[\"demo-salon\"]",
+      "myplace-active-request-item": "service:1:1",
+      "myplace-client-favorite-items-user-id": "v2:user-1",
+    });
+    vi.stubGlobal("document", { cookie: "" });
+    const reset = vi.fn();
+    registerBrowserConsumerSavedStateReset(reset);
+
+    clearBrowserConsumerSavedStateOnSignOut();
+
+    expect(reset).toHaveBeenCalledOnce();
+    expect(localStorage.removeItem).toHaveBeenCalledWith(
+      "myplace-client-favorite-items",
+    );
+    expect(localStorage.removeItem).toHaveBeenCalledWith(
+      "myplace-client-favorite-items-user-id",
+    );
   });
 });
 

@@ -56,7 +56,10 @@ import { ConversationMessagePanel } from "@/domains/chat/components/conversation
 import { Button } from "@/shared/components/ui/button";
 import { SegmentedControl } from "@/shared/components/segmented-control";
 import { Skeleton } from "@/shared/components/ui/skeleton";
-import { AppLogo } from "@/shared/components/app-logo";
+import {
+  ShellMobileHeaderBrandLogo,
+  ShellMobileHeaderChrome,
+} from "@/shared/components/shell-mobile-header";
 import { useHomeMobileChromeMenu } from "@/domains/marketing/components/home-mobile-chrome-context";
 import { cn } from "@/shared/lib/utils";
 import type { ResolvedCatalogBusinessPayload } from "@/domains/business/queries/resolved-catalog-item-query";
@@ -1532,12 +1535,8 @@ function RequestsListHeader({
 
   return (
     <>
-      <div className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-card px-2 py-2 md:hidden">
-        <AppLogo
-          showLabel={false}
-          className="shrink-0"
-          iconWrapperClassName="flex size-9 items-center justify-center"
-        />
+      <ShellMobileHeaderChrome className="z-30 md:hidden">
+        <ShellMobileHeaderBrandLogo />
         {showKindFilter ? (
           <SegmentedControl
             value={kindFilter}
@@ -1555,7 +1554,7 @@ function RequestsListHeader({
           </p>
         )}
         {menuSlot ? <div className="shrink-0">{menuSlot}</div> : null}
-      </div>
+      </ShellMobileHeaderChrome>
 
       <div className="hidden space-y-3 px-4 py-3 md:block">
         <h2 className="text-sm font-medium text-muted-foreground">
