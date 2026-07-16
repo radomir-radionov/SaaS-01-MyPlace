@@ -33,11 +33,9 @@ export function shouldIndexDemoSeedContent(): boolean {
 
 export function isBusinessPubliclyIndexable(input: {
   slug: string;
-  address: string | null | undefined;
   pageActive: boolean;
 }): boolean {
   if (!input.pageActive) return false;
-  if (!hasIndexableBusinessAddress(input.address)) return false;
   if (isDemoSeedBusinessSlug(input.slug) && !shouldIndexDemoSeedContent()) {
     return false;
   }
@@ -46,11 +44,9 @@ export function isBusinessPubliclyIndexable(input: {
 
 export function isCatalogSearchBusinessIndexable(business: {
   slug: string;
-  address: string;
 }): boolean {
   return isBusinessPubliclyIndexable({
     slug: business.slug,
-    address: business.address,
     pageActive: true,
   });
 }
