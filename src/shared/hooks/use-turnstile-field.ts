@@ -7,7 +7,9 @@ import {
   type TurnstileWidgetHandle,
 } from "@/shared/components/turnstile-widget";
 import {
+  clearHumanSessionUiCookie,
   hasHumanSessionUiCookie,
+  isTurnstileVerificationError,
   shouldShowTurnstileWidget,
 } from "@/shared/lib/abuse/turnstile-client";
 
@@ -22,7 +24,7 @@ type TurnstileWidgetProps = React.ComponentProps<typeof TurnstileWidget>;
 /**
  * Shared Turnstile token state for protected forms.
  * Shows the widget only when this browser has not already passed recently
- * (once per ~12h session / IP via server cookies).
+ * (once per ~12h session via server cookies).
  */
 export function useTurnstileField(action: TurnstileAction) {
   const [token, setToken] = React.useState<string | null>(null);
@@ -34,6 +36,23 @@ export function useTurnstileField(action: TurnstileAction) {
 
   function reset() {
     ref.current?.reset();
+  }
+
+  /** Re-show the widget after a stale human-session or failed siteverify. */
+  function recoverFromVerificationFailure() {
+    clearHumanSessionUiCookie();
+    setShowWidget(true);
+    setToken(null);
+    ref.current?.reset();
+  }
+
+  function handleSubmitError(error: unknown) {
+    const message = error instanceof Error ? error.message : "";
+    if (isTurnstileVerificationError(message)) {
+      recoverFromVerificationFailure();
+    } else {
+      reset();
+    }
   }
 
   function ensureReady(onMissing: () => void): boolean {
@@ -68,6 +87,8 @@ export function useTurnstileField(action: TurnstileAction) {
     blocked,
     showWidget,
     reset,
+    recoverFromVerificationFailure,
+    handleSubmitError,
     ensureReady,
     tokenFields,
     widgetProps,

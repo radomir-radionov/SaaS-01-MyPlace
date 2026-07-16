@@ -89,7 +89,7 @@ export function SignUpFormClient({ nextHref, formToken }: SignUpFormClientProps)
         toast.success(t("checkEmailToConfirm"));
       },
       onError: (err) => {
-        turnstile.reset();
+          turnstile.handleSubmitError(err);
         toast.error(err instanceof Error ? err.message : t("authErrorGeneric"));
       },
     });

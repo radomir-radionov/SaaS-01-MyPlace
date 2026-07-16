@@ -1,4 +1,7 @@
 import { HUMAN_SESSION_UI_COOKIE } from "@/shared/lib/abuse/human-session-constants";
+import { TURNSTILE_FAILED_ERROR } from "@/shared/lib/abuse/turnstile-constants";
+
+export { TURNSTILE_FAILED_ERROR };
 
 /**
  * True when the browser should render / require a Turnstile token.
@@ -20,6 +23,16 @@ export function hasHumanSessionUiCookie(): boolean {
   return document.cookie
     .split("; ")
     .some((part) => part.startsWith(`${HUMAN_SESSION_UI_COOKIE}=`));
+}
+
+/** Drop the readable human-session flag so the Turnstile widget shows again. */
+export function clearHumanSessionUiCookie(): void {
+  if (typeof document === "undefined") return;
+  document.cookie = `${HUMAN_SESSION_UI_COOKIE}=; Max-Age=0; path=/; SameSite=Lax`;
+}
+
+export function isTurnstileVerificationError(message: string): boolean {
+  return message === TURNSTILE_FAILED_ERROR;
 }
 
 /**

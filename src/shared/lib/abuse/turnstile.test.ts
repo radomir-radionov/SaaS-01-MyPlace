@@ -2,17 +2,21 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 const cookieGet = vi.fn();
 const cookieSet = vi.fn();
+const cookieDelete = vi.fn();
 
 vi.mock("next/headers", () => ({
   cookies: async () => ({
     get: cookieGet,
     set: cookieSet,
+    delete: cookieDelete,
   }),
 }));
 
 import {
   TURNSTILE_FAILED_ERROR,
   TURNSTILE_NOT_CONFIGURED_ERROR,
+} from "@/shared/lib/abuse/turnstile-constants";
+import {
   assertTurnstileToken,
   shouldEnforceTurnstile,
 } from "@/shared/lib/abuse/turnstile";
@@ -102,7 +106,7 @@ describe("turnstile", () => {
     vi.stubEnv("TURNSTILE_ENABLED", "true");
     vi.stubEnv("TURNSTILE_SECRET_KEY", "test-secret");
     cookieGet.mockReturnValue({
-      value: createHumanSessionToken("203.0.113.10"),
+      value: createHumanSessionToken(),
     });
 
     await expect(
@@ -139,8 +143,8 @@ describe("turnstile", () => {
     expect(JSON.parse(String(init.body))).toMatchObject({
       secret: "test-secret",
       response: "valid-token",
-      remoteip: "203.0.113.10",
     });
+    expect(JSON.parse(String(init.body))).not.toHaveProperty("remoteip");
   });
 
   test("rejects siteverify failure", async () => {
@@ -167,5 +171,6 @@ describe("turnstile", () => {
     await expect(response?.json()).resolves.toEqual({
       error: TURNSTILE_FAILED_ERROR,
     });
+    expect(cookieDelete).toHaveBeenCalled();
   });
 });

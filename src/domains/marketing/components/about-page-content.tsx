@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 import { resolveUserRoleFromPublicUser } from "@/domains/auth/user-role";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
@@ -23,15 +23,11 @@ export function AboutPageContent() {
   const authResolved = !isPending && !isError;
   const role = resolveUserRoleFromPublicUser(data);
   const roleAudience = resolveDefaultAboutAudience(role);
-  const [audience, setAudience] = useState<AboutAudience>(roleAudience);
-
-  useEffect(() => {
-    if (isPending) return;
-    setAudience(resolveDefaultAboutAudience(resolveUserRoleFromPublicUser(data)));
-  }, [isPending, data]);
+  const [audienceOverride, setAudienceOverride] = useState<AboutAudience | null>(null);
+  const audience = audienceOverride ?? roleAudience;
 
   const handleAudienceChange = (next: AboutAudience) => {
-    setAudience(next);
+    setAudienceOverride(next);
   };
 
   const memberPrimaryHref = useMemo(

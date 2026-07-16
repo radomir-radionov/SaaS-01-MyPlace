@@ -123,7 +123,7 @@ export function HelpContactForm() {
           toast.success(t("submitSuccess"));
         },
         onError: (err) => {
-          turnstile.reset();
+          turnstile.handleSubmitError(err);
           toast.error(
             err instanceof Error ? err.message : t("submitError"),
           );

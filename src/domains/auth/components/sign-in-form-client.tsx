@@ -72,7 +72,7 @@ export function SignInFormClient({
           router.replace(nextHref);
         },
         onError: (err) => {
-          turnstile.reset();
+          turnstile.handleSubmitError(err);
           toast.error(
             err instanceof Error ? err.message : t("authErrorGeneric"),
           );
