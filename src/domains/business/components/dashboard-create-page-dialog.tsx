@@ -44,6 +44,7 @@ export function DashboardCreatePageDialog({
   onCreated,
 }: DashboardCreatePageDialogProps) {
   const t = useTranslations("dashboard.pages");
+  const tWorkspace = useTranslations("dashboard.pages.workspace");
   const tLimits = useTranslations("dashboard.limits");
   const createBusiness = useCreateBusiness();
   const [name, setName] = useState("");
@@ -93,6 +94,17 @@ export function DashboardCreatePageDialog({
         err.limit != null
       ) {
         toast.error(tLimits("businesses", { limit: err.limit }));
+        return;
+      }
+      if (err instanceof ApiError && err.code === "CONTENT_BLOCKED") {
+        toast.error(tWorkspace("contentBlocked"));
+        return;
+      }
+      if (
+        err instanceof ApiError &&
+        err.code === "CONTENT_MODERATION_UNAVAILABLE"
+      ) {
+        toast.error(tWorkspace("contentModerationUnavailable"));
         return;
       }
       toast.error(t("createError"));

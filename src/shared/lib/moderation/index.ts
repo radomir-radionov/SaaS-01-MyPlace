@@ -393,6 +393,9 @@ export async function assertTextAllowed(input: {
   }
 
   if (!hasModerationProviderConfig()) {
+    console.error(
+      "[moderation] Text moderation provider failed: OPENAI_API_KEY is not configured",
+    );
     providerUnavailable(input.surface);
     return;
   }
@@ -408,6 +411,8 @@ export async function assertTextAllowed(input: {
     }
   } catch (error) {
     if (error instanceof ContentModerationError) throw error;
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("[moderation] Text moderation provider failed:", message);
     providerUnavailable(input.surface);
   }
 }
