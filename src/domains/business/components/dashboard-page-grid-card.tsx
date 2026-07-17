@@ -9,6 +9,8 @@ import { Link, useRouter } from "@/shared/i18n/navigation";
 import { BusinessDisplayName } from "@/domains/business/components/business-display-name";
 import { BusinessLogoAvatar } from "@/domains/business/components/business-brand-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
+import { getBusinessCategoryIconClassName } from "@/domains/business/business-category-icons";
+import { useBusinessCategoryLabel } from "@/domains/business/hooks/use-business-category-label";
 import { cn } from "@/shared/lib/utils";
 
 export const DASHBOARD_PAGES_GRID_CLASS =
@@ -33,6 +35,7 @@ const pageCardViewLiveClass = cn(
 type DashboardPageGridCardProps = Readonly<{
   name: string;
   slug: string;
+  category?: string;
   subtitle?: string;
   description?: string;
   imageUrl?: string | null;
@@ -50,6 +53,7 @@ type DashboardPageGridCardProps = Readonly<{
 export function DashboardPageGridCard({
   name,
   slug,
+  category,
   subtitle,
   description,
   imageUrl,
@@ -107,9 +111,7 @@ export function DashboardPageGridCard({
                 />
               )}
             </div>
-            <p className="truncate text-xs text-muted-foreground">
-              {subtitle ?? `@${slug}`}
-            </p>
+            <PageCardMetaLine category={category} slug={slug} subtitle={subtitle} />
           </div>
         </div>
         {description ? (
@@ -176,6 +178,47 @@ export function DashboardPageCreateCard({
         </span>
       </Card>
     </button>
+  );
+}
+
+function PageCardMetaLine({
+  category,
+  slug,
+  subtitle,
+}: Readonly<{
+  category?: string;
+  slug: string;
+  subtitle?: string;
+}>) {
+  const categoryLabel = useBusinessCategoryLabel(category ?? "");
+
+  if (subtitle) {
+    return (
+      <p className="truncate text-xs text-muted-foreground">{subtitle}</p>
+    );
+  }
+
+  if (category?.trim()) {
+    return (
+      <p className="truncate text-xs text-muted-foreground">
+        <span
+          className={cn(
+            "font-medium",
+            getBusinessCategoryIconClassName(category),
+          )}
+        >
+          {categoryLabel}
+        </span>
+        <span className="px-1" aria-hidden>
+          ·
+        </span>
+        <span>{slug}</span>
+      </p>
+    );
+  }
+
+  return (
+    <p className="truncate text-xs text-muted-foreground">@{slug}</p>
   );
 }
 
