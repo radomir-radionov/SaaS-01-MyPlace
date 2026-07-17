@@ -23,6 +23,10 @@ import { AccountBannedBanner } from "@/domains/auth/components/account-banned-ba
 import { useGuestConsumerSavedStateCleanup } from "@/domains/auth/hooks/use-guest-consumer-saved-state-cleanup";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { Button } from "@/shared/components/ui/button";
+import {
+  DashboardEducationDialog,
+  EDUCATION_NAV_HREF,
+} from "@/domains/business/components/dashboard-education-dialog";
 import { DashboardSidebarAuth } from "@/domains/business/components/dashboard-sidebar-auth";
 import {
   DashboardSidebarHoverLabel,
@@ -42,6 +46,7 @@ import { useTranslations } from "next-intl";
 import {
   ClipboardList,
   Coins,
+  GraduationCap,
   Home,
   Info,
   LayoutDashboard,
@@ -174,6 +179,7 @@ function browseShellNavSections(
     showFollowingNav: boolean;
     showFavoritesNav: boolean;
     showRequestsNav: boolean;
+    showEducationNav: boolean;
     showNavCounts: boolean;
     followCount: number;
     favoritesCount: number;
@@ -252,6 +258,13 @@ function browseShellNavSections(
       },
       { href: "/about", label: tCommon("nav.about"), icon: Info },
     );
+    if (options.showEducationNav) {
+      items.push({
+        href: EDUCATION_NAV_HREF,
+        label: t("layout.education"),
+        icon: GraduationCap,
+      });
+    }
   }
 
   return compactNavSections([
@@ -271,13 +284,16 @@ function DashboardNavItem({
   isActive,
   collapsed,
   onNavigate,
+  onEducationClick,
 }: Readonly<{
   item: DashboardNavItem;
   isActive: boolean;
   collapsed?: boolean;
   onNavigate?: () => void;
+  onEducationClick?: () => void;
 }>) {
   const Icon = item.icon;
+  const isEducationItem = item.href === EDUCATION_NAV_HREF;
   const collapsedLabel = (() => {
     const parts: string[] = [];
     if (item.badgeCount != null) {
@@ -294,83 +310,117 @@ function DashboardNavItem({
   const showExpandedBadges =
     !collapsed && (item.badgeCount != null || item.badgeIncrement != null);
 
+  function handleEducationClick() {
+    onEducationClick?.();
+    onNavigate?.();
+  }
+
+  const navButtonClassName = dashboardNavButtonClass(
+    isActive,
+    "h-9 w-full min-w-0 justify-start gap-0 overflow-hidden px-0",
+  );
+
+  const navIcon = (
+    <span className={cn(dashboardSidebarIconRailClassName(), "relative")}>
+      <Icon
+        className="size-5 transition-all duration-200 ease-out"
+        strokeWidth={isActive ? 2.5 : 1.75}
+        aria-hidden
+      />
+      {showCollapsedDot ? (
+        <span
+          className={cn(
+            "absolute -right-0.5 -top-0.5 size-2 rounded-full ring-2 ring-card",
+            item.badgeAttention
+              ? sidebarUnreadDotClassName
+              : "bg-[hsl(var(--logo-from))]",
+          )}
+          aria-hidden
+        />
+      ) : null}
+    </span>
+  );
+
+  const navLabel = (
+    <span
+      className={cn(
+        sidebarNavLabelClass(collapsed ?? false),
+        "transition-colors duration-200 ease-out",
+        isActive ? "font-semibold" : "font-normal",
+      )}
+    >
+      {item.label}
+    </span>
+  );
+
+  const navBadges =
+    showExpandedBadges ? (
+      <span className="inline-flex shrink-0 items-center gap-1">
+        {item.badgeCount != null ? (
+          <span
+            className={cn(
+              "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums",
+              item.badgeAttention
+                ? sidebarUnreadBadgeClassName
+                : "bg-muted text-muted-foreground",
+            )}
+            aria-hidden
+          >
+            {formatNavBadgeCount(item.badgeCount)}
+          </span>
+        ) : null}
+        {item.badgeIncrement != null ? (
+          <span
+            className={cn(
+              "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums",
+              sidebarUnreadBadgeClassName,
+            )}
+            aria-hidden
+          >
+            {formatNavBadgeIncrement(item.badgeIncrement)}
+          </span>
+        ) : null}
+      </span>
+    ) : null;
+
   return (
     <div className={dashboardSidebarItemShellClassName()}>
-      <Button
-        type="button"
-        variant="ghost"
-        className={dashboardNavButtonClass(
-          isActive,
-          "h-9 w-full min-w-0 justify-start gap-0 overflow-hidden px-0",
-        )}
-        asChild
-        aria-label={collapsed ? collapsedLabel : undefined}
-        aria-current={isActive ? "page" : undefined}
-      >
-        <Link
-          href={item.href}
-          prefetch={false}
-          onClick={onNavigate}
+      {isEducationItem ? (
+        <Button
+          type="button"
+          variant="ghost"
+          className={navButtonClassName}
+          aria-label={collapsed ? collapsedLabel : undefined}
+          onClick={handleEducationClick}
           data-cy="nav-link"
           data-nav-href={item.href}
         >
-          <span className={cn(dashboardSidebarIconRailClassName(), "relative")}>
-            <Icon
-              className="size-5 transition-all duration-200 ease-out"
-              strokeWidth={isActive ? 2.5 : 1.75}
-              aria-hidden
-            />
-            {showCollapsedDot ? (
-              <span
-                className={cn(
-                  "absolute -right-0.5 -top-0.5 size-2 rounded-full ring-2 ring-card",
-                  item.badgeAttention
-                    ? sidebarUnreadDotClassName
-                    : "bg-[hsl(var(--logo-from))]",
-                )}
-                aria-hidden
-              />
-            ) : null}
-          </span>
-          <span
-            className={cn(
-              sidebarNavLabelClass(collapsed ?? false),
-              "transition-colors duration-200 ease-out",
-              isActive ? "font-semibold" : "font-normal",
-            )}
+          {navIcon}
+          {navLabel}
+          {navBadges}
+        </Button>
+      ) : (
+        <Button
+          type="button"
+          variant="ghost"
+          className={navButtonClassName}
+          asChild
+          aria-label={collapsed ? collapsedLabel : undefined}
+          aria-current={isActive ? "page" : undefined}
+        >
+          <Link
+            href={item.href}
+            prefetch={false}
+            onClick={onNavigate}
+            data-cy="nav-link"
+            data-nav-href={item.href}
           >
-            {item.label}
-          </span>
-          {showExpandedBadges ? (
-            <span className="inline-flex shrink-0 items-center gap-1">
-              {item.badgeCount != null ? (
-                <span
-                  className={cn(
-                    "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums",
-                    item.badgeAttention
-                      ? sidebarUnreadBadgeClassName
-                      : "bg-muted text-muted-foreground",
-                  )}
-                  aria-hidden
-                >
-                  {formatNavBadgeCount(item.badgeCount)}
-                </span>
-              ) : null}
-              {item.badgeIncrement != null ? (
-                <span
-                  className={cn(
-                    "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums",
-                    sidebarUnreadBadgeClassName,
-                  )}
-                  aria-hidden
-                >
-                  {formatNavBadgeIncrement(item.badgeIncrement)}
-                </span>
-              ) : null}
-            </span>
-          ) : null}
-        </Link>
-      </Button>
+            {navIcon}
+            {navLabel}
+            {navBadges}
+          </Link>
+        </Button>
+      )}
       {collapsed ? <DashboardSidebarHoverLabel label={collapsedLabel} /> : null}
     </div>
   );
@@ -381,11 +431,13 @@ function DashboardNavSectionBlock({
   pathname,
   collapsed,
   onNavigate,
+  onEducationClick,
 }: Readonly<{
   section: DashboardNavSection;
   pathname: string;
   collapsed?: boolean;
   onNavigate?: () => void;
+  onEducationClick?: () => void;
 }>) {
   const hasLabel = section.label.trim().length > 0;
   return (
@@ -405,6 +457,7 @@ function DashboardNavSectionBlock({
               isActive={isActive}
               collapsed={collapsed}
               onNavigate={onNavigate}
+              onEducationClick={onEducationClick}
             />
           );
         })}
@@ -485,6 +538,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const unreadMessagesCount = countUnreadConversations(conversationThreads);
   const showMobileUnreadHint = unreadMessagesCount > 0 && showRequestsNav;
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [educationOpen, setEducationOpen] = useState(false);
   const hasHydrated = useHasHydrated();
 
   useEffect(() => {
@@ -555,6 +609,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
         showPages: !sessionLoading && showOwnerMyPage,
         showOverview: !sessionLoading && showOwnerOverview,
         showMonetization: !sessionLoading,
+        showEducationNav: !sessionLoading && user == null,
         ...browseNavOptions,
       });
     }
@@ -684,6 +739,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
               section={section}
               pathname={pathname}
               onNavigate={closeMobileNav}
+              onEducationClick={() => setEducationOpen(true)}
             />
           ))}
           <DashboardSidebarAuth
@@ -776,6 +832,7 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
                 section={section}
                 pathname={pathname}
                 collapsed={sidebarCollapsed}
+                onEducationClick={() => setEducationOpen(true)}
               />
             ))}
           </div>
@@ -807,6 +864,11 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
           <SiteLegalFooter compact className="mt-auto shrink-0" />
         ) : null}
       </main>
+
+      <DashboardEducationDialog
+        open={educationOpen}
+        onOpenChange={setEducationOpen}
+      />
     </div>
   );
 }
