@@ -70,49 +70,8 @@ describe("content moderation", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  test("uses OpenAI moderation when an OpenAI key is configured", async () => {
-    vi.stubEnv("OPENAI_API_KEY", "sk-test");
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      Response.json({
-        results: [{ flagged: false, categories: { sexual: false } }],
-      }),
-    );
-
-    await expect(
-      assertTextAllowed({
-        surface: "review",
-        fields: [{ name: "comment", text: "Helpful and polite review." }],
-      }),
-    ).resolves.toBeUndefined();
-
-    expect(globalThis.fetch).toHaveBeenCalledWith(
-      "https://api.openai.com/v1/moderations",
-      expect.objectContaining({
-        method: "POST",
-        headers: expect.objectContaining({
-          Authorization: "Bearer sk-test",
-        }),
-        body: expect.stringContaining("omni-moderation-latest"),
-      }),
-    );
-  });
-
-  test("allows text when OpenAI is region-blocked after local policy passes", async () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("OPENAI_API_KEY", "sk-test");
-    vi.spyOn(console, "warn").mockImplementation(() => {});
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      Response.json(
-        {
-          error: {
-            code: "unsupported_country_region_territory",
-            message: "Country, region, or territory not supported",
-            type: "request_forbidden",
-          },
-        },
-        { status: 403 },
-      ),
-    );
+  test("allows clean text with local-only moderation", async () => {
+    const fetchMock = vi.spyOn(globalThis, "fetch");
 
     await expect(
       assertTextAllowed({
@@ -120,34 +79,7 @@ describe("content moderation", () => {
         fields: [{ name: "business name", text: "Моё Дело" }],
       }),
     ).resolves.toBeUndefined();
-    expect(console.warn).toHaveBeenCalledWith(
-      "[moderation] OpenAI text moderation unavailable in this region; local policy checks passed",
-    );
-  });
-
-  test("fails closed on other OpenAI provider errors in production", async () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("OPENAI_API_KEY", "sk-test");
-    vi.spyOn(console, "error").mockImplementation(() => {});
-    vi.spyOn(globalThis, "fetch").mockResolvedValue(
-      Response.json(
-        {
-          error: {
-            code: "invalid_api_key",
-            message: "Incorrect API key provided",
-            type: "invalid_request_error",
-          },
-        },
-        { status: 401 },
-      ),
-    );
-
-    await expect(
-      assertTextAllowed({
-        surface: "business",
-        fields: [{ name: "business name", text: "Моё Дело" }],
-      }),
-    ).rejects.toBeInstanceOf(ContentModerationUnavailableError);
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   test("blocks NSFWJS-flagged image categories", async () => {

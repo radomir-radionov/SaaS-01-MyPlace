@@ -7,29 +7,6 @@ export const CONTENT_BLOCKED_MESSAGE =
 export const CONTENT_MODERATION_UNAVAILABLE_MESSAGE =
   "Content moderation is not available right now. Please try again later.";
 
-const BLOCKED_MODERATION_CATEGORIES = [
-  "sexual",
-  "sexual/minors",
-  "harassment",
-  "harassment/threatening",
-  "hate",
-  "hate/threatening",
-  "violence/graphic",
-  "self-harm/instructions",
-  "illicit/violent",
-] as const;
-
-const DEFAULT_BLOCKED_CATEGORY_SCORE_THRESHOLD = 0.5;
-const BLOCKED_CATEGORY_SCORE_THRESHOLDS: Partial<
-  Record<(typeof BLOCKED_MODERATION_CATEGORIES)[number], number>
-> = {
-  sexual: 0.35,
-  "sexual/minors": 0.1,
-};
-
-const OPENAI_MODERATION_URL = "https://api.openai.com/v1/moderations";
-const DEFAULT_OPENAI_MODERATION_MODEL = "omni-moderation-latest";
-
 const PROFANITY_PATTERNS = [
   /(?:fuck|shit|bitch|cunt|asshole|dick|pussy)/i,
   /(?:сука|бляд[ьиь]|бля|хуй|хуе|хуё|пизд|еба|ёба|мудак|гандон)/i,
@@ -82,45 +59,6 @@ export type ModerationTextField = {
   readonly name: string;
   readonly text: string | null | undefined;
 };
-
-type OpenAIModerationCheckResult = {
-  readonly flagged: boolean;
-  readonly categories: readonly string[];
-};
-
-type OpenAIModerationResult = {
-  readonly flagged: boolean;
-  readonly categories: Record<string, boolean>;
-  readonly category_scores?: Record<string, number>;
-};
-
-type OpenAIModerationResponse = {
-  readonly results?: readonly OpenAIModerationResult[];
-};
-
-type OpenAIErrorResponse = {
-  readonly error?: {
-    readonly code?: string | null;
-    readonly message?: string;
-    readonly type?: string;
-  };
-};
-
-/** OpenAI returns 403 when the API is not offered from the server's region/account. */
-export class OpenAiModerationRegionBlockedError extends Error {
-  constructor() {
-    super("OpenAI moderation is not available in this region");
-    this.name = "OpenAiModerationRegionBlockedError";
-  }
-}
-
-function isOpenAiRegionBlocked(payload: OpenAIErrorResponse | null): boolean {
-  const code = payload?.error?.code?.toLowerCase();
-  return (
-    code === "unsupported_country_region_territory" ||
-    code === "unsupported_country"
-  );
-}
 
 export class ContentModerationError extends Error {
   readonly code = CONTENT_BLOCKED_CODE;
@@ -185,33 +123,6 @@ function isModerationEnabled(): boolean {
   return process.env.CONTENT_MODERATION_ENABLED !== "false";
 }
 
-function shouldFailClosed(): boolean {
-  if (process.env.CONTENT_MODERATION_FAIL_CLOSED === "true") return true;
-  if (process.env.CONTENT_MODERATION_FAIL_CLOSED === "false") return false;
-  return process.env.NODE_ENV === "production";
-}
-
-function providerUnavailable(surface: ContentModerationSurface): void {
-  if (shouldFailClosed()) {
-    throw new ContentModerationUnavailableError(surface);
-  }
-}
-
-function openAiApiKey(): string | null {
-  const key = process.env.OPENAI_API_KEY?.trim();
-  return key ? key : null;
-}
-
-function openAiModerationModel(): string {
-  return (
-    process.env.OPENAI_MODERATION_MODEL?.trim() || DEFAULT_OPENAI_MODERATION_MODEL
-  );
-}
-
-function hasModerationProviderConfig(): boolean {
-  return openAiApiKey() != null;
-}
-
 function compactTextFields(
   fields: readonly ModerationTextField[],
 ): readonly ModerationTextField[] {
@@ -221,10 +132,6 @@ function compactTextFields(
       text: field.text?.trim() ?? "",
     }))
     .filter((field) => field.text.length > 0);
-}
-
-function textForProvider(fields: readonly ModerationTextField[]): string {
-  return fields.map((field) => `${field.name}: ${field.text}`).join("\n");
 }
 
 /** Map common leetspeak / lookalike glyphs used to evade RU/EN filters. */
@@ -303,7 +210,6 @@ function categoryForPattern(pattern: RegExp): LocalPolicyCategory {
 
 function checkLocalTextPolicy(input: {
   readonly fields: readonly ModerationTextField[];
-  readonly surface: ContentModerationSurface;
 }): { readonly category: LocalPolicyCategory } | null {
   const phrases = blockedPhrases();
 
@@ -327,69 +233,6 @@ function checkLocalTextPolicy(input: {
   return null;
 }
 
-function openAiBlockedCategories(
-  result: OpenAIModerationResult | undefined,
-): readonly string[] {
-  if (!result) return [];
-
-  return BLOCKED_MODERATION_CATEGORIES.filter(
-    (category) =>
-      result.categories[category] === true ||
-      (result.category_scores?.[category] ?? 0) >=
-        (BLOCKED_CATEGORY_SCORE_THRESHOLDS[category] ??
-          DEFAULT_BLOCKED_CATEGORY_SCORE_THRESHOLD),
-  );
-}
-
-async function moderateTextWithOpenAI(
-  text: string,
-): Promise<OpenAIModerationCheckResult> {
-  const key = openAiApiKey();
-  if (!key) throw new Error("OPENAI_API_KEY is not configured");
-
-  const response = await fetch(OPENAI_MODERATION_URL, {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${key}`,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      model: openAiModerationModel(),
-      input: text,
-    }),
-  });
-
-  if (!response.ok) {
-    const payload = (await response.json().catch(() => null)) as
-      | OpenAIErrorResponse
-      | null;
-    if (isOpenAiRegionBlocked(payload)) {
-      throw new OpenAiModerationRegionBlockedError();
-    }
-    const providerError = payload?.error;
-    const detail = [
-      providerError?.type,
-      providerError?.code,
-      providerError?.message,
-    ]
-      .filter(Boolean)
-      .join(" / ");
-    throw new Error(
-      `OpenAI moderation failed with status ${response.status}${
-        detail ? `: ${detail}` : ""
-      }`,
-    );
-  }
-
-  const payload = (await response.json()) as OpenAIModerationResponse;
-  const categories = openAiBlockedCategories(payload.results?.[0]);
-
-  return {
-    flagged: categories.length > 0,
-    categories,
-  };
-}
-
 export async function assertTextAllowed(input: {
   readonly fields: readonly ModerationTextField[];
   readonly surface: ContentModerationSurface;
@@ -399,10 +242,7 @@ export async function assertTextAllowed(input: {
   const fields = compactTextFields(input.fields);
   if (fields.length === 0) return;
 
-  const localViolation = checkLocalTextPolicy({
-    fields,
-    surface: input.surface,
-  });
+  const localViolation = checkLocalTextPolicy({ fields });
   if (localViolation) {
     throw new ContentModerationError({
       reason: "local-policy",
@@ -410,36 +250,4 @@ export async function assertTextAllowed(input: {
       categories: [localViolation.category],
     });
   }
-
-  if (!hasModerationProviderConfig()) {
-    console.error(
-      "[moderation] Text moderation provider failed: OPENAI_API_KEY is not configured",
-    );
-    providerUnavailable(input.surface);
-    return;
-  }
-
-  try {
-    const result = await moderateTextWithOpenAI(textForProvider(fields));
-    if (result.flagged) {
-      throw new ContentModerationError({
-        reason: "provider-flagged",
-        surface: input.surface,
-        categories: result.categories,
-      });
-    }
-  } catch (error) {
-    if (error instanceof ContentModerationError) throw error;
-    if (error instanceof OpenAiModerationRegionBlockedError) {
-      console.warn(
-        "[moderation] OpenAI text moderation unavailable in this region; local policy checks passed",
-      );
-      return;
-    }
-    const message = error instanceof Error ? error.message : String(error);
-    console.error("[moderation] Text moderation provider failed:", message);
-    providerUnavailable(input.surface);
-  }
 }
-
-
