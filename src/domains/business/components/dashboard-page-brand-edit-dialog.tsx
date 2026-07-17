@@ -8,6 +8,7 @@ import { DashboardDialogImageAttachField } from "@/domains/business/components/d
 import {
   dashboardDialogBodyScrollClass,
   dashboardDialogFooterClass,
+  dashboardDialogFormStackBottomClass,
   dashboardDialogHeaderClass,
 } from "@/domains/business/components/dashboard-dialog-styles";
 import type { BusinessBrandDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
@@ -144,7 +145,12 @@ function DashboardPageBrandEditForm({
         disabled={isBusy}
         onChange={(e) => void handleFileChange(e)}
       />
-      <div className={dashboardDialogBodyScrollClass}>
+      <div
+        className={cn(
+          dashboardDialogBodyScrollClass,
+          dashboardDialogFormStackBottomClass,
+        )}
+      >
         <DashboardDialogImageAttachField
           variant={field === "logo" ? "logo" : "banner"}
           label={title}

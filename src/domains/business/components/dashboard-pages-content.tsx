@@ -90,7 +90,6 @@ export function DashboardPagesContent() {
       await deleteBusiness.mutateAsync(deleteTarget.businessId);
       setDeleteTarget(null);
       await refetch();
-      toast.success(tPages("deletePageSuccess"));
     } catch {
       toast.error(tPages("deletePageError"));
     }

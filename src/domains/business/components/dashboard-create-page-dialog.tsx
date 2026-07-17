@@ -84,7 +84,6 @@ export function DashboardCreatePageDialog({
         telegram: null,
         socialLinks: null,
       });
-      toast.success(t("createSubmit"));
       handleOpenChange(false);
       onCreated(business.slug);
     } catch (err) {

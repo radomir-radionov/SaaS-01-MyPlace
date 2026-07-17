@@ -42,7 +42,7 @@ function previewClassName(variant: DashboardDialogImageFieldVariant, hasImage: b
       );
     case "banner":
       return cn(
-        "relative isolate flex aspect-[2.4/1] h-44 w-full items-center justify-center overflow-hidden rounded-md border bg-muted sm:h-52",
+        "relative isolate flex aspect-[2.4/1] w-full min-w-0 max-w-full items-center justify-center overflow-hidden rounded-md border bg-muted",
         dashed,
       );
     case "item":
@@ -210,7 +210,7 @@ export function DashboardDialogImageAttachField({
           closeLabel={closeLabel}
           className={cn(
             variant === "banner"
-              ? "w-full"
+              ? "w-full min-w-0"
               : variant === "logo"
                 ? "mx-auto w-[300px] min-w-[300px]"
                 : "mx-auto w-full min-w-[300px] max-w-[300px]",
@@ -222,7 +222,7 @@ export function DashboardDialogImageAttachField({
         <div
           className={cn(
             variant === "banner"
-              ? "w-full"
+              ? "w-full min-w-0"
               : variant === "logo"
                 ? "mx-auto w-[300px] min-w-[300px]"
                 : "mx-auto w-full min-w-[300px] max-w-[300px]",

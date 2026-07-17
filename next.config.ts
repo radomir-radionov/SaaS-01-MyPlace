@@ -6,15 +6,16 @@ import createNextIntlPlugin from "next-intl/plugin";
 const projectDir = path.dirname(fileURLToPath(import.meta.url));
 const emptyPolyfill = path.join(projectDir, "src/shared/lib/empty-polyfill.js");
 const emptyPolyfillRelative = "./src/shared/lib/empty-polyfill.js";
+const tfjsServerShim = path.join(projectDir, "src/shared/lib/tensorflow/tfjs-server.ts");
+const tfjsServerShimRelative = "./src/shared/lib/tensorflow/tfjs-server.ts";
 
 const nextConfig: NextConfig = {
   // Next.js 16: Turbopack is default; optional top-level config
   transpilePackages: [],
   // NSFWJS + TF.js stay external so Next does not bundle model weights into every chunk.
   serverExternalPackages: [
-    "@tensorflow/tfjs",
+    "@tensorflow/tfjs-core",
     "@tensorflow/tfjs-backend-cpu",
-    "nsfwjs",
     "sharp",
   ],
   // Shrink serverless traces (see Vercel 250 MB guide / Next outputFileTracing).
@@ -22,7 +23,6 @@ const nextConfig: NextConfig = {
   outputFileTracingExcludes: {
     "*": [
       "./node_modules/@tensorflow/tfjs-node/**/*",
-      "./node_modules/@tensorflow/tfjs-backend-webgl/**/*",
       "./node_modules/@tensorflow/tfjs-backend-wasm/**/*",
       "./node_modules/nsfwjs/dist/browser/**/*",
       "./node_modules/nsfwjs/dist/models/inception_v3/**/*",
@@ -36,6 +36,7 @@ const nextConfig: NextConfig = {
     resolveAlias: {
       "../build/polyfills/polyfill-module": emptyPolyfillRelative,
       "next/dist/build/polyfills/polyfill-module": emptyPolyfillRelative,
+      "@tensorflow/tfjs": tfjsServerShimRelative,
     },
   },
   images: {
@@ -83,6 +84,7 @@ const nextConfig: NextConfig = {
       ...config.resolve.alias,
       "../build/polyfills/polyfill-module": emptyPolyfill,
       "next/dist/build/polyfills/polyfill-module": emptyPolyfill,
+      "@tensorflow/tfjs": tfjsServerShim,
     };
 
     const ignored = config.watchOptions?.ignored;
