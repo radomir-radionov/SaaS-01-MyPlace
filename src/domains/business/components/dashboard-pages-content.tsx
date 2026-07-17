@@ -102,9 +102,6 @@ export function DashboardPagesContent() {
           {tPages("title")}
         </h1>
         <p className="text-muted-foreground">{tPages("intro")}</p>
-        {ownedBusinesses.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{tPages("noPagesYet")}</p>
-        ) : null}
       </div>
 
       <div className={DASHBOARD_PAGES_GRID_CLASS}>
