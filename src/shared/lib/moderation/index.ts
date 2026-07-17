@@ -106,6 +106,22 @@ type OpenAIErrorResponse = {
   };
 };
 
+/** OpenAI returns 403 when the API is not offered from the server's region/account. */
+export class OpenAiModerationRegionBlockedError extends Error {
+  constructor() {
+    super("OpenAI moderation is not available in this region");
+    this.name = "OpenAiModerationRegionBlockedError";
+  }
+}
+
+function isOpenAiRegionBlocked(payload: OpenAIErrorResponse | null): boolean {
+  const code = payload?.error?.code?.toLowerCase();
+  return (
+    code === "unsupported_country_region_territory" ||
+    code === "unsupported_country"
+  );
+}
+
 export class ContentModerationError extends Error {
   readonly code = CONTENT_BLOCKED_CODE;
   readonly reason: ContentModerationReason;
@@ -347,6 +363,9 @@ async function moderateTextWithOpenAI(
     const payload = (await response.json().catch(() => null)) as
       | OpenAIErrorResponse
       | null;
+    if (isOpenAiRegionBlocked(payload)) {
+      throw new OpenAiModerationRegionBlockedError();
+    }
     const providerError = payload?.error;
     const detail = [
       providerError?.type,
@@ -411,6 +430,12 @@ export async function assertTextAllowed(input: {
     }
   } catch (error) {
     if (error instanceof ContentModerationError) throw error;
+    if (error instanceof OpenAiModerationRegionBlockedError) {
+      console.warn(
+        "[moderation] OpenAI text moderation unavailable in this region; local policy checks passed",
+      );
+      return;
+    }
     const message = error instanceof Error ? error.message : String(error);
     console.error("[moderation] Text moderation provider failed:", message);
     providerUnavailable(input.surface);

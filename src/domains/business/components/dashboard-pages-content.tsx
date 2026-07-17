@@ -113,7 +113,7 @@ export function DashboardPagesContent() {
             key={demo.slug}
             name={demo.name}
             slug={demo.slug}
-            subtitle={`${demo.category} · ${demo.slug}`}
+            category={demo.category}
             description={tPages("exampleDescription")}
             imageUrl={demo.logo}
             isExample

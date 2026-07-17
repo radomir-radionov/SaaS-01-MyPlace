@@ -97,6 +97,59 @@ describe("content moderation", () => {
     );
   });
 
+  test("allows text when OpenAI is region-blocked after local policy passes", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("OPENAI_API_KEY", "sk-test");
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json(
+        {
+          error: {
+            code: "unsupported_country_region_territory",
+            message: "Country, region, or territory not supported",
+            type: "request_forbidden",
+          },
+        },
+        { status: 403 },
+      ),
+    );
+
+    await expect(
+      assertTextAllowed({
+        surface: "business",
+        fields: [{ name: "business name", text: "Моё Дело" }],
+      }),
+    ).resolves.toBeUndefined();
+    expect(console.warn).toHaveBeenCalledWith(
+      "[moderation] OpenAI text moderation unavailable in this region; local policy checks passed",
+    );
+  });
+
+  test("fails closed on other OpenAI provider errors in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("OPENAI_API_KEY", "sk-test");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      Response.json(
+        {
+          error: {
+            code: "invalid_api_key",
+            message: "Incorrect API key provided",
+            type: "invalid_request_error",
+          },
+        },
+        { status: 401 },
+      ),
+    );
+
+    await expect(
+      assertTextAllowed({
+        surface: "business",
+        fields: [{ name: "business name", text: "Моё Дело" }],
+      }),
+    ).rejects.toBeInstanceOf(ContentModerationUnavailableError);
+  });
+
   test("blocks NSFWJS-flagged image categories", async () => {
     nsfwMocks.classifyImageBuffer.mockResolvedValue({
       flagged: true,
