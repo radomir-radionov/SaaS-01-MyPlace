@@ -487,7 +487,6 @@ function DashboardPagePortfolioEditForm({
           entriesRef.current.map((entry) => entry.url),
         ),
       });
-      toast.success(t("saveSuccess"));
       onOpenChange(false);
     } catch {
       toast.error(t("saveError"));

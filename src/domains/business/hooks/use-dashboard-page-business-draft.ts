@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import type { BusinessPublic } from "@/domains/business/schemas";
+import { resolveDefaultBusinessContactEmail } from "@/domains/business/lib/business-contact-email";
 import { useUpdateBusiness } from "@/domains/business/mutations";
 
 export type BusinessBasicsDraft = {
@@ -43,10 +44,13 @@ function brandFromBusiness(business: BusinessPublic): BusinessBrandDraft {
   };
 }
 
-function contactFromBusiness(business: BusinessPublic): BusinessContactDraft {
+function contactFromBusiness(
+  business: BusinessPublic,
+  ownerEmail?: string | null,
+): BusinessContactDraft {
   return {
     phone: business.phone,
-    email: business.email,
+    email: resolveDefaultBusinessContactEmail(business.email, ownerEmail),
     businessHours: business.businessHours ?? "",
     instagram: business.instagram ?? "",
     telegram: business.telegram ?? "",
@@ -57,20 +61,21 @@ export function useDashboardPageBusinessDraft(
   business: BusinessPublic,
   slug: string,
   previewOnly = false,
+  ownerEmail?: string | null,
 ) {
   const t = useTranslations("dashboard.pages.workspace");
   const updateBusiness = useUpdateBusiness(business.id, slug);
 
   const [basics, setBasics] = useState(() => basicsFromBusiness(business));
   const [brand, setBrand] = useState(() => brandFromBusiness(business));
-  const [contact, setContact] = useState(() => contactFromBusiness(business));
+  const [contact, setContact] = useState(() => contactFromBusiness(business, ownerEmail));
   const [syncedBusiness, setSyncedBusiness] = useState(business);
 
   if (business !== syncedBusiness) {
     setSyncedBusiness(business);
     setBasics(basicsFromBusiness(business));
     setBrand(brandFromBusiness(business));
-    setContact(contactFromBusiness(business));
+    setContact(contactFromBusiness(business, ownerEmail));
   }
 
   const saveBasics = useCallback(
@@ -116,7 +121,6 @@ export function useDashboardPageBusinessDraft(
       }
       try {
         await save();
-        toast.success(t("saveSuccess"));
       } catch {
         toast.error(t("saveError"));
       }

@@ -219,7 +219,6 @@ export function useDashboardCatalogCategories(
         const firstRename = renames.values().next().value;
         const firstNew = newCategories[0];
         setPreferredCategory(firstRename ?? firstNew ?? null);
-        toast.success(t("saveSuccess"));
         setDialogOpen(false);
       } catch {
         toast.error(t("saveError"));
@@ -310,7 +309,6 @@ export function useDashboardCatalogCategories(
         }
 
         setPreferredCategory(CATALOG_CATEGORY_OTHER);
-        toast.success(t("saveSuccess"));
         return true;
       } catch {
         toast.error(t("saveError"));
@@ -366,7 +364,6 @@ export function useDashboardCatalogCategories(
             [key]: filtered,
           },
         });
-        toast.success(t("saveSuccess"));
         return true;
       } catch {
         toast.error(t("saveError"));

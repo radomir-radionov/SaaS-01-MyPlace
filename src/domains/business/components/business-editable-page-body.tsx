@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
+import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import type { BusinessPublic, Product, Service } from "@/domains/business/schemas";
 import {
   BusinessProfileBanner,
@@ -62,7 +63,13 @@ export function BusinessEditablePageBody({
 }: BusinessEditablePageBodyProps) {
   const tEdit = useTranslations("dashboard.pages.workspace");
   const editLabel = tEdit("editLabel");
-  const draft = useDashboardPageBusinessDraft(business, slug, previewOnly);
+  const { data: user } = useCurrentUser();
+  const draft = useDashboardPageBusinessDraft(
+    business,
+    slug,
+    previewOnly,
+    user?.email,
+  );
   const catalog = useDashboardPageCatalogEdit(business.id, previewOnly);
   const catalogCategories = useDashboardCatalogCategories(
     business,

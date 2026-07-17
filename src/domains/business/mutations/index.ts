@@ -177,6 +177,7 @@ export function useCreateBusiness() {
         body: JSON.stringify(body),
       }),
     onSuccess: (business) => {
+      queryClient.setQueryData(["business", business.slug], business);
       void queryClient.invalidateQueries({ queryKey: ["my-businesses"] });
       void queryClient.invalidateQueries({
         queryKey: ["business", business.slug],

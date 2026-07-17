@@ -156,9 +156,9 @@ export function DashboardPagesContent() {
       <DashboardCreatePageDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
-        onCreated={async (slug) => {
+        onCreated={async (business) => {
           await refetch();
-          router.push(`/pages/${slug}`);
+          router.push(`/pages/${business.slug}`);
         }}
       />
 

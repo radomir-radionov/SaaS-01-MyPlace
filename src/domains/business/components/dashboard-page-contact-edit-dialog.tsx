@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+
+import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 
 import {
   dashboardDialogBodyScrollClass,
@@ -35,14 +37,23 @@ type DashboardPageContactEditDialogProps = Readonly<{
 }>;
 
 function DashboardPageContactEditForm({
+  open,
   onOpenChange,
   draft,
   onDraftChange,
   onSave,
   isSaving,
-}: Omit<DashboardPageContactEditDialogProps, "open">) {
+}: DashboardPageContactEditDialogProps) {
   const t = useTranslations("dashboard.pages.workspace");
+  const wasOpenRef = useRef(false);
   const [local, setLocal] = useState(draft);
+
+  useEffect(() => {
+    if (open && !wasOpenRef.current) {
+      setLocal(draft);
+    }
+    wasOpenRef.current = open;
+  }, [open, draft]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -119,14 +130,17 @@ function DashboardPageContactEditForm({
 export function DashboardPageContactEditDialog({
   open,
   onOpenChange,
+  draft,
   ...formProps
 }: DashboardPageContactEditDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={cn("max-w-lg rounded-xl", popupDialogContentClass)}>
         <DashboardPageContactEditForm
-          key="editing"
+          key={`${draft.email}\0${draft.phone}\0${draft.businessHours}`}
+          open={open}
           onOpenChange={onOpenChange}
+          draft={draft}
           {...formProps}
         />
       </DialogContent>
