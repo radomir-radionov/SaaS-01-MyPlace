@@ -80,18 +80,18 @@ function AppLogoContent({
       ) : (
         logoMark
       )}
-      <p
+      <span
         className={cn(
           "truncate font-bold tracking-tight transition-[margin,opacity,width] duration-200 ease-out",
           logoVariant === "brand" ? "brand-wordmark" : "text-foreground",
           showLabel
-            ? "ml-0 min-w-0 flex-1 opacity-100"
-            : "pointer-events-none ml-0 w-0 overflow-hidden opacity-0",
+            ? "w-fit shrink-0 opacity-100"
+            : "pointer-events-none w-0 overflow-hidden opacity-0",
           labelClassName,
         )}
       >
         MyPlace
-      </p>
+      </span>
     </>
   );
 }
@@ -109,7 +109,7 @@ export function AppLogo({
       href={href}
       className={cn(
         "flex min-w-0 items-center",
-        iconWrapperClassName ? "gap-0" : "gap-3",
+        iconWrapperClassName ? "gap-3.5" : "gap-4",
         className,
       )}
       title="MyPlace"

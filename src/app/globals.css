@@ -154,14 +154,7 @@
   /* Brand gradient text — app wordmark and hero accents */
   .brand-wordmark,
   .marketing-hero-highlight {
-    background-image: linear-gradient(
-      to right,
-      hsl(var(--logo-from)),
-      hsl(var(--logo-to))
-    );
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    @apply inline-block w-fit bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] bg-clip-text text-transparent;
     -webkit-text-fill-color: transparent;
   }
 
@@ -214,11 +207,7 @@
   }
 
   .marketing-page .marketing-hero-highlight {
-    background-image: linear-gradient(
-      to right,
-      hsl(var(--logo-from)),
-      hsl(var(--logo-to))
-    );
+    @apply from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))];
   }
 
   @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
