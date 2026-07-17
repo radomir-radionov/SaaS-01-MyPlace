@@ -144,13 +144,6 @@ export function useDashboardPageCatalogEdit(
             await createProduct.mutateAsync(payload);
           }
         }
-        if (!data.visible) {
-          toast.success(t("saveSuccessHidden"));
-        } else if (data.status === "rejected") {
-          toast.success(t("saveSuccessPending"));
-        } else {
-          toast.success(t("saveSuccessPending"));
-        }
         setDialogOpen(false);
       } catch (err) {
         if (err instanceof ApiError && err.code === "CONTENT_BLOCKED") {
@@ -193,7 +186,6 @@ export function useDashboardPageCatalogEdit(
         } else {
           await deleteProduct.mutateAsync(id);
         }
-        toast.success(t("saveSuccess"));
         setDialogOpen(false);
         return true;
       } catch {

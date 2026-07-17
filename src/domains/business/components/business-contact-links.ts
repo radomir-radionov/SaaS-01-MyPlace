@@ -1,4 +1,5 @@
 import type { BusinessPublic } from "@/domains/business/schemas";
+import { isOwnerPlaceholderBusinessEmail } from "@/domains/business/lib/business-contact-email";
 import { isPortfolioSocialLink } from "@/domains/business/lib/portfolio-gallery";
 import { detectSocialBrand, type SocialBrand } from "@/domains/business/components/social-brand-icons";
 
@@ -90,7 +91,7 @@ export function buildBusinessContactLinks(
   }
 
   const email = business.email?.trim();
-  if (email) {
+  if (email && !isOwnerPlaceholderBusinessEmail(email)) {
     links.push({
       href: `mailto:${email}`,
       label: labels.email,

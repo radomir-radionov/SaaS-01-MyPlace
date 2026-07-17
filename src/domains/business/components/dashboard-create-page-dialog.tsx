@@ -8,6 +8,7 @@ import { DEFAULT_BUSINESS_CATEGORY } from "@/domains/business/business-categorie
 import { BusinessCategorySelect } from "@/domains/business/components/business-category-select";
 import { useCreateBusiness } from "@/domains/business/mutations";
 import { ApiError } from "@/domains/business/queries/api-client";
+import type { BusinessPublic } from "@/domains/business/schemas";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -35,7 +36,7 @@ import { slugify, uniqueSlug } from "@/shared/lib/slugify";
 type DashboardCreatePageDialogProps = Readonly<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onCreated: (slug: string) => void;
+  onCreated: (business: BusinessPublic) => void;
 }>;
 
 export function DashboardCreatePageDialog({
@@ -85,7 +86,7 @@ export function DashboardCreatePageDialog({
         socialLinks: null,
       });
       handleOpenChange(false);
-      onCreated(business.slug);
+      onCreated(business);
     } catch (err) {
       if (
         err instanceof ApiError &&

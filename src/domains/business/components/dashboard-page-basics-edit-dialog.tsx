@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
+import { toast } from "sonner";
 
 import { BusinessCategorySelect } from "@/domains/business/components/business-category-select";
-import { BusinessLogoAvatar } from "@/domains/business/components/business-brand-image";
-import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
+import { DashboardDialogImageAttachField } from "@/domains/business/components/dashboard-dialog-image-attach-field";
 import {
   dashboardDialogFormStackClass,
   dashboardDialogBodyScrollClass,
@@ -16,6 +16,9 @@ import type {
   BusinessBasicsDraft,
   BusinessBrandDraft,
 } from "@/domains/business/hooks/use-dashboard-page-business-draft";
+import { useUploadPortfolioImage } from "@/domains/business/mutations/use-upload-portfolio-image";
+import { portfolioImageFileError } from "@/domains/business/portfolio-image-constants";
+import { ApiError } from "@/domains/business/queries/api-client";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -49,19 +52,87 @@ type DashboardPageBasicsEditDialogProps = Readonly<{
 }>;
 
 function DashboardPageBasicsEditForm({
+  open,
   slug,
+  businessId,
+  previewOnly = false,
   draft,
   brandDraft,
   onDraftChange,
   onSave,
   onOpenChange,
   isSaving,
-}: Omit<DashboardPageBasicsEditDialogProps, "open" | "businessId" | "previewOnly">) {
+}: DashboardPageBasicsEditDialogProps) {
   const t = useTranslations("dashboard.pages.workspace");
+  const uploadImage = useUploadPortfolioImage(businessId);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const wasOpenRef = useRef(false);
   const [local, setLocal] = useState(draft);
-  const [logoUrl] = useState(brandDraft.logo);
+  const [logoUrl, setLogoUrl] = useState(brandDraft.logo);
+  const [isUploading, setIsUploading] = useState(false);
 
-  const isBusy = isSaving;
+  useEffect(() => {
+    if (open && !wasOpenRef.current) {
+      setLocal(draft);
+      setLogoUrl(brandDraft.logo);
+    }
+    wasOpenRef.current = open;
+  }, [open, draft, brandDraft.logo]);
+
+  const isBusy = isSaving || uploadImage.isPending || isUploading;
+
+  function openFilePicker() {
+    if (previewOnly) {
+      toast.info(t("previewSaveNotice"));
+      return;
+    }
+    fileInputRef.current?.click();
+  }
+
+  function clearLogo() {
+    if (previewOnly) {
+      toast.info(t("previewSaveNotice"));
+      return;
+    }
+    setLogoUrl("");
+  }
+
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    const fileError = portfolioImageFileError(file);
+    if (fileError === "invalidType") {
+      toast.error(t("portfolioImageInvalidType"));
+      return;
+    }
+    if (fileError === "tooLarge") {
+      toast.error(t("portfolioImageTooLarge"));
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const publicUrl = await uploadImage.mutateAsync(file);
+      setLogoUrl(publicUrl);
+    } catch (err) {
+      if (err instanceof ApiError && err.code === "CONTENT_BLOCKED") {
+        toast.error(t("contentBlocked"));
+      } else if (
+        err instanceof ApiError &&
+        err.code === "CONTENT_MODERATION_UNAVAILABLE"
+      ) {
+        toast.error(t("contentModerationUnavailable"));
+      } else {
+        toast.error(
+          err instanceof Error ? err.message : t("portfolioImageUploadError"),
+        );
+      }
+    } finally {
+      setIsUploading(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -80,29 +151,29 @@ function DashboardPageBasicsEditForm({
           <DialogTitle>{t("sectionBasics")}</DialogTitle>
         </DialogTitleRow>
       </DialogHeader>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="sr-only"
+        disabled={isBusy}
+        onChange={(e) => void handleFileChange(e)}
+      />
       <div className={dashboardDialogBodyScrollClass}>
         <div className={dashboardDialogFormStackClass}>
-          <div className="grid gap-2">
-            <Label id="basics-logo-label">{t("logoLabel")}</Label>
-            <div
-              className="relative size-[300px] min-h-[300px] min-w-[300px] shrink-0 overflow-hidden rounded-2xl border-4 border-white bg-white shadow-sm md:rounded-3xl"
-              aria-labelledby="basics-logo-label"
-            >
-              {logoUrl.trim().length > 0 ? (
-                <BusinessLogoAvatar
-                  src={logoUrl}
-                  name={local.name}
-                  alt={local.name}
-                  className="size-full object-cover"
-                />
-              ) : (
-                <CatalogMediaPlaceholder
-                  variant="business"
-                  iconClassName="size-16 opacity-55 sm:size-20"
-                />
-              )}
-            </div>
-          </div>
+          <DashboardDialogImageAttachField
+            variant="logo"
+            label={t("logoLabel")}
+            labelId="basics-logo-label"
+            showLabel={false}
+            imageUrl={logoUrl}
+            disabled={isBusy}
+            isUploading={isUploading}
+            onAttach={openFilePicker}
+            onRemove={logoUrl.trim() ? clearLogo : undefined}
+            changeLabel={t("itemImageChange")}
+            removeLabel={t("itemImageRemove")}
+          />
           <div className="grid gap-2">
             <Label>{t("nameLabel")}</Label>
             <Input
@@ -186,7 +257,8 @@ export function DashboardPageBasicsEditDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className={cn("max-w-lg rounded-xl", popupDialogContentClass)}>
         <DashboardPageBasicsEditForm
-          key={`${draft.name}\0${brandDraft.logo}`}
+          key={`${draft.name}\0${draft.category}\0${brandDraft.logo}`}
+          open={open}
           onOpenChange={onOpenChange}
           draft={draft}
           brandDraft={brandDraft}

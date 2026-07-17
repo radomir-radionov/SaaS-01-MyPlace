@@ -6,8 +6,8 @@ import createNextIntlPlugin from "next-intl/plugin";
 const projectDir = path.dirname(fileURLToPath(import.meta.url));
 const emptyPolyfill = path.join(projectDir, "src/shared/lib/empty-polyfill.js");
 const emptyPolyfillRelative = "./src/shared/lib/empty-polyfill.js";
-const tfjsServerShim = path.join(projectDir, "src/shared/lib/tensorflow/tfjs-server.ts");
-const tfjsServerShimRelative = "./src/shared/lib/tensorflow/tfjs-server.ts";
+/** NSFWJS imports `@tensorflow/tfjs`; alias to core only (no WebGL) — CPU backend is registered in nsfw-image.ts */
+const tfjsCoreAlias = "@tensorflow/tfjs-core";
 
 const nextConfig: NextConfig = {
   // Next.js 16: Turbopack is default; optional top-level config
@@ -36,7 +36,7 @@ const nextConfig: NextConfig = {
     resolveAlias: {
       "../build/polyfills/polyfill-module": emptyPolyfillRelative,
       "next/dist/build/polyfills/polyfill-module": emptyPolyfillRelative,
-      "@tensorflow/tfjs": tfjsServerShimRelative,
+      "@tensorflow/tfjs": tfjsCoreAlias,
     },
   },
   images: {
@@ -84,7 +84,7 @@ const nextConfig: NextConfig = {
       ...config.resolve.alias,
       "../build/polyfills/polyfill-module": emptyPolyfill,
       "next/dist/build/polyfills/polyfill-module": emptyPolyfill,
-      "@tensorflow/tfjs": tfjsServerShim,
+      "@tensorflow/tfjs": tfjsCoreAlias,
     };
 
     const ignored = config.watchOptions?.ignored;
