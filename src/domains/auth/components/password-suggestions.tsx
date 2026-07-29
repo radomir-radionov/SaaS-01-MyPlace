@@ -2,7 +2,6 @@
 
 import { Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { generateSecurePassword } from "@/domains/auth/password-requirements";
 import { cn } from "@/shared/lib/utils";
@@ -20,7 +19,6 @@ export function PasswordSuggestButton({
 
   function handleSuggestPassword() {
     onPasswordGenerated(generateSecurePassword());
-    toast.success(t("passwordGenerated"));
   }
 
   return (

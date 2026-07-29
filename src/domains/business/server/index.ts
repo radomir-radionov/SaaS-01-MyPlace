@@ -50,6 +50,7 @@ import {
   locationMatchesFilter,
 } from "@/domains/business/lib/catalog-location";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
+import { revalidateHomePages } from "@/shared/lib/revalidation/public-catalog";
 import {
   resolveUniqueCatalogItemSlug,
   resolveUniqueCatalogItemSlugDemo,
@@ -843,6 +844,7 @@ export async function deleteBusiness(id: number): Promise<void> {
   }
   const { error } = await sb.from("businesses").delete().eq("id", id);
   if (error) throw new Error(error.message);
+  revalidateHomePages();
 }
 
 export async function createService(service: InsertService): Promise<Service> {
