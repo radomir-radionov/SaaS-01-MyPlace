@@ -156,6 +156,8 @@ function applyDemoSocialDefaults(business: Business): Business {
   const media = seed.media;
   return {
     ...business,
+    // Keep demo category aligned with registry (and RU/EN labels), even if DB is stale.
+    category: seed.category,
     logo: business.logo ?? media.logo,
     banner: business.banner ?? media.banner,
     instagram: business.instagram ?? media.instagram,

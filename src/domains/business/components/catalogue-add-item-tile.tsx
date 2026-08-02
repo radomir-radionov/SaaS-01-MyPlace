@@ -13,7 +13,7 @@ import { CATALOGUE_ADD_ITEM_BTN } from "@/domains/business/components/catalogue-
 import { cn } from "@/shared/lib/utils";
 
 /** Invisible body lines — match typical price/title metrics on catalogue cards. */
-const CATALOGUE_ADD_ITEM_PRICE_PLACEHOLDER = "BYN 0";
+const CATALOGUE_ADD_ITEM_PRICE_PLACEHOLDER = "0 Б";
 const CATALOGUE_ADD_ITEM_TITLE_PLACEHOLDER = "Service name";
 
 type CatalogueAddItemTileProps = Readonly<{

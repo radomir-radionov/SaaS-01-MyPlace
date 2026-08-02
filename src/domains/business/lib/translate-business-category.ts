@@ -1,4 +1,5 @@
 import { isBusinessCategoryPreset } from "@/domains/business/business-category-presets";
+import { canonicalizeBusinessCategory } from "@/domains/business/lib/canonicalize-business-category";
 
 /** Stable key for preset business categories. */
 export function businessCategoryToI18nKey(category: string): string {
@@ -12,8 +13,9 @@ export function businessCategoryToI18nKey(category: string): string {
 export function getBusinessCategoryI18nKey(
   category: string,
 ): string | null {
-  if (!isBusinessCategoryPreset(category)) return null;
-  return businessCategoryToI18nKey(category);
+  const canonical = canonicalizeBusinessCategory(category);
+  if (!isBusinessCategoryPreset(canonical)) return null;
+  return businessCategoryToI18nKey(canonical);
 }
 
 /** Russian labels for preset {@link BUSINESS_CATEGORIES}. */
@@ -35,10 +37,11 @@ export function translateBusinessCategoryForLocale(
   category: string,
   locale: string,
 ): string {
-  const key = getBusinessCategoryI18nKey(category);
+  const canonical = canonicalizeBusinessCategory(category);
+  const key = getBusinessCategoryI18nKey(canonical);
   if (!key) return category;
   if (locale.startsWith("ru")) {
-    return BUSINESS_CATEGORY_LABELS_RU[key] ?? category;
+    return BUSINESS_CATEGORY_LABELS_RU[key] ?? canonical;
   }
-  return category;
+  return isBusinessCategoryPreset(canonical) ? canonical : category;
 }

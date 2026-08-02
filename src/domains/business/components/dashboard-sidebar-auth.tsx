@@ -61,7 +61,7 @@ export function DashboardSidebarAuth({
           type="button"
           variant="gradient"
           size="sm"
-          className="h-9 rounded-xl px-3 !shadow-sm"
+          className="h-9 rounded-xl px-3.5 text-sm !shadow-sm"
           asChild
         >
           <Link href="/sign-in" prefetch={false}>
@@ -73,7 +73,7 @@ export function DashboardSidebarAuth({
           type="button"
           variant="outline"
           size="sm"
-          className="business-btn-secondary hidden h-9 rounded-xl px-3 text-brand-text sm:inline-flex"
+          className="business-btn-secondary hidden h-9 rounded-xl px-3.5 text-sm text-brand-text sm:inline-flex"
           asChild
         >
           <Link href="/sign-up" prefetch={false}>

@@ -34,15 +34,17 @@ export function ReportCatalogItemButton({
         <Flag className="size-3.5" aria-hidden />
         {t("reportCatalogItem")}
       </button>
-      <ReportContentDialog
-        open={open}
-        onOpenChange={setOpen}
-        title={t("reportCatalogItem")}
-        target={{
-          targetType: kind,
-          itemId,
-        }}
-      />
+      {open ? (
+        <ReportContentDialog
+          open={open}
+          onOpenChange={setOpen}
+          title={t("reportCatalogItem")}
+          target={{
+            targetType: kind,
+            itemId,
+          }}
+        />
+      ) : null}
     </>
   );
 }

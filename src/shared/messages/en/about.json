@@ -1,12 +1,14 @@
 {
-  "metaTitle": "MyPlace — storefront page in 5 minutes",
+  "metaTitle": "MyPlace — storefront page in 5 minutes for your business",
   "metaDescription": "A comfortable storefront for small businesses: services and products on one SEO-ready page, one link to share, contact via messengers.",
   "heroTitleHighlight": "MyPlace",
-  "heroTitleRest": "is a storefront with a link in 5 minutes for your business.",
-  "heroSubtitle": "Sign up, add your photo and offers, share myplace.by/business/your-name in Instagram, WhatsApp, or Telegram. Buyers open the link and contact you on the messengers you already use.",
+  "heroTitleRest": "— storefront in 5 minutes for your business.",
+  "heroSubtitle": "Sign up, add your photo and offers, share the link in Instagram, WhatsApp, or Telegram. Buyers open the link and contact you on the messengers you already use.",
   "ctaStart": "Create page",
   "ctaDemo": "See demo page",
   "previewCaption": "Your storefront · services & products",
+  "previewPrimaryLine": "Make your business",
+  "previewSecondaryLine": "everywhere",
   "section2Title": "What you get when you create a page",
   "section2Subtitle": "One clear layout to start — almost no setup decisions. Fill the page, share the link, update prices when they change. Need it to feel uniquely yours? We can customize it.",
   "features": {

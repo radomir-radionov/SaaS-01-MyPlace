@@ -4,8 +4,6 @@ import { useCallback, useState } from "react";
 import {
   DndContext,
   DragOverlay,
-  useSensor,
-  useSensors,
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
@@ -31,8 +29,7 @@ import {
   readActiveDragWidth,
   readDragOverId,
   snapCenterToCursor,
-  sortablePointerSensor,
-  SORTABLE_POINTER_ACTIVATION,
+  useSortableDndSensors,
 } from "@/domains/business/lib/sortable-dnd";
 import { cn } from "@/shared/lib/utils";
 
@@ -78,9 +75,7 @@ export function BusinessCatalogueSortableGrid({
   const [activeCardWidth, setActiveCardWidth] = useState<number | undefined>(undefined);
   const [overEntryId, setOverEntryId] = useState<string | null>(null);
 
-  const sensors = useSensors(
-    useSensor(sortablePointerSensor, { activationConstraint: SORTABLE_POINTER_ACTIVATION }),
-  );
+  const sensors = useSortableDndSensors();
 
   const sortableIds = items.map(catalogEntryId);
   const isDragActive = activeEntry != null;

@@ -16,6 +16,8 @@ export type BusinessPublicChromeProps = {
   backLabel?: string;
   onShareClick?: () => void;
   shareLabel?: string;
+  /** Extra header actions (e.g. report) shown before account. */
+  actions?: ReactNode;
   account?: ReactNode;
 };
 
@@ -31,6 +33,7 @@ export function BusinessPublicChrome({
   backLabel,
   onShareClick,
   shareLabel,
+  actions,
   account,
 }: BusinessPublicChromeProps) {
   const t = useTranslations("business");
@@ -59,6 +62,10 @@ export function BusinessPublicChrome({
             >
               <Share2 className="size-4" aria-hidden />
             </button>
+          ) : null}
+
+          {actions ? (
+            <div className="flex shrink-0 items-center gap-1.5">{actions}</div>
           ) : null}
 
           {account ? (

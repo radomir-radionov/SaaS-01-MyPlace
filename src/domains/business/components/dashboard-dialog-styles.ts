@@ -34,7 +34,7 @@ export const dashboardDialogImageHoverOverlayClass =
 
 /** Drag handle on catalog item secondary thumbnails — visible on hover. */
 export const dashboardDialogCatalogImageDragHandleClass =
-  "absolute left-1 top-1 z-20 flex size-7 cursor-grab items-center justify-center rounded-full bg-background/95 text-foreground opacity-0 shadow-sm transition-opacity hover:bg-background active:cursor-grabbing focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 group-hover:opacity-100 group-focus-within:opacity-100 max-sm:opacity-100 disabled:pointer-events-none disabled:opacity-50";
+  "absolute left-1 top-1 z-20 flex size-7 touch-none cursor-grab items-center justify-center rounded-full bg-background/95 text-foreground opacity-0 shadow-sm transition-opacity hover:bg-background active:cursor-grabbing focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 group-hover:opacity-100 group-focus-within:opacity-100 max-sm:opacity-100 disabled:pointer-events-none disabled:opacity-50";
 
 /** Remove control on catalog item thumbnails — visible on hover (always on small screens). */
 export const dashboardDialogCatalogImageRemoveButtonClass =

@@ -32,10 +32,10 @@ export function isCatalogReservedCategory(category: string): boolean {
 
 /** Catalogue price on grid/search item cards — logo gradient, slightly below detail size. */
 export const catalogPriceClassName =
-  "catalog-price w-fit shrink-0 text-xl font-bold tracking-tight tabular-nums";
+  "catalog-price w-fit shrink-0 text-2xl font-bold tracking-tight tabular-nums";
 
 export const catalogPriceDetailClassName =
-  "catalog-price shrink-0 text-xl font-bold tabular-nums";
+  "catalog-price shrink-0 text-2xl font-bold tabular-nums";
 
 export const catalogPriceCompactClassName =
   "catalog-price text-sm font-semibold tabular-nums";
@@ -201,11 +201,25 @@ export function applyOptimisticCatalogReorder<T extends CatalogSortableRow>(
 
 export const CATALOGUE_CURRENCY = DEFAULT_CATALOG_CURRENCY;
 
+/**
+ * Official Belarusian ruble graphic (NBRB, Jan 2026) is not widely font-supported yet
+ * (Unicode U+20C5 pending). UI uses the SVG glyph; strings fall back to Cyrillic «Б».
+ */
+export const BYN_CURRENCY_SYMBOL_FALLBACK = "Б";
+
+export type CataloguePriceParts = {
+  amount: string;
+  symbol: string;
+  currency: CatalogCurrencyCode;
+};
+
 /** Currency symbol for catalogue prices (matches `formatCataloguePrice`). */
 export function getCatalogueCurrencySymbol(
   locale = "en-US",
   currency: CatalogCurrencyCode = DEFAULT_CATALOG_CURRENCY,
 ): string {
+  if (currency === "BYN") return BYN_CURRENCY_SYMBOL_FALLBACK;
+
   const part = new Intl.NumberFormat(locale, {
     style: "currency",
     currency,
@@ -221,28 +235,44 @@ export function stripPriceFormatting(price: string): string {
   return price.trim().replace(/[^0-9.,-]/g, "").replace(",", ".");
 }
 
-/** Display price for catalogue cards and detail views. */
+/** Amount + currency for catalogue cards (number first, then symbol). */
+export function formatCataloguePriceParts(
+  price: string,
+  locale = "en-US",
+  currency: CatalogCurrencyCode = DEFAULT_CATALOG_CURRENCY,
+): CataloguePriceParts | null {
+  const trimmed = price.trim();
+  if (!trimmed) return null;
+
+  const resolvedCurrency = normalizeCatalogCurrency(currency);
+  const symbol = getCatalogueCurrencySymbol(locale, resolvedCurrency);
+  const numeric = Number(stripPriceFormatting(trimmed));
+
+  if (Number.isFinite(numeric)) {
+    const amount = new Intl.NumberFormat(locale, {
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 2,
+    }).format(numeric);
+    return { amount, symbol, currency: resolvedCurrency };
+  }
+
+  const amount = trimmed.endsWith(symbol)
+    ? trimmed.slice(0, -symbol.length).trim()
+    : trimmed.startsWith(symbol)
+      ? trimmed.slice(symbol.length).trim()
+      : trimmed;
+  return { amount, symbol, currency: resolvedCurrency };
+}
+
+/** Display price for catalogue cards and detail views (`150 Б`, not `BYN 150`). */
 export function formatCataloguePrice(
   price: string,
   locale = "en-US",
   currency: CatalogCurrencyCode = DEFAULT_CATALOG_CURRENCY,
 ): string | null {
-  const trimmed = price.trim();
-  if (!trimmed) return null;
-
-  const resolvedCurrency = normalizeCatalogCurrency(currency);
-  const numeric = Number(stripPriceFormatting(trimmed));
-  if (Number.isFinite(numeric)) {
-    return new Intl.NumberFormat(locale, {
-      style: "currency",
-      currency: resolvedCurrency,
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    }).format(numeric);
-  }
-
-  const symbol = getCatalogueCurrencySymbol(locale, resolvedCurrency);
-  return trimmed.startsWith(symbol) ? trimmed : `${symbol}${trimmed}`;
+  const parts = formatCataloguePriceParts(price, locale, currency);
+  if (!parts) return null;
+  return `${parts.amount}\u00A0${parts.symbol}`;
 }
 
 /** Display price or a caller-provided label when price is empty/unparseable. */

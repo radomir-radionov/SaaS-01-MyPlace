@@ -34,15 +34,18 @@ export function ReportBusinessProfileButton({
       >
         <Flag className="h-4 w-4" aria-hidden />
       </button>
-      <ReportContentDialog
-        open={open}
-        onOpenChange={setOpen}
-        title={label}
-        target={{
-          targetType: "business_profile",
-          businessSlug,
-        }}
-      />
+      {/* Mount dialog only when open — Radix + auth branch useIds must not run during SSR/hydration. */}
+      {open ? (
+        <ReportContentDialog
+          open={open}
+          onOpenChange={setOpen}
+          title={label}
+          target={{
+            targetType: "business_profile",
+            businessSlug,
+          }}
+        />
+      ) : null}
     </>
   );
 }

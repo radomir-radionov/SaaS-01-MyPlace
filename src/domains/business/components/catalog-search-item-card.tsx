@@ -5,10 +5,8 @@ import type {
   CatalogSearchProductHit,
   CatalogSearchServiceHit,
 } from "@/domains/business/schemas";
-import {
-  catalogPriceClassName,
-  formatCataloguePriceDisplay,
-} from "@/domains/business/components/business-catalogue-utils";
+import { catalogPriceClassName } from "@/domains/business/components/business-catalogue-utils";
+import { CataloguePrice } from "@/domains/business/components/catalogue-price";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { CatalogSearchCardImageCta } from "@/domains/business/components/catalog-search-card-image-cta";
@@ -41,12 +39,6 @@ export function CatalogSearchItemCard({
   const isService = "service" in hit;
   const item = isService ? hit.service : hit.product;
   const { business } = hit;
-  const formattedPrice = formatCataloguePriceDisplay(
-    item.price,
-    tBusiness("catalogue.priceOnRequest"),
-    undefined,
-    item.currency,
-  );
   const imageFallback = (
     <CatalogMediaPlaceholder
       variant={isService ? "service" : "product"}
@@ -90,9 +82,12 @@ export function CatalogSearchItemCard({
       </div>
 
       <div className={CATALOG_SEARCH_ITEM_CARD_BODY_CLASS}>
-        <span className={cn(catalogPriceClassName, "self-start leading-none")}>
-          {formattedPrice}
-        </span>
+        <CataloguePrice
+          price={item.price}
+          emptyLabel={tBusiness("catalogue.priceOnRequest")}
+          currency={item.currency}
+          className={cn(catalogPriceClassName, "self-start leading-none")}
+        />
         <p className="line-clamp-1 text-sm leading-snug xl:text-base">
           <BusinessDisplayName
             name={business.name}

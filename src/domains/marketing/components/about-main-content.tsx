@@ -139,8 +139,8 @@ export function AboutMainContent({
             >
               <AboutPreviewMockup
                 caption={t("previewCaption")}
-                primaryLine={t("features.sellerPage.title")}
-                secondaryLine={t("features.servicesProducts.title")}
+                primaryLine={t("previewPrimaryLine")}
+                secondaryLine={t("previewSecondaryLine")}
               />
             </motion.div>
           </div>
