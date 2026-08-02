@@ -20,7 +20,7 @@ import { cn } from "@/shared/lib/utils";
 
 export const EDUCATION_NAV_HREF = "__education__";
 
-const LOOM_EDUCATION_VIDEO_ID = "8fcc831898ae49d6bd4308f1c67318ab";
+const LOOM_EDUCATION_VIDEO_ID = "6ac1a2ad7e924dce95bb9d60f0bb3dd2";
 
 const LOOM_EMBED_SRC = `https://www.loom.com/embed/${LOOM_EDUCATION_VIDEO_ID}`;
 

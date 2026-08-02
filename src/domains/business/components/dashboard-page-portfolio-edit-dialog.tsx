@@ -4,8 +4,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   DndContext,
   DragOverlay,
-  useSensor,
-  useSensors,
   type DragEndEvent,
   type DragOverEvent,
   type DragStartEvent,
@@ -27,8 +25,7 @@ import {
   readActiveDragWidth,
   readDragOverId,
   snapCenterToCursor,
-  sortablePointerSensor,
-  SORTABLE_POINTER_ACTIVATION,
+  useSortableDndSensors,
 } from "@/domains/business/lib/sortable-dnd";
 import { useUpdateBusiness } from "@/domains/business/mutations";
 import { useUploadPortfolioImage } from "@/domains/business/mutations/use-upload-portfolio-image";
@@ -297,9 +294,7 @@ function DashboardPagePortfolioEditForm({
   const [overEntryId, setOverEntryId] = useState<string | null>(null);
   const entriesRef = useRef(entries);
 
-  const sensors = useSensors(
-    useSensor(sortablePointerSensor, { activationConstraint: SORTABLE_POINTER_ACTIVATION }),
-  );
+  const sensors = useSortableDndSensors();
 
   const sortable = !previewOnly && entries.length > 1;
 

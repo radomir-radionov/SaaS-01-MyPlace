@@ -6,11 +6,11 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/shared/i18n/navigation";
 import {
   catalogPriceDetailClassName,
-  formatCataloguePriceDisplay,
   getCatalogueItemCategory,
   UNCATEGORIZED,
   type CatalogueItem,
 } from "@/domains/business/components/business-catalogue-utils";
+import { CataloguePrice } from "@/domains/business/components/catalogue-price";
 import {
   CatalogueTagPill,
   GradientChevronRight,
@@ -67,12 +67,6 @@ export function BusinessCatalogItemPageDetail({
     ? t("catalogue.detail.typeService")
     : t("catalogue.detail.typeProduct");
   const description = trimDisplayDescription(item.description);
-  const formattedPrice = formatCataloguePriceDisplay(
-    item.price,
-    t("catalogue.priceOnRequest"),
-    undefined,
-    item.currency,
-  );
   const hasLongDescription = description.length > DESCRIPTION_PREVIEW_LIMIT;
   const descriptionText =
     isDescriptionExpanded || !hasLongDescription
@@ -123,14 +117,15 @@ export function BusinessCatalogItemPageDetail({
             </Link>
           </div>
 
-          <p
+          <CataloguePrice
+            price={item.price}
+            emptyLabel={t("catalogue.priceOnRequest")}
+            currency={item.currency}
             className={cn(
               catalogPriceDetailClassName,
               "text-3xl font-black leading-none tracking-tight sm:text-4xl",
             )}
-          >
-            {formattedPrice}
-          </p>
+          />
 
           {description ? (
             <div className="space-y-2">

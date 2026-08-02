@@ -211,8 +211,8 @@ export function AboutPreviewMockup({
 }>) {
   return (
     <div className="relative z-10 w-full rounded-2xl border border-slate-200/80 bg-white/70 p-2 shadow-xl shadow-price/15 backdrop-blur-md sm:rounded-[24px] sm:p-3 md:p-4">
-      <div className="relative flex min-h-[160px] w-full flex-col justify-between overflow-hidden rounded-xl bg-gradient-to-br from-slate-50 via-white to-price/[0.08] ring-1 ring-inset ring-slate-900/[0.06] sm:min-h-[200px] sm:rounded-[18px] md:min-h-[220px] lg:min-h-[240px]">
-        <div className="flex items-center gap-1.5 border-b border-slate-200/80 bg-white/60 px-3 py-2 sm:gap-2 sm:px-4 sm:py-2.5">
+      <div className="relative flex min-h-[180px] w-full flex-col overflow-hidden rounded-xl bg-white ring-1 ring-inset ring-slate-900/[0.06] sm:min-h-[220px] sm:rounded-[18px] md:min-h-[240px] lg:min-h-[260px]">
+        <div className="flex items-center gap-1.5 border-b border-slate-200/80 bg-slate-50/90 px-3 py-2 sm:gap-2 sm:px-4 sm:py-2.5">
           <span className="size-2 rounded-full bg-red-400/90 sm:size-2.5" aria-hidden />
           <span className="size-2 rounded-full bg-amber-400/90 sm:size-2.5" aria-hidden />
           <span className="size-2 rounded-full bg-emerald-400/90 sm:size-2.5" aria-hidden />
@@ -220,13 +220,46 @@ export function AboutPreviewMockup({
             {caption}
           </span>
         </div>
-        <div className="flex flex-1 flex-col items-center justify-center gap-1.5 px-4 py-5 text-center sm:gap-2 sm:px-6 sm:py-7 md:px-8 md:py-8">
-          <p className="max-w-[16rem] text-balance text-base font-bold tracking-tight text-slate-900 sm:max-w-none sm:text-lg md:text-xl">
-            {primaryLine}
+
+        <div className="brand-logo-gradient h-10 w-full opacity-90 sm:h-12 md:h-14" aria-hidden />
+
+        <div className="relative flex flex-1 flex-col gap-3 px-3 pb-3 pt-0 sm:gap-3.5 sm:px-4 sm:pb-4">
+          <div className="-mt-4 flex items-end gap-2.5 sm:-mt-5 sm:gap-3">
+            <div
+              className="size-9 shrink-0 rounded-xl border-2 border-white bg-slate-100 shadow-sm sm:size-11 sm:rounded-2xl"
+              aria-hidden
+            />
+            <div className="mb-0.5 min-w-0 flex-1 space-y-1.5 pb-0.5" aria-hidden>
+              <div className="h-2 w-24 rounded-full bg-slate-200 sm:h-2.5 sm:w-28" />
+              <div className="h-1.5 w-16 rounded-full bg-slate-100 sm:w-20" />
+            </div>
+          </div>
+
+          <p className="border-l-[3px] border-[hsl(var(--logo-from))] pl-3 text-left leading-tight tracking-tight sm:pl-3.5">
+            <span className="block text-base font-semibold text-slate-800 sm:text-lg">
+              {primaryLine}
+            </span>
+            <span className="mt-0.5 block text-base font-bold italic text-[hsl(var(--logo-from))] sm:text-lg md:text-xl">
+              {secondaryLine}
+            </span>
           </p>
-          <p className="marketing-hero-highlight max-w-[14rem] text-balance text-sm font-semibold sm:max-w-none sm:text-base md:text-lg">
-            {secondaryLine}
-          </p>
+
+          <div className="mt-auto grid grid-cols-2 gap-2 sm:gap-2.5" aria-hidden>
+            <div className="overflow-hidden rounded-lg bg-white ring-1 ring-slate-200/80 sm:rounded-xl">
+              <div className="aspect-[4/3] bg-gradient-to-br from-slate-100 via-slate-50 to-[hsl(var(--logo-from)/0.08)]" />
+              <div className="space-y-1.5 p-2 sm:p-2.5">
+                <div className="h-1.5 w-3/4 max-w-[4.5rem] rounded-full bg-slate-200" />
+                <div className="h-1.5 w-8 rounded-full bg-[hsl(var(--logo-from)/0.35)]" />
+              </div>
+            </div>
+            <div className="overflow-hidden rounded-lg bg-white ring-1 ring-slate-200/80 sm:rounded-xl">
+              <div className="aspect-[4/3] bg-gradient-to-br from-[hsl(var(--logo-from)/0.12)] via-slate-50 to-slate-100" />
+              <div className="space-y-1.5 p-2 sm:p-2.5">
+                <div className="h-1.5 w-3/4 max-w-[4.5rem] rounded-full bg-slate-200" />
+                <div className="h-1.5 w-8 rounded-full bg-[hsl(var(--logo-from)/0.35)]" />
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

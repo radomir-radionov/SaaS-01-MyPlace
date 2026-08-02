@@ -62,6 +62,47 @@ function avatarFileError(
   return null;
 }
 
+function SaveProfileButton({
+  profileDirty,
+  disabled,
+  isSaving,
+  savingLabel,
+  idleLabel,
+}: Readonly<{
+  profileDirty: boolean;
+  disabled: boolean;
+  isSaving: boolean;
+  savingLabel: string;
+  idleLabel: string;
+}>) {
+  return (
+    <Button
+      type="submit"
+      form={PROFILE_FORM_ID}
+      variant={profileDirty ? "gradient" : "outline"}
+      disabled={!profileDirty || disabled}
+      className={cn(
+        "relative shrink-0 overflow-hidden font-semibold",
+        !profileDirty && "contact-submit-btn-idle",
+      )}
+    >
+      {!profileDirty ? (
+        <span className="contact-submit-btn-fog" aria-hidden />
+      ) : null}
+      <span className="contact-submit-btn-label relative z-[1] inline-flex items-center whitespace-nowrap">
+        {isSaving ? (
+          <>
+            <Loader2 className="mr-2 size-4 shrink-0 animate-spin" aria-hidden />
+            {savingLabel}
+          </>
+        ) : (
+          idleLabel
+        )}
+      </span>
+    </Button>
+  );
+}
+
 function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
   const t = useTranslations("dashboard.profile");
   const router = useRouter();
@@ -166,35 +207,6 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
     }
   }
 
-  function SaveProfileButton() {
-    return (
-      <Button
-        type="submit"
-        form={PROFILE_FORM_ID}
-        variant={profileDirty ? "gradient" : "outline"}
-        disabled={!profileDirty || profileControlsDisabled}
-        className={cn(
-          "relative shrink-0 overflow-hidden font-semibold",
-          !profileDirty && "contact-submit-btn-idle",
-        )}
-      >
-        {!profileDirty ? (
-          <span className="contact-submit-btn-fog" aria-hidden />
-        ) : null}
-        <span className="contact-submit-btn-label relative z-[1] inline-flex items-center whitespace-nowrap">
-          {isSavingProfile ? (
-            <>
-              <Loader2 className="mr-2 size-4 shrink-0 animate-spin" aria-hidden />
-              {t("saving")}
-            </>
-          ) : (
-            t("saveChanges")
-          )}
-        </span>
-      </Button>
-    );
-  }
-
   return (
     <div className="w-full space-y-8">
       <div>
@@ -209,7 +221,13 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
             <CardDescription>{t("identityDescription")}</CardDescription>
           </div>
           <div className="hidden sm:block">
-            <SaveProfileButton />
+            <SaveProfileButton
+              profileDirty={profileDirty}
+              disabled={profileControlsDisabled}
+              isSaving={isSavingProfile}
+              savingLabel={t("saving")}
+              idleLabel={t("saveChanges")}
+            />
           </div>
         </CardHeader>
         <CardContent>
@@ -277,7 +295,13 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
                 <p className="text-xs text-muted-foreground">{t("emailHint")}</p>
               </div>
               <div className="sm:hidden">
-                <SaveProfileButton />
+                <SaveProfileButton
+                  profileDirty={profileDirty}
+                  disabled={profileControlsDisabled}
+                  isSaving={isSavingProfile}
+                  savingLabel={t("saving")}
+                  idleLabel={t("saveChanges")}
+                />
               </div>
             </div>
           </form>

@@ -7,9 +7,9 @@ import { editableCatalogueItemShellClasses } from "@/domains/business/components
 import { cn } from "@/shared/lib/utils";
 import {
   catalogPriceClassName,
-  formatCataloguePriceDisplay,
   type CatalogueItem,
 } from "@/domains/business/components/business-catalogue-utils";
+import { CataloguePrice } from "@/domains/business/components/catalogue-price";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { CatalogSearchCardImageCta } from "@/domains/business/components/catalog-search-card-image-cta";
@@ -34,7 +34,7 @@ const catalogueCardActionButtonClass =
 
 const catalogueCardDragActionClass = cn(
   catalogueCardActionButtonClass,
-  "cursor-grab active:cursor-grabbing",
+  "touch-none cursor-grab active:cursor-grabbing",
 );
 
 const catalogueCardDeleteActionClass = cn(
@@ -78,12 +78,6 @@ export function BusinessCatalogueItemCard({
   const t = useTranslations("business");
   const { item } = entry;
   const isService = entry.kind === "service";
-  const formattedPrice = formatCataloguePriceDisplay(
-    item.price,
-    t("catalogue.priceOnRequest"),
-    undefined,
-    item.currency,
-  );
   const imageFallback = (
     <CatalogMediaPlaceholder
       variant={isService ? "service" : "product"}
@@ -184,9 +178,12 @@ export function BusinessCatalogueItemCard({
       </div>
 
       <div className={BUSINESS_CATALOGUE_CARD_BODY_CLASS}>
-        <span className={cn(catalogPriceClassName, "self-start leading-none")}>
-          {formattedPrice}
-        </span>
+        <CataloguePrice
+          price={item.price}
+          emptyLabel={t("catalogue.priceOnRequest")}
+          currency={item.currency}
+          className={cn(catalogPriceClassName, "self-start leading-none")}
+        />
         <h3 className={BUSINESS_CATALOGUE_CARD_TITLE_CLASS}>
           {item.name}
         </h3>

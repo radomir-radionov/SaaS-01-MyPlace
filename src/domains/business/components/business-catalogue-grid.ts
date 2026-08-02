@@ -41,7 +41,7 @@ export function businessCatalogueCardImageHeightPx(widthPx: number): number {
 }
 
 export const BUSINESS_CATALOGUE_CARD_SIZE_CLASS =
-  "flex h-auto w-full max-w-[282px] min-h-0 flex-col overflow-hidden justify-self-start";
+  "mx-auto flex h-auto w-full max-w-[282px] min-h-0 flex-col overflow-hidden";
 export const BUSINESS_CATALOGUE_CARD_IMAGE_CLASS = cn(
   "relative isolate w-full shrink-0 overflow-hidden bg-muted/30",
   BUSINESS_CATALOGUE_CARD_IMAGE_ASPECT_CLASS,
@@ -350,7 +350,7 @@ export const CATALOG_SEARCH_PAGE_FOOTER_CLASS =
 export const CATALOG_SEARCH_ITEM_CARD_WIDTH_PX = CATALOG_MARKETPLACE_CARD_MAX_WIDTH_PX;
 
 export const CATALOG_SEARCH_ITEM_CARD_SHELL_CLASS =
-  "flex h-auto w-full max-w-[282px] min-h-0 flex-col overflow-hidden justify-self-start";
+  "mx-auto flex h-auto w-full max-w-[282px] min-h-0 flex-col overflow-hidden";
 export const CATALOG_SEARCH_ITEM_CARD_IMAGE_ASPECT_CLASS = cn(
   "relative isolate w-full shrink-0 overflow-hidden bg-muted/30",
   BUSINESS_CATALOGUE_CARD_IMAGE_ASPECT_CLASS,

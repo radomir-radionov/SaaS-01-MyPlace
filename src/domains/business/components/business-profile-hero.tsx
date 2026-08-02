@@ -254,6 +254,17 @@ export function BusinessProfileCard({
     </div>
   );
 
+  const profileConnectCentered = (
+    <div onClick={editable ? stopCardEdit : undefined} onKeyDown={editable ? stopCardEdit : undefined}>
+      <BusinessConnectLinks
+        links={connectLinks}
+        editable={editable}
+        className="pt-1"
+        contentClassName="justify-center"
+      />
+    </div>
+  );
+
   const profileTitleBlock = (headingClassName?: string) => (
     <>
       <h1
@@ -351,11 +362,11 @@ export function BusinessProfileCard({
           {profileAddress ? (
             <div className="flex justify-center">{profileAddress}</div>
           ) : null}
-          {profileConnect}
+          {profileConnectCentered}
+          {profileActions ? (
+            <div className="flex justify-center pt-2">{profileActions}</div>
+          ) : null}
         </div>
-        {profileActions ? (
-          <div className="flex justify-center pt-1">{profileActions}</div>
-        ) : null}
       </div>
 
       {/* 679px–1279px */}

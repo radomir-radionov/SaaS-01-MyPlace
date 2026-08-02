@@ -185,7 +185,7 @@
   }
 
   .catalog-price {
-    display: inline-block;
+    display: inline-flex;
     width: fit-content;
     background-image: linear-gradient(
       to right,
@@ -198,11 +198,33 @@
     -webkit-text-fill-color: transparent;
   }
 
+  /* Official BYN glyph (NBRB 2026) — sized to digit cap-height. */
+  .catalog-price .catalog-byn-sign {
+    display: inline-block;
+    width: 0.56em;
+    height: 0.7em;
+    flex-shrink: 0;
+    align-self: center;
+    -webkit-text-fill-color: initial;
+    background-image: linear-gradient(
+      to right,
+      hsl(var(--logo-from)),
+      hsl(var(--logo-to))
+    );
+    -webkit-mask: url("/currency/byn-ruble-sign.svg") center / contain no-repeat;
+    mask: url("/currency/byn-ruble-sign.svg") center / contain no-repeat;
+  }
+
   @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
     .catalog-price {
       background-image: none;
       color: hsl(var(--logo-from));
       -webkit-text-fill-color: hsl(var(--logo-from));
+    }
+
+    .catalog-price .catalog-byn-sign {
+      background-image: none;
+      background-color: hsl(var(--logo-from));
     }
   }
 

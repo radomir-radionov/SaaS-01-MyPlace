@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Globe, Mail, Phone } from "lucide-react";
 import type { BusinessContactLink } from "@/domains/business/components/business-contact-links";
 import {
@@ -43,10 +43,6 @@ function connectLinkKey(link: BusinessContactLink): string {
   return `${link.kind}:${link.href}`;
 }
 
-function connectLinkUsesCompactBorder(href: string): boolean {
-  return href.startsWith("tel:") || href.startsWith("mailto:");
-}
-
 function ConnectLinkItem({
   link,
   editable,
@@ -61,13 +57,8 @@ function ConnectLinkItem({
   onTogglePinned: () => void;
 }) {
   const isCopyable = isCopyableContactHref(link.href);
-  const bordered = connectLinkUsesCompactBorder(link.href);
-  const iconClassName = cn(
-    "flex size-10 items-center justify-center rounded-lg transition-all",
-    bordered
-      ? "business-contact-link-compact"
-      : "border-0 bg-transparent shadow-none hover:opacity-85",
-  );
+  const iconClassName =
+    "business-contact-link-compact flex size-10 items-center justify-center rounded-lg transition-all";
   const icon = <ConnectLinkIcon brand={link.brand} href={link.href} />;
 
   if (editable) {
@@ -97,6 +88,7 @@ export type BusinessConnectLinksProps = Readonly<{
   links: BusinessContactLink[];
   editable?: boolean;
   className?: string;
+  contentClassName?: string;
   title?: string;
 }>;
 
@@ -104,6 +96,7 @@ export function BusinessConnectLinks({
   links,
   editable = false,
   className,
+  contentClassName,
   title,
 }: BusinessConnectLinksProps) {
   const [tooltipState, setTooltipState] = useState<{
@@ -118,7 +111,7 @@ export function BusinessConnectLinks({
       {title ? (
         <p className="business-section-label mb-2">{title}</p>
       ) : null}
-      <div className="flex flex-wrap gap-1.5">
+      <div className={cn("flex flex-wrap items-center gap-1.5", contentClassName)}>
         {links.map((link) => {
           const key = connectLinkKey(link);
           const isOpen = tooltipState?.key === key;

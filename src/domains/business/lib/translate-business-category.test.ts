@@ -15,6 +15,18 @@ describe("translateBusinessCategoryForLocale", () => {
     expect(translateBusinessCategoryForLocale("Beauty", "en")).toBe("Beauty");
   });
 
+  it("translates legacy demo labels via canonicalize", () => {
+    expect(translateBusinessCategoryForLocale("Beauty & Care", "ru")).toBe(
+      "Красота",
+    );
+    expect(translateBusinessCategoryForLocale("Handmade & Gifts", "ru")).toBe(
+      "Ремесло",
+    );
+    expect(translateBusinessCategoryForLocale("Beauty & Care", "en")).toBe(
+      "Beauty",
+    );
+  });
+
   it("returns custom categories unchanged", () => {
     expect(
       translateBusinessCategoryForLocale("My Custom Shop", "ru"),

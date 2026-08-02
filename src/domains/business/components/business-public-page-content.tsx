@@ -161,6 +161,8 @@ export function BusinessPublicPageContent({
       {showChrome ? (
         <BusinessPublicChrome
           showBack
+          onShareClick={handleShare}
+          actions={<ReportBusinessProfileButton businessSlug={slug} />}
           account={<BusinessPublicHeaderAccount />}
         />
       ) : null}
@@ -273,12 +275,8 @@ function ReadOnlyBusinessPageBody({
             business={business}
             slug={slug}
             onShare={onShare}
-            showShare={workspaceActions == null}
-            extraActions={
-              workspaceActions ?? (
-                <ReportBusinessProfileButton businessSlug={slug} />
-              )
-            }
+            showShare={false}
+            extraActions={workspaceActions}
           />
           <BusinessLocationExperienceSection
             business={business}
