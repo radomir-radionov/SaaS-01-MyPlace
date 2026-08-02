@@ -5,18 +5,7 @@ import { useCallback, useMemo } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Link, useRouter } from "@/shared/i18n/navigation";
-import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
-import { useGuestConsumerSavedStateCleanup } from "@/domains/auth/hooks/use-guest-consumer-saved-state-cleanup";
-import { useOptimisticBusinessFollow } from "@/domains/business/hooks/use-optimistic-business-follow";
-import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
-import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
-import { useOwnedBusinesses } from "@/domains/business/hooks/use-owned-businesses";
-import {
-  isOwnBusinessId,
-  isOwnCatalogItem,
-} from "@/domains/business/lib/consumer-ownership";
-import { catalogItemStorageKey, parseCatalogItemStorageKey } from "@/domains/business/catalog-item-storage-key";
+import { Link } from "@/shared/i18n/navigation";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { Button } from "@/shared/components/ui/button";
 import { DataLoadError } from "@/shared/components/data-load-error";
@@ -28,7 +17,11 @@ import {
   useProductsByBusinessId,
 } from "@/domains/business/queries";
 import type { BusinessPublic, Product, Service } from "@/domains/business/schemas";
-import { UNCATEGORIZED } from "@/domains/business/components/business-catalogue-utils";
+import {
+  UNCATEGORIZED,
+  isCatalogArchivedCategory,
+  isCatalogOtherCategory,
+} from "@/domains/business/components/business-catalogue-utils";
 import { BusinessPublicChrome } from "@/domains/business/components/business-public-chrome";
 import { ReportBusinessProfileButton } from "@/domains/marketing/components/report-business-profile-button";
 import { BusinessPublicHeaderAccount } from "@/domains/business/components/business-public-header-account";
@@ -58,6 +51,8 @@ export type BusinessPublicPageContentProps = Readonly<{
   editable?: boolean;
   /** Editor UI without persisting changes (shared demo preview). */
   previewOnly?: boolean;
+  /** Dashboard workspace actions shown on the profile card (replaces Share). */
+  workspaceActions?: ReactNode;
   initialBusiness?: BusinessPublic;
   initialServices?: Service[];
   initialProducts?: Product[];
@@ -68,37 +63,15 @@ export function BusinessPublicPageContent({
   embedded = false,
   editable = false,
   previewOnly = false,
+  workspaceActions,
   initialBusiness,
   initialServices,
   initialProducts,
 }: BusinessPublicPageContentProps) {
   const t = useTranslations("business");
   const tRetry = useTranslations("errorPage");
-  const router = useRouter();
-  const access = useConsumerAccess();
-  useGuestConsumerSavedStateCleanup();
-  const { businessIds: ownedBusinessIds } = useOwnedBusinesses();
-  const clientFavorites = useClientFavorites();
-  const clientRequests = useClientRequests();
   const { data: business, isLoading, error } = useBusinessBySlug(slug, {
     initialData: initialBusiness,
-  });
-  const isOwnListing =
-    business != null && isOwnBusinessId(ownedBusinessIds, business.id);
-  const canFollowThisBusiness = access.canFollowBusiness && !isOwnListing;
-  const canFavoriteThisBusiness = access.canAddToFavorites && !isOwnListing;
-  const canRequestFromThisBusiness = access.canAddToRequest && !isOwnListing;
-  const {
-    isFollowing: businessIsFollowing,
-    followersCount,
-    isFollowersCountPending,
-    toggleFollow: toggleBusinessFollow,
-    isTogglePending: isFollowTogglePending,
-  } = useOptimisticBusinessFollow({
-    businessId: business?.id,
-    slug: business?.slug,
-    canFollow: canFollowThisBusiness,
-    enabled: Boolean(business && canFollowThisBusiness && !access.isGuest),
   });
 
   const servicesAll = useServicesByBusinessId(business?.id, {
@@ -140,100 +113,19 @@ export function BusinessPublicPageContent({
     void productsInfinite.refetch();
   }, [servicesInfinite, productsInfinite]);
 
-  const selectionCount =
-    !access.isLoading && access.canAddToFavorites
-      ? clientFavorites.itemKeys.length
-      : 0;
-
   const formatCategory = useCallback(
-    (c: string) => (c === UNCATEGORIZED ? t("otherCategory") : c),
+    (c: string) => {
+      if (c === UNCATEGORIZED) return t("otherCategory");
+      if (isCatalogArchivedCategory(c)) return t("archivedCategory");
+      if (isCatalogOtherCategory(c)) return t("catalogCategoryOther");
+      return c;
+    },
     [t],
   );
 
   const notifyComingSoon = useCallback(() => {
     toast.info(t("comingSoon"));
   }, [t]);
-
-  const handleFollow = useCallback(() => {
-    if (!business) return;
-    if (access.isGuest) {
-      toast.error(t("toast.followSignInRequired"), {
-        action: {
-          label: t("toast.followSignInCta"),
-          onClick: () => router.push("/sign-in"),
-        },
-      });
-      return;
-    }
-    if (!canFollowThisBusiness) {
-      if (isOwnListing) {
-        toast.error(t("toast.ownListingActionNotAllowed"));
-      } else {
-        toast.error(t("toast.followNotAllowed"));
-      }
-      return;
-    }
-    toggleBusinessFollow();
-  }, [
-    canFollowThisBusiness,
-    isOwnListing,
-    access.isGuest,
-    business,
-    router,
-    t,
-    toggleBusinessFollow,
-  ]);
-
-  const handleMessage = useCallback(() => {
-    if (!business) return;
-    if (access.isGuest) {
-      toast.error(t("toast.messageSignInRequired"), {
-        action: {
-          label: t("toast.messageSignInCta"),
-          onClick: () => router.push("/sign-in"),
-        },
-      });
-      return;
-    }
-    if (!access.canAccessMessages) {
-      toast.error(t("toast.messageNotAllowed"));
-      return;
-    }
-    const matchingRequestKey = clientRequests.itemKeys.find(
-      (key) => parseCatalogItemStorageKey(key)?.businessId === business.id,
-    );
-    if (matchingRequestKey) {
-      router.push(
-        `/requests?item=${encodeURIComponent(matchingRequestKey)}`,
-      );
-      return;
-    }
-
-    const firstRequestableItem =
-      services[0] != null
-        ? ({ kind: "service", item: services[0] } as const)
-        : productsList[0] != null
-          ? ({ kind: "product", item: productsList[0] } as const)
-          : null;
-
-    if (!firstRequestableItem) {
-      toast.error(t("toast.messageOpenError"));
-      return;
-    }
-
-    clientRequests.addToRequest(firstRequestableItem);
-    const seededRequestKey = catalogItemStorageKey(firstRequestableItem);
-    router.push(`/requests?item=${encodeURIComponent(seededRequestKey)}`);
-  }, [
-    access.canAccessMessages,
-    access.isGuest,
-    business,
-    clientRequests,
-    productsList,
-    router,
-    services,
-    t,
-  ]);
 
   function handleShare() {
     if (typeof window === "undefined") return;
@@ -247,68 +139,7 @@ export function BusinessPublicPageContent({
     );
   }
 
-  const handleAddToFavorites = useCallback(
-    (entry: CatalogueItem) => {
-      if (!access.canAddToFavorites) {
-        if (access.isGuest) {
-          toast.error(t("toast.favoritesSignInRequired"));
-        } else {
-          toast.error(t("toast.favoritesNotAllowed"));
-        }
-        return;
-      }
-      if (isOwnCatalogItem(ownedBusinessIds, entry)) {
-        toast.error(t("toast.ownListingActionNotAllowed"));
-        return;
-      }
-      if (clientFavorites.isFavorite(entry)) {
-        clientFavorites.removeFromFavorites(entry);
-        return;
-      }
-      clientFavorites.addToFavorites(entry);
-    },
-    [access.canAddToFavorites, access.isGuest, clientFavorites, ownedBusinessIds, t],
-  );
-
-  const handleAddToRequest = useCallback(
-    (entry: CatalogueItem) => {
-      if (!access.canAddToRequest) {
-        if (access.isGuest) {
-          toast.error(t("toast.requestSignInRequired"));
-        } else {
-          toast.error(t("toast.requestNotAllowed"));
-        }
-        return;
-      }
-      if (isOwnCatalogItem(ownedBusinessIds, entry)) {
-        toast.error(t("toast.ownListingActionNotAllowed"));
-        return;
-      }
-      if (clientRequests.isInRequest(entry)) {
-        clientRequests.removeFromRequest(entry);
-        toast.success(t("catalogue.removedFromRequest"));
-        return;
-      }
-      clientRequests.addToRequest(entry);
-      toast.success(t("catalogue.addedToRequest"));
-      router.push(
-        `/requests?item=${encodeURIComponent(catalogItemStorageKey(entry))}`,
-      );
-    },
-    [access.canAddToRequest, access.isGuest, clientRequests, ownedBusinessIds, router, t],
-  );
-
-  const handleHeaderFavoritesClick = useCallback(() => {
-    if (selectionCount === 0) {
-      toast.info(t("selection.favoritesEmpty"));
-      return;
-    }
-    router.push("/favorites");
-  }, [router, selectionCount, t]);
-
   const showChrome = !embedded && !editable;
-
-  const showHeaderFavorites = !access.isLoading && access.canAddToFavorites;
 
   const editableBodyProps: BusinessEditablePageBodyProps | null =
     business && editable
@@ -319,12 +150,9 @@ export function BusinessPublicPageContent({
           services,
           productsList,
           formatCategory,
-          isFollowing: businessIsFollowing,
-          showMessage: access.canAccessMessages || access.isGuest,
-          onFollow: notifyComingSoon,
-          onMessage: handleMessage,
           onShare: handleShare,
           previewOnly,
+          workspaceActions,
         }
       : null;
 
@@ -333,10 +161,6 @@ export function BusinessPublicPageContent({
       {showChrome ? (
         <BusinessPublicChrome
           showBack
-          favoritesCount={showHeaderFavorites ? selectionCount : undefined}
-          onFavoritesClick={
-            showHeaderFavorites ? handleHeaderFavoritesClick : undefined
-          }
           account={<BusinessPublicHeaderAccount />}
         />
       ) : null}
@@ -391,23 +215,8 @@ export function BusinessPublicPageContent({
           isLoadingMoreProducts={productsInfinite.isFetchingNextPage}
           catalogueLoadError={catalogueLoadError}
           onRetryCatalogue={handleRetryCatalogue}
-          isFollowing={businessIsFollowing}
-          followersCount={followersCount}
-          isFollowersCountPending={isFollowersCountPending}
-          isFollowPending={isFollowTogglePending}
-          showFollow={canFollowThisBusiness}
-          showMessage={access.canAccessMessages || access.isGuest}
-          onFollow={handleFollow}
-          onMessage={handleMessage}
           onShare={handleShare}
-          onAddToFavorites={
-            canFavoriteThisBusiness ? handleAddToFavorites : undefined
-          }
-          onAddToRequest={
-            canRequestFromThisBusiness ? handleAddToRequest : undefined
-          }
-          isFavorite={clientFavorites.isFavorite}
-          isInRequest={clientRequests.isInRequest}
+          workspaceActions={workspaceActions}
         />
       )}
     </BusinessPublicPageRoot>
@@ -431,6 +240,8 @@ type PageBodyProps = Readonly<{
   isLoadingMoreProducts?: boolean;
   catalogueLoadError?: boolean;
   onRetryCatalogue?: () => void;
+  onShare: () => void;
+  workspaceActions?: ReactNode;
 }>;
 
 function ReadOnlyBusinessPageBody({
@@ -450,34 +261,9 @@ function ReadOnlyBusinessPageBody({
   isLoadingMoreProducts,
   catalogueLoadError,
   onRetryCatalogue,
-  isFollowing,
-  followersCount,
-  isFollowersCountPending,
-  isFollowPending,
-  showFollow,
-  showMessage,
-  onFollow,
-  onMessage,
   onShare,
-  onAddToFavorites,
-  onAddToRequest,
-  isFavorite,
-  isInRequest,
-}: PageBodyProps & {
-  isFollowing: boolean;
-  followersCount: number;
-  isFollowersCountPending: boolean;
-  isFollowPending: boolean;
-  showFollow: boolean;
-  showMessage: boolean;
-  onFollow: () => void;
-  onMessage: () => void;
-  onShare: () => void;
-  onAddToFavorites?: (entry: CatalogueItem) => void;
-  onAddToRequest?: (entry: CatalogueItem) => void;
-  isFavorite: (entry: CatalogueItem) => boolean;
-  isInRequest: (entry: CatalogueItem) => boolean;
-}) {
+  workspaceActions,
+}: PageBodyProps) {
   return (
     <>
       <div className={showChrome ? "pt-16" : undefined}>
@@ -486,16 +272,13 @@ function ReadOnlyBusinessPageBody({
           <BusinessProfileCard
             business={business}
             slug={slug}
-            onFollow={onFollow}
-            isFollowing={isFollowing}
-            isFollowPending={isFollowPending}
-            followersCount={followersCount}
-            isFollowersCountPending={isFollowersCountPending}
-            showFollow={showFollow}
-            showMessage={showMessage}
-            onMessage={onMessage}
             onShare={onShare}
-            extraActions={<ReportBusinessProfileButton businessSlug={slug} />}
+            showShare={workspaceActions == null}
+            extraActions={
+              workspaceActions ?? (
+                <ReportBusinessProfileButton businessSlug={slug} />
+              )
+            }
           />
           <BusinessLocationExperienceSection
             business={business}
@@ -504,6 +287,7 @@ function ReadOnlyBusinessPageBody({
           <BusinessCatalogueSection
             businessId={business.id}
             slug={slug}
+            business={business}
             services={services}
             products={productsList}
             formatCategory={formatCategory}
@@ -517,10 +301,6 @@ function ReadOnlyBusinessPageBody({
             isLoadingMoreProducts={isLoadingMoreProducts}
             catalogueLoadError={catalogueLoadError}
             onRetryCatalogue={onRetryCatalogue}
-            onAddToFavorites={onAddToFavorites}
-            onAddToRequest={onAddToRequest}
-            isFavorite={isFavorite}
-            isInRequest={isInRequest}
           />
         </main>
       </div>

@@ -10,7 +10,6 @@ const mocks = vi.hoisted(() => ({
   upsertUserProfile: vi.fn(),
   readRoleFromUserMetadata: vi.fn(),
   recordPrivacyConsent: vi.fn(),
-  resetUserConsumerSavedState: vi.fn(),
   enforceSignUpAbuseGuards: vi.fn(),
 }));
 
@@ -23,11 +22,8 @@ vi.mock("@/domains/auth/server/user-profile", () => ({
   readRoleFromUserMetadata: mocks.readRoleFromUserMetadata,
 }));
 vi.mock("@/domains/auth/server/privacy-consent", () => ({
-  PRIVACY_POLICY_VERSION: "2026-07-09",
+  PRIVACY_POLICY_VERSION: "2026-07-31",
   recordPrivacyConsent: mocks.recordPrivacyConsent,
-}));
-vi.mock("@/domains/business/server/consumer-saved", () => ({
-  resetUserConsumerSavedState: mocks.resetUserConsumerSavedState,
 }));
 vi.mock("@/shared/lib/abuse/auth-abuse-guards", () => ({
   enforceSignUpAbuseGuards: mocks.enforceSignUpAbuseGuards,
@@ -38,7 +34,7 @@ const validSignUpBody = {
   email: "alex@example.com",
   password: "password123",
   locale: "en",
-  accountKind: "client" as const,
+  accountKind: "owner" as const,
   acceptedPrivacyPolicy: true as const,
   acceptedTermsOfService: true as const,
   formToken: createFormTimingTokenAt(Date.now() - MIN_FORM_SUBMIT_MS - 100),
@@ -53,7 +49,7 @@ async function loadRoute() {
       user: {
         id: "user-1",
         email: "alex@example.com",
-        user_metadata: { account_kind: "client" },
+        user_metadata: { account_kind: "owner" },
         app_metadata: {},
         created_at: "2026-07-08T12:00:00.000Z",
       },
@@ -63,14 +59,13 @@ async function loadRoute() {
   });
   mocks.upsertUserProfile.mockResolvedValue({
     userId: "user-1",
-    role: "client",
+    role: "owner",
     subscriptionTier: "free",
     createdAt: "2026-07-08T12:00:00.000Z",
     updatedAt: "2026-07-08T12:00:00.000Z",
   });
-  mocks.readRoleFromUserMetadata.mockReturnValue("client");
+  mocks.readRoleFromUserMetadata.mockReturnValue("owner");
   mocks.recordPrivacyConsent.mockResolvedValue(undefined);
-  mocks.resetUserConsumerSavedState.mockResolvedValue(undefined);
   mocks.createClient.mockReturnValue({
     auth: { signUp: mocks.signUp },
   });
@@ -90,10 +85,10 @@ describe("POST /api/auth/sign-up", () => {
     expect(response.status).toBe(200);
     expect(mocks.signUp).toHaveBeenCalled();
     expect(mocks.recordPrivacyConsent).toHaveBeenCalledWith("user-1", {
-      version: "2026-07-09",
+      version: "2026-07-31",
       consentedAt: expect.any(String),
     });
-    expect(mocks.resetUserConsumerSavedState).toHaveBeenCalledWith("user-1");
+    expect(mocks.upsertUserProfile).toHaveBeenCalledWith("user-1", "owner");
   });
 
   test("rejects sign-up without privacy consent", async () => {

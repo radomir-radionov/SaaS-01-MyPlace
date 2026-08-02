@@ -1,8 +1,8 @@
 import {defineRouting} from "next-intl/routing";
 
 export const routing = defineRouting({
-  locales: ["en", "ru"],
-  defaultLocale: "en",
+  locales: ["ru", "en"],
+  defaultLocale: "ru",
   localePrefix: "as-needed",
   /**
    * Middleware uses `Accept-Language` (after `withStrictAcceptLanguage` normalizes it to `ru` or `en`).

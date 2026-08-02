@@ -18,8 +18,9 @@ export function meQueryOptions(
     retry: false,
     // Keep the last known user during background refetches (errors throw instead of nulling).
     placeholderData: (previousData) => previousData,
-    // Signed-in snapshots skip /me. Guest snapshots must always re-check: RSC can miss
-    // cookies (e.g. Cypress cy.request login) while staleTime would block refetchOnMount:true.
+    // Guest snapshots must always re-check: RSC can miss cookies while staleTime blocks refetchOnMount.
     refetchOnMount: skipRemountRefetch ? false : "always",
+    // Cross-tab sync + debounced visibility refresh own /me; avoid parallel focus refetches.
+    refetchOnWindowFocus: false,
   });
 }

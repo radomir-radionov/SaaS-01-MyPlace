@@ -32,7 +32,8 @@ export default function ResetPasswordPage() {
   const t = useTranslations("Auth");
   const router = useRouter();
   const updatePassword = useUpdatePassword();
-  const signOut = useSignOut();
+  // After recovery, send users to sign-in (not home) so they can enter the new password.
+  const signOut = useSignOut({ redirectTo: "/sign-in" });
 
   React.useEffect(() => {
     queueMicrotask(() => {
@@ -75,9 +76,6 @@ export default function ResetPasswordPage() {
         onSuccess: () => {
           toast.success(t("passwordUpdated"));
           signOut.mutate(undefined, {
-            onSuccess: () => {
-              router.replace("/sign-in");
-            },
             onError: () => {
               router.replace("/sign-in");
             },

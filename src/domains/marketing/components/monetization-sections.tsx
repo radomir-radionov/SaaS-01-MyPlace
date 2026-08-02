@@ -7,7 +7,6 @@ import {
   LayoutTemplate,
   Link2,
   ListTree,
-  Megaphone,
   MessageCircle,
   Palette,
   Workflow,
@@ -20,7 +19,7 @@ import { Link } from "@/shared/i18n/navigation";
 import type { DonationCard } from "@/shared/lib/donation-card";
 import { cn } from "@/shared/lib/utils";
 
-const SECTION_IDS = ["support", "advertise", "custom"] as const;
+const SECTION_IDS = ["support", "custom"] as const;
 type MonetizationSectionId = (typeof SECTION_IDS)[number];
 
 const CUSTOM_EXAMPLE_KEYS = [
@@ -66,14 +65,6 @@ export type MonetizationSectionsProps = Readonly<{
     cta: string;
     ctaHint: string;
   };
-  advertise: {
-    title: string;
-    subtitle: string;
-    body: string;
-    hint: string;
-    cta: string;
-    placements: ReadonlyArray<{ title: string; description: string }>;
-  };
   custom: {
     title: string;
     subtitle: string;
@@ -98,7 +89,6 @@ export function MonetizationSections({
   pageTitle,
   sectionLabels,
   donation,
-  advertise,
   custom,
   donationCards,
   showCards,
@@ -187,51 +177,6 @@ export function MonetizationSections({
               {!showCards ? (
                 <p className="text-xs text-muted-foreground">{donation.ctaHint}</p>
               ) : null}
-            </div>
-          </div>
-        </section>
-
-        <section
-          id="advertise"
-          hidden={activeSection !== "advertise"}
-          className="scroll-mt-24 rounded-xl border bg-muted/30 p-6 md:p-8"
-        >
-          <div className="flex flex-col items-center text-center">
-            <div className={sectionIconClassName} aria-hidden>
-              <Megaphone className="size-5" />
-            </div>
-            <h2 className="mt-4 text-lg font-semibold tracking-tight">
-              {advertise.title}
-            </h2>
-            <p className="mt-3 text-sm font-medium text-foreground md:text-base">
-              {advertise.subtitle}
-            </p>
-            <p className="mt-3 text-sm text-muted-foreground md:text-base">
-              {advertise.body}
-            </p>
-            <ul className="mt-5 w-full space-y-3 text-left">
-              {advertise.placements.map((placement) => (
-                <li
-                  key={placement.title}
-                  className="rounded-lg border border-border/60 bg-background/80 p-4"
-                >
-                  <h3 className="text-sm font-semibold tracking-tight">
-                    {placement.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-                    {placement.description}
-                  </p>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-4 text-xs text-muted-foreground">{advertise.hint}</p>
-            <div className="mt-6 flex w-full flex-col items-center">
-              <Button variant="gradient" className="w-full sm:w-auto" asChild>
-                <Link href="/help/contact" prefetch={false}>
-                  <MessageCircle aria-hidden />
-                  {advertise.cta}
-                </Link>
-              </Button>
             </div>
           </div>
         </section>

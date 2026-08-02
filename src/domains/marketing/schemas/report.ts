@@ -13,8 +13,6 @@ export type ContentReportReason = z.infer<typeof contentReportReasonSchema>;
 export const contentReportTargetTypeSchema = z.enum([
   "product",
   "service",
-  "user",
-  "message",
   "business_profile",
 ]);
 
@@ -37,12 +35,6 @@ const reportTargetBase = z.object({
   locale: z.string().max(8).optional(),
 });
 
-export const reportMessageTargetSchema = reportTargetBase.extend({
-  targetType: z.literal("message"),
-  conversationId: z.string().uuid(),
-  messageId: z.number().int().positive(),
-});
-
 export const reportBusinessProfileTargetSchema = reportTargetBase.extend({
   targetType: z.literal("business_profile"),
   businessSlug: z.string().trim().min(1).max(120),
@@ -58,27 +50,15 @@ export const reportServiceTargetSchema = reportTargetBase.extend({
   itemId: z.number().int().positive(),
 });
 
-export const reportUserTargetSchema = reportTargetBase.extend({
-  targetType: z.literal("user"),
-  userId: z.string().uuid(),
-  conversationId: z.string().uuid(),
-});
-
 export const contentReportBodySchema = z.discriminatedUnion("targetType", [
-  reportMessageTargetSchema,
   reportBusinessProfileTargetSchema,
   reportProductTargetSchema,
   reportServiceTargetSchema,
-  reportUserTargetSchema,
 ]);
 
 export type ContentReportBody = z.infer<typeof contentReportBodySchema>;
 
 export type ContentReportTarget =
-  | Omit<
-      z.infer<typeof reportMessageTargetSchema>,
-      "reason" | "details" | "locale"
-    >
   | Omit<
       z.infer<typeof reportBusinessProfileTargetSchema>,
       "reason" | "details" | "locale"
@@ -90,10 +70,6 @@ export type ContentReportTarget =
   | Omit<
       z.infer<typeof reportServiceTargetSchema>,
       "reason" | "details" | "locale"
-    >
-  | Omit<
-      z.infer<typeof reportUserTargetSchema>,
-      "reason" | "details" | "locale"
     >;
 
 export type ContentReportContext = Readonly<{
@@ -101,13 +77,9 @@ export type ContentReportContext = Readonly<{
   reason: ContentReportReason;
   targetId: string;
   targetLabel: string;
-  conversationId?: string;
-  messageId?: number;
   businessSlug?: string;
   itemId?: number;
   reportedUserId?: string;
-  /** When reporting a message, also count toward this user (message author). */
-  linkedUserId?: string;
   url: string;
   details?: string;
 }>;

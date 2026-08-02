@@ -17,6 +17,8 @@ import { cn } from "@/shared/lib/utils";
 
 type DashboardSidebarAuthProps = Readonly<{
   collapsed?: boolean;
+  /** Header row layout: compact horizontal auth controls. */
+  variant?: "sidebar" | "header";
   className?: string;
   onAfterSignOut?: () => void;
   onNavigate?: () => void;
@@ -24,12 +26,14 @@ type DashboardSidebarAuthProps = Readonly<{
 
 export function DashboardSidebarAuth({
   collapsed = false,
+  variant = "sidebar",
   className,
   onAfterSignOut,
   onNavigate,
 }: DashboardSidebarAuthProps) {
   const t = useTranslations("dashboard.layout");
   const { data: user, isLoading } = useCurrentUser();
+  const isHeader = variant === "header";
 
   if (isLoading) {
     return null;
@@ -38,7 +42,8 @@ export function DashboardSidebarAuth({
   if (user) {
     return (
       <DashboardSidebarUserMenu
-        collapsed={collapsed}
+        collapsed={isHeader ? false : collapsed}
+        variant={variant}
         className={className}
         onAfterSignOut={onAfterSignOut}
         onNavigate={onNavigate}
@@ -47,8 +52,38 @@ export function DashboardSidebarAuth({
   }
 
   const signInLabel = t("signIn");
-
   const signUpLabel = t("signUp");
+
+  if (isHeader) {
+    return (
+      <div className={cn("flex shrink-0 items-center gap-2", className)}>
+        <Button
+          type="button"
+          variant="gradient"
+          size="sm"
+          className="h-9 rounded-xl px-3 !shadow-sm"
+          asChild
+        >
+          <Link href="/sign-in" prefetch={false}>
+            <LogIn className="size-4" />
+            <span className="hidden sm:inline">{signInLabel}</span>
+          </Link>
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="business-btn-secondary hidden h-9 rounded-xl px-3 text-brand-text sm:inline-flex"
+          asChild
+        >
+          <Link href="/sign-up" prefetch={false}>
+            <UserPlus className="size-4" />
+            {signUpLabel}
+          </Link>
+        </Button>
+      </div>
+    );
+  }
 
   return (
     <div className={cn("flex w-full min-w-0 flex-col gap-1", className)}>

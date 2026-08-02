@@ -1,11 +1,14 @@
 "use client";
 
 import type {ReactNode} from "react";
-import {useTranslations} from "next-intl";
+import {ArrowRight, Sparkles} from "lucide-react";
 
 import {Button} from "@/shared/components/ui/button";
 import {Link} from "@/shared/i18n/navigation";
-import {aboutCtaButtonClass} from "@/domains/marketing/components/about-layout";
+import {
+  aboutCtaButtonClass,
+  aboutCtaIconClass,
+} from "@/domains/marketing/components/about-layout";
 import {cn} from "@/shared/lib/utils";
 
 /** Solid brand accent for hero emphasis — color comes from scoped marketing tokens. */
@@ -25,20 +28,67 @@ export function AboutFeatureCard({
   description: string;
 }>) {
   return (
-    <div className="group rounded-xl border border-slate-100 bg-white p-4 transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-0.5 hover:border-slate-200 hover:shadow-lg hover:shadow-slate-300/20 sm:rounded-2xl sm:p-5 md:p-6">
-      <div className="relative mb-4 flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 transition-[border-color,box-shadow] duration-200 ease-out group-hover:border-[hsl(var(--logo-from)/0.35)] group-hover:shadow-[var(--shadow-logo)] sm:mb-5 sm:h-11 sm:w-11 sm:rounded-2xl">
-        <span
-          className="brand-logo-gradient pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200 ease-out group-hover:opacity-100"
-          aria-hidden
-        />
-        <span className="relative z-10 transition-colors duration-200 ease-out group-hover:text-white [&_svg]:transition-colors [&_svg]:duration-200 group-hover:[&_svg]:text-white">
-          {icon}
-        </span>
+    <div className="group rounded-xl border border-slate-200/80 bg-white p-4 text-center ring-offset-2 transition-[border-color,box-shadow,transform,ring] duration-300 hover:-translate-y-0.5 hover:border-[hsl(var(--logo-from))] hover:shadow-[var(--shadow-logo-hover)] hover:ring-2 hover:ring-[hsl(var(--logo-from)/0.4)] sm:rounded-2xl sm:p-5 md:p-6">
+      <div className="brand-logo-gradient relative mx-auto mb-4 flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl text-white shadow-[var(--shadow-logo)] sm:mb-5 sm:h-11 sm:w-11 sm:rounded-2xl">
+        <span className="relative z-10 text-white [&_svg]:text-white">{icon}</span>
       </div>
-      <h3 className="mb-2 text-base font-bold text-slate-900 group-hover:bg-gradient-to-r group-hover:from-[hsl(var(--logo-from))] group-hover:to-[hsl(var(--logo-to))] group-hover:bg-clip-text group-hover:text-transparent sm:mb-2.5 sm:text-lg">
+      <h3 className="mb-2 text-base font-bold text-slate-900 sm:mb-2.5 sm:text-lg">
         {title}
       </h3>
       <p className="text-sm leading-relaxed text-slate-500 sm:text-base">{description}</p>
+    </div>
+  );
+}
+
+export function AboutCustomPromo({
+  title,
+  subtitle,
+  ctaLabel,
+  ctaHref,
+}: Readonly<{
+  title: string;
+  subtitle: string;
+  ctaLabel: string;
+  ctaHref: string;
+}>) {
+  return (
+    <div
+      className={cn(
+        "group relative mt-8 overflow-hidden rounded-2xl border border-slate-200/80",
+        "bg-[radial-gradient(ellipse_70%_80%_at_0%_0%,hsl(var(--logo-from)/0.12),transparent_50%)]",
+        "bg-gradient-to-br from-slate-50/90 via-white to-white p-5 ring-offset-2",
+        "transition-[border-color,box-shadow,ring] duration-300",
+        "hover:border-[hsl(var(--logo-from))] hover:shadow-[var(--shadow-logo-hover)] hover:ring-2 hover:ring-[hsl(var(--logo-from)/0.35)]",
+        "sm:mt-10 sm:p-6 md:p-8",
+      )}
+    >
+      <div className="flex flex-col gap-4 text-left md:flex-row md:items-center md:gap-6 lg:gap-8">
+        <div
+          className="brand-logo-gradient flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl text-white shadow-[var(--shadow-logo)] sm:h-12 sm:w-12"
+        >
+          <Sparkles className="size-6 sm:size-7" aria-hidden />
+        </div>
+        <div className="min-w-0 flex-1 text-left">
+          <h3 className="mb-1.5 text-base font-bold tracking-tight text-slate-900 sm:text-lg">
+            {title}
+          </h3>
+          <p className="text-sm leading-relaxed text-slate-600 sm:text-base">{subtitle}</p>
+        </div>
+        <Button
+          size="lg"
+          variant="gradient"
+          className={cn(
+            aboutCtaButtonClass,
+            "h-9 w-full shrink-0 text-sm sm:h-10 sm:w-auto sm:text-base",
+          )}
+          asChild
+        >
+          <Link href={ctaHref}>
+            {ctaLabel}
+            <ArrowRight className={aboutCtaIconClass} aria-hidden />
+          </Link>
+        </Button>
+      </div>
     </div>
   );
 }

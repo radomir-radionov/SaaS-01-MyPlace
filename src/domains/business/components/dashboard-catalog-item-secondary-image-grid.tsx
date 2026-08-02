@@ -16,7 +16,7 @@ import {
   useSortable,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Trash2 } from "lucide-react";
+import { GripVertical, ImagePlus, Trash2 } from "lucide-react";
 
 import type { CatalogKind } from "@/domains/business/hooks/use-dashboard-page-catalog-edit";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
@@ -24,6 +24,7 @@ import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-m
 import {
   dashboardDialogCatalogImageDragHandleClass,
   dashboardDialogCatalogImageRemoveButtonClass,
+  dashboardDialogImageEmptyIconWrapClass,
   dashboardDialogSortableDropTargetClass,
 } from "@/domains/business/components/dashboard-dialog-styles";
 import {
@@ -39,12 +40,14 @@ import { cn } from "@/shared/lib/utils";
 const SECONDARY_SLOT_INDICES = [1, 2, 3, 4, 5] as const;
 
 const secondaryImageSlotShellClass =
-  "relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-md border bg-muted transition-[background-color,border-color,box-shadow]";
+  "relative flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg border bg-muted transition-[background-color,border-color,box-shadow]";
 
 type DashboardCatalogItemSecondaryImageGridProps = Readonly<{
   normalizedImages: readonly string[];
   kind: CatalogKind;
   disabled: boolean;
+  /** Smaller thumbnails (e.g. under a large primary image in the item dialog). */
+  compactSlots?: boolean;
   sortable: boolean;
   attachLabel: (index: number) => string;
   removeLabel: (index: number) => string;
@@ -60,11 +63,14 @@ type SecondaryImageSlotBaseProps = Readonly<{
   filledImageCount: number;
   kind: CatalogKind;
   disabled: boolean;
+  compactSlots: boolean;
   attachLabel: string;
   removeLabel: string;
   onAttach: (index: number) => void;
   onRemove: (index: number) => void;
 }>;
+
+const catalogImageOverlayControlCompactClass = "left-0.5 top-0.5 size-5";
 
 function secondarySlotCanAttach(
   slotIndex: number,
@@ -80,6 +86,7 @@ function SecondaryImageAttachButton({
   filledImageCount,
   kind,
   disabled,
+  compactSlots,
   attachLabel,
   onAttach,
   isDropTarget = false,
@@ -117,7 +124,33 @@ function SecondaryImageAttachButton({
           }
         />
       ) : (
-        <CatalogMediaPlaceholder variant={kind === "service" ? "service" : "product"} />
+        <span
+          className={cn(
+            dashboardDialogImageEmptyIconWrapClass,
+            compactSlots
+              ? canAttach
+                ? "size-6"
+                : "size-5 opacity-60"
+              : canAttach
+                ? "size-8 sm:size-9"
+                : "size-7 opacity-60",
+          )}
+        >
+          <ImagePlus
+            className={cn(
+              "text-neutral-700",
+              compactSlots
+                ? canAttach
+                  ? "size-3"
+                  : "size-2.5"
+                : canAttach
+                  ? "size-4"
+                  : "size-3.5",
+            )}
+            strokeWidth={2}
+            aria-hidden
+          />
+        </span>
       )}
     </button>
   );
@@ -147,6 +180,7 @@ function SortableSecondaryImageSlot({
   filledImageCount,
   kind,
   disabled,
+  compactSlots,
   sortable,
   attachLabel,
   removeLabel,
@@ -194,6 +228,7 @@ function SortableSecondaryImageSlot({
           filledImageCount={filledImageCount}
           kind={kind}
           disabled={disabled}
+          compactSlots={compactSlots}
           attachLabel={attachLabel}
           removeLabel={removeLabel}
           onAttach={onAttach}
@@ -204,24 +239,36 @@ function SortableSecondaryImageSlot({
       {sortable && !disabled && !isDragging ? (
         <button
           type="button"
-          className={dashboardDialogCatalogImageDragHandleClass}
+          className={cn(
+            dashboardDialogCatalogImageDragHandleClass,
+            compactSlots && catalogImageOverlayControlCompactClass,
+          )}
           aria-label={dragHandleLabel}
           {...attributes}
           {...listeners}
           onClick={(e) => e.stopPropagation()}
         >
-          <GripVertical className="size-3.5" aria-hidden />
+          <GripVertical
+            className={compactSlots ? "size-2.5" : "size-3.5"}
+            aria-hidden
+          />
         </button>
       ) : null}
       {!isDragging ? (
         <button
           type="button"
-          className={dashboardDialogCatalogImageRemoveButtonClass}
+          className={cn(
+            dashboardDialogCatalogImageRemoveButtonClass,
+            compactSlots && catalogImageOverlayControlCompactClass,
+          )}
           onClick={() => onRemove(slotIndex)}
           disabled={disabled}
           aria-label={removeLabel}
         >
-          <Trash2 className="size-3.5" aria-hidden />
+          <Trash2
+            className={compactSlots ? "size-2.5" : "size-3.5"}
+            aria-hidden
+          />
         </button>
       ) : null}
     </div>
@@ -255,6 +302,7 @@ export function DashboardCatalogItemSecondaryImageGrid({
   normalizedImages,
   kind,
   disabled,
+  compactSlots = false,
   sortable,
   attachLabel,
   removeLabel,
@@ -330,8 +378,15 @@ export function DashboardCatalogItemSecondaryImageGrid({
         items={secondaryImages}
         strategy={horizontalListSortingStrategy}
       >
-        <div className="pb-1">
-          <div className="grid grid-cols-[repeat(5,minmax(0,1fr))] gap-1.5 min-[375px]:gap-2">
+        <div className={compactSlots ? undefined : "pb-1"}>
+          <div
+            className={cn(
+              "grid gap-1",
+              compactSlots
+                ? "grid-cols-5"
+                : "grid-cols-3 gap-1.5 min-[375px]:gap-2",
+            )}
+          >
             {SECONDARY_SLOT_INDICES.map((slotIndex) => {
               const imageUrl = normalizedImages[slotIndex] ?? "";
               const hasImage = imageUrl.length > 0;
@@ -341,6 +396,7 @@ export function DashboardCatalogItemSecondaryImageGrid({
                 filledImageCount,
                 kind,
                 disabled,
+                compactSlots,
                 attachLabel: attachLabel(slotIndex),
                 removeLabel: removeLabel(slotIndex),
                 onAttach,

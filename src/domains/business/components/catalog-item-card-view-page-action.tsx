@@ -8,12 +8,14 @@ import { cn } from "@/shared/lib/utils";
 type CatalogItemCardViewPageActionProps = Readonly<{
   slug: string;
   className?: string;
+  buttonClassName?: string;
 }>;
 
 /** Hover overlay at the bottom of the card image; does not affect card layout. */
 export function CatalogItemCardViewPageAction({
   slug,
   className,
+  buttonClassName,
 }: CatalogItemCardViewPageActionProps) {
   const t = useTranslations("home");
 
@@ -32,7 +34,7 @@ export function CatalogItemCardViewPageAction({
         asChild
         variant="gradient"
         size="sm"
-        className="catalog-card-cta !rounded-full"
+        className={cn("catalog-card-cta !rounded-full", buttonClassName)}
       >
         <Link href={`/business/${slug}`}>{t("viewPage")}</Link>
       </Button>

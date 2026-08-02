@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
@@ -29,6 +29,10 @@ import { DashboardPageCatalogItemDialog } from "@/domains/business/components/da
 import { DashboardDeleteCatalogItemDialog } from "@/domains/business/components/dashboard-delete-catalog-item-dialog";
 import { DashboardPagePortfolioEditDialog } from "@/domains/business/components/dashboard-page-portfolio-edit-dialog";
 import { DashboardPageBasicsEditDialog } from "@/domains/business/components/dashboard-page-basics-edit-dialog";
+import {
+  readVisitDialogOpen,
+  writeVisitDialogOpen,
+} from "@/domains/business/lib/visit-dialog-session";
 import { pageMainClassName } from "@/domains/business/components/business-public-page-layout";
 
 export type BusinessEditablePageBodyProps = Readonly<{
@@ -38,12 +42,10 @@ export type BusinessEditablePageBodyProps = Readonly<{
   services: Service[];
   productsList: Product[];
   formatCategory: (category: string) => string;
-  isFollowing: boolean;
-  showMessage: boolean;
-  onFollow: () => void;
-  onMessage: () => void;
   onShare: () => void;
   previewOnly?: boolean;
+  /** When set, shown on the profile card instead of the default Share control. */
+  workspaceActions?: ReactNode;
 }>;
 
 /** Dashboard page editor variant — loaded only when `editable` is true. */
@@ -54,12 +56,9 @@ export function BusinessEditablePageBody({
   services,
   productsList,
   formatCategory,
-  isFollowing,
-  showMessage,
-  onFollow,
-  onMessage,
   onShare,
   previewOnly = false,
+  workspaceActions,
 }: BusinessEditablePageBodyProps) {
   const tEdit = useTranslations("dashboard.pages.workspace");
   const editLabel = tEdit("editLabel");
@@ -80,7 +79,16 @@ export function BusinessEditablePageBody({
   );
   const [bannerDialogOpen, setBannerDialogOpen] = useState(false);
   const [basicsDialogOpen, setBasicsDialogOpen] = useState(false);
-  const [contactDialogOpen, setContactDialogOpen] = useState(false);
+  const [contactDialogOpen, setContactDialogOpenState] = useState(() =>
+    readVisitDialogOpen(business.id),
+  );
+  const setContactDialogOpen = useCallback(
+    (open: boolean) => {
+      writeVisitDialogOpen(business.id, open);
+      setContactDialogOpenState(open);
+    },
+    [business.id],
+  );
   const [portfolioDialogOpen, setPortfolioDialogOpen] = useState(false);
   const [deleteEditItemOpen, setDeleteEditItemOpen] = useState(false);
   const [isDeletingEditItem, setIsDeletingEditItem] = useState(false);
@@ -118,13 +126,12 @@ export function BusinessEditablePageBody({
           <BusinessProfileCard
             business={business}
             slug={slug}
-            onFollow={onFollow}
-            isFollowing={isFollowing}
-            showMessage={showMessage}
-            onMessage={onMessage}
             onShare={onShare}
+            showShare={workspaceActions == null}
+            extraActions={workspaceActions}
             editable
             basicsDraft={draft.basics}
+            visitDraft={draft.contact}
             onEditBasics={() => setBasicsDialogOpen(true)}
             logoUrl={draft.displayLogo}
             editLabel={editLabel}
@@ -133,6 +140,7 @@ export function BusinessEditablePageBody({
             business={business}
             slug={slug}
             editable
+            visitDraft={draft.contact}
             onEditContact={() => setContactDialogOpen(true)}
             onEditPortfolio={() => setPortfolioDialogOpen(true)}
             editLabel={editLabel}
@@ -140,6 +148,7 @@ export function BusinessEditablePageBody({
           <BusinessCatalogueSection
             businessId={business.id}
             slug={slug}
+            business={business}
             services={services}
             products={productsList}
             formatCategory={formatCategory}
@@ -158,25 +167,16 @@ export function BusinessEditablePageBody({
                 entry.kind === "service" ? "service" : "product",
               )
             }
-            onDeleteAllItemsInCategory={(items, category, categoryLabel, tab) =>
-              catalogCategories.moveAllItemsToOtherCategory(
-                items.map((entry) => ({
-                  id: entry.item.id,
-                  kind: entry.kind === "service" ? "service" : "product",
-                })),
-                category,
-                categoryLabel,
-                tab,
-              )
-            }
             addServiceLabel={tEdit("addService")}
             addProductLabel={tEdit("addProduct")}
             editLabel={editLabel}
             deleteItemLabel={tEdit("deleteItem")}
-            deleteAllItemsInCategoryLabel={tEdit("deleteAllItemsInCategory")}
             catalogCategories={business.catalogCategories}
             onManageCategories={catalogCategories.openManageCategories}
             manageCategoriesLabel={tEdit("editCategories")}
+            addCategoryLabel={tEdit("addCategory")}
+            noCategoriesMessage={tEdit("editCategoriesEmpty")}
+            addItemNeedsCategoryHint={tEdit("addItemNeedsCategory")}
             preferredCategory={catalogCategories.preferredCategory}
             onPreferredCategoryApplied={catalogCategories.clearPreferredCategory}
             previewOnly={previewOnly}
@@ -215,6 +215,7 @@ export function BusinessEditablePageBody({
       <DashboardPageContactEditDialog
         open={contactDialogOpen}
         onOpenChange={setContactDialogOpen}
+        businessId={business.id}
         draft={draft.contact}
         onDraftChange={draft.setContact}
         onSave={draft.submitContact}

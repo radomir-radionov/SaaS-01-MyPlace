@@ -14,23 +14,31 @@ export const UNCATEGORIZED = "__uncategorized__";
 /** Seller-defined fallback category when clearing a catalog tab category. */
 export const CATALOG_CATEGORY_OTHER = "Other";
 
+/** System category for items left after a seller removes their category. */
+export const CATALOG_CATEGORY_ARCHIVED = "Archived";
+
 export function isCatalogOtherCategory(category: string): boolean {
   return category.trim().toLowerCase() === CATALOG_CATEGORY_OTHER.toLowerCase();
 }
 
-/** Catalogue price labels — logo gradient (`--logo-from` → `--logo-to`). */
+export function isCatalogArchivedCategory(category: string): boolean {
+  return category.trim().toLowerCase() === CATALOG_CATEGORY_ARCHIVED.toLowerCase();
+}
+
+/** Reserved catalogue category names — not editable or removable in the seller UI. */
+export function isCatalogReservedCategory(category: string): boolean {
+  return isCatalogOtherCategory(category) || isCatalogArchivedCategory(category);
+}
+
+/** Catalogue price on grid/search item cards — logo gradient, slightly below detail size. */
 export const catalogPriceClassName =
-  "catalog-price w-fit shrink-0 text-2xl font-bold tracking-tight tabular-nums";
+  "catalog-price w-fit shrink-0 text-xl font-bold tracking-tight tabular-nums";
 
 export const catalogPriceDetailClassName =
   "catalog-price shrink-0 text-xl font-bold tabular-nums";
 
 export const catalogPriceCompactClassName =
   "catalog-price text-sm font-semibold tabular-nums";
-
-/** Inline price in consumer list rows (requests, cart). */
-export const catalogPriceRowClassName =
-  "catalog-price text-xs font-medium tabular-nums";
 
 export type CatalogueTab = "services" | "shop";
 

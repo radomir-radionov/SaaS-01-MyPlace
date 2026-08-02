@@ -10,12 +10,14 @@ import {
   useMap,
   useMapEvents,
 } from "react-leaflet";
-import type { MapCenter } from "@/domains/business/lib/map-embed";
+import {
+  DEFAULT_MAP_CENTER,
+  type MapCenter,
+} from "@/domains/business/lib/map-embed";
 import { cn } from "@/shared/lib/utils";
 
 import "leaflet/dist/leaflet.css";
 
-const DEFAULT_CENTER: MapCenter = { lat: 55.7558, lon: 37.6174 };
 const DEFAULT_ZOOM = 14;
 
 const pinIcon = L.divIcon({
@@ -129,7 +131,7 @@ export function BusinessAddressMapLeaflet({
   markers = [],
   className,
 }: BusinessAddressMapLeafletProps) {
-  const mapCenter = center ?? DEFAULT_CENTER;
+  const mapCenter = center ?? DEFAULT_MAP_CENTER;
 
   return (
     <div className={cn("h-full w-full overflow-hidden rounded-lg", className)}>

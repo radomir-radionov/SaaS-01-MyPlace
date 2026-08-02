@@ -1,15 +1,13 @@
-export type AuthRole = "client" | "owner";
+export type AuthRole = "owner";
 
-function hasAuthCredentials(role: AuthRole): boolean {
-  return role === "owner"
-    ? Boolean(Cypress.expose("HAS_E2E_OWNER"))
-    : Boolean(Cypress.expose("HAS_E2E_CLIENT"));
+function hasAuthCredentials(): boolean {
+  return Boolean(Cypress.expose("HAS_E2E_OWNER"));
 }
 
 export function assertAuthCredentialsInCi(role: AuthRole): void {
   if (!Cypress.expose("CI")) return;
   if (Cypress.expose("E2E_SKIP_AUTH")) return;
-  if (!hasAuthCredentials(role)) {
+  if (!hasAuthCredentials()) {
     throw new Error(
       `Missing E2E_${role.toUpperCase()}_EMAIL / E2E_${role.toUpperCase()}_PASSWORD in CI`,
     );
@@ -26,7 +24,7 @@ export function skipUnlessAuthRole(
     return false;
   }
   assertAuthCredentialsInCi(role);
-  if (!hasAuthCredentials(role) && !Cypress.expose("CI")) {
+  if (!hasAuthCredentials() && !Cypress.expose("CI")) {
     this.skip();
     return false;
   }
@@ -34,17 +32,12 @@ export function skipUnlessAuthRole(
 }
 
 export function authEnvKeys(role: AuthRole): {
-  emailKey: "E2E_CLIENT_EMAIL" | "E2E_OWNER_EMAIL";
-  passwordKey: "E2E_CLIENT_PASSWORD" | "E2E_OWNER_PASSWORD";
+  emailKey: "E2E_OWNER_EMAIL";
+  passwordKey: "E2E_OWNER_PASSWORD";
 } {
-  if (role === "owner") {
-    return {
-      emailKey: "E2E_OWNER_EMAIL",
-      passwordKey: "E2E_OWNER_PASSWORD",
-    };
-  }
+  void role;
   return {
-    emailKey: "E2E_CLIENT_EMAIL",
-    passwordKey: "E2E_CLIENT_PASSWORD",
+    emailKey: "E2E_OWNER_EMAIL",
+    passwordKey: "E2E_OWNER_PASSWORD",
   };
 }

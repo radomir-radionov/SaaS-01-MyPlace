@@ -68,7 +68,7 @@ export type CatalogBrowseOptions = {
   offset?: number;
 };
 
-/** Public business row returned from catalog search (matches `BusinessPublic` + review stats). */
+/** Public business row returned from catalog search (matches `BusinessPublic`). */
 export const catalogSearchBusinessHitSchema = z.object({
   id: z.number(),
   slug: z.string(),
@@ -86,8 +86,6 @@ export const catalogSearchBusinessHitSchema = z.object({
   socialLinks: z
     .array(z.object({ name: z.string(), url: z.string() }))
     .nullable(),
-  averageRating: z.number().nullable(),
-  reviewCount: z.number().int().min(0),
 });
 
 export const catalogSearchServiceHitSchema = z.object({
@@ -101,8 +99,6 @@ export const catalogSearchServiceHitSchema = z.object({
     category: z.string().nullable(),
     image: z.string().nullable(),
     images: z.array(z.string()),
-    averageRating: z.number().nullable(),
-    reviewCount: z.number().int().min(0),
   }),
   business: z.object({
     id: z.number(),
@@ -123,8 +119,6 @@ export const catalogSearchProductHitSchema = z.object({
     category: z.string().nullable(),
     image: z.string().nullable(),
     images: z.array(z.string()),
-    averageRating: z.number().nullable(),
-    reviewCount: z.number().int().min(0),
   }),
   business: z.object({
     id: z.number(),
@@ -144,8 +138,6 @@ export const catalogFacetsResponseSchema = z.object({
   categories: z.array(z.string()),
   locations: z.array(z.string()),
   popularLocations: z.array(z.string()).max(3),
-  /** Cities with enough businesses for indexable explore landing pages. */
-  exploreCities: z.array(z.string()),
 });
 
 export const catalogPagesResponseSchema = catalogSearchResponseSchema;

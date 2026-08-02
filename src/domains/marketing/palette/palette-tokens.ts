@@ -59,7 +59,7 @@ export const currentPalette: PaletteDefinition = {
   name: "Wildberries",
   tagline: "Marketplace magenta, shop-now energy",
   mood: "Bold · retail · familiar WB feel",
-  bestForAction: "Browse → save favorites → checkout",
+  bestForAction: "Browse → open page → contact",
   heroGradient: true,
   rationale:
     "Signature magenta CTAs drive shopping reflex. Deep violet anchors links and nav; logo-magenta prices match the app mark.",

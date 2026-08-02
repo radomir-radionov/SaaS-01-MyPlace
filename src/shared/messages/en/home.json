@@ -1,11 +1,6 @@
 {
   "metaTitle": "MyPlace — Search sellers, services, and products",
-  "metaDescription": "Find local pages, services, and products in one search. Open a seller page to see details, prices, and reviews.",
-  "title": "Search sellers, services, and products",
-  "titleBefore": "Find",
-  "titleHighlight": "sellers, services & products",
-  "titleAfter": "near you",
-  "subtitle": "Browse public seller pages, compare prices, and open any result for the full profile.",
+  "metaDescription": "Find local pages, services, and products in one search. Open a seller page to see details, prices, and how to get in touch.",
   "searchLabel": "Search",
   "searchPlaceholder": "What would you like to find?",
   "loading": "Searching…",
@@ -51,8 +46,6 @@
   "browseEmptyServices": "No services match these filters yet.",
   "browseEmptyProducts": "No products match these filters yet.",
   "card": {
-    "reviews": "{count, plural, one {# review} other {# reviews}}",
-    "noRating": "No reviews yet",
     "featured": "Featured"
   },
   "sections": {
@@ -82,7 +75,6 @@
     "metaDescriptionWithCategory": "Find {category} businesses and listings in {location} on MyPlace.",
     "categoriesLabel": "Browse by category",
     "resultsLabel": "Seller pages",
-    "empty": "No seller pages in this area yet.",
-    "popularLocationsLabel": "Popular locations"
+    "empty": "No seller pages in this area yet."
   }
 }

@@ -3,6 +3,12 @@ export type MapCenter = {
   lon: number;
 };
 
+/** Default map viewport when no address or coordinates are set (Minsk). */
+export const DEFAULT_MAP_CENTER: MapCenter = {
+  lat: 53.9023,
+  lon: 27.5619,
+};
+
 export type StaticMapImageOptions = {
   width?: number;
   height?: number;

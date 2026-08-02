@@ -13,7 +13,6 @@ export {
   PUBLIC_CATALOG_REVALIDATE_SECONDS,
   PUBLIC_EXPLORE_REVALIDATE_SECONDS,
   PUBLIC_HOME_REVALIDATE_SECONDS,
-  PUBLIC_REVIEWS_REVALIDATE_SECONDS,
 } from "@/shared/lib/revalidation/public-catalog.constants";
 
 export type RevalidateBusinessPublicPagesOptions = Readonly<{
@@ -43,7 +42,6 @@ export function revalidateBusinessPublicPages(
 ) {
   revalidateCatalogDataCache();
   revalidatePathForAllLocales(`/business/${slug}`);
-  revalidatePathForAllLocales(`/business/${slug}/reviews`);
 
   if (options.includeHome) {
     revalidateHomePages();

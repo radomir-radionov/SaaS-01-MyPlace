@@ -1,138 +1,52 @@
 {
-  "metaTitle": "MyPlace — Your page for services and products",
-  "metaDescription": "Sellers get one SEO-ready page for services and products, plus messaging with clients. Buyers search, compare, follow, and save listings.",
-  "mission": {
-    "client": {
-      "title": "What is <brand>MyPlace</brand>?",
-      "body": "MyPlace is where buyers search local seller pages, compare services and products, and come back to the businesses they care about."
-    },
-    "owner": {
-      "title": "What is <brand>MyPlace</brand>?",
-      "body": "MyPlace gives every seller one clean, search-friendly page for services and products, built-in messaging with clients, and a simple dashboard to share a link and manage listings."
-    }
-  },
-  "audience": {
-    "legend": "Who is this page for?",
-    "hint": "Choose your role to see how MyPlace works for you.",
-    "owner": "Owner",
-    "ownerDescription": "You sell services or products and want your own seller page and dashboard.",
-    "client": "Client",
-    "clientDescription": "You browse listings, compare offers, and buy or book from local sellers.",
-    "switchLabel": "Viewing info for",
-    "choosePrompt": "Select Owner or Client above to see the right overview.",
-    "loading": "Loading…"
-  },
-  "pill": "One simple place for every seller",
-  "heroTitleBefore": "Your own",
-  "heroTitleHighlight": "page",
-  "heroTitleAfter": "for services and products.",
-  "heroSubtitle": "Creators, freelancers, local businesses—show who you are and what you offer on one clean, SEO-ready page. Message clients, share a link anywhere. No website or coding needed.",
-  "ctaStart": "Start for Free",
+  "metaTitle": "MyPlace — storefront page in 5 minutes",
+  "metaDescription": "A comfortable storefront for small businesses: services and products on one SEO-ready page, one link to share, contact via messengers.",
+  "heroTitleHighlight": "MyPlace",
+  "heroTitleRest": "is a storefront with a link in 5 minutes for your business.",
+  "heroSubtitle": "Sign up, add your photo and offers, share myplace.by/business/your-name in Instagram, WhatsApp, or Telegram. Buyers open the link and contact you on the messengers you already use.",
+  "ctaStart": "Create page",
   "ctaDemo": "See demo page",
-  "trustNoCard": "No credit card required",
-  "trustCancel": "Cancel anytime",
-  "previewCaption": "Your seller page · services & products",
-  "section2Title": "One page with everything buyers need",
-  "section2Subtitle": "Create your seller page in minutes. List services and products, get found in search, message clients, and share one link.",
+  "previewCaption": "Your storefront · services & products",
+  "section2Title": "What you get when you create a page",
+  "section2Subtitle": "One clear layout to start — almost no setup decisions. Fill the page, share the link, update prices when they change. Need it to feel uniquely yours? We can customize it.",
   "features": {
     "sellerPage": {
-      "title": "Your seller page",
-      "description": "A clean page with your name, photo, short description, and address. Buyers see who you are at a glance."
+      "title": "Your storefront page",
+      "description": "Name, photo, short description, and address on one clear layout. Buyers see who you are at a glance."
     },
     "servicesProducts": {
       "title": "Services & products",
-      "description": "List what you offer with prices. Buyers can save items to favorites or book from your page—checkout sync is coming later."
+      "description": "List what you offer with prices and photos. Keep the catalogue current from your dashboard."
     },
     "seo": {
-      "title": "SEO & page optimization",
-      "description": "Your page is built for discovery—fast load, clear structure, and search-friendly titles and descriptions so buyers can find you online."
+      "title": "SEO by default",
+      "description": "A public URL ready for search: clean structure, titles, and descriptions so people can find your page online."
     },
-    "messaging": {
-      "title": "Message clients",
-      "description": "Chat with interested buyers from your dashboard. Answer questions, follow up on requests, and keep conversations in one place."
+    "contacts": {
+      "title": "Your contacts on the page",
+      "description": "Add Instagram, Telegram, WhatsApp, phone, or email. Guests tap Connect and write you where you already chat."
     },
     "share": {
-      "title": "Share & manage",
-      "description": "One link to share in bio, DMs, or anywhere. Manage your page and listings from a simple dashboard."
+      "title": "One link to share",
+      "description": "Put the link in your bio or send it in Direct. Same page every time — no pasting prices into chats."
+    },
+    "dashboard": {
+      "title": "Simple dashboard",
+      "description": "Create and edit your page, reorder the catalogue, and update offers without building a website."
+    },
+    "custom": {
+      "title": "Make it uniquely yours",
+      "description": "Your page can be customized — branding, sections, and components tailored to your business so it stands out."
     }
   },
-  "ctaBandTitle": "Ready for your own page?",
-  "ctaBandSubtitle": "Get a fast, SEO-ready page, message clients, and make it easy for buyers to find your services and products.",
-  "ctaBandButton": "Create your page free",
+  "customTitle": "Want a page that feels unique?",
+  "customSubtitle": "Start with a ready storefront, then order custom branding, sections, or components so your page matches your brand — not a generic template look.",
+  "customCta": "See custom options",
+  "ctaBandTitle": "Ready for your own storefront?",
+  "ctaBandSubtitle": "A comfortable page in minutes — one link for your products and services. Customize it later if you want it unique.",
+  "ctaBandButton": "Create page",
   "member": {
-    "goToDashboard": "Go to dashboard",
-    "pill": "Your MyPlace account",
-    "heroTitleBefore": "Pick up where you",
-    "heroTitleHighlight": "left off",
-    "heroTitleAfter": "",
-    "heroSubtitle": "Update your seller page and listings from My page or overview—or open the demo to see the buyer view.",
-    "ctaBandTitle": "Head to your dashboard",
-    "ctaBandSubtitle": "Review your page, listings, and anything new since your last visit.",
-    "ctaBandButton": "Open dashboard"
-  },
-  "client": {
-    "pill": "Discover local sellers",
-    "heroTitleBefore": "Find",
-    "heroTitleHighlight": "services & products",
-    "heroTitleAfter": "in one search.",
-    "heroSubtitle": "Browse seller pages for free. Sign in to follow sellers, save favorites, and leave reviews.",
-    "ctaBrowse": "Start searching",
-    "ctaDemo": "See demo page",
-    "trustFree": "Free to browse",
-    "trustNoAccount": "Sign up only when you need an account",
-    "previewCaption": "Search · pages · catalog",
-    "previewSearchPlaceholder": "What would you like to find?",
-    "previewTabPages": "Pages",
-    "previewTabServices": "Services",
-    "previewTabProducts": "Products",
-    "previewListings": {
-      "salon": {
-        "name": "Demo Salon",
-        "category": "Hair salon",
-        "rating": "4.9"
-      },
-      "tattoo": {
-        "name": "Minsk Ink Studio",
-        "category": "Tattoo & piercing",
-        "rating": "5.0"
-      },
-      "craftsman": {
-        "name": "Oak & Thread Workshop",
-        "category": "Handmade & crafts",
-        "rating": "4.9"
-      }
-    },
-    "section2Title": "Everything you need as a buyer",
-    "section2Subtitle": "Search the catalog, open seller pages, and use your account to follow, save favorites, and review when you are ready.",
-    "features": {
-      "search": {
-        "title": "Search the catalog",
-        "description": "Find businesses, services, and products by name or keyword from the home search."
-      },
-      "pages": {
-        "title": "Open seller pages",
-        "description": "Each seller has one clean page with who they are, what they offer, and how to reach them."
-      },
-      "save": {
-        "title": "Follow, favorites, and reviews",
-        "description": "Follow seller pages, save services and products to favorites, and read or write reviews when signed in as a client. Lists stay on this device until sync is available."
-      }
-    },
-    "ctaBandTitle": "Ready to explore?",
-    "ctaBandSubtitle": "Search sellers, services, and products on MyPlace—start from the home page.",
-    "ctaBandButton": "Go to search",
-    "member": {
-      "pill": "Welcome back",
-      "heroTitleBefore": "Continue",
-      "heroTitleHighlight": "exploring",
-      "heroTitleAfter": "listings",
-      "heroSubtitle": "Pick up search from home, or open Following and Favorites in the sidebar to revisit what you saved.",
-      "goToSearch": "Back to search",
-      "goToFollowing": "Following",
-      "goToFavorites": "Favorites",
-      "ctaBandTitle": "Find your next seller",
-      "ctaBandSubtitle": "Search from home, or open Following and Favorites for pages and items you saved.",
-      "ctaBandButton": "Open search"
-    }
+    "goToDashboard": "Go to my pages",
+    "ctaBandButton": "Open my pages"
   }
 }

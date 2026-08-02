@@ -35,17 +35,6 @@ export function buildCatalogItemDeepLinkHref(
   return `/business/${slug}/${segment}/${itemSlug}`;
 }
 
-export function buildCatalogItemReviewsHref(
-  slug: string,
-  entry: CatalogueItem,
-): string {
-  const params = new URLSearchParams({
-    itemKind: entry.kind,
-    itemId: String(entry.item.id),
-  });
-  return `/business/${slug}/reviews?${params.toString()}`;
-}
-
 export function buildCatalogItemDeepLinkHrefFromHit(
   hit: CatalogSearchServiceHit | CatalogSearchProductHit,
 ): string {

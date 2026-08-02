@@ -18,8 +18,10 @@ vi.mock("@/domains/business/server", () => ({
   reorderCatalogItems: domainMocks.reorderCatalogItems,
   getBusinessById: domainMocks.getBusinessById,
   CatalogReorderError: class CatalogReorderError extends Error {
-    status = 400;
-    constructor(message: string) {
+    constructor(
+      message: string,
+      readonly status = 400,
+    ) {
       super(message);
       this.name = "CatalogReorderError";
     }
@@ -56,6 +58,22 @@ describe("PUT /api/businesses/:id/catalog-reorder", () => {
       ctx,
     );
     expect(response.status).toBe(401);
+  });
+
+  test("returns 403 when forbidden", async () => {
+    accessMocks.requireBusinessAccess.mockResolvedValue({
+      ok: false,
+      response: Response.json({ error: "Forbidden" }, { status: 403 }),
+    });
+    const response = await PUT(
+      nextJsonRequest("/api/businesses/1/catalog-reorder", "PUT", {
+        kind: "service",
+        category: null,
+        orderedIds: [1, 2],
+      }),
+      ctx,
+    );
+    expect(response.status).toBe(403);
   });
 
   test("reorders catalog", async () => {
@@ -108,6 +126,22 @@ describe("PUT /api/businesses/:id/catalog-reorder", () => {
       ctx,
     );
     expect(response.status).toBe(400);
+  });
+
+  test("returns catalog reorder not found errors", async () => {
+    const { CatalogReorderError } = await import("@/domains/business/server");
+    domainMocks.reorderCatalogItems.mockRejectedValue(
+      new CatalogReorderError("Business not found", 404),
+    );
+    const response = await PUT(
+      nextJsonRequest("/api/businesses/1/catalog-reorder", "PUT", {
+        kind: "service",
+        category: "Drinks",
+        orderedIds: [1, 2],
+      }),
+      ctx,
+    );
+    expect(response.status).toBe(404);
   });
 
   test("returns 500 on unexpected failure", async () => {

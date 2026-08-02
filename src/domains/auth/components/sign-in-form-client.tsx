@@ -15,7 +15,6 @@ import { GoogleSignInButton } from "@/domains/auth/components/google-sign-in-but
 import { PasswordInput } from "@/domains/auth/components/password-input";
 import { useSignInWithGoogle } from "@/domains/auth/mutations/use-sign-in-with-google";
 import { useSignInWithPassword } from "@/domains/auth/mutations/use-sign-in-with-password";
-import { prefetchConsumerSavedState } from "@/domains/business/lib/prefetch-consumer-saved-state";
 import { TurnstileWidget } from "@/shared/components/turnstile-widget";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
@@ -66,12 +65,7 @@ export function SignInFormClient({
         ...turnstile.tokenFields(),
       },
       {
-        onSuccess: async (user) => {
-          try {
-            await prefetchConsumerSavedState(user.id);
-          } catch {
-            // Shell hydrator + hooks retry sync; navigation should not block.
-          }
+        onSuccess: () => {
           router.replace(nextHref);
         },
         onError: (err) => {

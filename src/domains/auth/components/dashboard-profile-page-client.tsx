@@ -3,24 +3,15 @@
 import * as React from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Loader2 } from "lucide-react";
+import { Camera, Loader2 } from "lucide-react";
 
 import { useDeleteAccount } from "@/domains/auth/mutations/use-delete-account";
 import { useUpdateProfile } from "@/domains/auth/mutations/use-update-profile";
 import { useUploadProfileAvatar } from "@/domains/auth/mutations/use-upload-profile-avatar";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
-import {
-  AccountKindPicker,
-  type AccountKind,
-} from "@/domains/auth/components/account-kind-picker";
-import {
-  accountKindFromPublicUser,
-  resolveUserRoleFromPublicUser,
-} from "@/domains/auth/user-role";
 import { ProfileAvatar } from "@/domains/auth/components/profile-avatar";
 import { getProfileDisplayName } from "@/domains/auth/profile-display";
 import type { PublicUser } from "@/domains/auth/types/public-user";
-import { Badge } from "@/shared/components/ui/badge";
 import { Button } from "@/shared/components/ui/button";
 import {
   Card,
@@ -46,11 +37,14 @@ import {
   popupDialogBodyClass,
   popupDialogContentClass,
   popupDialogFooterClass,
+  popupDialogFooterActionsClass,
   popupDialogHeaderClass,
+  popupDialogMessageClass,
 } from "@/shared/components/ui/popup-layout";
 import { cn } from "@/shared/lib/utils";
 
 const AVATAR_INPUT_ID = "profile-avatar-input";
+const PROFILE_FORM_ID = "profile-settings-form";
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 const AVATAR_MIME_TYPES = new Set([
   "image/jpeg",
@@ -74,23 +68,10 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
   const deleteAccount = useDeleteAccount();
   const updateProfile = useUpdateProfile();
   const uploadAvatar = useUploadProfileAvatar();
-  const role = resolveUserRoleFromPublicUser(user);
-  const canChangeAccountKind = role !== "admin";
   const initialDisplayName = React.useMemo(() => getProfileDisplayName(user), [user]);
 
   const [displayName, setDisplayName] = React.useState(initialDisplayName);
-  const serverAccountKind = accountKindFromPublicUser(user);
-  const [accountKindDraft, setAccountKindDraft] = React.useState<AccountKind | null>(
-    null,
-  );
-  const [savedSnapshot, setSavedSnapshot] = React.useState<{
-    displayName: string;
-    accountKind: AccountKind;
-  }>({
-    displayName: initialDisplayName,
-    accountKind: serverAccountKind,
-  });
-  const accountKind = accountKindDraft ?? serverAccountKind;
+  const [savedDisplayName, setSavedDisplayName] = React.useState(initialDisplayName);
 
   const [pendingAvatarFile, setPendingAvatarFile] = React.useState<File | null>(null);
   const [isSavingProfile, setIsSavingProfile] = React.useState(false);
@@ -108,11 +89,9 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
   }, [avatarPreviewUrl]);
 
   const trimmedDisplayName = displayName.trim();
-  const nameDirty = trimmedDisplayName !== savedSnapshot.displayName;
-  const accountKindDirty =
-    canChangeAccountKind && accountKind !== savedSnapshot.accountKind;
+  const nameDirty = trimmedDisplayName !== savedDisplayName;
   const avatarDirty = pendingAvatarFile !== null;
-  const profileDirty = nameDirty || accountKindDirty || avatarDirty;
+  const profileDirty = nameDirty || avatarDirty;
   const deleteConfirmationTarget = user.email ?? "DELETE";
   const deleteConfirmed = deleteConfirmation.trim() === deleteConfirmationTarget;
   const isDeletingAccount = deleteAccount.isPending;
@@ -132,19 +111,12 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
         await uploadAvatar.mutateAsync(pendingAvatarFile);
         setPendingAvatarFile(null);
       }
-      if (nameDirty || accountKindDirty) {
-        const payload: { name?: string; accountKind?: AccountKind } = {};
-        if (nameDirty) payload.name = trimmedDisplayName;
-        if (accountKindDirty) payload.accountKind = accountKind;
-        await updateProfile.mutateAsync(payload);
+      if (nameDirty) {
+        await updateProfile.mutateAsync({ name: trimmedDisplayName });
       }
       toast.success(t("saveSuccess"));
       setDisplayName(trimmedDisplayName);
-      setSavedSnapshot({
-        displayName: trimmedDisplayName,
-        accountKind,
-      });
-      setAccountKindDraft(null);
+      setSavedDisplayName(trimmedDisplayName);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("saveError"));
     } finally {
@@ -194,32 +166,80 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
     }
   }
 
+  function SaveProfileButton() {
+    return (
+      <Button
+        type="submit"
+        form={PROFILE_FORM_ID}
+        variant={profileDirty ? "gradient" : "outline"}
+        disabled={!profileDirty || profileControlsDisabled}
+        className={cn(
+          "relative shrink-0 overflow-hidden font-semibold",
+          !profileDirty && "contact-submit-btn-idle",
+        )}
+      >
+        {!profileDirty ? (
+          <span className="contact-submit-btn-fog" aria-hidden />
+        ) : null}
+        <span className="contact-submit-btn-label relative z-[1] inline-flex items-center whitespace-nowrap">
+          {isSavingProfile ? (
+            <>
+              <Loader2 className="mr-2 size-4 shrink-0 animate-spin" aria-hidden />
+              {t("saving")}
+            </>
+          ) : (
+            t("saveChanges")
+          )}
+        </span>
+      </Button>
+    );
+  }
+
   return (
-    <Card>
-        <CardHeader>
-          <CardTitle>{t("singleSectionTitle")}</CardTitle>
-          <CardDescription>{t("singleSectionDescription")}</CardDescription>
+    <div className="w-full space-y-8">
+      <div>
+        <h1 className="font-heading text-2xl font-bold tracking-tight">{t("title")}</h1>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{t("intro")}</p>
+      </div>
+
+      <Card>
+        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-1.5">
+            <CardTitle>{t("identityTitle")}</CardTitle>
+            <CardDescription>{t("identityDescription")}</CardDescription>
+          </div>
+          <div className="hidden sm:block">
+            <SaveProfileButton />
+          </div>
         </CardHeader>
-        <CardContent className="space-y-10">
-          <form onSubmit={handleSaveProfile} className="space-y-10">
-            <div className="flex flex-col gap-6 sm:flex-row sm:items-start">
-              <div className="flex shrink-0 flex-col items-center sm:items-start">
+        <CardContent>
+          <form
+            id={PROFILE_FORM_ID}
+            onSubmit={handleSaveProfile}
+            className="flex flex-col gap-8 sm:flex-row sm:items-start sm:gap-10"
+          >
+            <div className="flex shrink-0 flex-col items-start gap-3">
+              <div className="relative">
                 <ProfileAvatar
                   user={user}
                   displayName={displayName}
                   previewUrl={avatarPreviewUrl}
-                  className="size-20 sm:size-24"
+                  className={cn(
+                    "size-20 sm:size-24",
+                    avatarDirty && "ring-2 ring-primary/40 ring-offset-2 ring-offset-background",
+                  )}
                   initialsClassName="text-lg font-heading font-semibold"
                 />
                 <Button
                   type="button"
-                  variant="outline"
-                  size="sm"
-                  className="mt-3"
+                  size="icon"
+                  variant="secondary"
                   disabled={profileControlsDisabled}
+                  className="absolute -bottom-1 -right-1 size-8 rounded-full border shadow-sm"
+                  aria-label={t("avatarUploadLabel")}
                   onClick={() => document.getElementById(AVATAR_INPUT_ID)?.click()}
                 >
-                  {t("avatarUploadLabel")}
+                  <Camera className="size-3.5" aria-hidden />
                 </Button>
                 <Input
                   id={AVATAR_INPUT_ID}
@@ -230,122 +250,71 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
                   onChange={handleAvatarChange}
                 />
               </div>
-
-              <div className="min-w-0 flex-1 space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="profile-name">{t("nameLabel")}</Label>
-                  <Input
-                    id="profile-name"
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    autoComplete="name"
-                    required
-                    maxLength={120}
-                    disabled={profileControlsDisabled}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="profile-email">{t("emailLabel")}</Label>
-                  <Input
-                    id="profile-email"
-                    readOnly
-                    value={user.email ?? ""}
-                    className="bg-muted/50"
-                  />
-                  <p className="text-xs text-muted-foreground">{t("emailHint")}</p>
-                </div>
-              </div>
+              <p className="max-w-[11rem] text-xs text-muted-foreground">{t("avatarHint")}</p>
             </div>
 
-            <div className="space-y-4 border-t pt-10">
-              <div>
-                <h2 className="text-sm font-semibold leading-none">{t("accountKindTitle")}</h2>
-                <p className="mt-2 text-sm text-muted-foreground">{t("accountKindDescription")}</p>
+            <div className="min-w-0 w-full max-w-md flex-1 space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="profile-name">{t("nameLabel")}</Label>
+                <Input
+                  id="profile-name"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  autoComplete="name"
+                  required
+                  maxLength={120}
+                  disabled={profileControlsDisabled}
+                />
               </div>
-              {canChangeAccountKind ? (
-                <div className="space-y-4">
-                  <AccountKindPicker
-                    value={accountKind}
-                    onChange={setAccountKindDraft}
-                    disabled={profileControlsDisabled}
-                    name="profileAccountKind"
-                    hideLegend
-                  />
-                  <p className="text-sm text-muted-foreground">
-                    {accountKind === "owner"
-                      ? t("accountKindOwnerDescription")
-                      : t("accountKindClientDescription")}
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-2">
-                  <Badge variant="default">{t("roleAdminLabel")}</Badge>
-                  <p className="text-sm text-muted-foreground">{t("roleAdminDescription")}</p>
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 border-t pt-8">
-              <Button
-                type="submit"
-                variant={profileDirty ? "gradient" : "outline"}
-                disabled={!profileDirty || profileControlsDisabled}
-                className={cn(
-                  "relative overflow-hidden font-semibold",
-                  !profileDirty && "contact-submit-btn-idle",
-                )}
-              >
-                {!profileDirty ? (
-                  <span className="contact-submit-btn-fog" aria-hidden />
-                ) : null}
-                <span className="contact-submit-btn-label relative z-[1] inline-flex items-center whitespace-nowrap">
-                  {isSavingProfile ? (
-                    <>
-                      <Loader2 className="mr-2 size-4 shrink-0 animate-spin" aria-hidden />
-                      {t("saving")}
-                    </>
-                  ) : (
-                    t("saveChanges")
-                  )}
-                </span>
-              </Button>
+              <div className="space-y-2">
+                <Label htmlFor="profile-email">{t("emailLabel")}</Label>
+                <Input
+                  id="profile-email"
+                  readOnly
+                  value={user.email ?? ""}
+                  className="bg-muted/50"
+                />
+                <p className="text-xs text-muted-foreground">{t("emailHint")}</p>
+              </div>
+              <div className="sm:hidden">
+                <SaveProfileButton />
+              </div>
             </div>
           </form>
+        </CardContent>
+      </Card>
 
-          <div className="space-y-4 border-t pt-8">
-            <div>
-              <h2 className="text-sm font-semibold leading-none text-destructive">
-                {t("dangerZoneTitle")}
-              </h2>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {t("dangerZoneDescription")}
-              </p>
-            </div>
-            <Dialog
-              open={deleteDialogOpen}
-              onOpenChange={handleDeleteDialogOpenChange}
+      <Card className="border-destructive/25">
+        <CardHeader>
+          <CardTitle className="text-destructive">{t("dangerZoneTitle")}</CardTitle>
+          <CardDescription>{t("dangerZoneDescription")}</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Dialog
+            open={deleteDialogOpen}
+            onOpenChange={handleDeleteDialogOpenChange}
+          >
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="border-destructive/40 text-destructive hover:border-destructive hover:bg-destructive hover:text-destructive-foreground"
+              disabled={profileControlsDisabled}
+              onClick={() => setDeleteDialogOpen(true)}
             >
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="hover:border-destructive hover:bg-destructive hover:text-destructive-foreground"
-                disabled={profileControlsDisabled}
-                onClick={() => setDeleteDialogOpen(true)}
-              >
-                {t("deleteAccount")}
-              </Button>
-              <DialogContent className={cn("max-w-md rounded-xl", popupDialogContentClass)}>
-                <DialogHeader className={popupDialogHeaderClass}>
-                  <DialogTitleRow>
-                    <DialogTitle>{t("deleteDialogTitle")}</DialogTitle>
-                  </DialogTitleRow>
-                  <DialogDescription>
-                    {t("deleteDialogDescription")}
-                  </DialogDescription>
-                </DialogHeader>
-                <div className={popupDialogBodyClass}>
-                  <div className="space-y-4 pb-4">
+              {t("deleteAccount")}
+            </Button>
+            <DialogContent className={cn("max-w-md rounded-xl", popupDialogContentClass)}>
+              <DialogHeader className={popupDialogHeaderClass}>
+                <DialogTitleRow>
+                  <DialogTitle>{t("deleteDialogTitle")}</DialogTitle>
+                </DialogTitleRow>
+              </DialogHeader>
+              <DialogDescription className={popupDialogMessageClass}>
+                {t("deleteDialogDescription")}
+              </DialogDescription>
+              <div className={popupDialogBodyClass}>
+                <div className="space-y-4 pb-4">
                   <ul className="list-disc space-y-2 pl-5 text-sm text-muted-foreground">
                     <li>{t("deleteConsequenceProfile")}</li>
                     <li>{t("deleteConsequenceOwnerPages")}</li>
@@ -365,38 +334,40 @@ function DashboardProfileEditor({ user }: Readonly<{ user: PublicUser }>) {
                       disabled={isDeletingAccount}
                     />
                   </div>
-                  </div>
                 </div>
-                <DialogFooter className={cn(popupDialogFooterClass, "sm:gap-2")}>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={isDeletingAccount}
-                    onClick={() => handleDeleteDialogOpenChange(false)}
-                  >
-                    {t("deleteCancel")}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    disabled={!deleteConfirmed || isDeletingAccount}
-                    onClick={() => void handleDeleteAccount()}
-                  >
-                    {isDeletingAccount ? (
-                      <span className="inline-flex items-center whitespace-nowrap">
-                        <Loader2 className="mr-2 size-4 shrink-0 animate-spin" aria-hidden />
-                        {t("deletingAccount")}
-                      </span>
-                    ) : (
-                      t("deleteAccount")
-                    )}
-                  </Button>
-                </DialogFooter>
-              </DialogContent>
-            </Dialog>
-          </div>
+              </div>
+              <DialogFooter
+                className={cn(popupDialogFooterClass, popupDialogFooterActionsClass)}
+              >
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={isDeletingAccount}
+                  onClick={() => handleDeleteDialogOpenChange(false)}
+                >
+                  {t("deleteCancel")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={!deleteConfirmed || isDeletingAccount}
+                  onClick={() => void handleDeleteAccount()}
+                >
+                  {isDeletingAccount ? (
+                    <span className="inline-flex items-center whitespace-nowrap">
+                      <Loader2 className="mr-2 size-4 shrink-0 animate-spin" aria-hidden />
+                      {t("deletingAccount")}
+                    </span>
+                  ) : (
+                    t("deleteAccount")
+                  )}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </CardContent>
-    </Card>
+      </Card>
+    </div>
   );
 }
 
@@ -429,14 +400,9 @@ export function DashboardProfilePageClient() {
   }
 
   return (
-    <div className="w-full space-y-6">
-      <div>
-        <h1 className="font-heading text-2xl font-bold tracking-tight">{t("title")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{t("intro")}</p>
-      </div>
-
+    <div className="w-full">
       <DashboardProfileEditor
-        key={`${user.id}:${getProfileDisplayName(user)}:${accountKindFromPublicUser(user)}`}
+        key={`${user.id}:${getProfileDisplayName(user)}`}
         user={user}
       />
     </div>
@@ -445,35 +411,42 @@ export function DashboardProfilePageClient() {
 
 function DashboardProfilePageSkeleton() {
   return (
-    <div aria-busy="true" className="w-full space-y-6">
+    <div aria-busy="true" className="w-full space-y-8">
       <div className="space-y-2">
-        <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-4 w-80 max-w-full" />
+        <Skeleton className="h-8 w-36" />
+        <Skeleton className="h-4 w-72 max-w-full" />
       </div>
       <Card>
-        <CardHeader className="space-y-2">
-          <Skeleton className="h-6 w-48" />
-          <Skeleton className="h-4 w-72 max-w-full" />
+        <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="space-y-2">
+            <Skeleton className="h-5 w-32" />
+            <Skeleton className="h-4 w-56 max-w-full" />
+          </div>
+          <Skeleton className="hidden h-10 w-32 rounded-md sm:block" />
         </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
-            <Skeleton className="size-16 rounded-full" />
-            <div className="space-y-2">
-              <Skeleton className="h-4 w-32" />
-              <Skeleton className="h-9 w-40 rounded-md" />
+        <CardContent>
+          <div className="flex flex-col gap-8 sm:flex-row sm:items-start sm:gap-10">
+            <Skeleton className="size-20 rounded-full sm:size-24" />
+            <div className="min-w-0 w-full max-w-md flex-1 space-y-4">
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-16" />
+                <Skeleton className="h-10 w-full rounded-md" />
+              </div>
+              <div className="space-y-2">
+                <Skeleton className="h-4 w-14" />
+                <Skeleton className="h-10 w-full rounded-md" />
+              </div>
             </div>
           </div>
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-24" />
-            <Skeleton className="h-10 w-full rounded-md" />
-          </div>
-          <div className="space-y-2">
-            <Skeleton className="h-4 w-36" />
-            <Skeleton className="h-10 w-full rounded-md" />
-          </div>
-          <div className="flex justify-end">
-            <Skeleton className="h-10 w-36 rounded-md" />
-          </div>
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader className="space-y-2">
+          <Skeleton className="h-5 w-36" />
+          <Skeleton className="h-4 w-64 max-w-full" />
+        </CardHeader>
+        <CardContent>
+          <Skeleton className="h-9 w-32 rounded-md" />
         </CardContent>
       </Card>
     </div>

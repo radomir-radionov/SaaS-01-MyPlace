@@ -319,8 +319,8 @@ export function SegmentedControl<T extends string>({
           indicatorState.ready ? "opacity-100" : "opacity-0",
         )}
         style={{
+          left: indicatorState.left,
           width: indicatorState.width,
-          transform: `translateX(${indicatorState.left}px)`,
         }}
         aria-hidden
       >
@@ -384,7 +384,8 @@ export function SegmentedControl<T extends string>({
       <div
         ref={containerRef}
         className={cn(
-          "business-segmented-control w-full min-w-0 max-w-full sm:w-fit",
+          "business-segmented-control w-full min-w-0 max-w-full",
+          !stretch && "sm:w-fit",
           trackSizeClass,
           size === "sm" && "p-0",
           controlClassName,

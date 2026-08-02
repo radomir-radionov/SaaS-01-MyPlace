@@ -20,20 +20,20 @@ describe("owner-page-limits", () => {
   });
 
   test("returns violation details when at limit", () => {
-    expect(ownerBusinessLimitViolation(1)).toBeNull();
-    expect(ownerBusinessLimitViolation(2)).toEqual({
+    expect(ownerBusinessLimitViolation(2)).toBeNull();
+    expect(ownerBusinessLimitViolation(3)).toEqual({
       code: "OWNER_LIMIT_BUSINESSES",
-      limit: 2,
-      current: 2,
+      limit: 3,
+      current: 3,
     });
   });
 
   test("builds page limits payload", () => {
-    expect(ownerPageLimitsFromCount(1)).toEqual({
-      maxBusinesses: 2,
-      ownedBusinesses: 1,
+    expect(ownerPageLimitsFromCount(2)).toEqual({
+      maxBusinesses: 3,
+      ownedBusinesses: 2,
       canCreateBusiness: true,
     });
-    expect(ownerPageLimitsFromCount(2).canCreateBusiness).toBe(false);
+    expect(ownerPageLimitsFromCount(3).canCreateBusiness).toBe(false);
   });
 });

@@ -29,7 +29,7 @@ export type DashboardWorkspaceContextValue = {
   canManageListings: boolean;
   /** First owned business (for default slug / preview). */
   firstOwnedBusiness: MyBusinessRow | null;
-  /** Owner page quota (max 2 pages for all owners). */
+  /** Owner page quota (max 3 pages for all owners). */
   pageLimits: OwnerPageLimits;
 };
 

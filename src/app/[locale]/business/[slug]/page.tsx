@@ -73,7 +73,6 @@ export default async function BusinessPublicPage({ params }: PageProps) {
   const displayName = resolveBusinessDisplayName(data.business, locale);
   const jsonLd = buildBusinessPageJsonLd(
     { ...data.business, name: displayName },
-    data.reviewStats,
     data.services,
     data.products,
     locale,

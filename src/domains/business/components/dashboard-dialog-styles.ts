@@ -2,9 +2,11 @@ export {
   popupDialogBodyClass as dashboardDialogBodyScrollClass,
   popupDialogContentScrollClass as dashboardDialogContentScrollClass,
   popupDialogFooterClass as dashboardDialogFooterClass,
+  popupDialogFooterActionsClass as dashboardDialogFooterActionsClass,
   popupDialogFormStackBottomClass as dashboardDialogFormStackBottomClass,
   popupDialogFormStackClass as dashboardDialogFormStackClass,
   popupDialogHeaderClass as dashboardDialogHeaderClass,
+  popupDialogMessageClass as dashboardDialogMessageClass,
 } from "@/shared/components/ui/popup-layout";
 
 /** @deprecated Use popupDialogBodyClass — horizontal inset is included. */

@@ -13,10 +13,7 @@ import {
   getBusinessCategoryIconClassName,
 } from "@/domains/business/business-category-icons";
 import { useBusinessCategoryLabelResolver } from "@/domains/business/hooks/use-business-category-label";
-import {
-  SearchableSelect,
-  searchableSelectFooterActionClass,
-} from "@/shared/components/ui/searchable-select";
+import { SearchableSelect } from "@/shared/components/ui/searchable-select";
 import { cn } from "@/shared/lib/utils";
 
 type BusinessCategorySelectProps = Readonly<{
@@ -70,7 +67,7 @@ export function BusinessCategorySelect({
       onValueChange={onValueChange}
       options={options}
       pinnedOptions={pinnedOptions}
-      allowCustomValue
+      searchable={false}
       disabled={disabled}
       aria-label={ariaLabel}
       placeholder={placeholder}
@@ -80,18 +77,6 @@ export function BusinessCategorySelect({
       }
       getOptionLabel={getCategoryLabel}
       className={cn("w-full", className)}
-      listFooter={
-        <button
-          type="button"
-          className={searchableSelectFooterActionClass}
-          onClick={() => {
-            const input = document.getElementById(inputId) as HTMLInputElement | null;
-            input?.focus();
-          }}
-        >
-          {t("categoryNotListed")}
-        </button>
-      }
     />
   );
 }

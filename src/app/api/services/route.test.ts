@@ -56,8 +56,6 @@ const service = {
   images: [],
   status: "pending" as const,
   sortOrder: 0,
-  averageRating: null,
-  reviewCount: 0,
 };
 
 describe("GET /api/services", () => {
@@ -145,6 +143,22 @@ describe("POST /api/services", () => {
       }),
     );
     expect(response.status).toBe(401);
+  });
+
+  test("returns 403 when forbidden", async () => {
+    accessMocks.requireBusinessAccess.mockResolvedValue({
+      ok: false,
+      response: Response.json({ error: "Forbidden" }, { status: 403 }),
+    });
+    const response = await POST(
+      nextJsonRequest("/api/services", "POST", {
+        businessId: 1,
+        name: "Haircut",
+        description: "Standard cut",
+        price: "25",
+      }),
+    );
+    expect(response.status).toBe(403);
   });
 
   test("creates service as pending and schedules moderation", async () => {

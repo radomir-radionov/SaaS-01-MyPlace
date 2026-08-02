@@ -5,22 +5,10 @@ import { useEffect, useMemo, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
 import {
-  canAccessMessages,
-  canAccessOwnerOverview,
-  canAddToFavorites,
-  canAddToRequest,
-  canFollowBusiness,
   hasOwnerNavAccess,
   isBrowseShellUser,
 } from "@/domains/auth/user-role";
-import {
-  countUnreadConversations,
-  CONVERSATIONS_POLL_ACTIVE_MS,
-  CONVERSATIONS_POLL_IDLE_MS,
-  useConversations,
-} from "@/domains/chat/queries";
 import { AccountBannedBanner } from "@/domains/auth/components/account-banned-banner";
-import { useGuestConsumerSavedStateCleanup } from "@/domains/auth/hooks/use-guest-consumer-saved-state-cleanup";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -28,100 +16,49 @@ import {
   EDUCATION_NAV_HREF,
 } from "@/domains/business/components/dashboard-education-dialog";
 import { DashboardSidebarAuth } from "@/domains/business/components/dashboard-sidebar-auth";
-import {
-  DashboardSidebarHoverLabel,
-  dashboardSidebarIconRailClassName,
-  dashboardSidebarItemShellClassName,
-  dashboardSidebarNavLabelClassName,
-} from "@/domains/business/components/dashboard-sidebar-hover-label";
 import { DashboardWorkspaceProvider } from "@/domains/business/components/dashboard-workspace-context";
 import { SiteLegalFooter } from "@/domains/marketing/components/site-legal-footer";
 import { HomeMobileChromeProvider } from "@/domains/marketing/components/home-mobile-chrome-context";
-import { ShellMobileHeaderBrandMenu } from "@/shared/components/shell-mobile-header";
 import { AppLogo } from "@/shared/components/app-logo";
 import { isProtectedPath } from "@/shared/i18n/auth-paths";
 import { useHasHydrated } from "@/shared/lib/use-has-hydrated";
+import { SegmentedControl } from "@/shared/components/segmented-control";
 import { cn } from "@/shared/lib/utils";
 import { useTranslations } from "next-intl";
 import {
-  ClipboardList,
-  Coins,
   GraduationCap,
   Home,
   Info,
-  LayoutDashboard,
   Menu,
-  PanelLeftClose,
-  PanelRightOpen,
   Settings,
   Files,
-  Heart,
   User,
-  UserPlus,
 } from "lucide-react";
-import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
-import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
-import { useConsumerSavedShellSnapshot } from "@/domains/business/components/consumer-saved-shell-provider";
-import { usePruneStaleFollows } from "@/domains/business/hooks/use-prune-stale-follows";
 import {
   Sheet,
   SheetContent,
   SheetTrigger,
 } from "@/shared/components/ui/sheet";
 
-const SIDEBAR_STORAGE_KEY = "dashboard-sidebar-collapsed";
-
-function readInitialSidebarCollapsed(): boolean {
-  if (typeof window === "undefined") return false;
-  try {
-    return localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true";
-  } catch {
-    return false;
-  }
-}
-
-function persistSidebarCollapsed(collapsed: boolean) {
-  try {
-    localStorage.setItem(SIDEBAR_STORAGE_KEY, String(collapsed));
-  } catch {
-    // ignore storage errors
-  }
-}
-
-const dashboardNavButtonClass = (isActive: boolean, extra?: string) =>
+const dashboardNavButtonClass = (
+  isActive: boolean,
+  options?: { extra?: string; orientation?: "vertical" | "horizontal" },
+) =>
   cn(
     "dashboard-nav-link",
-    extra,
+    options?.orientation === "horizontal" && "dashboard-nav-horizontal",
+    options?.extra,
     isActive ? "dashboard-nav-active" : "dashboard-nav-idle",
   );
-
-const sidebarUnreadBadgeClassName =
-  "bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] text-white";
-
-const sidebarUnreadDotClassName = "bg-[hsl(var(--logo-from))]";
 
 type DashboardNavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
-  badgeCount?: number;
-  /** Unread messages — shown as +N beside the main count. */
-  badgeIncrement?: number;
-  badgeAttention?: boolean;
 };
 
-function formatNavBadgeCount(count: number): string {
-  if (count > 99) return "+99";
-  return String(count);
-}
-
-function formatNavBadgeIncrement(count: number): string {
-  if (count > 99) return "+99";
-  return `+${count}`;
-}
-
 type DashboardNavSection = {
-  id: "activity" | "workspace" | "monetization" | "account";
+  id: "activity" | "workspace" | "account";
   label: string;
   items: DashboardNavItem[];
 };
@@ -139,27 +76,14 @@ function isPageEditorWorkspace(pathname: string): boolean {
   return pathname.startsWith("/pages/") && pathname.length > "/pages/".length;
 }
 
-function isRequestsWorkspace(pathname: string): boolean {
-  return pathname === "/requests";
-}
-
-function isConsumerBrowsePath(pathname: string): boolean {
-  return pathname === "/following" || pathname === "/favorites";
-}
-
 function isFullHeightWorkspace(pathname: string): boolean {
-  return isPageEditorWorkspace(pathname) || isRequestsWorkspace(pathname);
+  return isPageEditorWorkspace(pathname);
 }
 
 function isDashboardNavActive(pathname: string, href: string): boolean {
   if (pathname === href) return true;
   if (href !== "/" && pathname.startsWith(`${href}/`)) return true;
   return false;
-}
-
-function navBadgeCount(count: number, showCount: boolean): number | undefined {
-  if (!showCount || count <= 0) return undefined;
-  return count;
 }
 
 function compactNavSections(
@@ -174,55 +98,12 @@ function browseShellNavSections(
   options: Readonly<{
     showProfile: boolean;
     showPages: boolean;
-    showOverview: boolean;
-    showMonetization: boolean;
-    showFollowingNav: boolean;
-    showFavoritesNav: boolean;
-    showRequestsNav: boolean;
     showEducationNav: boolean;
-    showNavCounts: boolean;
-    followCount: number;
-    favoritesCount: number;
-    unreadMessagesCount: number;
   }>,
 ): DashboardNavSection[] {
   const items: DashboardNavItem[] = [
     { href: "/", label: tCommon("nav.home"), icon: Home },
   ];
-
-  if (options.showFollowingNav) {
-    items.push({
-      href: "/following",
-      label: t("layout.following"),
-      icon: UserPlus,
-      badgeCount: navBadgeCount(options.followCount, options.showNavCounts),
-    });
-  }
-
-  if (options.showFavoritesNav) {
-    items.push({
-      href: "/favorites",
-      label: t("layout.favorites"),
-      icon: Heart,
-      badgeCount: navBadgeCount(options.favoritesCount, options.showNavCounts),
-    });
-  }
-
-  if (options.showRequestsNav) {
-    // Only unread chats — not the saved-request item count (that looked like a
-    // notification while /requests was active).
-    const unreadMessagesCount = navBadgeCount(
-      options.unreadMessagesCount,
-      options.showNavCounts,
-    );
-    items.push({
-      href: "/requests",
-      label: t("layout.requests"),
-      icon: ClipboardList,
-      badgeCount: unreadMessagesCount,
-      badgeAttention: unreadMessagesCount != null,
-    });
-  }
 
   if (options.showPages) {
     items.push({
@@ -232,32 +113,9 @@ function browseShellNavSections(
     });
   }
 
-  if (options.showOverview) {
-    items.push({
-      href: "/overview",
-      label: t("layout.overview"),
-      icon: LayoutDashboard,
-    });
-  }
-
-  if (options.showMonetization) {
-    items.push({
-      href: "/monetization",
-      label: t("layout.navSections.monetization"),
-      icon: Coins,
-    });
-  }
-
-  // Signed-in account links live in the sidebar user menu (same as client).
+  // Signed-in account links live in the user menu.
   if (!options.showProfile) {
-    items.push(
-      {
-        href: "/settings",
-        label: t("layout.settings"),
-        icon: Settings,
-      },
-      { href: "/about", label: tCommon("nav.about"), icon: Info },
-    );
+    items.push({ href: "/about", label: tCommon("nav.about"), icon: Info });
     if (options.showEducationNav) {
       items.push({
         href: EDUCATION_NAV_HREF,
@@ -265,6 +123,11 @@ function browseShellNavSections(
         icon: GraduationCap,
       });
     }
+    items.push({
+      href: "/settings",
+      label: t("layout.settings"),
+      icon: Settings,
+    });
   }
 
   return compactNavSections([
@@ -276,178 +139,158 @@ function browseShellNavSections(
   ]);
 }
 
-const sidebarNavLabelClass = (collapsed: boolean) =>
-  dashboardSidebarNavLabelClassName(collapsed);
-
 function DashboardNavItem({
   item,
   isActive,
-  collapsed,
+  orientation = "vertical",
   onNavigate,
   onEducationClick,
 }: Readonly<{
   item: DashboardNavItem;
   isActive: boolean;
-  collapsed?: boolean;
+  orientation?: "vertical" | "horizontal";
   onNavigate?: () => void;
   onEducationClick?: () => void;
 }>) {
   const Icon = item.icon;
   const isEducationItem = item.href === EDUCATION_NAV_HREF;
-  const collapsedLabel = (() => {
-    const parts: string[] = [];
-    if (item.badgeCount != null) {
-      parts.push(String(item.badgeCount));
-    }
-    if (item.badgeIncrement != null) {
-      parts.push(formatNavBadgeIncrement(item.badgeIncrement));
-    }
-    if (parts.length === 0) return item.label;
-    return `${item.label} (${parts.join(" ")})`;
-  })();
-  const showCollapsedDot =
-    collapsed && (item.badgeCount != null || item.badgeIncrement != null);
-  const showExpandedBadges =
-    !collapsed && (item.badgeCount != null || item.badgeIncrement != null);
+  const isHorizontal = orientation === "horizontal";
 
   function handleEducationClick() {
     onEducationClick?.();
     onNavigate?.();
   }
 
-  const navButtonClassName = dashboardNavButtonClass(
-    isActive,
-    "h-9 w-full min-w-0 justify-start gap-0 overflow-hidden px-0",
-  );
+  const navButtonClassName = dashboardNavButtonClass(isActive, {
+    orientation,
+    extra: isHorizontal
+      ? "h-8 shrink-0 justify-center gap-1.5 px-3.5 text-sm"
+      : "h-9 w-full min-w-0 justify-start gap-2 overflow-hidden px-3",
+  });
 
-  const navIcon = (
-    <span className={cn(dashboardSidebarIconRailClassName(), "relative")}>
+  const content = (
+    <>
       <Icon
-        className="size-5 transition-all duration-200 ease-out"
+        className="size-5 shrink-0 transition-all duration-200 ease-out"
         strokeWidth={isActive ? 2.5 : 1.75}
         aria-hidden
       />
-      {showCollapsedDot ? (
-        <span
-          className={cn(
-            "absolute -right-0.5 -top-0.5 size-2 rounded-full ring-2 ring-card",
-            item.badgeAttention
-              ? sidebarUnreadDotClassName
-              : "bg-[hsl(var(--logo-from))]",
-          )}
-          aria-hidden
-        />
-      ) : null}
-    </span>
-  );
-
-  const navLabel = (
-    <span
-      className={cn(
-        sidebarNavLabelClass(collapsed ?? false),
-        "transition-colors duration-200 ease-out",
-        isActive ? "font-semibold" : "font-normal",
-      )}
-    >
-      {item.label}
-    </span>
-  );
-
-  const navBadges =
-    showExpandedBadges ? (
-      <span className="inline-flex shrink-0 items-center gap-1">
-        {item.badgeCount != null ? (
-          <span
-            className={cn(
-              "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums",
-              item.badgeAttention
-                ? sidebarUnreadBadgeClassName
-                : "bg-muted text-muted-foreground",
-            )}
-            aria-hidden
-          >
-            {formatNavBadgeCount(item.badgeCount)}
-          </span>
-        ) : null}
-        {item.badgeIncrement != null ? (
-          <span
-            className={cn(
-              "inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-bold tabular-nums",
-              sidebarUnreadBadgeClassName,
-            )}
-            aria-hidden
-          >
-            {formatNavBadgeIncrement(item.badgeIncrement)}
-          </span>
-        ) : null}
+      <span
+        className={cn(
+          "truncate transition-colors duration-200 ease-out",
+          isActive ? "font-semibold" : "font-normal",
+        )}
+      >
+        {item.label}
       </span>
-    ) : null;
+    </>
+  );
+
+  if (isEducationItem) {
+    return (
+      <Button
+        type="button"
+        variant="ghost"
+        className={navButtonClassName}
+        onClick={handleEducationClick}
+        data-cy="nav-link"
+        data-nav-href={item.href}
+      >
+        {content}
+      </Button>
+    );
+  }
 
   return (
-    <div className={dashboardSidebarItemShellClassName()}>
-      {isEducationItem ? (
-        <Button
-          type="button"
-          variant="ghost"
-          className={navButtonClassName}
-          aria-label={collapsed ? collapsedLabel : undefined}
-          onClick={handleEducationClick}
-          data-cy="nav-link"
-          data-nav-href={item.href}
-        >
-          {navIcon}
-          {navLabel}
-          {navBadges}
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          variant="ghost"
-          className={navButtonClassName}
-          asChild
-          aria-label={collapsed ? collapsedLabel : undefined}
-          aria-current={isActive ? "page" : undefined}
-        >
-          <Link
-            href={item.href}
-            prefetch={false}
-            onClick={onNavigate}
-            data-cy="nav-link"
-            data-nav-href={item.href}
-          >
-            {navIcon}
-            {navLabel}
-            {navBadges}
-          </Link>
-        </Button>
-      )}
-      {collapsed ? <DashboardSidebarHoverLabel label={collapsedLabel} /> : null}
-    </div>
+    <Button
+      type="button"
+      variant="ghost"
+      className={navButtonClassName}
+      asChild
+      aria-current={isActive ? "page" : undefined}
+    >
+      <Link
+        href={item.href}
+        prefetch={false}
+        onClick={onNavigate}
+        data-cy="nav-link"
+        data-nav-href={item.href}
+      >
+        {content}
+      </Link>
+    </Button>
   );
 }
 
 function DashboardNavSectionBlock({
   section,
   pathname,
-  collapsed,
+  orientation = "vertical",
   onNavigate,
   onEducationClick,
 }: Readonly<{
   section: DashboardNavSection;
   pathname: string;
-  collapsed?: boolean;
+  orientation?: "vertical" | "horizontal";
   onNavigate?: () => void;
   onEducationClick?: () => void;
 }>) {
+  const router = useRouter();
+  const t = useTranslations("dashboard");
   const hasLabel = section.label.trim().length > 0;
+  const isHorizontal = orientation === "horizontal";
+
+  if (isHorizontal && section.items.length > 0) {
+    const activeItem =
+      section.items.find((item) => isDashboardNavActive(pathname, item.href)) ??
+      section.items[0];
+    const activeValue = activeItem.href;
+
+    return (
+      <SegmentedControl
+        value={activeValue}
+        onChange={(href) => {
+          const item = section.items.find((entry) => entry.href === href);
+          if (!item) return;
+
+          if (item.href === EDUCATION_NAV_HREF) {
+            onEducationClick?.();
+            onNavigate?.();
+            return;
+          }
+
+          router.push(href);
+          onNavigate?.();
+        }}
+        options={section.items.map((item) => {
+          const Icon = item.icon;
+          return {
+            value: item.href,
+            ariaLabel: item.label,
+            label: (
+              <span className="inline-flex max-w-full items-center justify-center gap-1.5">
+                <Icon className="size-[1.125rem] shrink-0" aria-hidden />
+                <span className="truncate">{item.label}</span>
+              </span>
+            ),
+          };
+        })}
+        ariaLabel={section.label.trim() || t("layout.menuSheetLabel")}
+        className="w-fit max-w-full"
+        size="md"
+        controlClassName="dashboard-header-segmented-control border border-border/60 bg-muted/50 shadow-none"
+      />
+    );
+  }
+
   return (
-    <div className={collapsed ? "space-y-1" : "space-y-2"}>
-      {!collapsed && hasLabel ? (
+    <div className={isHorizontal ? "contents" : "space-y-2"}>
+      {!isHorizontal && hasLabel ? (
         <p className="px-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">
           {section.label}
         </p>
       ) : null}
-      <div className="space-y-1">
+      <div className={isHorizontal ? "dashboard-nav-segment" : "space-y-1"}>
         {section.items.map((item) => {
           const isActive = isDashboardNavActive(pathname, item.href);
           return (
@@ -455,7 +298,7 @@ function DashboardNavSectionBlock({
               key={item.href}
               item={item}
               isActive={isActive}
-              collapsed={collapsed}
+              orientation={orientation}
               onNavigate={onNavigate}
               onEducationClick={onEducationClick}
             />
@@ -471,72 +314,10 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
   const router = useRouter();
   const t = useTranslations("dashboard");
   const tCommon = useTranslations("common");
-  useGuestConsumerSavedStateCleanup();
   const { data: user, isLoading: sessionLoading } = useCurrentUser();
-  const consumerSavedShellSnapshot = useConsumerSavedShellSnapshot();
-  const { followedSlugs } = useBusinessFollows();
-  const { itemKeys: favoriteItemKeys } = useClientFavorites();
-  const followCount = Math.max(
-    followedSlugs.length,
-    consumerSavedShellSnapshot?.followedSlugs.length ?? 0,
-  );
-  const favoritesCount = Math.max(
-    favoriteItemKeys.length,
-    consumerSavedShellSnapshot?.favoriteKeys.length ?? 0,
-  );
   const showOwnerMyPage = hasOwnerNavAccess(user);
-  const showOwnerOverview = canAccessOwnerOverview(user);
   const isBrowseShell = user == null || isBrowseShellUser(user);
-  const showFollowingNav = canFollowBusiness(user);
-  const [deferNonCriticalShellWork, setDeferNonCriticalShellWork] =
-    useState(false);
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const enable = () => setDeferNonCriticalShellWork(true);
-    const idleId = window.requestIdleCallback?.(enable, { timeout: 2_500 });
-    const timeoutId = idleId == null ? window.setTimeout(enable, 2_000) : null;
-    return () => {
-      if (idleId != null) window.cancelIdleCallback(idleId);
-      if (timeoutId != null) window.clearTimeout(timeoutId);
-    };
-  }, []);
-  usePruneStaleFollows(
-    followedSlugs,
-    showFollowingNav &&
-      user != null &&
-      !sessionLoading &&
-      deferNonCriticalShellWork,
-  );
-  const showFavoritesNav = canAddToFavorites(user);
-  const showRequestsNav = canAddToRequest(user);
-  const canPollUnreadMessages = canAccessMessages(user);
   const onHomePage = pathname === "/";
-  const onRequestsPage = isRequestsWorkspace(pathname);
-  const useUnifiedMobileChrome =
-    onHomePage || onRequestsPage || isConsumerBrowsePath(pathname);
-  const [messagesPollReady, setMessagesPollReady] = useState(!onHomePage);
-  useEffect(() => {
-    if (!onHomePage) {
-      // Defer is only for home; other routes enable polling immediately after navigation.
-      queueMicrotask(() => setMessagesPollReady(true));
-      return;
-    }
-    const timeoutId = window.setTimeout(() => setMessagesPollReady(true), 3_000);
-    return () => window.clearTimeout(timeoutId);
-  }, [onHomePage]);
-  const { data: conversationThreads } = useConversations(
-    canPollUnreadMessages && messagesPollReady,
-    {
-      refetchInterval: canPollUnreadMessages
-        ? onRequestsPage
-          ? CONVERSATIONS_POLL_ACTIVE_MS
-          : CONVERSATIONS_POLL_IDLE_MS
-        : false,
-      refetchOnWindowFocus: canPollUnreadMessages,
-    },
-  );
-  const unreadMessagesCount = countUnreadConversations(conversationThreads);
-  const showMobileUnreadHint = unreadMessagesCount > 0 && showRequestsNav;
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [educationOpen, setEducationOpen] = useState(false);
   const hasHydrated = useHasHydrated();
@@ -546,15 +327,6 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
 
     if (isBrowseShell) {
       if (isSellerOnlyPath(pathname) && !showOwnerMyPage) {
-        router.replace("/");
-        return;
-      }
-      if (
-        pathname === "/overview" &&
-        user &&
-        hasOwnerNavAccess(user) &&
-        !showOwnerOverview
-      ) {
         router.replace("/");
         return;
       }
@@ -570,47 +342,15 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     pathname,
     router,
     showOwnerMyPage,
-    showOwnerOverview,
     user,
   ]);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-
-  useEffect(() => {
-    const savedCollapsed = readInitialSidebarCollapsed();
-    if (!savedCollapsed) return;
-    const frame = window.requestAnimationFrame(() => {
-      setSidebarCollapsed(true);
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, []);
-
-  const toggleSidebar = () => {
-    setSidebarCollapsed((prev) => {
-      const next = !prev;
-      persistSidebarCollapsed(next);
-      return next;
-    });
-  };
 
   const navSections = useMemo((): DashboardNavSection[] => {
-    const browseNavOptions = {
-      showFollowingNav: !sessionLoading && showFollowingNav,
-      showFavoritesNav: !sessionLoading && showFavoritesNav,
-      showRequestsNav: !sessionLoading && showRequestsNav,
-      showNavCounts: !sidebarCollapsed && user != null && !sessionLoading,
-      followCount,
-      favoritesCount,
-      unreadMessagesCount,
-    };
-
     if (isBrowseShell) {
       return browseShellNavSections(t, tCommon, {
         showProfile: !sessionLoading && user != null,
         showPages: !sessionLoading && showOwnerMyPage,
-        showOverview: !sessionLoading && showOwnerOverview,
-        showMonetization: !sessionLoading,
         showEducationNav: !sessionLoading && user == null,
-        ...browseNavOptions,
       });
     }
 
@@ -627,12 +367,6 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
       });
     }
 
-    workspaceItems.push({
-      href: "/overview",
-      label: t("layout.overview"),
-      icon: LayoutDashboard,
-    });
-
     return compactNavSections([
       {
         id: "activity",
@@ -643,17 +377,6 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
         id: "workspace",
         label: t("layout.navSections.workspace"),
         items: workspaceItems,
-      },
-      {
-        id: "monetization",
-        label: t("layout.navSections.monetization"),
-        items: [
-          {
-            href: "/monetization",
-            label: t("layout.navSections.monetization"),
-            icon: Coins,
-          },
-        ],
       },
       {
         id: "account",
@@ -673,55 +396,19 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
         ],
       },
     ]);
-  }, [
-    isBrowseShell,
-    showOwnerMyPage,
-    showOwnerOverview,
-    showFollowingNav,
-    showFavoritesNav,
-    showRequestsNav,
-    sidebarCollapsed,
-    followedSlugs.length,
-    favoriteItemKeys.length,
-    followCount,
-    favoritesCount,
-    consumerSavedShellSnapshot?.followedSlugs.length,
-    consumerSavedShellSnapshot?.favoriteKeys.length,
-    unreadMessagesCount,
-    user,
-    sessionLoading,
-    t,
-    tCommon,
-  ]);
+  }, [isBrowseShell, showOwnerMyPage, user, sessionLoading, t, tCommon]);
 
   const closeMobileNav = () => setMobileNavOpen(false);
-  const sidebarToggleLabel = sidebarCollapsed
-    ? t("layout.expandSidebar")
-    : t("layout.collapseSidebar");
+
   const mobileMenuButton = (
     <Button
       type="button"
       variant="ghost"
       size="icon"
-      className="relative"
-      aria-label={
-        showMobileUnreadHint
-          ? t("layout.requestsUnread", {
-              count: unreadMessagesCount,
-            })
-          : t("layout.openMenu")
-      }
+      className="relative size-8"
+      aria-label={t("layout.openMenu")}
     >
-      <Menu className="size-6" />
-      {showMobileUnreadHint ? (
-        <span
-          className={cn(
-            "absolute right-1.5 top-1.5 size-2 rounded-full ring-2 ring-card",
-            sidebarUnreadDotClassName,
-          )}
-          aria-hidden
-        />
-      ) : null}
+      <Menu className="size-5" />
     </Button>
   );
 
@@ -732,21 +419,22 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
         className="w-[min(calc(100vw-1.5rem),20rem)] sm:w-[24rem]"
         aria-label={t("layout.menuSheetLabel")}
       >
-        <div className="mt-8 flex flex-col gap-2">
-          {navSections.map((section) => (
-            <DashboardNavSectionBlock
-              key={section.id}
-              section={section}
-              pathname={pathname}
-              onNavigate={closeMobileNav}
-              onEducationClick={() => setEducationOpen(true)}
-            />
-          ))}
+        <div className="mt-8 flex flex-col gap-4">
           <DashboardSidebarAuth
-            className="mt-2"
-            onAfterSignOut={closeMobileNav}
             onNavigate={closeMobileNav}
+            onAfterSignOut={closeMobileNav}
           />
+          <div className="flex flex-col gap-2">
+            {navSections.map((section) => (
+              <DashboardNavSectionBlock
+                key={section.id}
+                section={section}
+                pathname={pathname}
+                onNavigate={closeMobileNav}
+                onEducationClick={() => setEducationOpen(true)}
+              />
+            ))}
+          </div>
         </div>
       </SheetContent>
     </Sheet>
@@ -765,95 +453,73 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
     "mx-auto w-full max-w-none",
     isPageEditorWorkspace(pathname)
       ? "flex min-h-0 flex-1 flex-col px-3 pb-4 pt-0 sm:px-4 md:px-5 md:pb-6 md:pt-0 lg:px-6"
-      : isRequestsWorkspace(pathname)
-        ? "flex min-h-0 flex-1 flex-col p-0"
-        : onHomePage || isConsumerBrowsePath(pathname)
-          ? "flex-1 px-3 pb-4 pt-0 sm:px-4 sm:pt-4 md:px-5 md:py-6 lg:px-6"
-          : "flex-1 px-3 py-4 sm:px-4 md:px-5 md:py-6 lg:px-6",
+      : onHomePage
+        ? "flex-1 px-3 pb-4 pt-0 sm:px-4 lg:px-5 lg:pb-6"
+        : "flex-1 px-3 py-4 sm:px-4 md:px-5 md:py-6 lg:px-6",
+  );
+
+  const stickyShellHeader =
+    pathname === "/profile" ||
+    pathname === "/about" ||
+    pathname === "/privacy" ||
+    pathname === "/terms";
+
+  const shellHeader = (
+    <header
+      data-shell-header=""
+      className={cn(
+        "shrink-0 border-b border-border bg-card",
+        // Home below lg uses a single logo+search bar via HomeMobileChromeProvider.
+        onHomePage && "hidden lg:block",
+        stickyShellHeader && "sticky top-0 z-30",
+      )}
+    >
+      <div className="mx-auto grid h-16 w-full grid-cols-[1fr_auto_1fr] items-center gap-3 px-3 sm:px-4 md:px-5 lg:px-6">
+        <div className="min-w-0 justify-self-start">
+          <AppLogo
+            showLabel
+            className="min-w-0 shrink-0 justify-start"
+            iconWrapperClassName="flex size-8 items-center justify-center sm:size-9"
+          />
+        </div>
+        <nav
+          className="hidden items-center justify-center gap-2 lg:flex"
+          aria-label={t("layout.menuSheetLabel")}
+        >
+          {navSections.map((section) => (
+            <DashboardNavSectionBlock
+              key={section.id}
+              section={section}
+              pathname={pathname}
+              orientation="horizontal"
+              onEducationClick={() => setEducationOpen(true)}
+            />
+          ))}
+        </nav>
+        <div className="col-start-3 flex shrink-0 items-center justify-end gap-2 justify-self-end">
+          <div className="hidden lg:block">
+            <DashboardSidebarAuth variant="header" />
+          </div>
+          {/* Home below lg mounts the sheet in the unified search chrome instead. */}
+          {onHomePage ? null : <div className="lg:hidden">{mobileNavSheet}</div>}
+        </div>
+      </div>
+    </header>
   );
 
   return (
-    <div className="flex min-h-screen w-full bg-muted/30">
-      <aside
-        className={cn(
-          "sticky top-0 z-40 hidden h-svh shrink-0 flex-col border-r bg-card transition-[width] duration-200 lg:flex",
-          sidebarCollapsed ? "w-16 overflow-visible" : "w-64",
-        )}
-      >
-        <div className="flex h-16 shrink-0 items-center gap-2 px-3">
-          <AppLogo
-            showLabel={!sidebarCollapsed}
-            iconWrapperClassName={dashboardSidebarIconRailClassName()}
-            className="min-w-0 flex-1 justify-start"
-          />
-          {!sidebarCollapsed ? (
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="dashboard-sidebar-control size-9 shrink-0"
-              onClick={toggleSidebar}
-              aria-label={sidebarToggleLabel}
-              aria-expanded={!sidebarCollapsed}
-            >
-              <PanelLeftClose className="size-5" />
-            </Button>
-          ) : null}
-        </div>
-        {sidebarCollapsed ? (
-          <div className={dashboardSidebarItemShellClassName("px-3 pb-2")}>
-            <Button
-              type="button"
-              variant="ghost"
-              className="dashboard-sidebar-control h-9 w-full shrink-0 justify-start gap-0 px-0"
-              onClick={toggleSidebar}
-              aria-label={sidebarToggleLabel}
-              aria-expanded={!sidebarCollapsed}
-            >
-              <span className={dashboardSidebarIconRailClassName()}>
-                <PanelRightOpen className="size-5" />
-              </span>
-            </Button>
-            <DashboardSidebarHoverLabel label={sidebarToggleLabel} />
-          </div>
-        ) : null}
-        <div
-          className={cn(
-            "flex-1 px-3 py-6",
-            sidebarCollapsed
-              ? "overflow-visible"
-              : "overflow-x-hidden overflow-y-auto",
-          )}
-        >
-          <div className={sidebarCollapsed ? "space-y-4" : "space-y-6"}>
-            {navSections.map((section) => (
-              <DashboardNavSectionBlock
-                key={section.id}
-                section={section}
-                pathname={pathname}
-                collapsed={sidebarCollapsed}
-                onEducationClick={() => setEducationOpen(true)}
-              />
-            ))}
-          </div>
-        </div>
-        <div className="px-3 pb-3 pt-2">
-          <DashboardSidebarAuth collapsed={sidebarCollapsed} />
-        </div>
-      </aside>
+    <div className="flex min-h-screen w-full flex-col bg-muted/30">
+      {shellHeader}
 
       <main
         className={cn(
           "min-w-0 flex-1",
           isFullHeightWorkspace(pathname)
-            ? "flex h-svh max-h-svh min-h-0 flex-col overflow-hidden"
-            : "flex min-h-screen flex-col",
+            ? "flex h-[calc(100svh-4rem)] max-h-[calc(100svh-4rem)] min-h-0 flex-col overflow-hidden"
+            : "flex min-h-0 flex-col",
         )}
       >
-        {!useUnifiedMobileChrome ? (
-          <ShellMobileHeaderBrandMenu menuSlot={mobileNavSheet} />
-        ) : null}
-        {useUnifiedMobileChrome ? (
+        {onHomePage ? (
           <HomeMobileChromeProvider menuSlot={mobileNavSheet}>
             <div className={mainContentPadding}>{pageContent}</div>
           </HomeMobileChromeProvider>

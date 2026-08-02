@@ -5,10 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import {
-  AccountKindPicker,
-  type AccountKind,
-} from "@/domains/auth/components/account-kind-picker";
-import {
   AuthFormDivider,
   AuthFormShell,
 } from "@/domains/auth/components/auth-form-shell";
@@ -45,7 +41,7 @@ export function SignUpFormClient({ nextHref, formToken }: SignUpFormClientProps)
     email: "",
     password: "",
     confirmPassword: "",
-    accountKind: "client" as AccountKind,
+    accountKind: "owner",
     companyWebsite: "",
   });
   const t = useTranslations("Auth");
@@ -72,7 +68,7 @@ export function SignUpFormClient({ nextHref, formToken }: SignUpFormClientProps)
       email: form.email.trim(),
       password: form.password,
       locale,
-      accountKind: form.accountKind,
+      accountKind: "owner",
       acceptedPrivacyPolicy: true,
       acceptedTermsOfService: true,
       companyWebsite: form.companyWebsite,
@@ -221,14 +217,6 @@ export function SignUpFormClient({ nextHref, formToken }: SignUpFormClientProps)
           />
         </div>
 
-        <AccountKindPicker
-          value={form.accountKind}
-          onChange={(accountKind) =>
-            setForm((prev) => ({ ...prev, accountKind }))
-          }
-          disabled={isSubmitting || isGoogleLoading}
-        />
-
         <PrivacyConsentField
           checked={acceptedPrivacyPolicy}
           onCheckedChange={setAcceptedPrivacyPolicy}
@@ -267,9 +255,6 @@ export function SignUpFormClient({ nextHref, formToken }: SignUpFormClientProps)
       >
         {isGoogleLoading ? t("oauthRedirecting") : t("continueWithGoogle")}
       </GoogleSignInButton>
-      <p className="mt-2 text-center text-xs text-muted-foreground">
-        {t("googleSignUpAccountKindNote")}
-      </p>
       <AuthLegalFooter />
     </AuthFormShell>
   );

@@ -7,10 +7,11 @@ import {
   CATALOG_SEARCH_GRID_CELL_CLASS,
   CATALOG_SEARCH_ITEM_GRID_CLASS,
   CATALOG_SEARCH_ITEM_CARD_BODY_CLASS,
+  CATALOG_SEARCH_ITEM_CARD_IMAGE_ASPECT_CLASS,
   CATALOG_SEARCH_ITEM_CARD_SHELL_CLASS,
   CATALOG_SEARCH_PAGE_BODY_CLASS,
   CATALOG_SEARCH_PAGE_CARD_ASPECT_CLASS,
-  CATALOG_SEARCH_PAGE_IMAGE_ASPECT,
+  CATALOG_SEARCH_PAGE_IMAGE_ASPECT_CLASS,
 } from "@/domains/business/components/business-catalogue-grid";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
@@ -40,19 +41,12 @@ export function CatalogSearchBusinessCardSkeleton({
       )}
       aria-hidden
     >
-      <Skeleton
-        className={cn(
-          CATALOG_SEARCH_PAGE_IMAGE_ASPECT,
-          "w-full shrink-0 rounded-none rounded-b-xl",
-        )}
-      />
+      <div className={CATALOG_SEARCH_PAGE_IMAGE_ASPECT_CLASS}>
+        <Skeleton className="absolute inset-0 rounded-none" />
+      </div>
       <div className={CATALOG_SEARCH_PAGE_BODY_CLASS}>
-        <div className="flex items-start justify-between gap-2">
-          <Skeleton className="h-5 flex-1" />
-          <Skeleton className="h-4 w-10 shrink-0" />
-        </div>
-        <Skeleton className="h-4 w-3/4" />
-        <Skeleton className="h-4 w-2/3" />
+        <Skeleton className="h-5 w-4/5 max-w-full" />
+        <Skeleton className="h-4 w-1/3 max-w-[8rem]" />
       </div>
     </div>
   );
@@ -65,12 +59,13 @@ export function CatalogSearchItemCardSkeleton({
 }) {
   return (
     <div className={cn(ITEM_CARD_SHELL_CLASS, className)} aria-hidden>
-      <Skeleton className="aspect-[3/4] w-full shrink-0 rounded-t-2xl rounded-b-xl" />
+      <div className={CATALOG_SEARCH_ITEM_CARD_IMAGE_ASPECT_CLASS}>
+        <Skeleton className="absolute inset-0 rounded-none" />
+      </div>
       <div className={CATALOG_SEARCH_ITEM_CARD_BODY_CLASS}>
-        <Skeleton className="h-7 w-14 shrink-0" />
-        <Skeleton className="h-4 w-full" />
-        <Skeleton className="h-4 w-11 shrink-0" />
-        <Skeleton className="mt-auto h-6 w-full rounded-full" />
+        <Skeleton className="h-7 w-20 max-w-[40%] shrink-0" />
+        <Skeleton className="h-4 w-full max-w-full xl:h-5" />
+        <Skeleton className="h-4 w-4/5 max-w-full xl:h-5" />
       </div>
     </div>
   );

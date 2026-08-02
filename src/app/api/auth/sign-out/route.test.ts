@@ -32,4 +32,10 @@ describe("POST /api/auth/sign-out", () => {
     const response = await POST();
     expect(response.status).toBe(400);
   });
+
+  test("returns 500 when sign-out throws", async () => {
+    mocks.signOut.mockRejectedValue(new Error("auth unavailable"));
+    const response = await POST();
+    expect(response.status).toBe(500);
+  });
 });

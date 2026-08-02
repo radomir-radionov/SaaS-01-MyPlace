@@ -39,9 +39,7 @@ export type ContentModerationSurface =
   | "avatar"
   | "business"
   | "catalog"
-  | "chat"
-  | "profile"
-  | "review";
+  | "profile";
 
 type ContentModerationReason =
   | "local-policy"

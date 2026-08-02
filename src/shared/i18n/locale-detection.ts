@@ -5,12 +5,12 @@ const LOCALE_COOKIE_NAME = "NEXT_LOCALE";
 
 /**
  * Strict locale from `Accept-Language`: Russian (any `ru*` tag) → `ru`, everything else → `en`.
- * Invalid or missing header → `en`.
+ * Invalid or missing header → `ru` (default locale).
  */
 export function getStrictLocaleFromAcceptLanguage(
   acceptLanguage: string | null | undefined,
 ): "en" | "ru" {
-  if (!acceptLanguage?.trim()) return "en";
+  if (!acceptLanguage?.trim()) return "ru";
   const segments = acceptLanguage.split(",");
   for (const segment of segments) {
     const tag = segment.split(";")[0]?.trim().toLowerCase();

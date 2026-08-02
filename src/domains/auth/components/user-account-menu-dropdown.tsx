@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { ProfileAvatar } from "@/domains/auth/components/profile-avatar";
 import { getProfileDisplayName } from "@/domains/auth/profile-display";
 import { useSignOut } from "@/domains/auth/mutations/use-sign-out";
 import type { PublicUser } from "@/domains/auth/types/public-user";
@@ -27,8 +28,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
-import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
-import { Button } from "@/shared/components/ui/button";
+import { Link, usePathname } from "@/shared/i18n/navigation";
 import { useHasHydrated } from "@/shared/lib/use-has-hydrated";
 import { cn } from "@/shared/lib/utils";
 
@@ -73,7 +73,6 @@ export function UserAccountMenuDropdown({
   const t = useTranslations("dashboard.layout");
   const tHelp = useTranslations("help.menu");
   const tCommon = useTranslations("common");
-  const router = useRouter();
   const pathname = usePathname();
   const signOut = useSignOut();
   const hasHydrated = useHasHydrated();
@@ -162,7 +161,6 @@ export function UserAccountMenuDropdown({
     signOut.mutate(undefined, {
       onSuccess: () => {
         onAfterSignOut?.();
-        router.refresh();
       },
     });
   }
@@ -183,35 +181,25 @@ export function UserAccountMenuDropdown({
         side={side}
         align={align}
         collisionPadding={16}
-        className="w-64 overflow-visible rounded-xl border-neutral-200 p-0 shadow-lg"
+        className="w-72 overflow-visible rounded-xl border-border/80 p-0 shadow-lg"
         onCloseAutoFocus={
           isInsideMobileSheet ? (event) => event.preventDefault() : undefined
         }
       >
-        <div className="p-3">
-          <p className="truncate text-sm font-semibold leading-none text-black">
-            {displayName}
-          </p>
-          {accountEmail ? (
-            <p className="mt-1 truncate text-xs text-neutral-500">
-              {accountEmail}
+        <div className="flex items-center gap-3 border-b border-border/60 bg-muted/40 px-3 py-3">
+          <ProfileAvatar user={user} className="size-11 shrink-0 ring-2 ring-background" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold leading-tight text-foreground">
+              {displayName}
             </p>
-          ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="mt-3 w-full gap-2"
-            asChild
-          >
-            <Link href="/monetization#support" prefetch={false} onClick={closeMenu}>
-              <HandHeart className="size-4 shrink-0" aria-hidden />
-              {t("userMenu.donation")}
-            </Link>
-          </Button>
+            {accountEmail ? (
+              <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                {accountEmail}
+              </p>
+            ) : null}
+          </div>
         </div>
-        <DropdownMenuSeparator className="m-0 bg-neutral-200" />
-        <div className="overflow-visible p-1">
+        <div className="overflow-visible p-1.5">
           <DropdownMenuItem
             asChild
             className={userMenuItemClass(isUserMenuLinkActive(pathname, "/profile"))}
@@ -232,6 +220,7 @@ export function UserAccountMenuDropdown({
               {t("settings")}
             </Link>
           </DropdownMenuItem>
+          <DropdownMenuSeparator className="my-1 bg-border/60" />
           <DropdownMenuItem
             asChild
             className={userMenuItemClass(isUserMenuLinkActive(pathname, "/about"))}
@@ -254,7 +243,7 @@ export function UserAccountMenuDropdown({
                   role="group"
                   aria-label={tHelp("help")}
                 >
-                  <div className="rounded-xl border border-neutral-200 bg-popover p-1 shadow-lg">
+                  <div className="rounded-xl border border-border/80 bg-popover p-1 shadow-lg">
                     {helpLinkItems}
                   </div>
                 </div>
@@ -286,30 +275,38 @@ export function UserAccountMenuDropdown({
                 <CircleHelp className="size-4" />
                 {tHelp("help")}
               </DropdownMenuSubTrigger>
-              <DropdownMenuSubContent className="rounded-xl border-neutral-200">
+              <DropdownMenuSubContent className="rounded-xl border-border/80">
                 {helpLinkItems}
               </DropdownMenuSubContent>
             </DropdownMenuSub>
           )}
+          <DropdownMenuSeparator className="my-1 bg-border/60" />
+          <DropdownMenuItem
+            asChild
+            className={userMenuItemClass(isUserMenuLinkActive(pathname, "/monetization"))}
+            onSelect={closeMenu}
+          >
+            <Link href="/monetization#support" prefetch={false}>
+              <HandHeart className="size-4 shrink-0" aria-hidden />
+              {t("userMenu.donation")}
+            </Link>
+          </DropdownMenuItem>
         </div>
         {showLogOut ? (
-          <>
-            <DropdownMenuSeparator className="m-0 bg-neutral-200" />
-            <div className="p-1">
-              <DropdownMenuItem
-                className="dashboard-user-menu-item-destructive"
-                disabled={signOut.isPending}
-                onSelect={(e) => {
-                  e.preventDefault();
-                  closeMenu();
-                  handleSignOut();
-                }}
-              >
-                <LogOut className="size-4" />
-                {t("logOut")}
-              </DropdownMenuItem>
-            </div>
-          </>
+          <div className="border-t border-border/60 bg-muted/30 p-1.5">
+            <DropdownMenuItem
+              className="dashboard-user-menu-item-destructive"
+              disabled={signOut.isPending}
+              onSelect={(e) => {
+                e.preventDefault();
+                closeMenu();
+                handleSignOut();
+              }}
+            >
+              <LogOut className="size-4" />
+              {t("logOut")}
+            </DropdownMenuItem>
+          </div>
         ) : null}
       </DropdownMenuContent>
     </DropdownMenu>

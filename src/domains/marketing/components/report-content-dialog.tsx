@@ -4,7 +4,8 @@ import * as React from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
+import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
+import { isGuestUser } from "@/domains/auth/user-role";
 import type { ContentReportReason, ContentReportTarget } from "@/domains/marketing/schemas/report";
 import { useSubmitContentReport } from "@/domains/marketing/mutations/use-submit-content-report";
 import { Button } from "@/shared/components/ui/button";
@@ -21,9 +22,11 @@ import {
   popupDialogBodyClass,
   popupDialogContentClass,
   popupDialogFooterClass,
+  popupDialogFooterActionsClass,
   popupDialogFormStackBottomClass,
   popupDialogFormStackClass,
   popupDialogHeaderClass,
+  popupDialogMessageClass,
 } from "@/shared/components/ui/popup-layout";
 import { Label } from "@/shared/components/ui/label";
 import {
@@ -59,7 +62,7 @@ export function ReportContentDialog({
   title,
 }: ReportContentDialogProps) {
   const t = useTranslations("report");
-  const access = useConsumerAccess();
+  const { data: user } = useCurrentUser();
   const submitReport = useSubmitContentReport();
   const [reason, setReason] = React.useState<ContentReportReason>("spam");
   const [details, setDetails] = React.useState("");
@@ -95,7 +98,7 @@ export function ReportContentDialog({
     );
   }
 
-  if (access.isGuest) {
+  if (isGuestUser(user)) {
     return (
       <Dialog open={open} onOpenChange={handleOpenChange}>
         <DialogContent className={cn("max-w-md rounded-xl", popupDialogContentClass)}>
@@ -103,11 +106,13 @@ export function ReportContentDialog({
             <DialogTitleRow>
               <DialogTitle>{title}</DialogTitle>
             </DialogTitleRow>
-            <DialogDescription className="mt-2 leading-6">
-              {t("reportSignInRequired")}
-            </DialogDescription>
           </DialogHeader>
-          <DialogFooter className={cn(popupDialogFooterClass, "sm:gap-2")}>
+          <DialogDescription className={popupDialogMessageClass}>
+            {t("reportSignInRequired")}
+          </DialogDescription>
+          <DialogFooter
+            className={cn(popupDialogFooterClass, popupDialogFooterActionsClass)}
+          >
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
               {t("reportCancel")}
             </Button>
@@ -128,10 +133,10 @@ export function ReportContentDialog({
             <DialogTitleRow>
               <DialogTitle>{title}</DialogTitle>
             </DialogTitleRow>
-            <DialogDescription className="mt-2 leading-6">
-              {t("reportDescription")}
-            </DialogDescription>
           </DialogHeader>
+          <DialogDescription className={popupDialogMessageClass}>
+            {t("reportDescription")}
+          </DialogDescription>
 
           <div className={popupDialogBodyClass}>
             <div
@@ -174,7 +179,9 @@ export function ReportContentDialog({
             </div>
           </div>
 
-          <DialogFooter className={cn(popupDialogFooterClass, "sm:gap-2")}>
+          <DialogFooter
+            className={cn(popupDialogFooterClass, popupDialogFooterActionsClass)}
+          >
             <Button
               type="button"
               variant="outline"

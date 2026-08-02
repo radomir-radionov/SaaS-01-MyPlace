@@ -1,6 +1,6 @@
 {
-  "title": "Plans for business owners",
-  "subtitle": "Start free with one page. Upgrade to Pro for more catalog space and the overview dashboard.",
+  "title": "Support MyPlace",
+  "subtitle": "The app is free. Support development with a voluntary donation, or ask about custom page work.",
   "billingMonthly": "Monthly",
   "billingAnnual": "Annual",
   "billingSaveBadge": "Save 20% when billed annually",
@@ -24,7 +24,7 @@
         "f3": "Up to 6 services",
         "f4": "Up to 6 products",
         "f5": "Public page with shareable link",
-        "f6": "Messages and reviews from clients",
+        "f6": "Messages from clients",
         "f7": "Follow other businesses",
         "f8": "Notifications",
         "f9": "Standard support"
@@ -65,7 +65,7 @@
     },
     "buyers": {
       "question": "Do clients pay to browse or message?",
-      "answer": "No. Buyer accounts stay free — search, favorites, follow, reviews, and messaging included."
+      "answer": "No. Buyer accounts stay free — search, favorites, follow, and messaging included."
     }
   },
   "contactSales": "Contact Sales",

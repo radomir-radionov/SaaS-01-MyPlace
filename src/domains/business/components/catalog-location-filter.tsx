@@ -208,26 +208,34 @@ export function CatalogLocationFilter({
     const sorted = [...merged].sort((a, b) =>
       a.localeCompare(b, undefined, { sensitivity: "base" }),
     );
-    const topClickedSet = new Set(topClickedLocations);
+    const popularPinned = popularLocations
+      .slice(0, MAX_TOP_CLICKED_LOCATIONS)
+      .filter((location) => merged.has(location));
+    const popularSet = new Set(popularPinned);
+    const topClickedPinned = topClickedLocations.filter(
+      (location) => !popularSet.has(location),
+    );
+    const pinnedSet = new Set([...popularPinned, ...topClickedPinned]);
 
     const selected = sorted.filter(
-      (location) => selectedValues.has(location) && !topClickedSet.has(location),
+      (location) => selectedValues.has(location) && !pinnedSet.has(location),
     );
     const rest = sorted.filter(
-      (location) => !selectedValues.has(location) && !topClickedSet.has(location),
+      (location) => !selectedValues.has(location) && !pinnedSet.has(location),
     );
 
-    return [...topClickedLocations, ...selected, ...rest];
-  }, [locations, topClickedLocations, values]);
+    return [...popularPinned, ...topClickedPinned, ...selected, ...rest];
+  }, [locations, popularLocations, topClickedLocations, values]);
 
   const suggestedOptions = useMemo(() => {
     const selected = values
       .map((value) => value.trim())
       .filter((value) => value.length > 0);
+    // Prefer catalog popular cities by default; fall back to local click history.
     const baseline =
-      topClickedLocations.length > 0
-        ? topClickedLocations
-        : popularLocations.slice(0, MAX_TOP_CLICKED_LOCATIONS);
+      popularLocations.length > 0
+        ? popularLocations.slice(0, MAX_TOP_CLICKED_LOCATIONS)
+        : topClickedLocations;
 
     const merged = [...selected, ...baseline];
     const deduped: string[] = [];
@@ -594,7 +602,7 @@ export function CatalogLocationFilter({
 
           <div className={popupDialogBodyClass}>
             <div className="grid gap-3 pb-4">
-            <p className="text-sm text-muted-foreground">{mapDialogHint}</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">{mapDialogHint}</p>
             <div className="relative h-[min(60vh,34rem)] min-h-[16rem] overflow-hidden rounded-lg border border-border bg-muted sm:min-h-[18rem]">
               <BusinessAddressMapLeaflet
                 center={mapCenter}

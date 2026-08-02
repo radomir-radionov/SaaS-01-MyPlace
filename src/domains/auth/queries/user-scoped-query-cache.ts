@@ -1,12 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { clearLocalConversationReadAcknowledgements } from "@/domains/chat/queries";
 
-const USER_SCOPED_QUERY_KEYS = [
-  ["conversations"],
-  ["conversation-messages"],
-  ["open-conversation"],
-  ["my-businesses"],
-] as const;
+const USER_SCOPED_QUERY_KEYS = [["my-businesses"]] as const;
 
 /** Public catalog caches that can include pages owned by a deleted account. */
 const PUBLIC_CATALOG_QUERY_KEYS = [
@@ -17,7 +11,6 @@ const PUBLIC_CATALOG_QUERY_KEYS = [
 
 /** Clears cached data that belongs to the previously signed-in user. */
 export function clearUserScopedQueryCache(queryClient: QueryClient): void {
-  clearLocalConversationReadAcknowledgements();
   for (const queryKey of USER_SCOPED_QUERY_KEYS) {
     void queryClient.cancelQueries({ queryKey });
     queryClient.removeQueries({ queryKey });

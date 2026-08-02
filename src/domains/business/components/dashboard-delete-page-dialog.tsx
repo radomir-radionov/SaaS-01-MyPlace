@@ -15,8 +15,10 @@ import {
 } from "@/shared/components/ui/dialog";
 import {
   popupDialogContentClass,
+  popupDialogFooterActionsClass,
   popupDialogFooterClass,
   popupDialogHeaderClass,
+  popupDialogMessageClass,
 } from "@/shared/components/ui/popup-layout";
 import { cn } from "@/shared/lib/utils";
 
@@ -49,13 +51,15 @@ export function DashboardDeletePageDialog({
           <DialogTitleRow>
             <DialogTitle>{t("deletePageDialogTitle")}</DialogTitle>
           </DialogTitleRow>
-          <DialogDescription>
-            {pageName
-              ? t("deletePageDialogDescription", { name: pageName })
-              : null}
-          </DialogDescription>
         </DialogHeader>
-        <DialogFooter className={cn(popupDialogFooterClass, "sm:gap-2")}>
+        {pageName ? (
+          <DialogDescription className={popupDialogMessageClass}>
+            {t("deletePageDialogDescription", { name: pageName })}
+          </DialogDescription>
+        ) : null}
+        <DialogFooter
+          className={cn(popupDialogFooterClass, popupDialogFooterActionsClass)}
+        >
           <Button
             type="button"
             variant="outline"

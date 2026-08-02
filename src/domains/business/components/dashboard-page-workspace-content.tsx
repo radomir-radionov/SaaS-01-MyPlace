@@ -104,19 +104,13 @@ export function DashboardPageWorkspaceContent({
     });
   }
 
-  if (sessionLoading || workspaceLoading || isLoading) {
+  if (
+    sessionLoading ||
+    (workspaceLoading && ownedBusinesses.length === 0) ||
+    (isLoading && !business)
+  ) {
     return (
       <section aria-busy="true" className="flex min-h-0 flex-1 flex-col gap-2 pt-2">
-        <div className="sticky top-16 z-20 -mx-3 flex min-h-14 items-center justify-between gap-2 border-b px-3 sm:min-h-16 md:top-0 md:-mx-5 md:px-5">
-          <div className="space-y-2">
-            <Skeleton className="h-7 w-44" />
-            <Skeleton className="h-4 w-28" />
-          </div>
-          <div className="flex gap-1.5 sm:gap-2">
-            <Skeleton className="size-8 rounded-full sm:h-8 sm:w-24" />
-            <Skeleton className="size-8 rounded-full sm:h-8 sm:w-32" />
-          </div>
-        </div>
         <div className="min-h-0 flex-1 overflow-hidden rounded-lg border bg-muted/20 p-4 sm:p-6">
           <div className="space-y-6">
             <Skeleton className="h-44 w-full rounded-xl" />
@@ -167,6 +161,54 @@ export function DashboardPageWorkspaceContent({
     }
   }
 
+  const workspaceActions = (
+    <div className="flex shrink-0 flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+      {isDemoPreview && !previewBannerExpanded ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="size-8 shrink-0 border-amber-300 bg-amber-50 p-0 !text-amber-600 shadow-sm hover:border-amber-400 hover:bg-amber-100 hover:!text-amber-700 [&_svg]:!text-amber-600 hover:[&_svg]:!text-amber-700 dark:border-amber-700/60 dark:bg-amber-950/50 dark:!text-amber-400 dark:hover:border-amber-600/70 dark:hover:bg-amber-950/70 dark:hover:!text-amber-300 dark:[&_svg]:!text-amber-400 dark:hover:[&_svg]:!text-amber-300"
+          onClick={handlePreviewNoticeClick}
+          aria-label={tWs("previewModeBanner")}
+          title={tWs("previewModeBanner")}
+        >
+          <Info className="size-4" aria-hidden />
+        </Button>
+      ) : null}
+      <Button
+        type="button"
+        variant="outline"
+        size="sm"
+        className="size-8 shrink-0 p-0 sm:h-8 sm:w-auto sm:px-3"
+        onClick={handleCopyLink}
+        aria-label={tWs("copyLink")}
+        title={tWs("copyLink")}
+      >
+        <Copy className="size-3.5 sm:mr-1" aria-hidden />
+        <span className="hidden sm:inline">{tWs("copyLink")}</span>
+      </Button>
+      <Button
+        variant="default"
+        size="sm"
+        asChild
+        className="size-8 shrink-0 p-0 sm:h-8 sm:w-auto sm:px-3"
+      >
+        <Link
+          href={publicHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="cursor-pointer"
+          aria-label={tWs("viewLivePage")}
+          title={tWs("viewLivePage")}
+        >
+          <span className="hidden sm:inline">{tWs("viewLivePage")}</span>
+          <ExternalLink className="size-3.5 sm:ml-1" aria-hidden />
+        </Link>
+      </Button>
+    </div>
+  );
+
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2 pt-2">
       {pageIsInactive ? (
@@ -197,59 +239,6 @@ export function DashboardPageWorkspaceContent({
           {tWs("previewModeBanner")}
         </p>
       ) : null}
-      <header className="sticky top-16 z-20 -mx-3 flex min-h-14 shrink-0 items-center justify-between gap-2 border-b px-3 sm:min-h-16 md:top-0 md:-mx-5 md:px-5">
-        <div className="min-w-0">
-          <h1 className="truncate text-xl font-heading font-bold tracking-tight">
-            {business.name}
-          </h1>
-          <p className="truncate text-sm text-muted-foreground">@{slug}</p>
-        </div>
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          {isDemoPreview && !previewBannerExpanded ? (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="size-8 shrink-0 border-amber-300 bg-amber-50 p-0 !text-amber-600 shadow-sm hover:border-amber-400 hover:bg-amber-100 hover:!text-amber-700 [&_svg]:!text-amber-600 hover:[&_svg]:!text-amber-700 dark:border-amber-700/60 dark:bg-amber-950/50 dark:!text-amber-400 dark:hover:border-amber-600/70 dark:hover:bg-amber-950/70 dark:hover:!text-amber-300 dark:[&_svg]:!text-amber-400 dark:hover:[&_svg]:!text-amber-300"
-              onClick={handlePreviewNoticeClick}
-              aria-label={tWs("previewModeBanner")}
-              title={tWs("previewModeBanner")}
-            >
-              <Info className="size-4" aria-hidden />
-            </Button>
-          ) : null}
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="size-8 shrink-0 p-0 sm:h-8 sm:w-auto sm:px-3"
-            onClick={handleCopyLink}
-            aria-label={tWs("copyLink")}
-            title={tWs("copyLink")}
-          >
-            <Copy className="size-3.5 sm:mr-1" aria-hidden />
-            <span className="hidden sm:inline">{tWs("copyLink")}</span>
-          </Button>
-          <Button
-            variant="default"
-            size="sm"
-            asChild
-            className="size-8 shrink-0 p-0 sm:h-8 sm:w-auto sm:px-3"
-          >
-            <Link
-              href={publicHref}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="cursor-pointer"
-              aria-label={tWs("viewLivePage")}
-              title={tWs("viewLivePage")}
-            >
-              <span className="hidden sm:inline">{tWs("viewLivePage")}</span>
-              <ExternalLink className="size-3.5 sm:ml-1" aria-hidden />
-            </Link>
-          </Button>
-        </div>
-      </header>
 
       <div
         ref={previewScrollRef}
@@ -260,6 +249,7 @@ export function DashboardPageWorkspaceContent({
           embedded
           editable={!pageIsInactive}
           previewOnly={isDemoPreview || pageIsInactive}
+          workspaceActions={workspaceActions}
           initialBusiness={initialBusiness}
           initialServices={initialServices}
           initialProducts={initialProducts}

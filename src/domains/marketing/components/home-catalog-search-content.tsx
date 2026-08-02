@@ -9,13 +9,15 @@ import { CatalogSearchBusinessCard } from "@/domains/business/components/catalog
 import { CatalogSearchItemCard } from "@/domains/business/components/catalog-search-item-card";
 import {
   CatalogSearchToolbar,
-  type CatalogResultSort,
   type CatalogToolbarBrowseKind,
 } from "@/domains/business/components/catalog-search-toolbar";
 import {
   buildHomeCatalogSearchQuery,
   parseMultiValueParam,
 } from "@/domains/business/lib/catalog-filters";
+import { listCatalogFacetCategories } from "@/domains/business/business-categories";
+import { canonicalizeBusinessCategory } from "@/domains/business/lib/canonicalize-business-category";
+import { useBusinessCategoryLabelResolver } from "@/domains/business/hooks/use-business-category-label";
 import { replaceBrowserUrl } from "@/shared/lib/replace-browser-url";
 import {
   CATALOG_SEARCH_BUSINESS_GRID_CLASS,
@@ -42,34 +44,21 @@ import {
 import type { Product, Service } from "@/domains/business/schemas";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUp, Loader2, SearchX } from "lucide-react";
-import { toast } from "sonner";
-import { useConsumerAccess } from "@/domains/auth/hooks/use-consumer-access";
 import { buildCatalogItemDeepLinkHrefFromHit } from "@/domains/business/lib/catalog-item-deep-link";
-import { buildExploreLocationHref } from "@/domains/business/lib/explore-slug";
-import { catalogSearchHitToCatalogueItem } from "@/domains/business/catalog-search-hit";
 import { BusinessCatalogueItemDetailDialog } from "@/domains/business/components/business-catalogue-item-detail-dialog";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
-import { useBusinessFollows } from "@/domains/business/hooks/use-business-follows";
-import { useClientFavorites } from "@/domains/business/hooks/use-client-favorites";
-import { useClientRequests } from "@/domains/business/hooks/use-client-requests";
-import { useOwnedBusinesses } from "@/domains/business/hooks/use-owned-businesses";
-import {
-  isOwnBusinessSlug,
-  isOwnCatalogItem,
-} from "@/domains/business/lib/consumer-ownership";
-import { Link, usePathname, useRouter } from "@/shared/i18n/navigation";
+import { usePathname, useRouter } from "@/shared/i18n/navigation";
 import { useSearchParams } from "next/navigation";
-import { CatalogHeroGnawEdges } from "@/domains/marketing/components/catalog-hero-gnaw-edges";
 import {
   useHomeMobileChromeMenu,
   useHomeMobileToolbarSlot,
 } from "@/domains/marketing/components/home-mobile-chrome-context";
 import { ShellMobileHeaderBrandLogo } from "@/shared/components/shell-mobile-header";
 import { normalizeCatalogCurrency } from "@/domains/business/lib/catalog-currencies";
-import { Skeleton } from "@/shared/components/ui/skeleton";
 
 const SEARCH_DEBOUNCE_MS = 350;
 const SCROLL_TO_TOP_THRESHOLD_PX = 520;
+const SHELL_HEADER_SELECTOR = "[data-shell-header]";
 
 /** Home browse/search modes (no combined “all” tab). */
 const CATALOG_BROWSE_KINDS = [
@@ -107,19 +96,6 @@ type CatalogItemDetailTarget = Readonly<{
 type CatalogSearchItemHit =
   | CatalogSearchResponse["services"][number]
   | CatalogSearchResponse["products"][number];
-type ReviewDeepLinkKind = "service" | "product";
-const CATALOG_RESULT_SORTS = ["newest", "highest", "lowest"] as const satisfies readonly CatalogResultSort[];
-
-function parseCatalogSortParam(value: string | null): CatalogResultSort {
-  if (
-    value &&
-    (CATALOG_RESULT_SORTS as readonly string[]).includes(value)
-  ) {
-    return value as CatalogResultSort;
-  }
-  return "newest";
-}
-
 function parseCatalogKindParam(value: string | null): CatalogBrowseKind {
   if (
     value &&
@@ -135,15 +111,19 @@ function parseHomeSearchState(
 ): {
   input: string;
   kind: CatalogBrowseKind;
-  sort: CatalogResultSort;
   category: string[];
   location: string[];
 } {
   return {
     input: searchParams.get("q") ?? "",
     kind: parseCatalogKindParam(searchParams.get("kind")),
-    sort: parseCatalogSortParam(searchParams.get("sort")),
-    category: parseMultiValueParam(searchParams, "category"),
+    category: [
+      ...new Set(
+        parseMultiValueParam(searchParams, "category").map((value) =>
+          canonicalizeBusinessCategory(value),
+        ),
+      ),
+    ],
     location: parseMultiValueParam(searchParams, "location"),
   };
 }
@@ -182,69 +162,6 @@ function buildCatalogGridItems(data: CatalogSearchResponse): CatalogGridItem[] {
   return items;
 }
 
-function getCatalogGridItemRating(item: CatalogGridItem): number | null {
-  if (item.type === "business") {
-    if (
-      typeof item.business.averageRating !== "number" ||
-      !Number.isFinite(item.business.averageRating) ||
-      typeof item.business.reviewCount !== "number" ||
-      !Number.isFinite(item.business.reviewCount) ||
-      item.business.reviewCount <= 0
-    ) {
-      return null;
-    }
-    return item.business.averageRating;
-  }
-
-  if (item.type === "service") {
-    if (
-      typeof item.hit.service.averageRating !== "number" ||
-      !Number.isFinite(item.hit.service.averageRating) ||
-      typeof item.hit.service.reviewCount !== "number" ||
-      !Number.isFinite(item.hit.service.reviewCount) ||
-      item.hit.service.reviewCount <= 0
-    ) {
-      return null;
-    }
-    return item.hit.service.averageRating;
-  }
-
-  if (
-    typeof item.hit.product.averageRating !== "number" ||
-    !Number.isFinite(item.hit.product.averageRating) ||
-    typeof item.hit.product.reviewCount !== "number" ||
-    !Number.isFinite(item.hit.product.reviewCount) ||
-    item.hit.product.reviewCount <= 0
-  ) {
-    return null;
-  }
-  return item.hit.product.averageRating;
-}
-
-function sortCatalogGridItems(
-  items: CatalogGridItem[],
-  sort: CatalogResultSort,
-): CatalogGridItem[] {
-  if (sort === "newest") return items;
-
-  return items
-    .map((item, index) => ({ item, index }))
-    .sort((a, b) => {
-      const aRating = getCatalogGridItemRating(a.item);
-      const bRating = getCatalogGridItemRating(b.item);
-
-      if (aRating === null && bRating === null) return a.index - b.index;
-      if (aRating === null) return 1;
-      if (bRating === null) return -1;
-
-      const ratingDelta =
-        sort === "highest" ? bRating - aRating : aRating - bRating;
-      if (ratingDelta !== 0) return ratingDelta;
-      return a.index - b.index;
-    })
-    .map(({ item }) => item);
-}
-
 function browseHeadingKey(kind: CatalogSearchKind): string {
   if (kind === "services") return "sections.services";
   if (kind === "products") return "sections.products";
@@ -265,172 +182,25 @@ function browseEmptyKey(kind: CatalogSearchKind): string {
 
 export function HomeCatalogSearchContent() {
   const t = useTranslations("home");
-  const tExplore = useTranslations("home.explore");
   const tBusiness = useTranslations("business");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const initialSearchState = parseHomeSearchState(searchParams);
-  const access = useConsumerAccess();
-  const { businessIds: ownedBusinessIds, slugs: ownedSlugs } =
-    useOwnedBusinesses();
-  const clientFavorites = useClientFavorites();
-  const clientRequests = useClientRequests();
-  const { isFollowing, toggleFollow } = useBusinessFollows();
-
-  const canFollowSlug = useCallback(
-    (slug: string) => access.canFollowBusiness && !isOwnBusinessSlug(ownedSlugs, slug),
-    [access.canFollowBusiness, ownedSlugs],
-  );
-
-  const canShopCatalogItem = useCallback(
-    (entry: CatalogueItem) => !isOwnCatalogItem(ownedBusinessIds, entry),
-    [ownedBusinessIds],
-  );
-
-  const canShopHit = useCallback(
-    (hit: CatalogSearchItemHit) =>
-      canShopCatalogItem(catalogSearchHitToCatalogueItem(hit)),
-    [canShopCatalogItem],
-  );
-
-  /** localStorage persists after sign-out — only show “following” UI when the session may use it. */
-  const displayIsFollowing = useCallback(
-    (slug: string) => canFollowSlug(slug) && isFollowing(slug),
-    [canFollowSlug, isFollowing],
-  );
-
-  const handleAddToFavorites = useCallback(
-    (entry: CatalogueItem) => {
-      if (!access.canAddToFavorites) {
-        if (access.isGuest) {
-          toast.error(tBusiness("toast.favoritesSignInRequired"), {
-            action: {
-              label: tBusiness("toast.followSignInCta"),
-              onClick: () => router.push("/sign-in"),
-            },
-          });
-        } else {
-          toast.error(tBusiness("toast.favoritesNotAllowed"));
-        }
-        return;
-      }
-      if (!canShopCatalogItem(entry)) {
-        toast.error(tBusiness("toast.ownListingActionNotAllowed"));
-        return;
-      }
-      if (clientFavorites.isFavorite(entry)) {
-        clientFavorites.removeFromFavorites(entry);
-        return;
-      }
-      clientFavorites.addToFavorites(entry);
-    },
-    [
-      access.canAddToFavorites,
-      access.isGuest,
-      canShopCatalogItem,
-      clientFavorites,
-      router,
-      tBusiness,
-    ],
-  );
-
-  const handleAddToRequest = useCallback(
-    (entry: CatalogueItem) => {
-      if (!access.canAddToRequest) {
-        if (access.isGuest) {
-          toast.error(tBusiness("toast.requestSignInRequired"), {
-            action: {
-              label: tBusiness("toast.followSignInCta"),
-              onClick: () => router.push("/sign-in"),
-            },
-          });
-        } else {
-          toast.error(tBusiness("toast.requestNotAllowed"));
-        }
-        return;
-      }
-      if (!canShopCatalogItem(entry)) {
-        toast.error(tBusiness("toast.ownListingActionNotAllowed"));
-        return;
-      }
-      if (clientRequests.isInRequest(entry)) {
-        clientRequests.removeFromRequest(entry);
-        toast.success(tBusiness("catalogue.removedFromRequest"));
-        return;
-      }
-      clientRequests.addToRequest(entry);
-      toast.success(tBusiness("catalogue.addedToRequest"));
-    },
-    [access.canAddToRequest, access.isGuest, canShopCatalogItem, clientRequests, router, tBusiness],
-  );
-
-  const handleToggleRequestForHit = useCallback(
-    (hit: CatalogSearchItemHit) => {
-      handleAddToRequest(catalogSearchHitToCatalogueItem(hit));
-    },
-    [handleAddToRequest],
-  );
-
-  const handleToggleFavoriteForHit = useCallback(
-    (hit: CatalogSearchItemHit) => {
-      handleAddToFavorites(catalogSearchHitToCatalogueItem(hit));
-    },
-    [handleAddToFavorites],
-  );
-
-  const isHitInRequest = useCallback(
-    (hit: CatalogSearchItemHit) =>
-      clientRequests.isInRequest(catalogSearchHitToCatalogueItem(hit)),
-    [clientRequests],
-  );
-
-  const isHitFavorite = useCallback(
-    (hit: CatalogSearchItemHit) =>
-      clientFavorites.isFavorite(catalogSearchHitToCatalogueItem(hit)),
-    [clientFavorites],
-  );
-
-  const handleToggleBusinessFollow = useCallback(
-    (slug: string) => {
-      if (access.isGuest) {
-        toast.error(tBusiness("toast.followSignInRequired"), {
-          action: {
-            label: tBusiness("toast.followSignInCta"),
-            onClick: () => router.push("/sign-in"),
-          },
-        });
-        return;
-      }
-      if (!canFollowSlug(slug)) {
-        if (isOwnBusinessSlug(ownedSlugs, slug)) {
-          toast.error(tBusiness("toast.ownListingActionNotAllowed"));
-        } else {
-          toast.error(tBusiness("toast.followNotAllowed"));
-        }
-        return;
-      }
-      toggleFollow(slug);
-    },
-    [access.isGuest, canFollowSlug, ownedSlugs, router, tBusiness, toggleFollow],
-  );
-
   const [input, setInput] = useState(initialSearchState.input);
   const [debounced, setDebounced] = useState("");
   const [kind, setKind] = useState<CatalogBrowseKind>(initialSearchState.kind);
-  const [sort, setSort] = useState<CatalogResultSort>(initialSearchState.sort);
   const [category, setCategory] = useState<string[]>(initialSearchState.category);
   const [location, setLocation] = useState<string[]>(initialSearchState.location);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [shellHeaderGone, setShellHeaderGone] = useState(false);
   const scrollTopPortalReady = typeof document !== "undefined";
   const [catalogDetail, setCatalogDetail] =
     useState<CatalogItemDetailTarget | null>(null);
   const [catalogDetailOpen, setCatalogDetailOpen] = useState(false);
-  const [openReviewsOnOpen, setOpenReviewsOnOpen] = useState(false);
-  const [focusReviewId, setFocusReviewId] = useState<number | null>(null);
   const deepLinkResolvedRef = useRef(false);
 
-  const formatCategory = useCallback((category: string) => category, []);
+  const formatCategory = useBusinessCategoryLabelResolver();
 
   const handleOpenItemDetail = useCallback((hit: CatalogSearchItemHit) => {
     router.push(buildCatalogItemDeepLinkHrefFromHit(hit));
@@ -440,8 +210,6 @@ export function HomeCatalogSearchContent() {
     setCatalogDetailOpen(open);
     if (!open) {
       setCatalogDetail(null);
-      setOpenReviewsOnOpen(false);
-      setFocusReviewId(null);
     }
   }, []);
 
@@ -458,12 +226,11 @@ export function HomeCatalogSearchContent() {
     const nextQuery = buildHomeCatalogSearchQuery({
       input,
       kind,
-      sort,
       category,
       location,
     });
     replaceBrowserUrl(nextQuery);
-  }, [category, input, kind, location, sort]);
+  }, [category, input, kind, location]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -475,7 +242,6 @@ export function HomeCatalogSearchContent() {
       setInput(nextState.input);
       setDebounced(nextState.input);
       setKind(nextState.kind);
-      setSort(nextState.sort);
       setCategory(nextState.category);
       setLocation(nextState.location);
     };
@@ -500,11 +266,25 @@ export function HomeCatalogSearchContent() {
     };
   }, []);
 
+  useEffect(() => {
+    const header = document.querySelector(SHELL_HEADER_SELECTOR);
+    if (!header) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        const gone = !entry?.isIntersecting;
+        setShellHeaderGone((current) => (current === gone ? current : gone));
+      },
+      { threshold: 0 },
+    );
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+
   const resetCatalogSearch = useCallback(() => {
     setInput("");
     setDebounced("");
     setKind("businesses");
-    setSort("newest");
     setCategory([]);
     setLocation([]);
   }, []);
@@ -594,8 +374,6 @@ export function HomeCatalogSearchContent() {
     const businessSlug = params.get("businessSlug");
     const itemKindRaw = params.get("itemKind");
     const itemIdRaw = params.get("itemId");
-    const openReviews = params.get("openReviews") === "1";
-    const reviewIdRaw = params.get("reviewId") ?? params.get("reviewid");
 
     const hasDeepLinkParams =
       Boolean(businessSlug) && Boolean(itemKindRaw) && Boolean(itemIdRaw);
@@ -608,9 +386,8 @@ export function HomeCatalogSearchContent() {
       deepLinkResolvedRef.current = true;
       return;
     }
-    const itemKind = itemKindRaw as ReviewDeepLinkKind;
+    const itemKind = itemKindRaw as "service" | "product";
     const itemId = Number.parseInt(itemIdRaw ?? "", 10);
-    const reviewId = reviewIdRaw ? Number.parseInt(reviewIdRaw, 10) : null;
     if (!Number.isFinite(itemId) || itemId <= 0) {
       deepLinkResolvedRef.current = true;
       return;
@@ -672,8 +449,6 @@ export function HomeCatalogSearchContent() {
         }
 
         if (cancelled) return;
-        setOpenReviewsOnOpen(openReviews || Number.isFinite(reviewId));
-        setFocusReviewId(Number.isFinite(reviewId) ? reviewId : null);
         setCatalogDetailOpen(true);
       } finally {
         if (!cancelled) {
@@ -688,80 +463,95 @@ export function HomeCatalogSearchContent() {
     };
   }, []);
 
-  const browseKindLabels: Record<CatalogBrowseKind, string> = {
-    businesses: t("filters.typePages"),
-    services: t("filters.typeServices"),
-    products: t("filters.typeProducts"),
-  };
-  const businessesForLocationMap = canSearch
-    ? (data?.businesses ?? [])
-    : (browseData?.businesses ?? []);
-
   /** Skeleton grid only while preloading — no toolbar “Loading” spinner. */
   const toolbarLoading = false;
   const hasActiveSearchOrFilters =
     input.trim() !== "" ||
     kind !== "businesses" ||
-    sort !== "newest" ||
     category.length > 0 ||
     location.length > 0;
-  const sortLabels = {
-    newest: tBusiness("reviews.sortNewest"),
-    highest: tBusiness("reviews.sortHighest"),
-    lowest: tBusiness("reviews.sortLowest"),
-  };
-  const homeMobileMenu = useHomeMobileChromeMenu();
   const homeMobileToolbarSlot = useHomeMobileToolbarSlot();
+  const homeMobileMenu = useHomeMobileChromeMenu();
+  const [isLgUp, setIsLgUp] = useState(false);
 
-  const catalogToolbarProps = {
-    input,
-    onInputChange: setInput,
-    searchLabel: t("searchLabel"),
-    searchPlaceholder: t("searchPlaceholder"),
-    isLoading: toolbarLoading,
-    loadingLabel: t("loading"),
-    showCategoryLocation: true as const,
-    filterFields: {
-      category,
-      location,
-      onCategoryChange: setCategory,
-      onLocationChange: setLocation,
-      categories: facets?.categories ?? [],
-      locations: facets?.locations ?? [],
-      popularLocations: facets?.popularLocations ?? [],
-      facetsLoading,
-      categoryLabel: t("filters.categoryLabel"),
-      categoryAllLabel: t("filters.categoryAll"),
-      categoryEmptyLabel: t("filters.categoryEmpty"),
-      categoryOtherLabel: t("filters.categoryOther"),
-      categoryNotListedLabel: t("filters.categoryNotListed"),
-      locationLabel: t("filters.locationLabel"),
-      locationAllLabel: t("filters.locationAll"),
-      useCurrentLocationLabel: t("filters.locationUseCurrent"),
-      geolocationDeniedMessage: t("filters.locationGeolocationDenied"),
-      geolocationFailedMessage: t("filters.locationGeolocationFailed"),
-      reverseGeocodeFailedMessage: t("filters.locationReverseGeocodeFailed"),
-      pickOnMapLabel: t("filters.locationPickOnMap"),
-      mapDialogTitle: t("filters.locationMapDialogTitle"),
-      mapDialogHint: t("filters.locationMapDialogHint"),
-      mapDialogWarning: t("filters.locationMapDialogWarning"),
-      mapBusinesses: businessesForLocationMap,
-    },
-    filtersToggleLabel: t("filters.toggle"),
-    clearAllLabel: t("filters.clearAll"),
-    clearShortLabel: t("filters.clearShort"),
-    onClearAll: resetCatalogSearch,
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const sync = () => setIsLgUp(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  const catalogToolbarProps = useMemo(() => {
+    const browseKindLabels: Record<CatalogBrowseKind, string> = {
+      businesses: t("filters.typePages"),
+      services: t("filters.typeServices"),
+      products: t("filters.typeProducts"),
+    };
+    const businessesForLocationMap = canSearch
+      ? (data?.businesses ?? [])
+      : (browseData?.businesses ?? []);
+
+    return {
+      input,
+      onInputChange: setInput,
+      searchLabel: t("searchLabel"),
+      searchPlaceholder: t("searchPlaceholder"),
+      isLoading: toolbarLoading,
+      loadingLabel: t("loading"),
+      showCategoryLocation: true as const,
+      filterFields: {
+        category,
+        location,
+        onCategoryChange: setCategory,
+        onLocationChange: setLocation,
+        categories: listCatalogFacetCategories(),
+        locations: facets?.locations ?? [],
+        popularLocations: facets?.popularLocations ?? [],
+        facetsLoading,
+        categoryLabel: t("filters.categoryLabel"),
+        categoryAllLabel: t("filters.categoryAll"),
+        categoryEmptyLabel: t("filters.categoryEmpty"),
+        categoryOtherLabel: t("filters.categoryOther"),
+        locationLabel: t("filters.locationLabel"),
+        locationAllLabel: t("filters.locationAll"),
+        useCurrentLocationLabel: t("filters.locationUseCurrent"),
+        geolocationDeniedMessage: t("filters.locationGeolocationDenied"),
+        geolocationFailedMessage: t("filters.locationGeolocationFailed"),
+        reverseGeocodeFailedMessage: t("filters.locationReverseGeocodeFailed"),
+        pickOnMapLabel: t("filters.locationPickOnMap"),
+        mapDialogTitle: t("filters.locationMapDialogTitle"),
+        mapDialogHint: t("filters.locationMapDialogHint"),
+        mapDialogWarning: t("filters.locationMapDialogWarning"),
+        mapBusinesses: businessesForLocationMap,
+      },
+      filtersToggleLabel: t("filters.toggle"),
+      clearAllLabel: t("filters.clearAll"),
+      clearShortLabel: t("filters.clearShort"),
+      onClearAll: resetCatalogSearch,
+      hasActiveSearchOrFilters,
+      showKindToggle: true as const,
+      kind,
+      onKindChange: setKind,
+      browseKindLabels,
+      browseKindAriaLabel: t("filters.typeLabel"),
+    };
+  }, [
+    browseData?.businesses,
+    canSearch,
+    category,
+    data?.businesses,
+    facets?.locations,
+    facets?.popularLocations,
+    facetsLoading,
     hasActiveSearchOrFilters,
-    showKindToggle: true as const,
+    input,
     kind,
-    sort,
-    onSortChange: setSort,
-    onKindChange: setKind,
-    browseKindLabels,
-    browseKindAriaLabel: t("filters.typeLabel"),
-    sortAriaLabel: tBusiness("reviews.sortLabel"),
-    sortLabels,
-  };
+    location,
+    resetCatalogSearch,
+    t,
+    toolbarLoading,
+  ]);
 
   const mobileHomeToolbar = useMemo(
     () => (
@@ -770,12 +560,11 @@ export function HomeCatalogSearchContent() {
         inputId="catalog-search-mobile"
         variant="unified"
         embedKindInFilters
-        embedSortInFilters
         leadingSlot={<ShellMobileHeaderBrandLogo />}
-        trailingSlot={homeMobileMenu}
+        trailingSlot={!isLgUp ? homeMobileMenu : null}
       />
     ),
-    [catalogToolbarProps, homeMobileMenu],
+    [catalogToolbarProps, homeMobileMenu, isLgUp],
   );
 
   useEffect(() => {
@@ -783,72 +572,21 @@ export function HomeCatalogSearchContent() {
     homeMobileToolbarSlot.setToolbar(mobileHomeToolbar);
   }, [homeMobileToolbarSlot, mobileHomeToolbar]);
 
+  /** When the shell header scrolls away, put the nav menu at the far right of the sticky search bar. */
+  const desktopTrailingSlot =
+    isLgUp && shellHeaderGone ? homeMobileMenu : null;
+
   return (
     <div className="mx-auto w-full max-w-none">
-      <div className="relative -mx-3 mb-2 hidden w-[calc(100%+1.5rem)] sm:-mt-3 sm:block md:-mx-5 md:w-[calc(100%+2.5rem)]">
-        <div className="relative overflow-hidden border-b border-white/15">
-          <CatalogHeroGnawEdges />
-
-          <div className="relative z-[2] px-5 py-5 text-center min-[375px]:px-7 sm:px-14 sm:py-12 md:px-20 md:py-14">
-            <h1 className="text-balance font-heading text-xl font-bold leading-tight tracking-tight text-white min-[375px]:text-2xl sm:text-3xl md:text-4xl">
-              {t("titleBefore")}{" "}
-              <span className="font-extrabold text-white">
-                {t("titleHighlight")}
-              </span>
-              {t("titleAfter") ? (
-                <span className="text-white"> {t("titleAfter")}</span>
-              ) : null}
-            </h1>
-
-            <p className="mx-auto mt-3 hidden max-w-2xl text-sm leading-relaxed text-white/80 min-[375px]:text-base sm:block md:mt-4 md:text-lg">
-              {t("subtitle")}
-            </p>
-
-            {facetsLoading || (facets?.exploreCities.length ?? 0) > 0 ? (
-              <div
-                className="mx-auto mt-5 hidden max-w-2xl sm:block"
-                aria-busy={facetsLoading}
-              >
-                <p className="text-xs font-medium uppercase tracking-wide text-white/60">
-                  {tExplore("popularLocationsLabel")}
-                </p>
-                <ul className="mt-2 flex flex-wrap justify-center gap-2">
-                  {facetsLoading
-                    ? (
-                        <li>
-                          <span
-                            className="inline-flex rounded-full border border-white/25 bg-white/10 px-3 py-1.5"
-                            aria-hidden
-                          >
-                            <Skeleton className="h-5 w-16 rounded-full bg-white/20" />
-                          </span>
-                        </li>
-                      )
-                    : facets!.exploreCities.map((place) => (
-                        <li key={place}>
-                          <Link
-                            href={buildExploreLocationHref(place)}
-                            className="inline-flex rounded-full border border-white/25 bg-white/10 px-3 py-1.5 text-sm text-white transition-colors hover:border-white/50 hover:bg-white/20"
-                          >
-                            {place}
-                          </Link>
-                        </li>
-                      ))}
-                </ul>
-              </div>
-            ) : null}
-          </div>
-        </div>
-      </div>
-
       <div
-        className="sticky top-0 z-20 isolate -mx-3 mb-2 hidden w-[calc(100%+1.5rem)] border-b border-border/60 bg-background/90 px-3 pb-2 pt-2 backdrop-blur-sm supports-[backdrop-filter]:bg-background/75 md:-mx-5 md:w-[calc(100%+2.5rem)] md:px-5 lg:block"
+        className="sticky top-0 z-30 isolate -mx-3 mb-2 hidden w-[calc(100%+1.5rem)] border-b border-border/60 bg-background/90 px-3 pb-2 pt-2 backdrop-blur-sm supports-[backdrop-filter]:bg-background/75 md:-mx-5 md:w-[calc(100%+2.5rem)] md:px-5 lg:block"
         role="search"
         aria-label={t("searchLabel")}
       >
         <CatalogSearchToolbar
           {...catalogToolbarProps}
           inputId="catalog-search"
+          trailingSlot={desktopTrailingSlot}
         />
       </div>
 
@@ -869,20 +607,7 @@ export function HomeCatalogSearchContent() {
           <CatalogResultSections
             data={data}
             kind={kind}
-            sort={sort}
-            isFollowing={displayIsFollowing}
-            onToggleBusinessFollow={handleToggleBusinessFollow}
             onOpenItemDetail={handleOpenItemDetail}
-            onToggleRequest={
-              access.canAddToRequest ? handleToggleRequestForHit : undefined
-            }
-            isInRequest={access.canAddToRequest ? isHitInRequest : undefined}
-            onToggleFavorite={
-              access.canAddToFavorites ? handleToggleFavoriteForHit : undefined
-            }
-            isFavorite={access.canAddToFavorites ? isHitFavorite : undefined}
-            canFollowSlug={canFollowSlug}
-            canShopHit={canShopHit}
             hasMore={hasMore}
             isLoadingMore={isLoadingMore}
             onLoadMore={loadMore}
@@ -908,20 +633,7 @@ export function HomeCatalogSearchContent() {
           <CatalogResultSections
             data={browseData}
             kind={kind}
-            sort={sort}
-            isFollowing={displayIsFollowing}
-            onToggleBusinessFollow={handleToggleBusinessFollow}
             onOpenItemDetail={handleOpenItemDetail}
-            onToggleRequest={
-              access.canAddToRequest ? handleToggleRequestForHit : undefined
-            }
-            isInRequest={access.canAddToRequest ? isHitInRequest : undefined}
-            onToggleFavorite={
-              access.canAddToFavorites ? handleToggleFavoriteForHit : undefined
-            }
-            isFavorite={access.canAddToFavorites ? isHitFavorite : undefined}
-            canFollowSlug={canFollowSlug}
-            canShopHit={canShopHit}
             hasMore={hasMore}
             isLoadingMore={isLoadingMore}
             onLoadMore={loadMore}
@@ -937,33 +649,7 @@ export function HomeCatalogSearchContent() {
         entry={catalogDetail?.entry ?? null}
         open={catalogDetailOpen}
         onOpenChange={handleCatalogDetailOpenChange}
-        openReviewsOnOpen={openReviewsOnOpen}
-        focusReviewId={focusReviewId}
         formatCategory={formatCategory}
-        onAddToFavorites={
-          access.canAddToFavorites &&
-          catalogDetail &&
-          canShopCatalogItem(catalogDetail.entry)
-            ? handleAddToFavorites
-            : undefined
-        }
-        onAddToRequest={
-          access.canAddToRequest &&
-          catalogDetail &&
-          canShopCatalogItem(catalogDetail.entry)
-            ? handleAddToRequest
-            : undefined
-        }
-        isFavorite={
-          access.canAddToFavorites && catalogDetail?.entry
-            ? clientFavorites.isFavorite(catalogDetail.entry)
-            : false
-        }
-        isInRequest={
-          catalogDetail?.entry
-            ? clientRequests.isInRequest(catalogDetail.entry)
-            : false
-        }
       />
 
       {scrollTopPortalReady
@@ -1004,51 +690,24 @@ function CatalogGridCard({
   priority = false,
   fetchPriority,
   loading,
-  isFollowing,
-  onToggleBusinessFollow,
   onOpenItemDetail,
-  onToggleRequest,
-  isInRequest,
-  onToggleFavorite,
-  isFavorite,
-  canFollowSlug,
-  canShopHit,
 }: {
   item: CatalogGridItem;
   priority?: boolean;
   fetchPriority?: "high" | "low" | "auto";
   loading?: "eager" | "lazy";
-  isFollowing: (slug: string) => boolean;
-  onToggleBusinessFollow: (slug: string) => void;
   onOpenItemDetail: (hit: CatalogSearchItemHit) => void;
-  onToggleRequest?: (hit: CatalogSearchItemHit) => void;
-  isInRequest?: (hit: CatalogSearchItemHit) => boolean;
-  onToggleFavorite?: (hit: CatalogSearchItemHit) => void;
-  isFavorite?: (hit: CatalogSearchItemHit) => boolean;
-  canFollowSlug?: (slug: string) => boolean;
-  canShopHit?: (hit: CatalogSearchItemHit) => boolean;
 }) {
   if (item.type === "business") {
-    const showFollow = canFollowSlug?.(item.business.slug) ?? true;
     return (
       <CatalogSearchBusinessCard
         business={item.business}
         priority={priority}
         fetchPriority={fetchPriority}
         loading={loading}
-        follow={
-          showFollow
-            ? {
-                isFollowing: isFollowing(item.business.slug),
-                onToggle: () => onToggleBusinessFollow(item.business.slug),
-              }
-            : undefined
-        }
       />
     );
   }
-
-  const showShopActions = canShopHit?.(item.hit) ?? true;
 
   return (
     <CatalogSearchItemCard
@@ -1057,22 +716,6 @@ function CatalogGridCard({
       fetchPriority={fetchPriority}
       loading={loading}
       onSelect={() => onOpenItemDetail(item.hit)}
-      requestAction={
-        showShopActions && onToggleRequest && isInRequest
-          ? {
-              isInRequest: isInRequest(item.hit),
-              onToggle: () => onToggleRequest(item.hit),
-            }
-          : undefined
-      }
-      favoriteAction={
-        showShopActions && onToggleFavorite && isFavorite
-          ? {
-              isFavorite: isFavorite(item.hit),
-              onToggle: () => onToggleFavorite(item.hit),
-            }
-          : undefined
-      }
     />
   );
 }
@@ -1080,27 +723,11 @@ function CatalogGridCard({
 function CatalogResultGrid({
   items,
   gridClass,
-  isFollowing,
-  onToggleBusinessFollow,
   onOpenItemDetail,
-  onToggleRequest,
-  isInRequest,
-  onToggleFavorite,
-  isFavorite,
-  canFollowSlug,
-  canShopHit,
 }: {
   items: CatalogGridItem[];
   gridClass: string;
-  isFollowing: (slug: string) => boolean;
-  onToggleBusinessFollow: (slug: string) => void;
   onOpenItemDetail: (hit: CatalogSearchItemHit) => void;
-  onToggleRequest?: (hit: CatalogSearchItemHit) => void;
-  isInRequest?: (hit: CatalogSearchItemHit) => boolean;
-  onToggleFavorite?: (hit: CatalogSearchItemHit) => void;
-  isFavorite?: (hit: CatalogSearchItemHit) => boolean;
-  canFollowSlug?: (slug: string) => boolean;
-  canShopHit?: (hit: CatalogSearchItemHit) => boolean;
 }) {
   return (
     <ul className={cn(gridClass, "list-none p-0")}>
@@ -1118,15 +745,7 @@ function CatalogResultGrid({
                 ? "eager"
                 : undefined
             }
-            isFollowing={isFollowing}
-            onToggleBusinessFollow={onToggleBusinessFollow}
             onOpenItemDetail={onOpenItemDetail}
-            onToggleRequest={onToggleRequest}
-            isInRequest={isInRequest}
-            onToggleFavorite={onToggleFavorite}
-            isFavorite={isFavorite}
-            canFollowSlug={canFollowSlug}
-            canShopHit={canShopHit}
           />
         </li>
       ))}
@@ -1190,16 +809,7 @@ function CatalogLoadMoreSentinel({
 function CatalogResultSections({
   data,
   kind,
-  sort,
-  isFollowing,
-  onToggleBusinessFollow,
   onOpenItemDetail,
-  onToggleRequest,
-  isInRequest,
-  onToggleFavorite,
-  isFavorite,
-  canFollowSlug,
-  canShopHit,
   hasMore = false,
   isLoadingMore = false,
   onLoadMore,
@@ -1207,16 +817,7 @@ function CatalogResultSections({
 }: {
   data: CatalogSearchResponse;
   kind: CatalogSearchKind;
-  sort: CatalogResultSort;
-  isFollowing: (slug: string) => boolean;
-  onToggleBusinessFollow: (slug: string) => void;
   onOpenItemDetail: (hit: CatalogSearchItemHit) => void;
-  onToggleRequest?: (hit: CatalogSearchItemHit) => void;
-  isInRequest?: (hit: CatalogSearchItemHit) => boolean;
-  onToggleFavorite?: (hit: CatalogSearchItemHit) => void;
-  isFavorite?: (hit: CatalogSearchItemHit) => boolean;
-  canFollowSlug?: (slug: string) => boolean;
-  canShopHit?: (hit: CatalogSearchItemHit) => boolean;
   hasMore?: boolean;
   isLoadingMore?: boolean;
   onLoadMore?: () => void;
@@ -1234,7 +835,7 @@ function CatalogResultSections({
     ) : null;
 
   if (kind !== "all") {
-    const items = sortCatalogGridItems(buildCatalogGridItems(data), sort);
+    const items = buildCatalogGridItems(data);
     return (
       <section
         className="space-y-4"
@@ -1246,15 +847,7 @@ function CatalogResultSections({
         <CatalogResultGrid
           items={items}
           gridClass={catalogSearchGridClassForItems(items, kind)}
-          isFollowing={isFollowing}
-          onToggleBusinessFollow={onToggleBusinessFollow}
           onOpenItemDetail={onOpenItemDetail}
-          onToggleRequest={onToggleRequest}
-          isInRequest={isInRequest}
-          onToggleFavorite={onToggleFavorite}
-          isFavorite={isFavorite}
-          canFollowSlug={canFollowSlug}
-          canShopHit={canShopHit}
         />
         {loadMoreFooter}
       </section>
@@ -1301,14 +894,9 @@ function CatalogResultSections({
     });
   }
 
-  const sortedSections = sections.map((section) => ({
-    ...section,
-    items: sortCatalogGridItems(section.items, sort),
-  }));
-
   return (
     <div className="space-y-8">
-      {sortedSections.map((section) => (
+      {sections.map((section) => (
         <section
           key={section.id}
           aria-labelledby={`catalog-section-${section.id}`}
@@ -1323,15 +911,7 @@ function CatalogResultSections({
           <CatalogResultGrid
             items={section.items}
             gridClass={catalogSearchGridClassForItems(section.items, kind)}
-            isFollowing={isFollowing}
-            onToggleBusinessFollow={onToggleBusinessFollow}
             onOpenItemDetail={onOpenItemDetail}
-            onToggleRequest={onToggleRequest}
-            isInRequest={isInRequest}
-            onToggleFavorite={onToggleFavorite}
-            isFavorite={isFavorite}
-            canFollowSlug={canFollowSlug}
-            canShopHit={canShopHit}
           />
         </section>
       ))}

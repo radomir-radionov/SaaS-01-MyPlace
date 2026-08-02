@@ -11,7 +11,6 @@ import {
   getBusinessCategoryIcon,
   getBusinessCategoryIconClassName,
 } from "@/domains/business/business-category-icons";
-import type { CatalogResultSort } from "@/domains/business/components/catalog-search-toolbar";
 import {
   CatalogBrowseKindToggle,
   type CatalogToolbarBrowseKind,
@@ -23,14 +22,9 @@ import { Button } from "@/shared/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/shared/components/ui/dropdown-menu";
 import { MultiSearchableSelect } from "@/shared/components/ui/multi-searchable-select";
-import {
-  searchableSelectFooterActionClass,
-} from "@/shared/components/ui/searchable-select";
 import { cn } from "@/shared/lib/utils";
 
 const FILTER_FLOATING_ATTR = "data-catalog-filter-floating";
@@ -61,7 +55,6 @@ export type CatalogFilterFieldsProps = Readonly<{
   categoryAllLabel: string;
   categoryEmptyLabel: string;
   categoryOtherLabel: string;
-  categoryNotListedLabel: string;
   locationLabel: string;
   locationAllLabel: string;
   useCurrentLocationLabel: string;
@@ -95,7 +88,6 @@ export function CatalogFilterFields({
   categoryAllLabel,
   categoryEmptyLabel,
   categoryOtherLabel,
-  categoryNotListedLabel,
   locationLabel,
   locationAllLabel,
   useCurrentLocationLabel,
@@ -109,7 +101,6 @@ export function CatalogFilterFields({
   mapBusinesses,
   layout = "menu",
 }: CatalogFilterFieldsProps) {
-  const categoryInputId = useId();
   const inline = layout === "inline";
   const getCategoryLabel = useBusinessCategoryLabelResolver();
 
@@ -142,12 +133,12 @@ export function CatalogFilterFields({
           </p>
         ) : null}
         <MultiSearchableSelect
-          id={categoryInputId}
           values={category}
           onValuesChange={onCategoryChange}
           options={categoryOptions}
           pinnedOptions={categoryPinnedOptions}
           disabled={facetsLoading}
+          searchable={false}
           aria-label={categoryLabel}
           placeholder={categoryAllLabel}
           emptyMessage={categoryEmptyLabel}
@@ -157,22 +148,10 @@ export function CatalogFilterFields({
           }
           getOptionLabel={getCategoryLabel}
           triggerFitContent={inline}
-          listMinWidth={280}
-          className={cn(inline ? "bg-background" : "w-full bg-background")}
-          listFooter={
-            <button
-              type="button"
-              className={searchableSelectFooterActionClass}
-              onClick={() => {
-                const categoryField = document.getElementById(
-                  categoryInputId,
-                ) as HTMLInputElement | null;
-                categoryField?.focus();
-              }}
-            >
-              {categoryNotListedLabel}
-            </button>
-          }
+          listMinWidth={inline ? 300 : 280}
+          className={cn(
+            inline ? "min-w-48 bg-background sm:min-w-52" : "w-full bg-background",
+          )}
         />
       </div>
 
@@ -224,14 +203,6 @@ type CatalogFiltersMenuProps = Partial<CatalogFilterFieldsProps> &
     browseKindLabels?: Record<CatalogToolbarBrowseKind, string>;
     browseKindAriaLabel?: string;
     kindOptions?: readonly CatalogToolbarBrowseKind[];
-    sort?: CatalogResultSort;
-    onSortChange?: (value: CatalogResultSort) => void;
-    sortAriaLabel?: string;
-    sortLabels?: Readonly<{
-      newest: string;
-      highest: string;
-      lowest: string;
-    }>;
     priceRangeInput?: string;
     onPriceRangeInputChange?: (value: string) => void;
     priceRangeLabel?: string;
@@ -252,10 +223,6 @@ export function CatalogFiltersMenu({
   browseKindLabels,
   browseKindAriaLabel,
   kindOptions,
-  sort,
-  onSortChange,
-  sortAriaLabel,
-  sortLabels,
   priceRangeInput,
   onPriceRangeInputChange,
   priceRangeLabel,
@@ -267,11 +234,6 @@ export function CatalogFiltersMenu({
     onKindChange != null &&
     browseKindLabels != null &&
     browseKindAriaLabel != null;
-  const showSortMenu =
-    sort != null &&
-    onSortChange != null &&
-    sortAriaLabel != null &&
-    sortLabels != null;
   const showPriceRange =
     priceRangeLabel != null &&
     priceRangePlaceholder != null &&
@@ -324,27 +286,6 @@ export function CatalogFiltersMenu({
         onInteractOutside={preventMenuCloseOnFilterFloating}
         onFocusOutside={preventMenuCloseOnFilterFloating}
       >
-        {showSortMenu ? (
-          <div className="space-y-2 border-b border-border/60 pb-3">
-            <p className="text-xs font-medium text-muted-foreground">
-              {sortAriaLabel}
-            </p>
-            <DropdownMenuRadioGroup
-              value={sort}
-              onValueChange={(value) => onSortChange(value as CatalogResultSort)}
-            >
-              <DropdownMenuRadioItem value="newest">
-                {sortLabels.newest}
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="highest">
-                {sortLabels.highest}
-              </DropdownMenuRadioItem>
-              <DropdownMenuRadioItem value="lowest">
-                {sortLabels.lowest}
-              </DropdownMenuRadioItem>
-            </DropdownMenuRadioGroup>
-          </div>
-        ) : null}
         {showKindToggle ? (
           <div className="space-y-2 border-b border-border/60 pb-3">
             <p className="text-xs font-medium text-muted-foreground">

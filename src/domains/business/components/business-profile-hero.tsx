@@ -1,7 +1,7 @@
 "use client";
 
-import { MapPin, MessageSquare, Share2, UserCheck, UserPlus } from "lucide-react";
-import { useState } from "react";
+import { MapPin, Share2 } from "lucide-react";
+import { useMemo, useState } from "react";
 import { cn } from "@/shared/lib/utils";
 import {
   BusinessBannerImage,
@@ -17,16 +17,19 @@ import {
 } from "@/domains/business/components/page-workspace-edit-control";
 import { useTranslations } from "next-intl";
 import type { BusinessPublic } from "@/domains/business/schemas";
-import type { BusinessBasicsDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
+import type {
+  BusinessBasicsDraft,
+  BusinessContactDraft,
+} from "@/domains/business/hooks/use-dashboard-page-business-draft";
 import { BusinessDisplayName } from "@/domains/business/components/business-display-name";
 import { useBusinessCategoryLabel } from "@/domains/business/hooks/use-business-category-label";
-import { BusinessProfileFollowersStat } from "@/domains/business/components/business-profile-followers-stat";
-import { BusinessProfileRatingStat } from "@/domains/business/components/business-profile-rating-stat";
 import { getBusinessCategoryIconClassName } from "@/domains/business/business-category-icons";
 import {
   DESCRIPTION_PREVIEW_LIMIT,
   trimDisplayDescription,
 } from "@/domains/business/lib/trim-display-description";
+import { buildBusinessContactLinks } from "@/domains/business/components/business-contact-links";
+import { BusinessConnectLinks } from "@/domains/business/components/business-connect-link-items";
 
 export const PROFILE_AVATAR_SIZE_PX = 160;
 
@@ -82,6 +85,7 @@ export function BusinessProfileBanner({
           size="md"
           placement="corner"
           stopPropagation
+          pulse="hover"
           className="right-4 top-4 z-30"
           onClick={onEditBanner}
           aria-label={editLabel}
@@ -96,20 +100,13 @@ export function BusinessProfileBanner({
 export type BusinessProfileCardProps = {
   business: BusinessPublic;
   slug: string;
-  onFollow: () => void;
-  isFollowing?: boolean;
-  isFollowPending?: boolean;
-  followersCount?: number;
-  isFollowersCountPending?: boolean;
-  onMessage: () => void;
   onShare: () => void;
-  /** When false, hide the message control (role-gated). */
-  showMessage?: boolean;
-  /** When false, hide follow (guests and other roles without follow access). */
-  showFollow?: boolean;
+  /** When false, only `extraActions` are shown (e.g. workspace Copy / View live). */
+  showShare?: boolean;
   extraActions?: React.ReactNode;
   editable?: boolean;
   basicsDraft?: BusinessBasicsDraft;
+  visitDraft?: BusinessContactDraft;
   onEditBasics?: () => void;
   logoUrl?: string | null;
   editLabel?: string;
@@ -118,24 +115,29 @@ export type BusinessProfileCardProps = {
 export function BusinessProfileCard({
   business,
   slug,
-  onFollow,
-  isFollowing = false,
-  isFollowPending = false,
-  followersCount,
-  isFollowersCountPending = false,
-  onMessage,
   onShare,
-  showMessage = true,
-  showFollow = true,
+  showShare = true,
   extraActions,
   editable = false,
   basicsDraft,
+  visitDraft,
   onEditBasics,
   logoUrl,
   editLabel,
 }: BusinessProfileCardProps) {
   const t = useTranslations("business");
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
+
+  const connectLinks = useMemo(
+    () =>
+      buildBusinessContactLinks(business, {
+        instagram: t("instagram"),
+        telegram: t("telegram"),
+        email: t("email"),
+        phone: t("phone"),
+      }),
+    [business, t],
+  );
 
   const name = editable && basicsDraft ? basicsDraft.name : business.name;
   const category =
@@ -157,7 +159,9 @@ export function BusinessProfileCard({
       ? description
       : `${description.slice(0, DESCRIPTION_PREVIEW_LIMIT).trimEnd()}…`;
   const address =
-    editable && basicsDraft ? basicsDraft.address : business.address;
+    editable && visitDraft
+      ? visitDraft.address
+      : business.address;
   const addressLabel = address?.trim() || null;
   const avatarLogo = logoUrl !== undefined ? logoUrl : business.logo;
 
@@ -170,32 +174,6 @@ export function BusinessProfileCard({
       "flex h-10 items-center justify-center !p-0",
       fullWidth ? "w-full" : "w-10 shrink-0",
     );
-
-  const profileFollowButton = showFollow ? (
-    <button
-      type="button"
-      onClick={(e) => {
-        stopCardEdit(e);
-        onFollow();
-      }}
-      disabled={isFollowPending}
-      className={cn(
-        profileIconButtonClass(),
-        isFollowing
-          ? "brand-following-pill rounded-full !border-white/20 text-white shadow-[var(--shadow-logo)] hover:!brightness-[1.03]"
-          : "business-btn-secondary rounded-lg",
-      )}
-      aria-pressed={isFollowing}
-      aria-busy={isFollowPending}
-      aria-label={isFollowing ? t("profile.following") : t("profile.follow")}
-    >
-      {isFollowing ? (
-        <UserCheck className="h-4 w-4" aria-hidden />
-      ) : (
-        <UserPlus className="h-4 w-4" aria-hidden />
-      )}
-    </button>
-  ) : null;
 
   const profileShareButton = (
     <button
@@ -214,35 +192,17 @@ export function BusinessProfileCard({
     </button>
   );
 
-  const profileMessageButton = (compact = false) =>
-    showMessage ? (
-      <button
-        type="button"
-        onClick={(e) => {
-          stopCardEdit(e);
-          onMessage();
-        }}
-        className={cn(
-          "business-btn-secondary flex h-10 items-center justify-center gap-2 rounded-lg",
-          compact
-            ? "min-w-[8.75rem] self-start px-4 py-2 text-sm font-semibold max-[648px]:w-full max-[648px]:min-w-0 max-[648px]:self-stretch sm:px-6"
-            : "shrink-0 !px-4 !py-2",
-        )}
-        data-cy="profile-message-btn"
+  const profileActions =
+    showShare || extraActions ? (
+      <div
+        className="flex shrink-0 flex-wrap items-center gap-2"
+        onClick={stopCardEdit}
+        onKeyDown={stopCardEdit}
       >
-        <MessageSquare className="h-4 w-4 shrink-0" aria-hidden />
-        <span>{t("profile.message")}</span>
-      </button>
+        {showShare ? profileShareButton : null}
+        {extraActions}
+      </div>
     ) : null;
-
-  const profileActions = (
-    <div className="flex flex-wrap items-center gap-2">
-      {profileShareButton}
-      {profileMessageButton()}
-      {profileFollowButton}
-      {extraActions}
-    </div>
-  );
 
   const profileSlugCategoryRow = (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-brand-muted">
@@ -256,17 +216,6 @@ export function BusinessProfileCard({
       >
         {categoryLabel}
       </span>
-    </div>
-  );
-
-  const profileStatsRow = (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-medium text-brand-muted">
-      <BusinessProfileRatingStat businessId={business.id} slug={slug} />
-      <BusinessProfileFollowersStat
-        businessId={business.id}
-        count={followersCount}
-        isPending={isFollowersCountPending}
-      />
     </div>
   );
 
@@ -289,11 +238,62 @@ export function BusinessProfileCard({
   );
 
   const profileAddress = addressLabel ? (
-    <div className="flex min-w-0 flex-1 items-center gap-1.5 text-xs font-semibold text-brand-text/75">
+    <div className="flex min-w-0 items-center gap-1.5 text-xs font-semibold text-brand-text/75">
       <MapPin className="h-4 w-4 shrink-0" aria-hidden />
-      {addressLabel}
+      <span className="truncate">{addressLabel}</span>
     </div>
   ) : null;
+
+  const profileConnect = (
+    <div onClick={editable ? stopCardEdit : undefined} onKeyDown={editable ? stopCardEdit : undefined}>
+      <BusinessConnectLinks
+        links={connectLinks}
+        editable={editable}
+        className="pt-1"
+      />
+    </div>
+  );
+
+  const profileTitleBlock = (headingClassName?: string) => (
+    <>
+      <h1
+        className={cn(
+          "text-balance font-bold tracking-tight text-brand-text",
+          headingClassName ??
+            "text-xl min-[375px]:text-2xl min-[649px]:text-2xl lg:text-3xl",
+        )}
+      >
+        <BusinessDisplayName name={name} slug={slug} />
+      </h1>
+      {profileSlugCategoryRow}
+    </>
+  );
+
+  const profileTitleRow = (options?: {
+    titleSpacing?: string;
+    headingClassName?: string;
+  }) => (
+    <div className="flex min-w-0 items-start justify-between gap-3">
+      <div className={cn("min-w-0 flex-1", options?.titleSpacing)}>
+        {profileTitleBlock(options?.headingClassName)}
+      </div>
+      {profileActions ? (
+        <div className="shrink-0 self-start">{profileActions}</div>
+      ) : null}
+    </div>
+  );
+
+  const profileDetails = (options?: {
+    titleSpacing?: string;
+    headingClassName?: string;
+  }) => (
+    <div className={cn("min-w-0 flex-1 space-y-2", options?.titleSpacing)}>
+      {profileTitleRow(options)}
+      {description ? profileDescription : null}
+      {profileAddress}
+      {profileConnect}
+    </div>
+  );
 
   const avatarProps = {
     business,
@@ -329,13 +329,13 @@ export function BusinessProfileCard({
           size="md"
           placement="corner"
           stopPropagation
+          pulse="hover"
           onClick={onEditBasics}
           aria-label={editLabel}
           className="min-[679px]:top-auto min-[679px]:bottom-3 sm:min-[679px]:bottom-4"
         />
       ) : null}
 
-      {/* ≤678px — photo on top, info below, actions bottom-center */}
       <div className="hidden flex-col gap-4 max-[678px]:flex xl:hidden">
         <ProfileAvatar
           {...avatarProps}
@@ -343,78 +343,40 @@ export function BusinessProfileCard({
           size={PROFILE_AVATAR_SIZE_PX}
         />
         <div className="min-w-0 space-y-2">
-          <h1 className="text-balance text-xl font-bold tracking-tight text-brand-text min-[375px]:text-2xl">
+          <h1 className="text-balance text-center text-xl font-bold tracking-tight text-brand-text min-[375px]:text-2xl">
             <BusinessDisplayName name={name} slug={slug} />
           </h1>
-          {profileSlugCategoryRow}
-          {profileStatsRow}
+          <div className="flex justify-center">{profileSlugCategoryRow}</div>
           {description ? profileDescription : null}
-          {profileAddress}
+          {profileAddress ? (
+            <div className="flex justify-center">{profileAddress}</div>
+          ) : null}
+          {profileConnect}
         </div>
-        <div className="flex justify-center pt-1">{profileActions}</div>
+        {profileActions ? (
+          <div className="flex justify-center pt-1">{profileActions}</div>
+        ) : null}
       </div>
 
-      {/* 679px–1280px — photo top-left, info top-right, actions bottom-center */}
-      <div className="hidden flex-col gap-4 min-[679px]:flex xl:hidden">
+      {/* 679px–1279px */}
+      <div className="hidden flex-col gap-3 min-[679px]:flex xl:hidden">
         <div className="flex items-start gap-4">
           <ProfileAvatar
             {...avatarProps}
             className="shrink-0"
             size={PROFILE_AVATAR_SIZE_PX}
           />
-          <div className="min-w-0 flex-1 space-y-2">
-            <h1 className="text-balance text-xl font-bold tracking-tight text-brand-text min-[375px]:text-2xl min-[649px]:text-2xl lg:text-3xl">
-              <BusinessDisplayName name={name} slug={slug} />
-            </h1>
-            {profileSlugCategoryRow}
-            {profileStatsRow}
-            {description ? profileDescription : null}
-            {profileAddress}
-          </div>
+          {profileDetails()}
         </div>
-        <div className="flex justify-center pt-1">{profileActions}</div>
       </div>
 
-      {/* Desktop xl+ — photo left, content right */}
+      {/* Desktop xl+ */}
       <div className="hidden items-start gap-8 xl:flex">
         <ProfileAvatar {...avatarProps} size={PROFILE_AVATAR_SIZE_PX} />
-        <div className="min-w-0 flex-grow space-y-1.5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <h1 className="text-balance text-2xl font-bold tracking-tight text-brand-text 2xl:text-3xl">
-                <BusinessDisplayName name={name} slug={slug} />
-              </h1>
-              <div className="flex flex-wrap items-center gap-2.5 text-xs font-medium text-brand-muted 2xl:text-sm">
-                <span>@{business.slug}</span>
-                <span aria-hidden>&bull;</span>
-                <span
-                  className={cn(
-                    "font-semibold",
-                    getBusinessCategoryIconClassName(category),
-                  )}
-                >
-                  {categoryLabel}
-                </span>
-                <span aria-hidden>&bull;</span>
-                <BusinessProfileRatingStat
-                  businessId={business.id}
-                  slug={slug}
-                />
-                <BusinessProfileFollowersStat
-                  businessId={business.id}
-                  count={followersCount}
-                  isPending={isFollowersCountPending}
-                />
-              </div>
-            </div>
-            {profileActions}
-          </div>
-          {description ? profileDescription : null}
-          {profileAddress ? (
-            <div className="flex flex-wrap items-center gap-4 pt-1">
-              {profileAddress}
-            </div>
-          ) : null}
+        <div className="min-w-0 flex-grow">
+          {profileDetails({
+            headingClassName: "text-2xl 2xl:text-3xl",
+          })}
         </div>
       </div>
     </div>

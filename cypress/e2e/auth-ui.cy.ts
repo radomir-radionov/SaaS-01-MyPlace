@@ -7,16 +7,16 @@ describe("Auth UI flows", () => {
 
   it("renders sign-in and sign-up pages", () => {
     cy.visit("/sign-in");
-    cy.contains("h1", "Sign in").should("be.visible");
+    cy.contains("h1", /Sign in|Вход/).should("be.visible");
     cy.get('input[type="email"]').should("be.visible");
 
     cy.visit("/sign-up");
-    cy.contains("h1", "Sign up").should("be.visible");
+    cy.contains("h1", /Sign up|Регистрация/).should("be.visible");
   });
 
   it("redirects signed-in users away from sign-in", function () {
-    if (!skipUnlessAuthRole.call(this, "client")) return;
-    cy.loginWithRole("client").should("eq", true);
+    if (!skipUnlessAuthRole.call(this, "owner")) return;
+    cy.loginWithRole("owner").should("eq", true);
     cy.visit("/sign-in");
     cy.location("pathname").should("not.eq", "/sign-in");
   });

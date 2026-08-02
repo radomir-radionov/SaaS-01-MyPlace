@@ -37,6 +37,8 @@ type SearchableSelectProps = Readonly<{
   emptyMessage?: string;
   /** Options always listed at the bottom (e.g. “Other”). */
   pinnedOptions?: readonly { value: string; label: string }[];
+  /** When false, the trigger is a button (pick-only, no typing). Default true. */
+  searchable?: boolean;
   /** When typing, offer “use this text” if it is not in the list. */
   allowCustomValue?: boolean;
   /** When the query is empty, show only these options (full `options` still used once the user types). */
@@ -190,6 +192,7 @@ export function SearchableSelect({
   allLabel,
   emptyMessage = "No matches",
   pinnedOptions,
+  searchable = true,
   allowCustomValue = false,
   suggestedOptions,
   listFooter,
@@ -210,6 +213,7 @@ export function SearchableSelect({
   const containerRef = useRef<HTMLDivElement>(null);
   const listScrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const listId = useId();
   const portalReady = useSyncExternalStore(
     () => () => {},
@@ -410,16 +414,30 @@ export function SearchableSelect({
     if (disabled) return;
     openDropdown();
     requestAnimationFrame(() => {
-      inputRef.current?.focus();
-      inputRef.current?.select();
+      if (searchable) {
+        inputRef.current?.focus();
+        inputRef.current?.select();
+      } else {
+        triggerRef.current?.focus();
+      }
     });
-  }, [disabled, openDropdown]);
+  }, [disabled, openDropdown, searchable]);
 
-  const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+  useEffect(() => {
+    if (!open || searchable) return;
+    const idx = listEntries.findIndex((entry) => entry.value === value);
+    queueMicrotask(() => setHighlightIndex(idx >= 0 ? idx : 0));
+  }, [listEntries, open, searchable, value]);
+
+  const onListKeyDown = (event: KeyboardEvent<HTMLInputElement | HTMLButtonElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
       close();
-      inputRef.current?.blur();
+      if (searchable) {
+        inputRef.current?.blur();
+      } else {
+        triggerRef.current?.blur();
+      }
       return;
     }
     if (!open && (event.key === "ArrowDown" || event.key === "Enter")) {
@@ -443,7 +461,11 @@ export function SearchableSelect({
       event.preventDefault();
       const entry = listEntries[activeHighlightIndex] ?? listEntries[0];
       selectEntry(entry);
-      inputRef.current?.blur();
+      if (searchable) {
+        inputRef.current?.blur();
+      } else {
+        triggerRef.current?.blur();
+      }
     }
   };
 
@@ -454,10 +476,13 @@ export function SearchableSelect({
     : displayLabel;
 
   const closedTriggerIcon =
-    !open ? getOptionIcon?.(value, displayLabel) : undefined;
-  const closedTriggerIconClassName = !open
-    ? getOptionIconClassName?.(value, displayLabel)
-    : undefined;
+    searchable && open
+      ? undefined
+      : getOptionIcon?.(value, displayLabel);
+  const closedTriggerIconClassName =
+    searchable && open
+      ? undefined
+      : getOptionIconClassName?.(value, displayLabel);
 
   const closedDisplayText =
     displayLabel || placeholder || "";
@@ -567,6 +592,13 @@ export function SearchableSelect({
       ? createPortal(listbox, portalRoot)
       : null;
 
+  const triggerShellClass = cn(
+    "flex h-9 w-full items-center gap-1.5 rounded-md border border-input bg-background py-2 text-sm shadow-sm ring-offset-background",
+    triggerFitContent ? "px-2.5" : "px-3",
+    "focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring",
+    disabled && "cursor-not-allowed opacity-50",
+  );
+
   return (
     <div
       ref={containerRef}
@@ -576,83 +608,126 @@ export function SearchableSelect({
         className,
       )}
     >
-      <div
-        className={cn(
-          "flex h-9 w-full cursor-pointer items-center gap-1.5 rounded-md border border-input bg-background py-2 text-sm shadow-sm ring-offset-background",
-          triggerFitContent ? "px-2.5" : "px-3",
-          "focus-within:ring-1 focus-within:ring-inset focus-within:ring-ring",
-          disabled && "cursor-not-allowed opacity-50",
-        )}
-      >
-        <div className="relative flex min-h-5 min-w-0 flex-1 items-center">
-          {showClosedDisplay ? (
-            <span
+      {searchable ? (
+        <div className={cn(triggerShellClass, "cursor-pointer")}>
+          <div className="relative flex min-h-5 min-w-0 flex-1 items-center">
+            {showClosedDisplay ? (
+              <span
+                className={cn(
+                  "flex items-center gap-1.5 whitespace-nowrap text-sm",
+                  !displayLabel && "text-muted-foreground",
+                )}
+                aria-hidden
+              >
+                {renderLucideIcon(
+                  closedTriggerIcon,
+                  cn("size-4 shrink-0 opacity-90", closedTriggerIconClassName),
+                )}
+                <span>{closedDisplayText}</span>
+              </span>
+            ) : null}
+            <input
+              ref={inputRef}
+              id={id}
+              type="text"
+              autoComplete="off"
+              role="combobox"
+              aria-expanded={open}
+              aria-controls={listId}
+              aria-autocomplete="list"
+              aria-activedescendant={
+                open && listEntries[activeHighlightIndex]
+                  ? `${listId}-${activeHighlightIndex}`
+                  : undefined
+              }
+              aria-label={ariaLabel}
+              disabled={disabled}
+              value={inputValue}
+              placeholder={open ? placeholder : undefined}
+              title={!open && displayLabel ? displayLabel : undefined}
               className={cn(
-                "flex items-center gap-1.5 whitespace-nowrap text-sm",
-                !displayLabel && "text-muted-foreground",
+                "w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
+                open
+                  ? "relative min-w-0 truncate"
+                  : "absolute inset-0 opacity-0",
+                (!open || showAllLabelWhileOpen || displayLabel) &&
+                  "text-foreground",
               )}
-              aria-hidden
-            >
-              {renderLucideIcon(
-                closedTriggerIcon,
-                cn("size-4 shrink-0 opacity-90", closedTriggerIconClassName),
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setHighlightIndex(0);
+                if (!open) openDropdown();
+              }}
+              onFocus={() => {
+                if (disabled) return;
+                openDropdown();
+                setQuery("");
+              }}
+              onKeyDown={onListKeyDown}
+            />
+          </div>
+          <button
+            type="button"
+            tabIndex={-1}
+            disabled={disabled}
+            aria-hidden
+            className="shrink-0 cursor-pointer rounded-sm text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:pointer-events-none"
+            onClick={() => (open ? close() : openList())}
+          >
+            <ChevronDown
+              className={cn(
+                "size-4 opacity-50 transition-transform",
+                open && "rotate-180",
               )}
-              <span>{closedDisplayText}</span>
-            </span>
-          ) : null}
-          <input
-            ref={inputRef}
-            id={id}
-            type="text"
-            autoComplete="off"
-            role="combobox"
-            aria-expanded={open}
-            aria-controls={listId}
-            aria-autocomplete="list"
-            aria-activedescendant={
+            />
+          </button>
+        </div>
+      ) : (
+        <button
+          ref={triggerRef}
+          id={id}
+          type="button"
+          role="combobox"
+          aria-expanded={open}
+          aria-controls={listId}
+          aria-activedescendant={
             open && listEntries[activeHighlightIndex]
               ? `${listId}-${activeHighlightIndex}`
-                : undefined
-            }
-            aria-label={ariaLabel}
-            disabled={disabled}
-            value={inputValue}
-            placeholder={open ? placeholder : undefined}
-            title={!open && displayLabel ? displayLabel : undefined}
-            className={cn(
-              "w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
-              open
-                ? "relative min-w-0 truncate"
-                : "absolute inset-0 opacity-0",
-              (!open || showAllLabelWhileOpen || displayLabel) &&
-                "text-foreground",
-            )}
-          onChange={(event) => {
-            setQuery(event.target.value);
-            setHighlightIndex(0);
-            if (!open) openDropdown();
-          }}
-            onFocus={() => {
-              if (disabled) return;
-              openDropdown();
-              setQuery("");
-            }}
-            onKeyDown={onInputKeyDown}
-          />
-        </div>
-        <button
-          type="button"
-          tabIndex={-1}
+              : undefined
+          }
+          aria-label={ariaLabel}
           disabled={disabled}
-          aria-hidden
-          className="shrink-0 cursor-pointer rounded-sm text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:pointer-events-none"
+          title={displayLabel || undefined}
+          className={cn(
+            triggerShellClass,
+            "cursor-pointer text-left outline-none disabled:cursor-not-allowed",
+          )}
           onClick={() => (open ? close() : openList())}
+          onKeyDown={onListKeyDown}
         >
+          <span
+            className={cn(
+              "flex min-w-0 flex-1 items-center gap-1.5 truncate",
+              !displayLabel && "text-muted-foreground",
+            )}
+          >
+            {renderLucideIcon(
+              closedTriggerIcon,
+              cn("size-4 shrink-0 opacity-90", closedTriggerIconClassName),
+            )}
+            <span className="truncate">
+              {displayLabel || placeholder || ""}
+            </span>
+          </span>
           <ChevronDown
-            className={cn("size-4 opacity-50 transition-transform", open && "rotate-180")}
+            className={cn(
+              "size-4 shrink-0 opacity-50 transition-transform",
+              open && "rotate-180",
+            )}
+            aria-hidden
           />
         </button>
-      </div>
+      )}
 
       {portaledListbox}
     </div>

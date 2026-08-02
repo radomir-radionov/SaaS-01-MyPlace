@@ -1,8 +1,5 @@
-import {
-  listPublicBusinessLocationCategoryRows,
-  listPublicCatalogCategories,
-  listPublicCatalogPages,
-} from "@/domains/business/server";
+import { listCatalogFacetCategories } from "@/domains/business/business-categories";
+import { canonicalizeBusinessCategory } from "@/domains/business/lib/canonicalize-business-category";
 import {
   categoryToExploreSlug,
   locationToExploreSlug,
@@ -17,6 +14,10 @@ import {
 } from "@/domains/business/lib/catalog-location";
 import type { CatalogSearchBusinessHit } from "@/domains/business/schemas";
 import { CATALOG_HOME_PAGE_SIZE } from "@/domains/business/schemas";
+import {
+  listPublicBusinessLocationCategoryRows,
+  listPublicCatalogPages,
+} from "@/domains/business/server";
 
 export type ExploreLocationPageData = Readonly<{
   citySlug: string;
@@ -36,7 +37,8 @@ function buildCityCategoryCounts(
     const city = extractCatalogCity(row.address);
     if (!city || !isExploreEligibleCity(city)) continue;
     const categoryCounts = byCity.get(city) ?? new Map<string, number>();
-    categoryCounts.set(row.category, (categoryCounts.get(row.category) ?? 0) + 1);
+    const category = canonicalizeBusinessCategory(row.category);
+    categoryCounts.set(category, (categoryCounts.get(category) ?? 0) + 1);
     byCity.set(city, categoryCounts);
   }
   return byCity;
@@ -50,7 +52,7 @@ function categoriesWithBusinessesInCity(
   for (const row of rows) {
     const rowCity = extractCatalogCity(row.address);
     if (rowCity !== city) continue;
-    categories.add(row.category);
+    categories.add(canonicalizeBusinessCategory(row.category));
   }
   return [...categories].sort((a, b) => a.localeCompare(b));
 }
@@ -59,16 +61,14 @@ export async function loadExploreLocationPageData(
   citySlug: string,
   categorySlug?: string | null,
 ): Promise<ExploreLocationPageData | null> {
-  const [facets, rows] = await Promise.all([
-    listPublicCatalogCategories(),
-    listPublicBusinessLocationCategoryRows(),
-  ]);
+  const rows = await listPublicBusinessLocationCategoryRows();
   const allCities = collectCatalogCities(rows.map((row) => row.address));
   const locationLabel = resolveLocationFromExploreSlug(citySlug, allCities);
   if (!locationLabel || !isExploreEligibleCity(locationLabel)) return null;
 
+  const facetCategories = listCatalogFacetCategories();
   const categoryLabel = categorySlug
-    ? resolveCategoryFromExploreSlug(categorySlug, facets.categories)
+    ? resolveCategoryFromExploreSlug(categorySlug, facetCategories)
     : null;
   if (categorySlug && !categoryLabel) return null;
 

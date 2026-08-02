@@ -5,7 +5,11 @@ import { useMemo } from "react";
 import { hasOwnerNavAccess } from "@/domains/auth/user-role";
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 import { useMyBusinesses } from "@/domains/business/queries";
-import type { OwnedBusinessSets } from "@/domains/business/lib/consumer-ownership";
+
+export type OwnedBusinessSets = Readonly<{
+  businessIds: ReadonlySet<number>;
+  slugs: ReadonlySet<string>;
+}>;
 
 const EMPTY_OWNED: OwnedBusinessSets = {
   businessIds: new Set<number>(),

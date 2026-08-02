@@ -23,14 +23,14 @@ describe("owner-page-limit", () => {
   test("ownerPageLimitResponse returns 403 payload", async () => {
     const response = ownerPageLimitResponse({
       code: "OWNER_LIMIT_BUSINESSES",
-      limit: 2,
-      current: 2,
+      limit: 3,
+      current: 3,
     });
     expect(response.status).toBe(403);
     await expect(response.json()).resolves.toMatchObject({
       code: "OWNER_LIMIT_BUSINESSES",
-      limit: 2,
-      current: 2,
+      limit: 3,
+      current: 3,
     });
   });
 
@@ -50,6 +50,7 @@ describe("owner-page-limit", () => {
     ownershipMocks.listBusinessesOwnedByUser.mockResolvedValue([
       { id: 1 },
       { id: 2 },
+      { id: 3 },
     ]);
     const result = await requireOwnerWithinPageLimit("user-1", "owner");
     expect(result.ok).toBe(false);

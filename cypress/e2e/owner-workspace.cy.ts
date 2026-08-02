@@ -9,15 +9,12 @@ describe("Owner workspace", () => {
 
   it("opens pages list with create action", () => {
     cy.visit("/pages");
-    cy.contains("h1", "Pages").should("be.visible");
+    cy.contains("h1", /Pages|Страницы/).should("be.visible");
     cy.getCreatePageButton().should("be.visible");
   });
 
-  it("opens overview and your-page shells", () => {
+  it("opens your-page shell", () => {
     cy.visit("/your-page", { failOnStatusCode: false });
     cy.location("pathname").should("include", "/your-page");
-
-    cy.visit("/overview", { failOnStatusCode: false });
-    cy.location("pathname").should("include", "/overview");
   });
 });

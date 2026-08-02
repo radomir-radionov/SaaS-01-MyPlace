@@ -32,10 +32,16 @@ import {
 } from "@/domains/business/lib/sortable-dnd";
 import { useUpdateBusiness } from "@/domains/business/mutations";
 import { useUploadPortfolioImage } from "@/domains/business/mutations/use-upload-portfolio-image";
-import { portfolioImageFileError } from "@/domains/business/portfolio-image-constants";
+import {
+  MAX_PORTFOLIO_IMAGES,
+  portfolioImageFileError,
+} from "@/domains/business/portfolio-image-constants";
 import { ApiError } from "@/domains/business/queries/api-client";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
+import {
+  BUSINESS_CATALOGUE_CARD_IMAGE_CLASS,
+} from "@/domains/business/components/business-catalogue-grid";
 import {
   dashboardDialogImageEmptyIconWrapClass,
   dashboardDialogImageHoverOverlayClass,
@@ -44,8 +50,10 @@ import {
   dashboardDialogPortfolioRemoveButtonClass,
   dashboardDialogHeaderClass,
   dashboardDialogBodyScrollClass,
+  dashboardDialogFooterActionsClass,
   dashboardDialogFooterClass,
   dashboardDialogFormStackBottomClass,
+  dashboardDialogMessageClass,
 } from "@/domains/business/components/dashboard-dialog-styles";
 import { Button } from "@/shared/components/ui/button";
 import {
@@ -60,7 +68,7 @@ import {
 import { popupDialogContentClass } from "@/shared/components/ui/popup-layout";
 import { cn } from "@/shared/lib/utils";
 
-const MAX_IMAGES = 6;
+const MAX_IMAGES = MAX_PORTFOLIO_IMAGES;
 
 type PortfolioImageEntry = Readonly<{
   id: string;
@@ -78,9 +86,12 @@ type DashboardPagePortfolioEditDialogProps = Readonly<{
   previewOnly?: boolean;
 }>;
 
+const PORTFOLIO_SLOT_IMAGE_WIDTH_PX = 240;
+
 function portfolioSlotClassName(hasImage: boolean) {
   return cn(
-    "relative isolate flex aspect-square w-full items-center justify-center overflow-hidden rounded-lg border bg-muted transition-[opacity,background-color,border-color,box-shadow]",
+    BUSINESS_CATALOGUE_CARD_IMAGE_CLASS,
+    "rounded-lg border bg-muted",
     !hasImage && "border-dashed",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
   );
@@ -168,6 +179,7 @@ function SortablePortfolioSlot({
           type="button"
           className={cn(
             portfolioSlotClassName(true),
+            "block w-full p-0 transition-[opacity,background-color,border-color,box-shadow]",
             !isSaving && "cursor-pointer hover:bg-muted/80",
             isSaving && "cursor-not-allowed opacity-60",
             isDropTarget && dashboardDialogSortableDropTargetClass,
@@ -176,16 +188,22 @@ function SortablePortfolioSlot({
           onClick={() => onOpenFilePicker(index)}
           aria-label={changeImageLabel}
         >
-          <CatalogImage
-            src={displayUrl(entry)}
-            alt=""
-            width={240}
-            height={240}
-            className="size-full object-cover"
-            fallback={
-              <CatalogMediaPlaceholder variant="gallery" iconClassName="size-8" />
-            }
-          />
+          <div className="pointer-events-none size-full">
+            <CatalogImage
+              src={displayUrl(entry)}
+              alt=""
+              fill
+              sizes={`${PORTFOLIO_SLOT_IMAGE_WIDTH_PX}px`}
+              className="object-cover"
+              fallback={
+                <CatalogMediaPlaceholder
+                  variant="gallery"
+                  className="absolute inset-0 h-full w-full"
+                  iconClassName="size-8"
+                />
+              }
+            />
+          </div>
           <span className={dashboardDialogImageHoverOverlayClass}>
             <span className={cn(dashboardDialogImageEmptyIconWrapClass, "size-9")}>
               <ImagePlus
@@ -239,11 +257,15 @@ function PortfolioSlotOverlay({
         <CatalogImage
           src={displayUrl(entry)}
           alt=""
-          width={240}
-          height={240}
-          className="size-full object-cover"
+          fill
+          sizes={`${PORTFOLIO_SLOT_IMAGE_WIDTH_PX}px`}
+          className="object-cover"
           fallback={
-            <CatalogMediaPlaceholder variant="gallery" iconClassName="size-8" />
+            <CatalogMediaPlaceholder
+              variant="gallery"
+              className="absolute inset-0 h-full w-full"
+              iconClassName="size-8"
+            />
           }
         />
       </div>
@@ -504,8 +526,10 @@ function DashboardPagePortfolioEditForm({
         <DialogTitleRow>
           <DialogTitle>{t("sectionPortfolio")}</DialogTitle>
         </DialogTitleRow>
-        <DialogDescription>{t("portfolioDialogHint")}</DialogDescription>
       </DialogHeader>
+      <DialogDescription className={dashboardDialogMessageClass}>
+        {t("portfolioDialogHint")}
+      </DialogDescription>
       <div className={cn(dashboardDialogBodyScrollClass, dashboardDialogFormStackBottomClass)}>
         <input
           ref={fileInputRef}
@@ -550,7 +574,7 @@ function DashboardPagePortfolioEditForm({
                 type="button"
                 className={cn(
                   portfolioSlotClassName(false),
-                  "flex items-center justify-center px-3",
+                  "block w-full p-0 transition-[opacity,background-color,border-color,box-shadow]",
                   !isSaving && "cursor-pointer hover:bg-muted/80",
                   isSaving && "cursor-not-allowed opacity-60",
                 )}
@@ -560,7 +584,10 @@ function DashboardPagePortfolioEditForm({
                   entries.length === 0 ? t("portfolioAttachImage") : t("portfolioAddImage")
                 }
               >
-                <span className={cn(dashboardDialogImageEmptyIconWrapClass, "size-10 sm:size-11")}>
+                <span className="absolute inset-0 flex items-center justify-center">
+                  <span
+                    className={cn(dashboardDialogImageEmptyIconWrapClass, "size-10 sm:size-11")}
+                  >
                   {entries.length === 0 ? (
                     <ImagePlus
                       className="size-5 text-neutral-700"
@@ -574,6 +601,7 @@ function DashboardPagePortfolioEditForm({
                       aria-hidden
                     />
                   )}
+                </span>
                 </span>
               </button>
             ) : null}
@@ -591,7 +619,9 @@ function DashboardPagePortfolioEditForm({
           </DragOverlay>
         </DndContext>
       </div>
-      <DialogFooter className={dashboardDialogFooterClass}>
+      <DialogFooter
+        className={cn(dashboardDialogFooterClass, dashboardDialogFooterActionsClass)}
+      >
         <Button
           type="button"
           variant="outline"

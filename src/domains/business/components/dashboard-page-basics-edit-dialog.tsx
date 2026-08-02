@@ -1,5 +1,7 @@
 "use client";
 
+import { Link2 } from "lucide-react";
+import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
@@ -9,8 +11,11 @@ import { DashboardDialogImageAttachField } from "@/domains/business/components/d
 import {
   dashboardDialogFormStackClass,
   dashboardDialogBodyScrollClass,
+  dashboardDialogFooterActionsClass,
   dashboardDialogFooterClass,
+  dashboardDialogFormStackBottomClass,
   dashboardDialogHeaderClass,
+  dashboardDialogMessageClass,
 } from "@/domains/business/components/dashboard-dialog-styles";
 import type {
   BusinessBasicsDraft,
@@ -19,23 +24,22 @@ import type {
 import { useUploadPortfolioImage } from "@/domains/business/mutations/use-upload-portfolio-image";
 import { portfolioImageFileError } from "@/domains/business/portfolio-image-constants";
 import { ApiError } from "@/domains/business/queries/api-client";
+import { BUSINESS_DESCRIPTION_MAX_LENGTH } from "@/domains/business/schemas";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTitleRow,
 } from "@/shared/components/ui/dialog";
-import {
-  popupDialogContentClass,
-} from "@/shared/components/ui/popup-layout";
-import { BusinessAddressLocationPicker } from "@/domains/business/components/business-address-location-picker";
-import { BUSINESS_DESCRIPTION_MAX_LENGTH } from "@/domains/business/schemas";
+import { popupDialogContentClass } from "@/shared/components/ui/popup-layout";
 import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
+import { formatBelarusPhoneInput } from "@/domains/business/lib/belarus-phone-format";
 import { cn } from "@/shared/lib/utils";
 
 type DashboardPageBasicsEditDialogProps = Readonly<{
@@ -50,6 +54,30 @@ type DashboardPageBasicsEditDialogProps = Readonly<{
   onSave: (draft: BusinessBasicsDraft, logo: string) => Promise<void>;
   isSaving: boolean;
 }>;
+
+function BasicsDialogSection({
+  title,
+  children,
+  className,
+}: Readonly<{
+  title: string;
+  children: ReactNode;
+  className?: string;
+}>) {
+  return (
+    <section
+      className={cn(
+        "space-y-3 rounded-xl border border-border/70 bg-muted/25 p-4",
+        className,
+      )}
+    >
+      <h3 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        {title}
+      </h3>
+      {children}
+    </section>
+  );
+}
 
 function DashboardPageBasicsEditForm({
   open,
@@ -80,6 +108,7 @@ function DashboardPageBasicsEditForm({
   }, [open, draft, brandDraft.logo]);
 
   const isBusy = isSaving || uploadImage.isPending || isUploading;
+  const descriptionLength = local.description.length;
 
   function openFilePicker() {
     if (previewOnly) {
@@ -151,6 +180,9 @@ function DashboardPageBasicsEditForm({
           <DialogTitle>{t("sectionBasics")}</DialogTitle>
         </DialogTitleRow>
       </DialogHeader>
+      <DialogDescription className={dashboardDialogMessageClass}>
+        {t("basicsDialogHint")}
+      </DialogDescription>
       <input
         ref={fileInputRef}
         type="file"
@@ -159,73 +191,136 @@ function DashboardPageBasicsEditForm({
         disabled={isBusy}
         onChange={(e) => void handleFileChange(e)}
       />
-      <div className={dashboardDialogBodyScrollClass}>
-        <div className={dashboardDialogFormStackClass}>
-          <DashboardDialogImageAttachField
-            variant="logo"
-            label={t("logoLabel")}
-            labelId="basics-logo-label"
-            showLabel={false}
-            imageUrl={logoUrl}
-            disabled={isBusy}
-            isUploading={isUploading}
-            onAttach={openFilePicker}
-            onRemove={logoUrl.trim() ? clearLogo : undefined}
-            changeLabel={t("itemImageChange")}
-            removeLabel={t("itemImageRemove")}
-          />
-          <div className="grid gap-2">
-            <Label>{t("nameLabel")}</Label>
-            <Input
-              value={local.name}
-              onChange={(e) => setLocal((s) => ({ ...s, name: e.target.value }))}
-              required
+      <div
+        className={cn(
+          dashboardDialogBodyScrollClass,
+          dashboardDialogFormStackBottomClass,
+        )}
+      >
+        <div className={cn(dashboardDialogFormStackClass, "gap-4")}>
+          <div className="flex items-center gap-4 rounded-xl border border-border/70 bg-muted/25 p-4">
+            <DashboardDialogImageAttachField
+              variant="logo"
+              logoDensity="compact"
+              label={t("logoLabel")}
+              labelId="basics-logo-label"
+              showLabel={false}
+              imageUrl={logoUrl}
+              disabled={isBusy}
+              isUploading={isUploading}
+              onAttach={openFilePicker}
+              onRemove={logoUrl.trim() ? clearLogo : undefined}
+              changeLabel={t("itemImageChange")}
+              removeLabel={t("itemImageRemove")}
             />
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="text-sm font-medium text-foreground">
+                {t("logoLabel")}
+              </p>
+              <p className="text-pretty text-xs leading-relaxed text-muted-foreground">
+                {t("logoDialogHint")}
+              </p>
+            </div>
           </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-2">
+              <Label htmlFor="basics-name">{t("nameLabel")}</Label>
+              <Input
+                id="basics-name"
+                value={local.name}
+                onChange={(e) =>
+                  setLocal((s) => ({ ...s, name: e.target.value }))
+                }
+                placeholder={t("namePlaceholder")}
+                required
+              />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="page-category">{t("categoryLabel")}</Label>
+              <BusinessCategorySelect
+                id="page-category"
+                value={local.category}
+                onValueChange={(category) =>
+                  setLocal((s) => ({ ...s, category }))
+                }
+                aria-label={t("categoryLabel")}
+                placeholder={t("categoryPlaceholder")}
+              />
+            </div>
+          </div>
+
           <div className="grid gap-2">
             <Label>{t("slugLabel")}</Label>
-            <Input value={slug} readOnly disabled className="bg-muted" />
-            <p className="text-xs text-muted-foreground">
-              {t("slugHint", { slug })}
-            </p>
+            <div
+              className="flex min-w-0 items-center gap-2 rounded-lg border bg-muted/50 px-3 py-2.5 text-sm"
+              aria-readonly="true"
+            >
+              <Link2
+                className="size-4 shrink-0 text-muted-foreground"
+                aria-hidden
+              />
+              <span className="truncate text-muted-foreground">/business/</span>
+              <span className="truncate font-medium text-foreground">{slug}</span>
+            </div>
+            <p className="text-xs text-muted-foreground">{t("slugReadonlyHint")}</p>
           </div>
+
           <div className="grid gap-2">
-            <Label htmlFor="page-category">{t("categoryLabel")}</Label>
-            <BusinessCategorySelect
-              id="page-category"
-              value={local.category}
-              onValueChange={(category) =>
-                setLocal((s) => ({ ...s, category }))
-              }
-              aria-label={t("categoryLabel")}
-              placeholder={t("categoryPlaceholder")}
-            />
-          </div>
-          <div className="grid gap-2">
-            <Label>{t("descriptionLabel")}</Label>
+            <Label htmlFor="basics-description">{t("descriptionLabel")}</Label>
             <Textarea
+              id="basics-description"
               value={local.description}
               onChange={(e) =>
                 setLocal((s) => ({ ...s, description: e.target.value }))
               }
               maxLength={BUSINESS_DESCRIPTION_MAX_LENGTH}
               rows={4}
+              className="min-h-[6.5rem]"
+              placeholder={t("descriptionPlaceholder")}
             />
+            <p className="text-right text-xs tabular-nums text-muted-foreground">
+              {descriptionLength}/{BUSINESS_DESCRIPTION_MAX_LENGTH}
+            </p>
           </div>
-          <div className="grid gap-2 pb-1">
-            <Label htmlFor="page-address">{t("addressLabel")}</Label>
-            <BusinessAddressLocationPicker
-              id="page-address"
-              value={local.address}
-              onChange={(address) =>
-                setLocal((s) => ({ ...s, address }))
-              }
-              disabled={isBusy}
-            />
-          </div>
+
+          <BasicsDialogSection title={t("connectGroupLabel")}>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <BasicsPhoneField
+                id="basics-phone"
+                label={t("phoneLabel")}
+                value={local.phone}
+                onChange={(v) => setLocal((s) => ({ ...s, phone: v }))}
+                placeholder={t("phonePlaceholder")}
+              />
+              <BasicsField
+                id="basics-email"
+                label={t("emailLabel")}
+                value={local.email}
+                onChange={(v) => setLocal((s) => ({ ...s, email: v }))}
+                placeholder={t("emailPlaceholder")}
+              />
+              <BasicsField
+                id="basics-instagram"
+                label={t("instagramLabel")}
+                value={local.instagram}
+                onChange={(v) => setLocal((s) => ({ ...s, instagram: v }))}
+                placeholder={t("instagramPlaceholder")}
+              />
+              <BasicsField
+                id="basics-telegram"
+                label={t("telegramLabel")}
+                value={local.telegram}
+                onChange={(v) => setLocal((s) => ({ ...s, telegram: v }))}
+                placeholder={t("telegramPlaceholder")}
+              />
+            </div>
+          </BasicsDialogSection>
         </div>
       </div>
-      <DialogFooter className={dashboardDialogFooterClass}>
+      <DialogFooter
+        className={cn(dashboardDialogFooterClass, dashboardDialogFooterActionsClass)}
+      >
         <Button
           type="button"
           variant="outline"
@@ -234,15 +329,66 @@ function DashboardPageBasicsEditForm({
         >
           {t("cancel")}
         </Button>
-        <Button
-          type="submit"
-          variant="gradient"
-          disabled={isBusy}
-        >
+        <Button type="submit" variant="gradient" disabled={isBusy}>
           {isSaving ? t("saving") : t("saveSection")}
         </Button>
       </DialogFooter>
     </form>
+  );
+}
+
+function BasicsField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+}: Readonly<{
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+}>) {
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+      />
+    </div>
+  );
+}
+
+function BasicsPhoneField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+}: Readonly<{
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  placeholder?: string;
+}>) {
+  return (
+    <div className="grid gap-2">
+      <Label htmlFor={id}>{label}</Label>
+      <Input
+        id={id}
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel"
+        value={value}
+        onChange={(e) => onChange(formatBelarusPhoneInput(e.target.value))}
+        placeholder={placeholder}
+      />
+    </div>
   );
 }
 
@@ -255,9 +401,11 @@ export function DashboardPageBasicsEditDialog({
 }: DashboardPageBasicsEditDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("max-w-lg rounded-xl", popupDialogContentClass)}>
+      <DialogContent
+        className={cn("max-w-xl rounded-xl", popupDialogContentClass)}
+      >
         <DashboardPageBasicsEditForm
-          key={`${draft.name}\0${draft.category}\0${brandDraft.logo}`}
+          key={`${draft.name}\0${draft.category}\0${brandDraft.logo}\0${draft.phone}\0${draft.email}`}
           open={open}
           onOpenChange={onOpenChange}
           draft={draft}

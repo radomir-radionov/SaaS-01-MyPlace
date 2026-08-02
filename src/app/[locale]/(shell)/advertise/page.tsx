@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 
 import { withLocalePrefix } from "@/shared/i18n/auth-paths";
 import { buildPrivateShellMetadata } from "@/shared/lib/seo/private-page-metadata";
@@ -13,18 +13,18 @@ type Props = Readonly<{
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const t = await getTranslations({ locale, namespace: "advertise" });
 
   return buildPrivateShellMetadata({
     locale,
     href: "/advertise",
-    title: t("metaTitle"),
-    description: t("metaDescription"),
+    title: "Support & custom — MyPlace",
+    description: "Advertising is no longer offered. Support MyPlace or order custom features.",
   });
 }
 
+/** Legacy URL — advertising removed; send visitors to monetization. */
 export default async function AdvertiseRedirectPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
-  redirect(withLocalePrefix(locale, "/monetization#advertise"));
+  redirect(withLocalePrefix(locale, "/monetization"));
 }

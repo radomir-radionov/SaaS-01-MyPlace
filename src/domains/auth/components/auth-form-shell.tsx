@@ -22,7 +22,7 @@ export function AuthFormShell({
   return (
     <div
       className={cn(
-        "relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-muted/30 px-4 py-10",
+        "relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-muted/30 px-4 py-6 sm:py-8",
         className,
       )}
     >
@@ -40,8 +40,8 @@ export function AuthFormShell({
       />
 
       <Card className="relative z-10 w-full max-w-[420px] overflow-hidden border-border/80 shadow-xl shadow-primary/[0.06]">
-        <header className="border-b border-border/70 px-6 py-5">
-          <div className="flex items-start justify-between gap-4">
+        <header className="border-b border-border/70 px-4 py-3 sm:px-5">
+          <div className="flex items-center justify-between gap-3">
             <div className="min-w-0 flex-1">
               <h1 className="font-heading text-xl font-bold tracking-tight text-foreground">
                 {title}
@@ -54,10 +54,12 @@ export function AuthFormShell({
           </div>
         </header>
 
-        <div className="px-6 py-6">{children}</div>
+        <div className="px-4 py-4 sm:px-5">{children}</div>
 
         {footer ? (
-          <footer className="border-t border-border/70 bg-muted/30 px-6 py-4">{footer}</footer>
+          <footer className="border-t border-border/70 bg-muted/30 px-4 py-3 sm:px-5">
+            {footer}
+          </footer>
         ) : null}
       </Card>
     </div>
@@ -66,7 +68,7 @@ export function AuthFormShell({
 
 export function AuthFormDivider({ label }: Readonly<{ label: string }>) {
   return (
-    <div className="relative my-5">
+    <div className="relative my-4">
       <div className="absolute inset-0 flex items-center" aria-hidden>
         <span className="w-full border-t border-border" />
       </div>

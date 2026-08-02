@@ -7,10 +7,11 @@ import { toast } from "sonner";
 import {
   buildCatalogueItems,
   catalogueCategoryToApi,
-  CATALOG_CATEGORY_OTHER,
+  CATALOG_CATEGORY_ARCHIVED,
   filterCatalogueByCategory,
   filterCatalogueByTab,
-  isCatalogOtherCategory,
+  isCatalogArchivedCategory,
+  isCatalogReservedCategory,
   listCatalogueCategories,
   listDefinedCatalogCategories,
   UNCATEGORIZED,
@@ -131,7 +132,7 @@ export function useDashboardCatalogCategories(
 
       const renames = new Map<string, string>();
       for (const row of finalRows) {
-        if (row.originalName == null || isCatalogOtherCategory(row.originalName)) {
+        if (row.originalName == null || isCatalogReservedCategory(row.originalName)) {
           continue;
         }
         if (!namesEqual(row.originalName, row.name)) {
@@ -241,14 +242,14 @@ export function useDashboardCatalogCategories(
     setPreferredCategory(null);
   }, []);
 
-  const moveAllItemsToOtherCategory = useCallback(
+  const moveAllItemsToArchivedCategory = useCallback(
     async (
       items: ReadonlyArray<{ id: number; kind: "service" | "product" }>,
       sourceCategory: string,
       categoryLabel: string,
       tab: CatalogueTab,
     ): Promise<boolean> => {
-      if (items.length === 0 || isCatalogOtherCategory(sourceCategory)) {
+      if (items.length === 0 || isCatalogReservedCategory(sourceCategory)) {
         return false;
       }
 
@@ -264,7 +265,9 @@ export function useDashboardCatalogCategories(
       const removesDefined =
         sourceApiName != null &&
         stored.some((name) => name.toLowerCase() === sourceApiName.toLowerCase());
-      const needsOtherCategory = !stored.some((name) => isCatalogOtherCategory(name));
+      const needsArchivedCategory = !stored.some((name) =>
+        isCatalogArchivedCategory(name),
+      );
 
       const confirmMessage = t("deleteAllItemsInCategoryConfirm", {
         category: categoryLabel,
@@ -275,9 +278,15 @@ export function useDashboardCatalogCategories(
       try {
         for (const { id, kind } of items) {
           if (kind === "service") {
-            await updateService.mutateAsync({ id, category: CATALOG_CATEGORY_OTHER });
+            await updateService.mutateAsync({
+              id,
+              category: CATALOG_CATEGORY_ARCHIVED,
+            });
           } else {
-            await updateProduct.mutateAsync({ id, category: CATALOG_CATEGORY_OTHER });
+            await updateProduct.mutateAsync({
+              id,
+              category: CATALOG_CATEGORY_ARCHIVED,
+            });
           }
         }
 
@@ -294,8 +303,8 @@ export function useDashboardCatalogCategories(
           }
         }
 
-        if (needsOtherCategory) {
-          nextStored = [...nextStored, CATALOG_CATEGORY_OTHER];
+        if (needsArchivedCategory) {
+          nextStored = [...nextStored, CATALOG_CATEGORY_ARCHIVED];
           categoriesChanged = true;
         }
 
@@ -308,7 +317,13 @@ export function useDashboardCatalogCategories(
           });
         }
 
-        setPreferredCategory(CATALOG_CATEGORY_OTHER);
+        toast.success(
+          t("categoryDeletedItemsArchived", {
+            category: categoryLabel,
+            count: items.length,
+          }),
+        );
+        setPreferredCategory(CATALOG_CATEGORY_ARCHIVED);
         return true;
       } catch {
         toast.error(t("saveError"));
@@ -332,10 +347,10 @@ export function useDashboardCatalogCategories(
       items: ReadonlyArray<{ id: number; kind: "service" | "product" }>,
       tab: CatalogueTab,
     ): Promise<boolean> => {
-      if (isCatalogOtherCategory(category)) return false;
+      if (isCatalogReservedCategory(category)) return false;
 
       if (items.length > 0) {
-        return moveAllItemsToOtherCategory(items, category, categoryLabel, tab);
+        return moveAllItemsToArchivedCategory(items, category, categoryLabel, tab);
       }
 
       if (previewOnly) {
@@ -372,7 +387,7 @@ export function useDashboardCatalogCategories(
     },
     [
       business.catalogCategories,
-      moveAllItemsToOtherCategory,
+      moveAllItemsToArchivedCategory,
       previewOnly,
       t,
       updateBusiness,
@@ -386,7 +401,6 @@ export function useDashboardCatalogCategories(
     openManageCategories,
     getManageCategories,
     saveCategoryChanges,
-    moveAllItemsToOtherCategory,
     removeCategory,
     preferredCategory,
     clearPreferredCategory,

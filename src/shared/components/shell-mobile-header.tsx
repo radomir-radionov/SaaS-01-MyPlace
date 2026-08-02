@@ -4,7 +4,7 @@ import { AppLogo } from "@/shared/components/app-logo";
 import { cn } from "@/shared/lib/utils";
 
 export const shellMobileHeaderOuterClassName =
-  "sticky top-0 z-40 flex h-16 shrink-0 items-center border-b border-border bg-card px-3 lg:hidden";
+  "flex h-16 shrink-0 items-center border-b border-border bg-card px-3 lg:hidden";
 
 export const shellMobileHeaderInnerClassName =
   "flex h-10 w-full min-w-0 flex-nowrap items-center gap-1 rounded-xl border border-border/60 bg-card px-1 shadow-xs";

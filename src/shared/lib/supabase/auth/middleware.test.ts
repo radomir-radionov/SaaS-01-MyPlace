@@ -81,7 +81,7 @@ describe("updateSession auth-surface redirects", () => {
       NextResponse.next(),
     );
 
-    expect(response.headers.get("location")).toBe("https://myplace.test/ru");
+    expect(response.headers.get("location")).toBe("https://myplace.test/");
   });
 
   test("skips Supabase getUser when no auth cookies are present", async () => {
@@ -106,12 +106,12 @@ describe("updateSession protected routes", () => {
     const { updateSession } = await loadUpdateSession();
 
     const response = await updateSession(
-      new NextRequest(new URL("/following", "https://myplace.test")),
+      new NextRequest(new URL("/profile", "https://myplace.test")),
       NextResponse.next(),
     );
 
     expect(response.headers.get("location")).toBe(
-      "https://myplace.test/sign-in?next=%2Ffollowing",
+      "https://myplace.test/sign-in?next=%2Fprofile",
     );
     expect(mocks.createServerClient).not.toHaveBeenCalled();
   });

@@ -5,10 +5,11 @@ import { useId, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
 import type { CatalogueTab } from "@/domains/business/components/business-catalogue-utils";
-import { isCatalogOtherCategory } from "@/domains/business/components/business-catalogue-utils";
+import { isCatalogReservedCategory } from "@/domains/business/components/business-catalogue-utils";
 import {
   dashboardDialogBodyScrollClass,
   dashboardDialogContentScrollClass,
+  dashboardDialogFooterActionsClass,
   dashboardDialogFooterClass,
   dashboardDialogFormStackBottomClass,
   dashboardDialogHeaderClass,
@@ -83,7 +84,7 @@ function rowsHaveChanges(
 
 function rowsAreValid(rows: CategoryDraftRow[]): boolean {
   return rows.every((row) => {
-    if (row.originalName != null && isCatalogOtherCategory(row.originalName)) {
+    if (row.originalName != null && isCatalogReservedCategory(row.originalName)) {
       return true;
     }
     return row.name.trim().length > 0;
@@ -170,7 +171,7 @@ function DashboardPageCatalogCategoriesForm({
           <ul className="grid gap-2" id={listId}>
             {rows.map((row) => {
               const isOther =
-                row.originalName != null && isCatalogOtherCategory(row.originalName);
+                row.originalName != null && isCatalogReservedCategory(row.originalName);
               const displayName =
                 isOther && row.originalName != null
                   ? formatCategory(row.originalName)
@@ -179,7 +180,7 @@ function DashboardPageCatalogCategoriesForm({
                 row.originalName != null && removingCategory === row.originalName;
               const canDelete =
                 row.originalName != null &&
-                !isCatalogOtherCategory(row.originalName);
+                !isCatalogReservedCategory(row.originalName);
 
               return (
                 <li key={row.id} className="flex items-center gap-2">
@@ -230,7 +231,9 @@ function DashboardPageCatalogCategoriesForm({
           {t("editCategoriesAddRow")}
         </Button>
       </div>
-      <DialogFooter className={dashboardDialogFooterClass}>
+      <DialogFooter
+        className={cn(dashboardDialogFooterClass, dashboardDialogFooterActionsClass)}
+      >
         <Button
           type="button"
           variant="outline"

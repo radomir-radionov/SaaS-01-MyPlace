@@ -61,8 +61,6 @@ const service = {
   images: [],
   status: "active" as const,
   sortOrder: 0,
-  averageRating: null,
-  reviewCount: 0,
 };
 
 const ctx = mockRouteContext({ id: "1" });
@@ -116,6 +114,18 @@ describe("PUT /api/services/:id", () => {
       role: "owner",
     });
     domainMocks.getBusinessById.mockResolvedValue({ id: 1, slug: "demo-salon" });
+  });
+
+  test("returns 401 when unauthorized", async () => {
+    accessMocks.requireBusinessAccess.mockResolvedValue({
+      ok: false,
+      response: Response.json({ error: "Unauthorized" }, { status: 401 }),
+    });
+    const response = await PUT(
+      nextJsonRequest("/api/services/1", "PUT", { name: "Updated" }),
+      ctx,
+    );
+    expect(response.status).toBe(401);
   });
 
   test("returns 403 when forbidden", async () => {
@@ -226,6 +236,18 @@ describe("DELETE /api/services/:id", () => {
       ctx,
     );
     expect(response.status).toBe(404);
+  });
+
+  test("returns 401 when unauthorized", async () => {
+    accessMocks.requireBusinessAccess.mockResolvedValue({
+      ok: false,
+      response: Response.json({ error: "Unauthorized" }, { status: 401 }),
+    });
+    const response = await DELETE(
+      new Request("https://myplace.test/api/services/1"),
+      ctx,
+    );
+    expect(response.status).toBe(401);
   });
 
   test("returns 403 when forbidden", async () => {

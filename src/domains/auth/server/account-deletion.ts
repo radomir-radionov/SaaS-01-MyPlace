@@ -2,8 +2,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { AVATAR_STORAGE_BUCKET } from "@/domains/auth/profile-metadata-keys";
 import { BUSINESS_PORTFOLIO_IMAGE_BUCKET } from "@/domains/business/portfolio-image-constants";
-import { REVIEW_IMAGE_BUCKET } from "@/domains/business/review-image-constants";
-import { CONVERSATION_IMAGE_BUCKET } from "@/domains/chat/image-constants";
 import { SUPPORT_CONTACT_UPLOAD_BUCKET } from "@/domains/marketing/server/support-contact-upload";
 
 type StorageListEntry = Readonly<{ name?: string | null }>;
@@ -61,15 +59,6 @@ export async function deleteAccountRelatedData(
     (row) => row.id,
   );
 
-  const { data: conversations, error: conversationsError } = await supabase
-    .from("business_conversations")
-    .select("id")
-    .or(`client_user_id.eq.${userId},owner_user_id.eq.${userId}`);
-  await assertNoError(conversationsError, "Failed to load conversations");
-  const conversationIds = (
-    (conversations as { id: string }[] | null) ?? []
-  ).map((row) => row.id);
-
   const { data: supportMessages, error: supportSelectError } = await supabase
     .from("support_messages")
     .select("id")
@@ -88,15 +77,6 @@ export async function deleteAccountRelatedData(
       BUSINESS_PORTFOLIO_IMAGE_BUCKET,
       prefix,
     );
-    await removeStoragePrefix(supabase, REVIEW_IMAGE_BUCKET, prefix);
-  }
-
-  for (const conversationId of conversationIds) {
-    await removeStoragePrefix(
-      supabase,
-      CONVERSATION_IMAGE_BUCKET,
-      conversationId,
-    );
   }
 
   for (const messageId of supportMessageIds) {
@@ -112,12 +92,6 @@ export async function deleteAccountRelatedData(
     .delete()
     .eq("user_id", userId);
   await assertNoError(supportDeleteError, "Failed to delete support messages");
-
-  const { error: reviewsDeleteError } = await supabase
-    .from("reviews")
-    .delete()
-    .eq("author_user_id", userId);
-  await assertNoError(reviewsDeleteError, "Failed to delete authored reviews");
 
   const { error: businessesDeleteError } = await supabase
     .from("businesses")

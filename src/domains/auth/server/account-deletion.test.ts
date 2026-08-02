@@ -7,7 +7,6 @@ function createSupabaseMock() {
   const operations: string[] = [];
   const selectData: Record<string, unknown[]> = {
     businesses: [{ id: 10 }, { id: 20 }],
-    business_conversations: [{ id: "conversation-1" }],
     support_messages: [{ id: 7 }],
   };
 
@@ -64,19 +63,15 @@ describe("deleteAccountRelatedData", () => {
     expect(operations).toEqual(
       expect.arrayContaining([
         "businesses.select.eq:owner_user_id:user-1",
-        "business_conversations.select.or:client_user_id.eq.user-1,owner_user_id.eq.user-1",
         "support_messages.select.eq:user_id:user-1",
         "support_messages.delete.eq:user_id:user-1",
-        "reviews.delete.eq:author_user_id:user-1",
         "businesses.delete.eq:owner_user_id:user-1",
         "avatars.remove:user-1/file.png",
         "business-portfolio-images.remove:10/file.png",
         "business-portfolio-images.remove:20/file.png",
-        "review-images.remove:10/file.png",
-        "review-images.remove:20/file.png",
-        "conversation-images.remove:conversation-1/file.png",
         "support-contact-uploads.remove:7/file.png",
       ]),
     );
+    expect(operations.join("\n")).not.toMatch(/conversation/);
   });
 });

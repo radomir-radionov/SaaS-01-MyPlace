@@ -1,18 +1,12 @@
 import type {
   BusinessPublic,
   Product,
-  ReviewPublic,
   Service,
 } from "@/domains/business/schemas";
 import { buildCatalogItemDeepLinkHref } from "@/domains/business/lib/catalog-item-deep-link";
 import { parseBusinessPostalAddress } from "@/domains/business/lib/catalog-location";
 import { getSiteUrl } from "@/shared/lib/site-url";
 import { withLocalePrefix } from "@/shared/i18n/auth-paths";
-
-type ReviewStats = Readonly<{
-  averageRating: number | null;
-  totalCount: number;
-}>;
 
 function absoluteUrl(path: string): string {
   const base = getSiteUrl().replace(/\/$/, "");
@@ -25,23 +19,6 @@ function businessPagePath(slug: string, locale: string): string {
 
 function localizedCatalogItemUrl(href: string, locale: string): string {
   return absoluteUrl(withLocalePrefix(locale, href));
-}
-
-function buildAggregateRating(stats: ReviewStats) {
-  if (
-    stats.totalCount <= 0 ||
-    stats.averageRating == null ||
-    !Number.isFinite(stats.averageRating)
-  ) {
-    return undefined;
-  }
-  return {
-    "@type": "AggregateRating",
-    ratingValue: Number(stats.averageRating.toFixed(1)),
-    reviewCount: stats.totalCount,
-    bestRating: 5,
-    worstRating: 1,
-  };
 }
 
 function collectSameAs(business: BusinessPublic): string[] {
@@ -61,12 +38,10 @@ function primaryImage(business: BusinessPublic): string | undefined {
 
 export function buildLocalBusinessJsonLd(
   business: BusinessPublic,
-  stats: ReviewStats,
   locale: string,
 ): Record<string, unknown> {
   const url = absoluteUrl(businessPagePath(business.slug, locale));
   const image = primaryImage(business);
-  const aggregateRating = buildAggregateRating(stats);
   const sameAs = collectSameAs(business);
   const postal = parseBusinessPostalAddress(business.address);
 
@@ -93,7 +68,6 @@ export function buildLocalBusinessJsonLd(
     telephone: business.phone,
     ...(business.category ? { category: business.category } : {}),
     ...(sameAs.length > 0 ? { sameAs } : {}),
-    ...(aggregateRating ? { aggregateRating } : {}),
   };
 }
 
@@ -103,8 +77,8 @@ export function buildCatalogItemListJsonLd(
   products: readonly Product[],
   locale: string,
 ): Record<string, unknown> {
-    const activeServices = services.filter((item) => item.status === "active");
-    const activeProducts = products.filter((item) => item.status === "active");
+  const activeServices = services.filter((item) => item.status === "active");
+  const activeProducts = products.filter((item) => item.status === "active");
   const items = [
     ...activeServices.map((service) => ({
       "@type": "ListItem",
@@ -143,65 +117,18 @@ export function buildCatalogItemListJsonLd(
 
 export function buildBusinessPageJsonLd(
   business: BusinessPublic,
-  stats: ReviewStats,
   services: readonly Service[],
   products: readonly Product[],
   locale: string,
 ): Record<string, unknown>[] {
   const graphs: Record<string, unknown>[] = [
-    buildLocalBusinessJsonLd(business, stats, locale),
+    buildLocalBusinessJsonLd(business, locale),
   ];
-    if (services.some((s) => s.status === "active") || products.some((p) => p.status === "active")) {
+  if (services.some((s) => s.status === "active") || products.some((p) => p.status === "active")) {
     graphs.push(
       buildCatalogItemListJsonLd(business, services, products, locale),
     );
   }
-  return graphs;
-}
-
-export function buildReviewsPageJsonLd(
-  business: BusinessPublic,
-  stats: ReviewStats,
-  reviews: readonly ReviewPublic[],
-  locale: string,
-): Record<string, unknown>[] {
-  const businessUrl = absoluteUrl(businessPagePath(business.slug, locale));
-  const aggregateRating = buildAggregateRating(stats);
-
-  const graphs: Record<string, unknown>[] = [
-    {
-      "@context": "https://schema.org",
-      "@type": "LocalBusiness",
-      name: business.name,
-      url: businessUrl,
-      ...(aggregateRating ? { aggregateRating } : {}),
-    },
-  ];
-
-  for (const review of reviews.slice(0, 10)) {
-    graphs.push({
-      "@context": "https://schema.org",
-      "@type": "Review",
-      itemReviewed: {
-        "@type": "LocalBusiness",
-        name: business.name,
-        url: businessUrl,
-      },
-      reviewRating: {
-        "@type": "Rating",
-        ratingValue: review.rating,
-        bestRating: 5,
-        worstRating: 1,
-      },
-      author: {
-        "@type": "Person",
-        name: review.authorName?.trim() || "Anonymous",
-      },
-      reviewBody: review.comment,
-      datePublished: review.createdAt.toISOString(),
-    });
-  }
-
   return graphs;
 }
 
@@ -217,16 +144,6 @@ export function buildServiceJsonLd(
   });
   const serviceUrl = localizedCatalogItemUrl(serviceHref, locale);
   const image = service.image ?? service.images[0];
-  const aggregateRating =
-    service.reviewCount > 0 && service.averageRating != null
-      ? {
-          "@type": "AggregateRating",
-          ratingValue: Number(service.averageRating.toFixed(1)),
-          reviewCount: service.reviewCount,
-          bestRating: 5,
-          worstRating: 1,
-        }
-      : undefined;
 
   return {
     "@context": "https://schema.org",
@@ -247,7 +164,6 @@ export function buildServiceJsonLd(
       url: serviceUrl,
       availability: "https://schema.org/InStock",
     },
-    ...(aggregateRating ? { aggregateRating } : {}),
   };
 }
 
@@ -263,16 +179,6 @@ export function buildProductJsonLd(
   });
   const productUrl = localizedCatalogItemUrl(productHref, locale);
   const image = product.image ?? product.images[0];
-  const aggregateRating =
-    product.reviewCount > 0 && product.averageRating != null
-      ? {
-          "@type": "AggregateRating",
-          ratingValue: Number(product.averageRating.toFixed(1)),
-          reviewCount: product.reviewCount,
-          bestRating: 5,
-          worstRating: 1,
-        }
-      : undefined;
 
   return {
     "@context": "https://schema.org",
@@ -297,6 +203,5 @@ export function buildProductJsonLd(
         url: businessUrl,
       },
     },
-    ...(aggregateRating ? { aggregateRating } : {}),
   };
 }

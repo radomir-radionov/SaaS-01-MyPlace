@@ -6,14 +6,14 @@ import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
-import { ConsumerSavedEmptyState } from "@/domains/business/components/consumer-saved-empty-state";
-import { SUPPORT_CONTACT_MAX_FILES } from "@/domains/marketing/constants/support-contact-attachments";
 import {
   useSubmitSupportContact,
   validateSupportContactFiles,
 } from "@/domains/marketing/mutations/use-submit-support-contact";
+import { SUPPORT_CONTACT_MAX_FILES } from "@/domains/marketing/constants/support-contact-attachments";
 import { TurnstileWidget } from "@/shared/components/turnstile-widget";
 import { Button } from "@/shared/components/ui/button";
+import { Link } from "@/shared/i18n/navigation";
 import { Label } from "@/shared/components/ui/label";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { Textarea } from "@/shared/components/ui/textarea";
@@ -150,21 +150,24 @@ export function HelpContactForm() {
 
   if (!user) {
     return (
-      <ConsumerSavedEmptyState
-        title={t("contactSignInRequiredTitle")}
-        description={t("contactSignInRequiredDescription")}
-        signInLabel={t("contactSignInCta")}
-        signInHref="/sign-in?next=/help/contact"
-      />
+      <div className="mx-auto max-w-lg space-y-3 py-6 text-center">
+        <h2 className="text-lg font-semibold">{t("contactSignInRequiredTitle")}</h2>
+        <p className="text-sm text-muted-foreground">
+          {t("contactSignInRequiredDescription")}
+        </p>
+        <Button asChild>
+          <Link href="/sign-in?next=/help/contact">{t("contactSignInCta")}</Link>
+        </Button>
+      </div>
     );
   }
 
   if (!accountEmail) {
     return (
-      <ConsumerSavedEmptyState
-        title={t("contactNoEmailTitle")}
-        description={t("contactNoEmail")}
-      />
+      <div className="mx-auto max-w-lg space-y-2 py-6 text-center">
+        <h2 className="text-lg font-semibold">{t("contactNoEmailTitle")}</h2>
+        <p className="text-sm text-muted-foreground">{t("contactNoEmail")}</p>
+      </div>
     );
   }
 

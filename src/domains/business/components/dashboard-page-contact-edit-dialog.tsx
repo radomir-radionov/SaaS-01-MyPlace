@@ -1,17 +1,24 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-
-import { useCurrentUser } from "@/domains/auth/queries/use-current-user";
 
 import {
   dashboardDialogBodyScrollClass,
+  dashboardDialogFooterActionsClass,
   dashboardDialogFooterClass,
+  dashboardDialogFormStackBottomClass,
   dashboardDialogFormStackClass,
   dashboardDialogHeaderClass,
 } from "@/domains/business/components/dashboard-dialog-styles";
 import type { BusinessContactDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
+import {
+  readVisitDialogDraft,
+  writeVisitDialogDraft,
+  writeVisitDialogOpen,
+} from "@/domains/business/lib/visit-dialog-session";
+import type { MapCenter } from "@/domains/business/lib/map-embed";
+import { BusinessAddressLocationPicker } from "@/domains/business/components/business-address-location-picker";
 import { Button } from "@/shared/components/ui/button";
 import {
   Dialog,
@@ -21,7 +28,6 @@ import {
   DialogTitle,
   DialogTitleRow,
 } from "@/shared/components/ui/dialog";
-import { Input } from "@/shared/components/ui/input";
 import { Label } from "@/shared/components/ui/label";
 import { Textarea } from "@/shared/components/ui/textarea";
 import { popupDialogContentClass } from "@/shared/components/ui/popup-layout";
@@ -30,6 +36,7 @@ import { cn } from "@/shared/lib/utils";
 type DashboardPageContactEditDialogProps = Readonly<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  businessId: number;
   draft: BusinessContactDraft;
   onDraftChange: (draft: BusinessContactDraft) => void;
   onSave: (draft: BusinessContactDraft) => Promise<void>;
@@ -39,6 +46,7 @@ type DashboardPageContactEditDialogProps = Readonly<{
 function DashboardPageContactEditForm({
   open,
   onOpenChange,
+  businessId,
   draft,
   onDraftChange,
   onSave,
@@ -46,20 +54,52 @@ function DashboardPageContactEditForm({
 }: DashboardPageContactEditDialogProps) {
   const t = useTranslations("dashboard.pages.workspace");
   const wasOpenRef = useRef(false);
+  const initialDraftRef = useRef(draft);
   const [local, setLocal] = useState(draft);
+  const [pickerEpoch, setPickerEpoch] = useState(0);
 
   useEffect(() => {
     if (open && !wasOpenRef.current) {
-      setLocal(draft);
+      const restored =
+        readVisitDialogDraft(businessId) ?? draft;
+      setLocal(restored);
+      initialDraftRef.current = draft;
+      setPickerEpoch((epoch) => epoch + 1);
     }
     wasOpenRef.current = open;
-  }, [open, draft]);
+  }, [open, draft, businessId]);
+
+  useEffect(() => {
+    if (!open) return;
+    writeVisitDialogDraft(businessId, local);
+  }, [open, businessId, local]);
+
+  const handleMapCenterChange = useCallback((center: MapCenter | null) => {
+    setLocal((s) => {
+      const mapLatitude = center?.lat ?? null;
+      const mapLongitude = center?.lon ?? null;
+      if (s.mapLatitude === mapLatitude && s.mapLongitude === mapLongitude) {
+        return s;
+      }
+      return { ...s, mapLatitude, mapLongitude };
+    });
+  }, []);
+
+  function closeDialog() {
+    writeVisitDialogOpen(businessId, false);
+    onOpenChange(false);
+  }
+
+  function handleCancel() {
+    onDraftChange(initialDraftRef.current);
+    closeDialog();
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     onDraftChange(local);
     await onSave(local);
-    onOpenChange(false);
+    closeDialog();
   }
 
   return (
@@ -73,45 +113,46 @@ function DashboardPageContactEditForm({
         </DialogTitleRow>
       </DialogHeader>
       <div className={dashboardDialogBodyScrollClass}>
-        <div className={dashboardDialogFormStackClass}>
-          <Field
-            label={t("phoneLabel")}
-            value={local.phone}
-            onChange={(v) => setLocal((s) => ({ ...s, phone: v }))}
-          />
-          <Field
-            label={t("emailLabel")}
-            value={local.email}
-            onChange={(v) => setLocal((s) => ({ ...s, email: v }))}
-          />
+        <div
+          className={cn(
+            dashboardDialogFormStackClass,
+            dashboardDialogFormStackBottomClass,
+          )}
+        >
           <div className="grid gap-2">
-            <Label>{t("hoursLabel")}</Label>
+            <Label htmlFor="visit-address">{t("addressLabel")}</Label>
+            <BusinessAddressLocationPicker
+              key={pickerEpoch}
+              id="visit-address"
+              value={local.address}
+              onChange={(address) => setLocal((s) => ({ ...s, address }))}
+              mapLatitude={local.mapLatitude}
+              mapLongitude={local.mapLongitude}
+              onMapCenterChange={handleMapCenterChange}
+              disabled={isSaving}
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="visit-hours">{t("hoursLabel")}</Label>
             <Textarea
+              id="visit-hours"
               value={local.businessHours}
               onChange={(e) =>
                 setLocal((s) => ({ ...s, businessHours: e.target.value }))
               }
               rows={4}
-              placeholder="Mon–Fri 9:00–18:00"
+              placeholder={t("hoursPlaceholder")}
             />
           </div>
-          <Field
-            label={t("instagramLabel")}
-            value={local.instagram}
-            onChange={(v) => setLocal((s) => ({ ...s, instagram: v }))}
-          />
-          <Field
-            label={t("telegramLabel")}
-            value={local.telegram}
-            onChange={(v) => setLocal((s) => ({ ...s, telegram: v }))}
-          />
         </div>
       </div>
-      <DialogFooter className={dashboardDialogFooterClass}>
+      <DialogFooter
+        className={cn(dashboardDialogFooterClass, dashboardDialogFooterActionsClass)}
+      >
         <Button
           type="button"
           variant="outline"
-          onClick={() => onOpenChange(false)}
+          onClick={handleCancel}
         >
           {t("cancel")}
         </Button>
@@ -130,37 +171,43 @@ function DashboardPageContactEditForm({
 export function DashboardPageContactEditDialog({
   open,
   onOpenChange,
+  businessId,
   draft,
   ...formProps
 }: DashboardPageContactEditDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("max-w-lg rounded-xl", popupDialogContentClass)}>
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        writeVisitDialogOpen(businessId, nextOpen);
+        onOpenChange(nextOpen);
+      }}
+    >
+      <DialogContent
+        className={cn("max-w-xl rounded-xl", popupDialogContentClass)}
+        onFocusOutside={(event) => {
+          // Keep open when user verifies address in Yandex Maps (new tab).
+          event.preventDefault();
+        }}
+        onInteractOutside={(event) => {
+          const original = event.detail.originalEvent;
+          const target = original?.target ?? event.target;
+          if (
+            target instanceof Element &&
+            target.closest('a[target="_blank"]')
+          ) {
+            event.preventDefault();
+          }
+        }}
+      >
         <DashboardPageContactEditForm
-          key={`${draft.email}\0${draft.phone}\0${draft.businessHours}`}
           open={open}
           onOpenChange={onOpenChange}
+          businessId={businessId}
           draft={draft}
           {...formProps}
         />
       </DialogContent>
     </Dialog>
-  );
-}
-
-function Field({
-  label,
-  value,
-  onChange,
-}: Readonly<{
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-}>) {
-  return (
-    <div className="grid gap-2">
-      <Label>{label}</Label>
-      <Input value={value} onChange={(e) => onChange(e.target.value)} />
-    </div>
   );
 }

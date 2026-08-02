@@ -1,4 +1,5 @@
 import type { SocialLink } from "@/domains/business/schemas";
+import { MAX_PORTFOLIO_IMAGES } from "@/domains/business/portfolio-image-constants";
 
 export const PORTFOLIO_SOCIAL_LINK_NAME = "portfolio-image";
 
@@ -16,7 +17,7 @@ export function portfolioImagesFromSocialLinks(
     .filter((link) => isPortfolioSocialLink(link.name))
     .map((link) => link.url.trim())
     .filter(Boolean)
-    .slice(0, 6);
+    .slice(0, MAX_PORTFOLIO_IMAGES);
 }
 
 export function mergeSocialLinksWithPortfolio(
@@ -27,7 +28,7 @@ export function mergeSocialLinksWithPortfolio(
   const portfolio = images
     .map((url) => url.trim())
     .filter(Boolean)
-    .slice(0, 6)
+    .slice(0, MAX_PORTFOLIO_IMAGES)
     .map((url, index) => ({
       name: `${PORTFOLIO_SOCIAL_LINK_NAME}:${index}`,
       url,

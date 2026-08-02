@@ -14,6 +14,7 @@ import {
   popupDialogBodyClass,
   popupDialogContentClass,
   popupDialogHeaderClass,
+  popupDialogMessageClass,
 } from "@/shared/components/ui/popup-layout";
 import { cn } from "@/shared/lib/utils";
 
@@ -47,8 +48,10 @@ export function DashboardEducationDialog({
           <DialogTitleRow>
             <DialogTitle>{t("educationDialogTitle")}</DialogTitle>
           </DialogTitleRow>
-          <DialogDescription>{t("educationDialogDescription")}</DialogDescription>
         </DialogHeader>
+        <DialogDescription className={popupDialogMessageClass}>
+          {t("educationDialogDescription")}
+        </DialogDescription>
         <div className={cn(popupDialogBodyClass, "pb-4")}>
           <div className="relative aspect-video w-full overflow-hidden rounded-lg border bg-muted">
             {open ? (

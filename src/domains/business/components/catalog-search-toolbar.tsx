@@ -1,13 +1,12 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ArrowUpDown, Loader2, Search } from "lucide-react";
+import { Loader2, Search } from "lucide-react";
 import {
   CatalogBrowseKindToggle,
   CATALOG_TOOLBAR_BROWSE_KINDS,
   type CatalogToolbarBrowseKind,
 } from "@/domains/business/components/catalog-browse-kind-toggle";
-import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { CatalogClearButton } from "@/domains/business/components/catalog-clear-button";
@@ -16,74 +15,12 @@ import {
   CatalogFiltersMenu,
   type CatalogFilterFieldsProps,
 } from "@/domains/business/components/catalog-filters-menu";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/shared/components/ui/dropdown-menu";
 import { cn } from "@/shared/lib/utils";
 import { shellMobileHeaderInnerClassName } from "@/shared/components/shell-mobile-header";
-
-export type CatalogResultSort = "newest" | "highest" | "lowest";
 
 export { CATALOG_TOOLBAR_BROWSE_KINDS, type CatalogToolbarBrowseKind } from "@/domains/business/components/catalog-browse-kind-toggle";
 
 const DEFAULT_KIND_OPTIONS = CATALOG_TOOLBAR_BROWSE_KINDS;
-
-export type CatalogSortLabels = Readonly<{
-  newest: string;
-  highest: string;
-  lowest: string;
-}>;
-
-type CatalogSortMenuProps = Readonly<{
-  sort: CatalogResultSort;
-  onSortChange: (value: CatalogResultSort) => void;
-  sortAriaLabel: string;
-  sortLabels: CatalogSortLabels;
-}>;
-
-function CatalogSortMenu({
-  sort,
-  onSortChange,
-  sortAriaLabel,
-  sortLabels,
-  triggerClassName,
-}: CatalogSortMenuProps & Readonly<{ triggerClassName?: string }>) {
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          className={cn("h-9 w-9 shrink-0", triggerClassName)}
-          aria-label={sortAriaLabel}
-        >
-          <ArrowUpDown className="size-4" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="min-w-[11rem]">
-        <DropdownMenuRadioGroup
-          value={sort}
-          onValueChange={(value) => onSortChange(value as CatalogResultSort)}
-        >
-          <DropdownMenuRadioItem value="newest">
-            {sortLabels.newest}
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="highest">
-            {sortLabels.highest}
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem value="lowest">
-            {sortLabels.lowest}
-          </DropdownMenuRadioItem>
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
 
 export type CatalogSearchToolbarProps = Readonly<{
   inputId: string;
@@ -93,11 +30,6 @@ export type CatalogSearchToolbarProps = Readonly<{
   searchPlaceholder: string;
   isLoading?: boolean;
   loadingLabel?: string;
-
-  sort: CatalogResultSort;
-  onSortChange: (value: CatalogResultSort) => void;
-  sortAriaLabel: string;
-  sortLabels: CatalogSortLabels;
 
   onClearAll: () => void;
   clearAllLabel: string;
@@ -120,11 +52,11 @@ export type CatalogSearchToolbarProps = Readonly<{
   variant?: "card" | "unified";
   leadingSlot?: ReactNode;
   trailingSlot?: ReactNode;
+  /** Renders inside the search field on the right (e.g. brand mark when header is scrolled away). */
+  searchEndSlot?: ReactNode;
   /** On mobile, show Pages/Services/Products inside the filters menu instead of a second row. */
   embedKindInFilters?: boolean;
-  /** On unified mobile, move sort into the filters menu. */
-  embedSortInFilters?: boolean;
-  /** Show the mobile filters menu without category/location fields (sort/kind only). */
+  /** Show the mobile filters menu without category/location fields (kind/price only). */
   mobileFiltersMenu?: boolean;
   /** Baseline kind for active-filter badge when kind is embedded in the menu. */
   kindFilterDefault?: CatalogToolbarBrowseKind;
@@ -144,10 +76,6 @@ export function CatalogSearchToolbar({
   searchPlaceholder,
   isLoading = false,
   loadingLabel,
-  sort,
-  onSortChange,
-  sortAriaLabel,
-  sortLabels,
   onClearAll,
   clearAllLabel,
   clearShortLabel,
@@ -165,8 +93,8 @@ export function CatalogSearchToolbar({
   variant = "card",
   leadingSlot,
   trailingSlot,
+  searchEndSlot,
   embedKindInFilters = false,
-  embedSortInFilters = false,
   mobileFiltersMenu = false,
   kindFilterDefault = "businesses",
   priceRangeInput,
@@ -183,7 +111,6 @@ export function CatalogSearchToolbar({
         (filterFields.location.length > 0 ? 1 : 0)
       : 0) +
     (embedKindInFilters && kind != null && kind !== kindFilterDefault ? 1 : 0) +
-    (embedSortInFilters && sort !== "newest" ? 1 : 0) +
     (embedPriceInFilters && (priceRangeInput?.trim().length ?? 0) > 0 ? 1 : 0);
 
   const showMobileFiltersMenu =
@@ -247,10 +174,6 @@ export function CatalogSearchToolbar({
             browseKindLabels={embedKindInFilters ? browseKindLabels : undefined}
             browseKindAriaLabel={embedKindInFilters ? browseKindAriaLabel : undefined}
             kindOptions={embedKindInFilters ? kindOptions : undefined}
-            sort={embedSortInFilters ? sort : undefined}
-            onSortChange={embedSortInFilters ? onSortChange : undefined}
-            sortAriaLabel={embedSortInFilters ? sortAriaLabel : undefined}
-            sortLabels={embedSortInFilters ? sortLabels : undefined}
             priceRangeInput={embedPriceInFilters ? priceRangeInput : undefined}
             onPriceRangeInputChange={
               embedPriceInFilters ? onPriceRangeInputChange : undefined
@@ -261,15 +184,7 @@ export function CatalogSearchToolbar({
             }
             {...(filterFields ?? {})}
           />
-        ) : (
-          <CatalogSortMenu
-            sort={sort}
-            onSortChange={onSortChange}
-            sortAriaLabel={sortAriaLabel}
-            sortLabels={sortLabels}
-            triggerClassName="size-8 border-0 bg-transparent shadow-none"
-          />
-        )}
+        ) : null}
 
         {trailingSlot ? <div className="shrink-0">{trailingSlot}</div> : null}
       </div>
@@ -280,41 +195,47 @@ export function CatalogSearchToolbar({
     <div
       className={cn(
         "flex w-full min-w-0 flex-col",
-        isUnified
-          ? "gap-2"
-          : "gap-2.5 rounded-lg border border-border bg-card p-2.5 shadow-xs min-[375px]:p-3 md:p-4",
+        !isUnified &&
+          "rounded-lg border border-border bg-card px-2.5 shadow-xs min-[375px]:px-3 md:px-4",
       )}
     >
-      <div className="flex min-w-0 items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2 py-2 min-[375px]:py-2.5 md:py-3">
         {leadingSlot ? (
           <div className="shrink-0">{leadingSlot}</div>
         ) : null}
-        <label
-          className={cn(
-            "relative min-w-0 flex-1",
-            isUnified && "rounded-lg bg-muted/50",
-          )}
-        >
-          <span className="sr-only">{searchLabel}</span>
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            id={inputId}
-            name="q"
-            type="search"
-            role="searchbox"
-            value={input}
-            onChange={(event) => onInputChange(event.target.value)}
-            placeholder={searchPlaceholder}
+        <div className="relative min-w-0 flex-1">
+          <label
             className={cn(
-              "w-full border-0 bg-transparent pl-9 pr-2 shadow-none focus-visible:ring-0",
-              isUnified ? "h-8" : "h-9",
+              "relative flex min-w-0 rounded-md bg-muted/40",
+              isUnified && "rounded-lg bg-muted/50",
             )}
-            autoComplete="off"
-          />
-        </label>
+          >
+            <span className="sr-only">{searchLabel}</span>
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              id={inputId}
+              name="q"
+              type="search"
+              role="searchbox"
+              value={input}
+              onChange={(event) => onInputChange(event.target.value)}
+              placeholder={searchPlaceholder}
+              className={cn(
+                "h-9 w-full border-0 bg-transparent pl-9 shadow-none focus-visible:ring-0",
+                searchEndSlot ? "pr-11" : "pr-2",
+              )}
+              autoComplete="off"
+            />
+          </label>
+          {searchEndSlot ? (
+            <div className="absolute right-1.5 top-1/2 z-10 -translate-y-1/2">
+              {searchEndSlot}
+            </div>
+          ) : null}
+        </div>
 
         {isLoading ? (
           <span
@@ -345,10 +266,6 @@ export function CatalogSearchToolbar({
                 embedKindInFilters ? browseKindAriaLabel : undefined
               }
               kindOptions={embedKindInFilters ? kindOptions : undefined}
-              sort={embedSortInFilters ? sort : undefined}
-              onSortChange={embedSortInFilters ? onSortChange : undefined}
-              sortAriaLabel={embedSortInFilters ? sortAriaLabel : undefined}
-              sortLabels={embedSortInFilters ? sortLabels : undefined}
               priceRangeInput={embedPriceInFilters ? priceRangeInput : undefined}
               onPriceRangeInputChange={
                 embedPriceInFilters ? onPriceRangeInputChange : undefined
@@ -360,15 +277,6 @@ export function CatalogSearchToolbar({
               {...(filterFields ?? {})}
             />
           </div>
-        ) : null}
-
-        {!embedSortInFilters ? (
-          <CatalogSortMenu
-            sort={sort}
-            onSortChange={onSortChange}
-            sortAriaLabel={sortAriaLabel}
-            sortLabels={sortLabels}
-          />
         ) : null}
 
         {hasActiveSearchOrFilters && !isUnified ? (
@@ -385,7 +293,7 @@ export function CatalogSearchToolbar({
       </div>
 
       {hasRowsBelowSearch ? (
-        <div className="flex min-w-0 flex-col gap-2.5 border-t border-border/60 pt-2.5">
+        <div className="flex min-w-0 flex-col gap-2 border-t border-border/60 py-2 min-[375px]:py-2.5 md:py-3">
           {showMobileKindRow ? (
             <div className="flex min-w-0 flex-col gap-2 lg:hidden">
               <CatalogBrowseKindToggle

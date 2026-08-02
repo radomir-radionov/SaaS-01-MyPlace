@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import { MessageCircle, Search, Star } from "lucide-react";
-import { CatalogHeroGnawEdges } from "@/domains/marketing/components/catalog-hero-gnaw-edges";
 import {
   currentPalette,
   hslToHex,
@@ -61,15 +60,19 @@ function PaletteSwatches({ palette }: Readonly<{ palette: PaletteDefinition }>) 
 function MiniHomeMock({ palette }: Readonly<{ palette: PaletteDefinition }>) {
   return (
     <div className="space-y-4">
-      <div className="relative overflow-hidden rounded-2xl text-center">
-        <CatalogHeroGnawEdges />
-        <div className="relative z-[2] px-10 py-8 sm:px-14">
-          <h3 className="font-heading text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Search sellers, services, and products
-          </h3>
-          <p className="mt-3 text-lg text-white/80">
-            Browse public MyPlace pages. Open any result to see the full seller profile.
-          </p>
+      <div className="rounded-2xl border border-border bg-card px-4 py-4 shadow-sm">
+        <div className="flex items-center gap-2 rounded-xl border border-border bg-background px-3 py-2.5 text-sm text-muted-foreground">
+          <Search className="size-4 shrink-0" aria-hidden />
+          What would you like to find?
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2 text-xs text-muted-foreground">
+          <span className="rounded-lg border border-border px-2.5 py-1">All categories</span>
+          <span className="rounded-lg border border-border px-2.5 py-1">All locations</span>
+          <span className="rounded-full bg-muted px-2.5 py-1 font-medium text-foreground">
+            Pages
+          </span>
+          <span className="rounded-full px-2.5 py-1">Services</span>
+          <span className="rounded-full px-2.5 py-1">Products</span>
         </div>
       </div>
 
@@ -172,33 +175,6 @@ type TypographyStyleExample = Readonly<{
 
 const typographyExamples: TypographyStyleExample[] = [
   {
-    id: "home-catalog-hero",
-    name: "Home catalog hero",
-    description:
-      "Public home hero — logo gradient with smooth scalloped edges on all four sides (clip-path) and white copy.",
-    usage: "home-catalog-search-content.tsx hero block",
-    sourceLabel: "home-catalog-search-content.tsx",
-    classSnippet: `.brand-logo-gradient /* logo mark gradient */
-
-<h1 className="font-heading text-3xl font-bold tracking-tight text-white sm:text-4xl">
-  {t("title")}
-</h1>
-<p className="mt-3 pb-7 text-lg text-white/80">{t("subtitle")}</p>`,
-    preview: (
-      <div className="relative overflow-hidden rounded-xl text-center">
-        <CatalogHeroGnawEdges />
-        <div className="relative z-[2] px-10 py-8 sm:px-14">
-          <h1 className="font-heading text-3xl font-bold tracking-tight text-white sm:text-4xl">
-            Search sellers, services, and products
-          </h1>
-          <p className="mt-3 pb-7 text-lg text-white/80">
-            Browse public MyPlace pages. Open any result to see the full seller profile.
-          </p>
-        </div>
-      </div>
-    ),
-  },
-  {
     id: "shell-page-header",
     name: "Shell page header",
     description:
@@ -212,10 +188,10 @@ const typographyExamples: TypographyStyleExample[] = [
     preview: (
       <div className="rounded-xl border border-border bg-background px-4 py-6">
         <h1 className="font-heading text-2xl font-bold tracking-tight text-foreground">
-          Following
+          Explore
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Businesses you follow appear here for quick access.
+          Browse local businesses and open a public page.
         </p>
       </div>
     ),
@@ -509,7 +485,7 @@ const businessButtonExamples: ButtonStyleExample[] = [
   {
     id: "business-secondary",
     name: "business-btn-secondary",
-    description: "Outlined white on brand surface — follow, share, icon chrome.",
+    description: "Outlined white on brand surface — share, back, icon chrome.",
     usage: 'className="business-btn-secondary"',
     sourceLabel: "globals.css",
     cssSnippet: `.business-btn-secondary {

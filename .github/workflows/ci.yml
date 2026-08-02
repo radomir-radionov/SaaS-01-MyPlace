@@ -44,8 +44,6 @@ jobs:
       SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY || vars.SUPABASE_PUBLISHABLE_KEY }}
       SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-      E2E_CLIENT_EMAIL: ${{ secrets.E2E_CLIENT_EMAIL || vars.E2E_CLIENT_EMAIL }}
-      E2E_CLIENT_PASSWORD: ${{ secrets.E2E_CLIENT_PASSWORD || vars.E2E_CLIENT_PASSWORD }}
       E2E_OWNER_EMAIL: ${{ secrets.E2E_OWNER_EMAIL || vars.E2E_OWNER_EMAIL }}
       E2E_OWNER_PASSWORD: ${{ secrets.E2E_OWNER_PASSWORD || vars.E2E_OWNER_PASSWORD }}
       CI: true
@@ -65,7 +63,7 @@ jobs:
       - name: Prepare E2E environment
         run: node scripts/prepare-e2e.mjs
 
-      - name: Cypress E2E (focused specs)
+      - name: Cypress E2E (live suite)
         uses: cypress-io/github-action@v7
         env:
           SUPABASE_URL: ${{ env.SUPABASE_URL }}
@@ -74,8 +72,6 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ env.SUPABASE_SERVICE_ROLE_KEY }}
           CYPRESS_E2E_SKIP_AUTH: ${{ env.CYPRESS_E2E_SKIP_AUTH }}
           CYPRESS_E2E_FOCUS: "1"
-          E2E_CLIENT_EMAIL: ${{ env.E2E_CLIENT_EMAIL }}
-          E2E_CLIENT_PASSWORD: ${{ env.E2E_CLIENT_PASSWORD }}
           E2E_OWNER_EMAIL: ${{ env.E2E_OWNER_EMAIL }}
           E2E_OWNER_PASSWORD: ${{ env.E2E_OWNER_PASSWORD }}
           TURNSTILE_ENABLED: "false"

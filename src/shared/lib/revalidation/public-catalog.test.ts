@@ -28,7 +28,7 @@ describe("public-catalog revalidation", () => {
     expect(revalidateTagMock).toHaveBeenCalledWith("catalog-pages", "max");
     expect(revalidatePathMock).toHaveBeenCalledTimes(2);
     expect(revalidatePathMock).toHaveBeenCalledWith("/");
-    expect(revalidatePathMock).toHaveBeenCalledWith("/ru");
+    expect(revalidatePathMock).toHaveBeenCalledWith("/en");
   });
 
   test("revalidateBusinessPublicPages busts business paths only by default", () => {
@@ -36,11 +36,9 @@ describe("public-catalog revalidation", () => {
 
     const paths = revalidatePathMock.mock.calls.map(([path]) => path);
     expect(paths).toContain("/business/demo-salon");
-    expect(paths).toContain("/ru/business/demo-salon");
-    expect(paths).toContain("/business/demo-salon/reviews");
-    expect(paths).toContain("/ru/business/demo-salon/reviews");
+    expect(paths).toContain("/en/business/demo-salon");
     expect(paths).not.toContain("/");
-    expect(paths).not.toContain("/ru");
+    expect(paths).not.toContain("/en");
   });
 
   test("revalidateBusinessPublicPages can include home when listings change", () => {
@@ -48,7 +46,7 @@ describe("public-catalog revalidation", () => {
 
     const paths = revalidatePathMock.mock.calls.map(([path]) => path);
     expect(paths).toContain("/");
-    expect(paths).toContain("/ru");
+    expect(paths).toContain("/en");
     expect(paths).toContain("/business/demo-salon");
   });
 
