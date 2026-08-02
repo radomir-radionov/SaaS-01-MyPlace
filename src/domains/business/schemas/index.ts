@@ -22,6 +22,8 @@ export type Business = {
   description: string;
   category: string;
   address: string;
+  mapLatitude: number | null;
+  mapLongitude: number | null;
   phone: string;
   businessHours: string | null;
   logo: string | null;
@@ -63,8 +65,6 @@ export type Service = {
   images: string[];
   status: CatalogItemStatus;
   sortOrder: number;
-  averageRating: number | null;
-  reviewCount: number;
 };
 
 export type Product = {
@@ -80,25 +80,8 @@ export type Product = {
   images: string[];
   status: CatalogItemStatus;
   sortOrder: number;
-  averageRating: number | null;
-  reviewCount: number;
 };
 
-export type Review = {
-  id: number;
-  businessId: number;
-  itemKind: "service" | "product" | null;
-  itemId: number | null;
-  rating: number;
-  comment: string;
-  imageUrls: string[];
-  authorName: string | null;
-  authorUserId: string | null;
-  submitterFingerprint: string;
-  ownerReply: string | null;
-  ownerRepliedAt: Date | null;
-  createdAt: Date;
-};
 
 export const BUSINESS_DESCRIPTION_MAX_LENGTH = 400;
 export const CATALOG_ITEM_DESCRIPTION_MAX_LENGTH = 400;
@@ -111,6 +94,8 @@ export const insertBusinessSchema = z.object({
   description: z.string().trim().max(BUSINESS_DESCRIPTION_MAX_LENGTH),
   category: z.string(),
   address: z.string(),
+  mapLatitude: z.number().min(-90).max(90).optional().nullable(),
+  mapLongitude: z.number().min(-180).max(180).optional().nullable(),
   phone: z.string(),
   businessHours: z.string().optional().nullable(),
   logo: z.string().optional().nullable(),
@@ -177,92 +162,6 @@ export const catalogReorderBodySchema = z.object({
 
 export type CatalogReorderBody = z.infer<typeof catalogReorderBodySchema>;
 
-export const REVIEW_COMMENT_MAX_LENGTH = 360;
-export const REVIEW_COMMENT_MIN_LENGTH = 10;
-export const REVIEW_IMAGE_MAX_COUNT = 4;
-export const REVIEW_IMAGE_MAX_BYTES = 5 * 1024 * 1024;
-export const reviewItemKindValues = ["service", "product"] as const;
-export type ReviewItemKind = (typeof reviewItemKindValues)[number];
-export const reviewItemKindSchema = z.enum(reviewItemKindValues);
-
-const reviewImageUrlsField = z
-  .array(z.string().trim().url().min(1))
-  .max(REVIEW_IMAGE_MAX_COUNT)
-  .transform((urls) =>
-    urls.filter((url, index, list) => list.indexOf(url) === index),
-  );
-
-/** Client/API payload for creating a review (fingerprint is set server-side). */
-export const createReviewBodySchema = z.object({
-  rating: z.number().int().min(1).max(5),
-  comment: z
-    .string()
-    .trim()
-    .min(REVIEW_COMMENT_MIN_LENGTH)
-    .max(REVIEW_COMMENT_MAX_LENGTH),
-  imageUrls: reviewImageUrlsField.optional().default([]),
-  itemKind: reviewItemKindSchema.optional().nullable(),
-  itemId: z.number().int().positive().optional().nullable(),
-  authorName: z
-    .union([z.string().max(120), z.null()])
-    .optional()
-    .transform((v) => {
-      if (v == null || v === undefined) return null;
-      const t = v.trim();
-      return t.length ? t : null;
-    }),
-}).superRefine((value, ctx) => {
-  const hasKind = value.itemKind != null;
-  const hasId = value.itemId != null;
-  if (hasKind !== hasId) {
-    if (!hasKind) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["itemKind"],
-        message: "itemKind is required when itemId is provided",
-      });
-    }
-    if (!hasId) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ["itemId"],
-        message: "itemId is required when itemKind is provided",
-      });
-    }
-  }
-});
-
-export type CreateReviewBody = z.infer<typeof createReviewBodySchema>;
-
-export const updateReviewBodySchema = z.object({
-  rating: z.number().int().min(1).max(5),
-  comment: z
-    .string()
-    .trim()
-    .min(REVIEW_COMMENT_MIN_LENGTH)
-    .max(REVIEW_COMMENT_MAX_LENGTH),
-  imageUrls: reviewImageUrlsField.optional().default([]),
-});
-
-export type UpdateReviewBody = z.infer<typeof updateReviewBodySchema>;
-
-export const REVIEW_OWNER_REPLY_MAX_LENGTH = 1000;
-export const REVIEW_OWNER_REPLY_MIN_LENGTH = 1;
-
-export const replyToReviewBodySchema = z.object({
-  reply: z
-    .string()
-    .trim()
-    .min(REVIEW_OWNER_REPLY_MIN_LENGTH)
-    .max(REVIEW_OWNER_REPLY_MAX_LENGTH),
-});
-
-export type ReplyToReviewBody = z.infer<typeof replyToReviewBodySchema>;
-
-export type ReviewPublic = Omit<Review, "submitterFingerprint">;
-
-export const reviewSortValues = ["newest", "highest", "lowest"] as const;
-export type ReviewSort = (typeof reviewSortValues)[number];
 
 export * from "./owned-business";
 export * from "./catalog-search";

@@ -1,3 +1,4 @@
+import { belarusPhoneToTelHref } from "@/domains/business/lib/belarus-phone-format";
 import type { BusinessPublic } from "@/domains/business/schemas";
 import { isOwnerPlaceholderBusinessEmail } from "@/domains/business/lib/business-contact-email";
 import { isPortfolioSocialLink } from "@/domains/business/lib/portfolio-gallery";
@@ -14,6 +15,7 @@ export type BusinessContactLinkLabels = {
   instagram: string;
   telegram: string;
   email: string;
+  phone: string;
 };
 
 function isMapsOnlyUrl(url: string): boolean {
@@ -82,11 +84,12 @@ export function buildBusinessContactLinks(
     if (isMapsOnlyUrl(link.url)) continue;
     const brand = detectSocialBrand(link.url, link.name);
     if (brand === "google" && isMapsOnlyUrl(link.url)) continue;
+    const kind = linkKind(link.url, brand);
     links.push({
       href: link.url,
-      label: link.name,
+      label: kind === "phone" ? labels.phone : link.name,
       brand,
-      kind: linkKind(link.url, brand),
+      kind,
     });
   }
 
@@ -101,9 +104,10 @@ export function buildBusinessContactLinks(
   }
 
   if (business.phone) {
+    const tel = belarusPhoneToTelHref(business.phone);
     links.push({
-      href: `tel:${business.phone}`,
-      label: business.phone,
+      href: `tel:${tel}`,
+      label: labels.phone,
       brand: null,
       kind: "phone",
     });

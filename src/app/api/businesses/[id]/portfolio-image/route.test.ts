@@ -76,6 +76,15 @@ describe("POST /api/businesses/:id/portfolio-image", () => {
     });
   });
 
+  test("returns 401 when unauthorized", async () => {
+    accessMocks.requireBusinessAccess.mockResolvedValue({
+      ok: false,
+      response: Response.json({ error: "Unauthorized" }, { status: 401 }),
+    });
+    const response = await POST(imageRequest(), ctx);
+    expect(response.status).toBe(401);
+  });
+
   test("returns 403 when forbidden", async () => {
     accessMocks.requireBusinessAccess.mockResolvedValue({
       ok: false,

@@ -14,10 +14,10 @@ import { useBusinessCategoryLabel } from "@/domains/business/hooks/use-business-
 import { cn } from "@/shared/lib/utils";
 
 export const DASHBOARD_PAGES_GRID_CLASS =
-  "grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-3 sm:gap-4";
+  "grid grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))] gap-3 sm:gap-5";
 
 const pageCardShellClass = cn(
-  "group relative flex h-full min-h-[9.5rem] min-w-0 flex-col overflow-hidden sm:min-h-[11rem]",
+  "group relative flex h-full min-h-[10.5rem] min-w-0 flex-col overflow-hidden sm:min-h-[12.5rem]",
   "rounded-2xl border border-border/50 bg-card shadow-none",
   "shadow-[0_1px_2px_hsl(0_0%_0%/0.04)]",
   "transition-[transform,box-shadow,border-color] duration-300 ease-out",
@@ -89,7 +89,7 @@ export function DashboardPageGridCard({
         isExample && "ring-1 ring-border hover:ring-ring/40",
       )}
     >
-      <div className="flex flex-1 flex-col gap-3 p-4">
+      <div className="flex flex-1 flex-col gap-4 p-5">
         <div className="flex items-start gap-3">
           <PageAvatar name={name} imageUrl={imageUrl} />
           <div className="min-w-0 flex-1 space-y-1">
@@ -146,7 +146,7 @@ export function DashboardPageCreateCard({
     <button
       type="button"
       className={cn(
-        "group h-full min-h-[11rem] w-full min-w-0 text-left",
+        "group h-full min-h-[12.5rem] w-full min-w-0 text-left",
         disabled && "cursor-not-allowed opacity-60",
       )}
       aria-label={ariaLabel}
@@ -156,7 +156,7 @@ export function DashboardPageCreateCard({
     >
       <Card
         className={cn(
-          "flex h-full min-h-[11rem] flex-col items-center justify-center gap-2 rounded-2xl p-4",
+          "flex h-full min-h-[12.5rem] flex-col items-center justify-center gap-2.5 rounded-2xl p-5",
           "border border-dashed border-border/60 bg-muted/30 shadow-none",
           "transition-[transform,box-shadow,border-color,background-color] duration-300 ease-out",
           !disabled &&
@@ -228,15 +228,15 @@ function PageAvatar({
 }: Readonly<{ name: string; imageUrl?: string | null }>) {
   if (imageUrl) {
     return (
-      <div className="relative size-11 shrink-0 overflow-hidden rounded-full ring-2 ring-background shadow-sm">
+      <div className="relative size-14 shrink-0 overflow-hidden rounded-full ring-2 ring-background shadow-sm">
         <BusinessLogoAvatar
           src={imageUrl}
           name={name}
           alt=""
           fill={false}
-          width={44}
-          height={44}
-          className="size-11 rounded-full object-cover"
+          width={56}
+          height={56}
+          className="size-14 rounded-full object-cover"
         />
       </div>
     );
@@ -245,14 +245,14 @@ function PageAvatar({
     <span
       aria-hidden
       className={cn(
-        "flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-full",
+        "flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full",
         "ring-2 ring-background",
       )}
     >
       <CatalogMediaPlaceholder
         variant="business"
         className="bg-muted"
-        iconClassName="size-5 opacity-55"
+        iconClassName="size-7 opacity-55"
       />
     </span>
   );

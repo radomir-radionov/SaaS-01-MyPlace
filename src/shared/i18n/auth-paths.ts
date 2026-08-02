@@ -13,8 +13,8 @@ export type ParsedLocalePath = {
 
 /**
  * Resolves locale + app path from the request pathname.
- * With `localePrefix: "as-needed"`, default locale routes have no prefix (`/`, `/about`, …);
- * Russian keeps `/ru/...`. Explicit `/en/...` is still parsed as English.
+ * With `localePrefix: "as-needed"`, default locale (ru) routes have no prefix (`/`, `/about`, …);
+ * English keeps `/en/...`. Explicit `/ru/...` is still parsed as Russian.
  */
 export function parseLocalePathname(pathname: string): ParsedLocalePath {
   const segments = pathname.split("/").filter(Boolean);
@@ -59,11 +59,7 @@ export function withLocalePrefix(
 /** Browse-shell routes that require a Supabase session (proxy + layout). */
 export const SHELL_SESSION_REQUIRED_EXACT_PATHS = [
   "/profile",
-  "/cart",
-  "/favorites",
-  "/following",
   "/your-page",
-  "/overview",
   "/support-inbox",
 ] as const;
 

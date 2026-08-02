@@ -5,34 +5,33 @@ describe("Guest marketing shell", () => {
 
   it("loads about, pricing, help, and settings", () => {
     cy.visit("/about");
-    cy.contains("h2", "What is MyPlace?", { timeout: 10000 }).should(
-      "be.visible",
-    );
+    cy.contains(/What is MyPlace\?|Что вы получаете/, {
+      timeout: 10000,
+    }).should("be.visible");
 
     cy.visit("/pricing");
-    cy.contains("h1", "Plans for business owners", { timeout: 10000 }).should(
-      "be.visible",
-    );
+    cy.contains("h1", /Plans for business owners|Тарифы для владельцев бизнеса/, {
+      timeout: 10000,
+    }).should("be.visible");
 
     cy.visit("/help/faq");
-    cy.contains("h1", "Frequently asked questions", { timeout: 10000 }).should(
-      "be.visible",
-    );
+    cy.contains("h1", /Frequently asked questions|Частые вопросы/, {
+      timeout: 10000,
+    }).should("be.visible");
 
     cy.visit("/settings");
-    cy.get("h1").contains("Settings", { timeout: 10000 }).should("be.visible");
+    cy.get("h1")
+      .contains(/Settings|Настройки/, { timeout: 10000 })
+      .should("be.visible");
   });
 
   it("shows sign-in gate on contact page for guests", () => {
     cy.visit("/help/contact");
-    cy.contains("Sign in to contact us", { timeout: 10000 }).should(
-      "be.visible",
-    );
-    cy.contains("Sign in to contact us")
-      .parents(".border-dashed")
-      .find("a")
-      .contains("Sign in")
+    cy.contains(/Sign in to contact us|Войдите, чтобы написать нам/, {
+      timeout: 10000,
+    }).should("be.visible");
+    cy.contains("a", /Sign in|Войти/)
       .should("have.attr", "href")
-      .and("match", /sign-in\?next=.*help.*contact/);
+      .and("eq", "/sign-in");
   });
 });

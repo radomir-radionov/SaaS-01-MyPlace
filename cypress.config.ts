@@ -59,7 +59,7 @@ export default defineConfig({
     defaultCommandTimeout: isCi ? 20_000 : 15_000,
     requestTimeout: isCi ? 15_000 : 10_000,
     responseTimeout: isCi ? 30_000 : 15_000,
-    pageLoadTimeout: isCi ? 60_000 : 30_000,
+    pageLoadTimeout: 60_000,
     baseUrl:
       process.env.CYPRESS_BASE_URL?.trim() ||
       `http://localhost:${process.env.PORT?.trim() || "3000"}`,
@@ -69,18 +69,12 @@ export default defineConfig({
         : "cypress/e2e/**/*.cy.{ts,tsx}",
     supportFile: "cypress/support/e2e.ts",
     env: {
-      E2E_CLIENT_EMAIL: trimEnv(process.env.E2E_CLIENT_EMAIL),
-      E2E_CLIENT_PASSWORD: trimEnv(process.env.E2E_CLIENT_PASSWORD),
       E2E_OWNER_EMAIL: trimEnv(process.env.E2E_OWNER_EMAIL),
       E2E_OWNER_PASSWORD: trimEnv(process.env.E2E_OWNER_PASSWORD),
     },
     setupNodeEvents(_on, config) {
       config.expose = {
         ...config.expose,
-        HAS_E2E_CLIENT: Boolean(
-          trimEnv(process.env.E2E_CLIENT_EMAIL) &&
-            trimEnv(process.env.E2E_CLIENT_PASSWORD),
-        ),
         HAS_E2E_OWNER: Boolean(
           trimEnv(process.env.E2E_OWNER_EMAIL) &&
             trimEnv(process.env.E2E_OWNER_PASSWORD),

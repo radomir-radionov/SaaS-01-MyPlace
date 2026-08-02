@@ -53,11 +53,11 @@ export async function enforceContentReportRateLimits(
   ]);
 }
 
-/** Shared per-user image upload cap (avatar, portfolio, review, chat). */
+/** Shared per-user image upload cap (avatar, portfolio). */
 export async function enforceImageUploadRateLimits(
   request: Request,
   userId: string,
-  surface: "avatar" | "portfolio" | "review" | "chat",
+  surface: "avatar" | "portfolio",
 ): Promise<Response | null> {
   const ip = getClientIp(request);
   return enforceOrSkip([

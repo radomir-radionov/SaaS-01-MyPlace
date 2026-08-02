@@ -23,6 +23,7 @@ import {
   BUSINESS_CATALOGUE_GRID_CLASS,
 } from "@/domains/business/components/business-catalogue-grid";
 import { BusinessCatalogueItemCard } from "@/domains/business/components/business-catalogue-item-card";
+import { CatalogueAddItemTile } from "@/domains/business/components/catalogue-add-item-tile";
 import type { CatalogueItem } from "@/domains/business/components/business-catalogue-utils";
 import { dashboardDialogSortableDropTargetClass } from "@/domains/business/components/dashboard-dialog-styles";
 import {
@@ -50,6 +51,10 @@ type BusinessCatalogueSortableGridProps = Readonly<{
   deleteLabel?: string;
   isEntryEditing?: (entry: CatalogueItem) => boolean;
   formatCategory?: (category: string) => string;
+  addLabel?: string;
+  onAdd?: () => void;
+  addDisabled?: boolean;
+  addDisabledHint?: string;
 }>;
 
 export function BusinessCatalogueSortableGrid({
@@ -63,6 +68,10 @@ export function BusinessCatalogueSortableGrid({
   deleteLabel,
   isEntryEditing,
   formatCategory,
+  addLabel,
+  onAdd,
+  addDisabled = false,
+  addDisabledHint,
 }: BusinessCatalogueSortableGridProps) {
   const t = useTranslations("business");
   const [activeEntry, setActiveEntry] = useState<CatalogueItem | null>(null);
@@ -141,6 +150,14 @@ export function BusinessCatalogueSortableGrid({
               formatCategory={formatCategory}
             />
           ))}
+          {addLabel ? (
+            <CatalogueAddItemTile
+              label={addLabel}
+              onClick={onAdd ?? (() => undefined)}
+              disabled={addDisabled || onAdd == null}
+              disabledHint={addDisabledHint}
+            />
+          ) : null}
         </div>
       </SortableContext>
 

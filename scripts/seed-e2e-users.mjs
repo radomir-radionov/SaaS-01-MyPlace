@@ -21,12 +21,6 @@ function trimEnv(value) {
 
 const E2E_USERS = [
   {
-    role: "client",
-    email: trimEnv(process.env.E2E_CLIENT_EMAIL),
-    password: trimEnv(process.env.E2E_CLIENT_PASSWORD),
-    accountKind: "client",
-  },
-  {
     role: "owner",
     email: trimEnv(process.env.E2E_OWNER_EMAIL),
     password: trimEnv(process.env.E2E_OWNER_PASSWORD),

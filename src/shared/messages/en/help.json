@@ -45,15 +45,15 @@
     },
     "pricing": {
       "question": "What plans are available?",
-      "answer": "We offer Free, Pro, and Pro+ tiers. Open Pricing from the account menu to compare features and upgrade."
+      "answer": "MyPlace is free. Open Support / monetization for voluntary donations and custom page options."
     },
     "contactBusiness": {
       "question": "How do customers contact my business?",
-      "answer": "Your public page shows contact options you configure (email, phone, social links). Clients can also save items and follow your page."
+      "answer": "Your public page shows contact options you configure (Telegram, WhatsApp, phone, email, and other links)."
     },
     "reportContent": {
       "question": "How do I report inappropriate content?",
-      "answer": "Signed-in users can tap Report on a chat message or on a business page. You can also contact support from Help → Contact us if you need another way to reach us."
+      "answer": "Signed-in users can tap Report on a business page. You can also contact support from Help → Contact us."
     },
     "deleteAccount": {
       "question": "How do I delete my account and data?",
@@ -61,7 +61,7 @@
     },
     "account": {
       "question": "How do I change my email or password?",
-      "answer": "Go to Settings in the dashboard. Profile holds your display name and subscription; Settings covers sign-in and security."
+      "answer": "Go to Settings for language and account security. Profile holds your display name and avatar."
     }
   }
 }

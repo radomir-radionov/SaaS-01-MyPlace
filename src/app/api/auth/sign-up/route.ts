@@ -10,7 +10,6 @@ import {
 } from "@/domains/auth/server/privacy-consent";
 import { ACCOUNT_KIND_USER_METADATA_KEY } from "@/domains/auth/profile-metadata-keys";
 import { upsertUserProfile } from "@/domains/auth/server/user-profile";
-import { resetUserConsumerSavedState } from "@/domains/business/server/consumer-saved";
 import { enforceSignUpAbuseGuards } from "@/shared/lib/abuse/auth-abuse-guards";
 import { withLocalePrefix } from "@/shared/i18n/auth-paths";
 import { createClient } from "@/shared/lib/supabase/auth/server";
@@ -62,7 +61,7 @@ export async function POST(request: Request) {
 
   const userMetadata: Record<string, string> = {
     [USER_METADATA_DISPLAY_NAME]: name,
-    [ACCOUNT_KIND_USER_METADATA_KEY]: parsed.data.accountKind,
+    [ACCOUNT_KIND_USER_METADATA_KEY]: "owner",
   };
 
   const { data, error } = await supabase.auth.signUp({
@@ -83,14 +82,13 @@ export async function POST(request: Request) {
 
   let user: PublicUser | null = null;
   if (data.user) {
-    const role = accountKindToUserRole(parsed.data.accountKind);
+    const role = accountKindToUserRole("owner");
     try {
       const profile = await upsertUserProfile(data.user.id, role);
       await recordPrivacyConsent(data.user.id, {
         version: PRIVACY_POLICY_VERSION,
         consentedAt: new Date().toISOString(),
       });
-      await resetUserConsumerSavedState(data.user.id);
       if (data.session) {
         user = toPublicUser(data.user, profile);
       }

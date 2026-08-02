@@ -58,7 +58,7 @@ describe("POST /api/auth/sign-in-google", () => {
     expect(mocks.signInWithOAuth).toHaveBeenCalledWith(
       expect.objectContaining({
         options: expect.objectContaining({
-          redirectTo: "https://myplace.test/auth/callback?next=%2Fprofile",
+          redirectTo: "https://myplace.test/en/auth/callback?next=%2Fen%2Fprofile",
         }),
       }),
     );
@@ -92,6 +92,13 @@ describe("POST /api/auth/sign-in-google", () => {
     expect(response.status).toBe(400);
   });
 
+  test("returns 500 when OAuth start throws", async () => {
+    const { POST } = await loadRoute();
+    mocks.signInWithOAuth.mockRejectedValue(new Error("network down"));
+    const response = await POST(jsonRequest({ locale: "en" }));
+    expect(response.status).toBe(500);
+  });
+
   test("omits unsafe next destinations from the OAuth callback URL", async () => {
     const { POST } = await loadRoute();
 
@@ -103,7 +110,7 @@ describe("POST /api/auth/sign-in-google", () => {
     expect(mocks.signInWithOAuth).toHaveBeenCalledWith(
       expect.objectContaining({
         options: expect.objectContaining({
-          redirectTo: "https://myplace.test/ru/auth/callback",
+          redirectTo: "https://myplace.test/auth/callback",
         }),
       }),
     );
@@ -122,7 +129,7 @@ describe("POST /api/auth/sign-in-google", () => {
     expect(mocks.signInWithOAuth).toHaveBeenCalledWith(
       expect.objectContaining({
         options: expect.objectContaining({
-          redirectTo: "https://myplace.test/auth/callback",
+          redirectTo: "https://myplace.test/en/auth/callback",
         }),
       }),
     );

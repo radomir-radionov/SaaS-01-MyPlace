@@ -12,10 +12,6 @@ import {
   USER_NOT_FOUND_ERROR,
 } from "@/domains/marketing/schemas/report";
 import {
-  assertConversationParticipant,
-  isConversationParticipant,
-} from "@/domains/chat/server";
-import {
   getBusinessById,
   getBusinessBySlug,
   getProductById,
@@ -23,7 +19,6 @@ import {
   setProductStatus,
   setServiceStatus,
 } from "@/domains/business/server";
-import { updateProfileStatus } from "@/domains/auth/server/user-profile";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
 import { revalidateBusinessCatalogItemPage } from "@/shared/lib/revalidation/public-catalog";
 import { revalidateBusinessPublicPagesById } from "@/domains/business/server/revalidate-public";
@@ -38,67 +33,11 @@ type ContentReportRow = {
   target_id: string;
 };
 
-function peerUserIdFromConversation(
-  clientUserId: string,
-  ownerUserId: string,
-  viewerUserId: string,
-): string | null {
-  if (viewerUserId === ownerUserId) return clientUserId;
-  if (viewerUserId === clientUserId) return ownerUserId;
-  return null;
-}
-
 export async function resolveContentReportContext(
   body: ContentReportBody,
   userId: string,
   origin: string,
 ): Promise<ContentReportContext> {
-  if (body.targetType === "message") {
-    await assertConversationParticipant(body.conversationId, userId);
-    const sb = getSupabaseAdmin();
-    if (!sb) {
-      throw new Error("support_messages table is not available");
-    }
-
-    const { data, error } = await sb
-      .from("conversation_messages")
-      .select("id, conversation_id, body, image_url, sender_user_id")
-      .eq("id", body.messageId)
-      .eq("conversation_id", body.conversationId)
-      .maybeSingle();
-
-    if (error) throw new Error(error.message);
-    if (!data) throw new Error("Message not found");
-
-    const senderUserId =
-      typeof data.sender_user_id === "string" ? data.sender_user_id : null;
-    if (senderUserId && senderUserId === userId) {
-      throw new Error(CANNOT_REPORT_SELF_ERROR);
-    }
-
-    const preview =
-      typeof data.body === "string" && data.body.trim().length > 0
-        ? data.body.trim().slice(0, 200)
-        : data.image_url
-          ? "[image message]"
-          : "[empty message]";
-
-    return {
-      targetType: "message",
-      reason: body.reason,
-      targetId: String(body.messageId),
-      targetLabel: preview,
-      conversationId: body.conversationId,
-      messageId: body.messageId,
-      ...(senderUserId ? { linkedUserId: senderUserId } : {}),
-      url: new URL(
-        `/messages?conversation=${body.conversationId}`,
-        origin,
-      ).toString(),
-      ...(body.details ? { details: body.details } : {}),
-    };
-  }
-
   if (body.targetType === "business_profile") {
     const business = await getBusinessBySlug(body.businessSlug);
     if (!business) {
@@ -158,40 +97,7 @@ export async function resolveContentReportContext(
     };
   }
 
-  // user
-  if (body.userId === userId) {
-    throw new Error(CANNOT_REPORT_SELF_ERROR);
-  }
-
-  const conversation = await assertConversationParticipant(
-    body.conversationId,
-    userId,
-  );
-  if (!isConversationParticipant(conversation, body.userId)) {
-    throw new Error("Forbidden");
-  }
-  const peerId = peerUserIdFromConversation(
-    conversation.client_user_id,
-    conversation.owner_user_id,
-    userId,
-  );
-  if (peerId !== body.userId) {
-    throw new Error("Forbidden");
-  }
-
-  return {
-    targetType: "user",
-    reason: body.reason,
-    targetId: body.userId,
-    targetLabel: body.userId,
-    conversationId: body.conversationId,
-    reportedUserId: body.userId,
-    url: new URL(
-      `/messages?conversation=${body.conversationId}`,
-      origin,
-    ).toString(),
-    ...(body.details ? { details: body.details } : {}),
-  };
+  throw new Error("Invalid report target");
 }
 
 export function formatContentReportMessage(
@@ -208,12 +114,6 @@ export function formatContentReportMessage(
     `Reporter: ${reporterEmail}`,
   ];
 
-  if (context.conversationId) {
-    lines.push(`Conversation ID: ${context.conversationId}`);
-  }
-  if (context.messageId != null) {
-    lines.push(`Message ID: ${context.messageId}`);
-  }
   if (context.businessSlug) {
     lines.push(`Business slug: ${context.businessSlug}`);
   }
@@ -222,9 +122,6 @@ export function formatContentReportMessage(
   }
   if (context.reportedUserId) {
     lines.push(`Reported user ID: ${context.reportedUserId}`);
-  }
-  if (context.linkedUserId) {
-    lines.push(`Linked user ID (message author): ${context.linkedUserId}`);
   }
   if (context.details) {
     lines.push("", "Reporter details:", context.details);
@@ -345,25 +242,10 @@ export async function applyContentReportThresholdActions(
     }
     return;
   }
-
-  const userTargetId =
-    context.targetType === "user"
-      ? context.targetId
-      : context.linkedUserId ?? null;
-  if (!userTargetId) return;
-
-  const count = await countDistinctReporters({
-    targetType: "user",
-    targetId: userTargetId,
-  });
-  if (count < CONTENT_REPORT_AUTO_ACTION_THRESHOLD) return;
-
-  await updateProfileStatus(userTargetId, "banned");
 }
 
 /**
  * Persist countable report row(s) and apply auto-actions when threshold is met.
- * Message reports also count toward the message author (user target).
  */
 export async function recordContentReportAndMaybeAct(input: {
   readonly reporterUserId: string;
@@ -376,25 +258,6 @@ export async function recordContentReportAndMaybeAct(input: {
     reason: input.context.reason,
     details: input.context.details,
   });
-
-  if (
-    input.context.targetType === "message" &&
-    input.context.linkedUserId
-  ) {
-    try {
-      await insertContentReport({
-        reporterUserId: input.reporterUserId,
-        targetType: "user",
-        targetId: input.context.linkedUserId,
-        reason: input.context.reason,
-        details: input.context.details,
-      });
-    } catch (error) {
-      if (!(error instanceof Error) || error.message !== ALREADY_REPORTED_ERROR) {
-        throw error;
-      }
-    }
-  }
 
   await applyContentReportThresholdActions(input.context);
 }

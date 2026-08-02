@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { NOT_CONVERSATION_PARTICIPANT_ERROR } from "@/domains/chat/schemas";
 import { nextJsonRequest } from "@/test/route-handler-helpers";
 
 const mocks = vi.hoisted(() => ({
@@ -163,22 +162,6 @@ describe("POST /api/marketing/report", () => {
     expect(response.status).toBe(401);
   });
 
-  test("returns 403 when user is not a conversation participant", async () => {
-    const { POST } = await loadRoute();
-    mocks.resolveContentReportContext.mockRejectedValue(
-      new Error(NOT_CONVERSATION_PARTICIPANT_ERROR),
-    );
-    const response = await POST(
-      nextJsonRequest("/api/marketing/report", "POST", {
-        targetType: "message",
-        conversationId: "00000000-0000-4000-8000-000000000001",
-        messageId: 1,
-        reason: "spam",
-      }),
-    );
-    expect(response.status).toBe(403);
-  });
-
   test("returns 401 when session has no email", async () => {
     const { POST } = await loadRoute();
     mocks.getSessionUser.mockResolvedValue({ id: "user-1", email: "  " });
@@ -219,8 +202,6 @@ describe("POST /api/marketing/report", () => {
     const { POST } = await loadRoute();
     for (const [message, status] of [
       ["Business not found", 404],
-      ["Message not found", 404],
-      ["Conversation not found", 404],
       ["Product not found", 404],
       ["Service not found", 404],
       ["Cannot report yourself", 403],

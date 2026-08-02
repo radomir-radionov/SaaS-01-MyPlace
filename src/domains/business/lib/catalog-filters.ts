@@ -1,12 +1,14 @@
+import { canonicalizeBusinessCategory } from "@/domains/business/lib/canonicalize-business-category";
+
 /** Category filter match (same rules as server catalog browse). */
 export function categoryMatchesFilter(
   businessCategory: string,
   filterCategory: string[] | undefined,
 ): boolean {
   if (!filterCategory?.length) return true;
-  const business = businessCategory.trim().toLowerCase();
+  const business = canonicalizeBusinessCategory(businessCategory).toLowerCase();
   return filterCategory.some((raw) => {
-    const needle = raw.trim().toLowerCase();
+    const needle = canonicalizeBusinessCategory(raw).trim().toLowerCase();
     if (!needle) return false;
     return business === needle;
   });
@@ -39,7 +41,6 @@ export function withParamArray(
 type HomeCatalogUrlState = Readonly<{
   input: string;
   kind: string;
-  sort: string;
   category: readonly string[];
   location: readonly string[];
 }>;
@@ -48,7 +49,6 @@ type HomeCatalogUrlState = Readonly<{
 export function buildHomeCatalogSearchQuery({
   input,
   kind,
-  sort,
   category,
   location,
 }: HomeCatalogUrlState): string {
@@ -58,9 +58,6 @@ export function buildHomeCatalogSearchQuery({
   }
   if (kind !== "businesses") {
     nextParams.set("kind", kind);
-  }
-  if (sort !== "newest") {
-    nextParams.set("sort", sort);
   }
   withParamArray(nextParams, "category", category);
   withParamArray(nextParams, "location", location);

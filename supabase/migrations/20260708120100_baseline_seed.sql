@@ -15,7 +15,7 @@ VALUES
         'Neighborhood cafe for local listings and reviews.',
         'Food',
         '123 Main St',
-        '+1 555-0100',
+        '+37529143564',
         'Mon–Fri 7:00–18:00'
     ),
     (
@@ -26,7 +26,7 @@ VALUES
         'Hair and beauty for dashboard and catalog checks.',
         'Beauty',
         '456 Oak Ave',
-        '+1 555-0200',
+        '+37529143565',
         'Tue–Sat 9:00–20:00'
     )
 ON CONFLICT (slug) DO NOTHING;

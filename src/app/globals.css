@@ -223,8 +223,20 @@
     @apply relative rounded-xl transition-all duration-200 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 focus-visible:ring-offset-card;
   }
 
+  .dashboard-nav-segment {
+    @apply flex items-center gap-0.5 rounded-full border border-border/60 bg-muted/50 p-1;
+  }
+
+  .dashboard-nav-horizontal {
+    @apply rounded-full;
+  }
+
   .dashboard-nav-active {
     @apply bg-accent font-semibold !text-foreground hover:!bg-accent hover:!text-foreground;
+  }
+
+  .dashboard-nav-horizontal.dashboard-nav-active {
+    @apply bg-card font-semibold !text-foreground shadow-sm hover:!bg-card hover:!text-foreground;
   }
 
   .dashboard-nav-active svg,
@@ -238,6 +250,22 @@
 
   .dashboard-nav-idle {
     @apply font-normal text-foreground hover:!bg-muted hover:!text-foreground;
+  }
+
+  .dashboard-nav-horizontal.dashboard-nav-idle {
+    @apply bg-transparent font-normal !text-muted-foreground shadow-none hover:!bg-background/60 hover:!text-foreground;
+  }
+
+  .dashboard-nav-horizontal.dashboard-nav-idle svg,
+  .dashboard-nav-horizontal.dashboard-nav-idle > span:first-of-type {
+    @apply !text-muted-foreground transition-colors duration-200 ease-out;
+  }
+
+  .dashboard-nav-horizontal.dashboard-nav-idle:hover svg,
+  .dashboard-nav-horizontal.dashboard-nav-idle:hover > span:first-of-type,
+  .dashboard-nav-horizontal.dashboard-nav-active svg,
+  .dashboard-nav-horizontal.dashboard-nav-active > span:first-of-type {
+    @apply !text-foreground;
   }
 
   .dashboard-nav-idle svg {
@@ -375,48 +403,9 @@
     box-shadow: var(--shadow-logo-hover);
   }
 
-  /** Catalogue card footers — pill REQUEST / View page (img ref: magenta + glow). */
+  /** Catalogue card footers — View page pill. */
   .catalog-card-cta {
     @apply h-9 w-full !rounded-full text-xs font-bold uppercase tracking-widest;
-  }
-
-  /** Inactive request state — white fill + linear-gradient border. */
-  .catalog-card-cta-request-inactive {
-    @apply !border !border-transparent !bg-white text-transparent;
-    background:
-      linear-gradient(#fff, #fff) padding-box,
-      linear-gradient(to right, hsl(var(--logo-from)), hsl(var(--logo-to)))
-        border-box !important;
-    transition:
-      background 180ms ease,
-      box-shadow 180ms ease,
-      filter 180ms ease;
-    box-shadow: none !important;
-  }
-
-  .catalog-card-cta-request-inactive:hover {
-    background:
-      linear-gradient(
-          hsl(var(--logo-from) / 0.1),
-          hsl(var(--logo-to) / 0.1)
-        )
-        padding-box,
-      linear-gradient(to right, hsl(var(--logo-from)), hsl(var(--logo-to)))
-        border-box !important;
-    box-shadow: none !important;
-  }
-
-  /** Inactive request label — linear-gradient text. */
-  .catalog-card-cta-request-inactive-label {
-    @apply bg-gradient-to-r from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] bg-clip-text text-transparent;
-    -webkit-text-fill-color: transparent;
-  }
-
-  .catalog-card-cta-request-inactive:hover
-    .catalog-card-cta-request-inactive-label {
-    background-image: none !important;
-    color: white !important;
-    -webkit-text-fill-color: white;
   }
 
   /** Text-only actions — switch to brand linear gradient on hover/focus. */
@@ -441,61 +430,6 @@
     background-clip: text;
   }
 
-  /** Active saved state — logo gradient (Following / Requested). */
-  .catalog-card-cta-saved {
-    @apply brand-cta-gradient hover:brightness-[1.03];
-  }
-
-  /** Follow / favorites chip — inactive: liquid glass; active: logo fill (modifier below). */
-  .catalog-card-overlay-toggle {
-    @apply relative isolate overflow-hidden rounded-full border border-white/25 bg-neutral-900/40 shadow-[0_2px_12px_rgb(0_0_0/0.28)] backdrop-blur-md transition-[background-color,box-shadow,filter] duration-200 hover:bg-neutral-900/50 hover:shadow-[0_3px_14px_rgb(0_0_0/0.32)] supports-[backdrop-filter]:bg-neutral-900/35;
-  }
-
-  .catalog-card-overlay-toggle::before {
-    content: "";
-    @apply pointer-events-none absolute inset-0 rounded-[inherit];
-    background: linear-gradient(
-      145deg,
-      rgb(255 255 255 / 0.28) 0%,
-      rgb(255 255 255 / 0.06) 38%,
-      transparent 58%
-    );
-  }
-
-  .catalog-card-overlay-toggle::after {
-    content: "";
-    @apply pointer-events-none absolute inset-0 rounded-[inherit];
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14);
-  }
-
-  .catalog-card-overlay-toggle > * {
-    @apply relative z-10 text-white;
-  }
-
-  /** Active — logo gradient fill, white icon, liquid gloss on top. */
-  .catalog-card-overlay-toggle-active {
-    @apply border-white/30 bg-gradient-to-br from-[hsl(var(--logo-from))] to-[hsl(var(--logo-to))] shadow-[var(--shadow-logo)] backdrop-blur-none hover:brightness-[1.04] supports-[backdrop-filter]:bg-gradient-to-br;
-    background-color: transparent;
-  }
-
-  .catalog-card-overlay-toggle-active::before {
-    background: linear-gradient(
-      145deg,
-      rgb(255 255 255 / 0.38) 0%,
-      rgb(255 255 255 / 0.1) 40%,
-      transparent 62%
-    );
-  }
-
-  .catalog-card-overlay-toggle-active::after {
-    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.28);
-  }
-
-  /** Profile / card “Following” pill — matches logo gradient. */
-  .brand-following-pill {
-    @apply brand-cta-gradient rounded-full border border-white/20 text-white hover:brightness-[1.03];
-  }
-
   .business-card {
     @apply rounded-2xl border border-brand-border bg-brand-surface shadow-sm;
   }
@@ -505,7 +439,17 @@
     --editable-banner-top-radius: 0.5rem;
     border-top-left-radius: var(--editable-banner-top-radius);
     border-top-right-radius: var(--editable-banner-top-radius);
-    @apply cursor-pointer;
+    @apply relative z-0 cursor-pointer;
+  }
+
+  .editable-workspace-banner-shell:hover,
+  .editable-workspace-banner-shell:focus-within {
+    @apply z-30;
+  }
+
+  .page-workspace-hero-main:has(.business-card:hover),
+  .page-workspace-hero-main:has(.business-card:focus-within) {
+    @apply z-40;
   }
 
   .editable-workspace-banner-shell__media {
@@ -532,24 +476,34 @@
   }
 
   .editable-workspace-banner-shell:hover
+    .editable-workspace-banner-shell__overlay,
+  .editable-workspace-banner-shell:focus-within
     .editable-workspace-banner-shell__overlay {
     animation: edit-pulse-inset 2.2s ease-in-out infinite;
+    background-color: rgb(255 255 255 / 0.55);
   }
 
   .editable-workspace-banner-shell:hover
+    .editable-workspace-banner-shell__overlay::before,
+  .editable-workspace-banner-shell:focus-within
     .editable-workspace-banner-shell__overlay::before {
     animation: edit-pulse-inset-ring 2.2s ease-in-out infinite;
   }
 
   @media (prefers-reduced-motion: reduce) {
     .editable-workspace-banner-shell:hover
+      .editable-workspace-banner-shell__overlay,
+    .editable-workspace-banner-shell:focus-within
       .editable-workspace-banner-shell__overlay {
       animation: none;
       border-color: hsl(var(--logo-from) / 0.32);
       box-shadow: none;
+      background-color: rgb(255 255 255 / 0.55);
     }
 
     .editable-workspace-banner-shell:hover
+      .editable-workspace-banner-shell__overlay::before,
+    .editable-workspace-banner-shell:focus-within
       .editable-workspace-banner-shell__overlay::before {
       animation: none;
       opacity: 0;
@@ -568,12 +522,20 @@
     @apply text-xs font-black uppercase tracking-[0.16em] text-brand-muted sm:tracking-[0.2em];
   }
 
+  .business-page-section-title {
+    @apply font-heading text-xl font-bold uppercase tracking-wide text-brand-text sm:text-2xl md:text-3xl;
+  }
+
+  .business-page-section-title-block {
+    @apply mb-4 border-b border-brand-border pb-4;
+  }
+
   .catalog-category-pill {
     @apply inline-flex w-fit items-center rounded-full border border-neutral-200 bg-neutral-100 px-2.5 py-0.5 text-xs font-medium normal-case text-brand-text;
   }
 
   .business-segmented-control {
-    @apply relative inline-flex h-8 max-w-full items-center gap-0 rounded-full bg-neutral-100 p-0;
+    @apply relative inline-flex h-8 max-w-full items-center gap-0 overflow-hidden rounded-full bg-neutral-100 p-0;
   }
 
   .business-segmented-control.business-segmented-control-md {
@@ -581,15 +543,34 @@
   }
 
   .business-segment-indicator {
-    @apply pointer-events-none absolute inset-y-0 left-0 z-0 rounded-full border border-neutral-200 bg-white;
+    @apply pointer-events-none absolute inset-y-0 z-0 overflow-hidden rounded-full border border-neutral-200 bg-white;
     transition:
-      transform 0.22s cubic-bezier(0.4, 0, 0.2, 1),
+      left 0.22s cubic-bezier(0.4, 0, 0.2, 1),
       width 0.22s cubic-bezier(0.4, 0, 0.2, 1),
       opacity 0.12s ease;
   }
 
+  /* Header nav track already has an outer border — avoid stacked pill borders. */
+  .business-segmented-control.dashboard-header-segmented-control.business-segmented-control-md {
+    @apply h-9 overflow-hidden p-0;
+  }
+
+  .dashboard-header-segmented-control .business-segment-item,
+  .dashboard-header-segmented-control .business-segment-item.business-segment-item-md {
+    @apply h-9 min-h-9 min-w-0 px-3 py-0 text-sm leading-tight;
+  }
+
+  .dashboard-header-segmented-control .business-segment-indicator {
+    @apply inset-y-0 h-auto border-0 bg-card shadow-none;
+  }
+
+  .dashboard-header-segmented-control .business-segment-indicator-wave {
+    animation: none;
+  }
+
   .business-segment-indicator-wave {
     @apply block h-full w-full rounded-full;
+    transform-origin: left center;
     animation: segment-indicator-wave 0.28s cubic-bezier(0.4, 0, 0.2, 1);
   }
 
@@ -599,7 +580,7 @@
       opacity: 0.82;
     }
     45% {
-      transform: scaleX(1.06);
+      transform: scaleX(1.02);
       opacity: 1;
     }
     100% {
@@ -693,7 +674,7 @@
   }
 
   .business-contact-link-compact {
-    @apply flex size-8 items-center justify-center rounded-lg border border-brand-border bg-neutral-50 transition-all hover:border-neutral-400 hover:bg-white hover:shadow-sm;
+    @apply flex size-10 items-center justify-center rounded-lg border border-brand-border bg-neutral-50 transition-all hover:border-neutral-400 hover:bg-white hover:shadow-sm;
   }
 }
 

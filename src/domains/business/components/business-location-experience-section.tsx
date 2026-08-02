@@ -3,11 +3,8 @@
 import { useMemo, useState, type ReactNode } from "react";
 import {
   Clock,
-  Globe,
   Images,
-  Mail,
   MapPin,
-  Phone,
   type LucideIcon,
 } from "lucide-react";
 import {
@@ -15,40 +12,69 @@ import {
   editableWorkspaceShellClasses,
 } from "@/domains/business/components/page-workspace-edit-control";
 import { useTranslations } from "next-intl";
+import type { BusinessContactDraft } from "@/domains/business/hooks/use-dashboard-page-business-draft";
 import type { BusinessPublic } from "@/domains/business/schemas";
-import type { BusinessContactLink } from "@/domains/business/components/business-contact-links";
 import {
   isOpeningHoursRowToday,
   resolveLocationExperienceData,
   resolveOpeningHoursStatus,
 } from "@/domains/business/components/business-location-experience-utils";
 import { BusinessGalleryDialog } from "@/domains/business/components/business-gallery-dialog";
+import { BusinessGalleryImagePreviewDialog } from "@/domains/business/components/business-gallery-image-preview-dialog";
 import { BusinessGalleryImage } from "@/domains/business/components/business-gallery-image";
-import {
-  BusinessContactCopyLink,
-  isCopyableContactHref,
-} from "@/domains/business/components/business-contact-copy-link";
 import { BusinessMapPreview } from "@/domains/business/components/business-map-preview";
-import { cn } from "@/shared/lib/utils";
+import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import {
-  socialBrandHoverClass,
-  SocialBrandIcon,
-  type SocialBrand,
-} from "@/domains/business/components/social-brand-icons";
+  BUSINESS_PORTFOLIO_PREVIEW_GRID_CELL_CLASS,
+  BUSINESS_PORTFOLIO_PREVIEW_GRID_CLASS,
+} from "@/domains/business/components/business-catalogue-grid";
+import { cn } from "@/shared/lib/utils";
 
 export type BusinessLocationExperienceSectionProps = {
   business: BusinessPublic;
   slug: string;
   editable?: boolean;
+  visitDraft?: BusinessContactDraft;
   onEditContact?: () => void;
   onEditPortfolio?: () => void;
   editLabel?: string;
 };
 
 const LOCATION_CARD_CLASS = cn(
-  "business-card flex h-full min-w-0 flex-col p-4 min-[375px]:p-5 md:max-[1219px]:w-full",
-  "min-[1220px]:col-span-1",
+  "business-card flex min-h-0 min-w-0 flex-col p-4 min-[375px]:p-5 md:max-[1219px]:w-full",
+  "min-[1220px]:col-span-1 min-[1220px]:h-full",
 );
+
+const PORTFOLIO_PREVIEW_COUNT = 8;
+
+const PORTFOLIO_GRID_CELL_CLASS = cn(
+  BUSINESS_PORTFOLIO_PREVIEW_GRID_CELL_CLASS,
+  "rounded-lg border border-brand-border",
+);
+
+type PortfolioPreviewSlot =
+  | { kind: "image"; url: string }
+  | { kind: "empty" };
+
+function buildPortfolioPreviewSlots(
+  imageUrls: readonly string[],
+  previewCount: number,
+  padEmptySlots: boolean,
+): PortfolioPreviewSlot[] {
+  const slots: PortfolioPreviewSlot[] = imageUrls
+    .slice(0, previewCount)
+    .map((url) =>
+      url.trim() ? { kind: "image" as const, url: url.trim() } : { kind: "empty" as const },
+    );
+
+  if (padEmptySlots) {
+    while (slots.length < previewCount) {
+      slots.push({ kind: "empty" });
+    }
+  }
+
+  return slots;
+}
 
 const LOCATION_TABLET_ROW =
   "md:max-[1219px]:flex-row md:max-[1219px]:items-start md:max-[1219px]:gap-4";
@@ -73,35 +99,11 @@ function ExperienceEmptyState({
   );
 }
 
-function ConnectLinkIcon({
-  brand,
-  href,
-}: {
-  brand: SocialBrand | null;
-  href: string;
-}) {
-  if (brand) {
-    return <SocialBrandIcon brand={brand} className="size-3.5" />;
-  }
-  if (href.startsWith("tel:")) {
-    return (
-      <Phone className="size-3.5 shrink-0 text-brand-muted" strokeWidth={2} aria-hidden />
-    );
-  }
-  if (href.startsWith("mailto:")) {
-    return (
-      <Mail className="size-3.5 shrink-0 text-brand-muted" strokeWidth={2} aria-hidden />
-    );
-  }
-  return (
-    <Globe className="size-3.5 shrink-0 text-brand-muted" strokeWidth={2} aria-hidden />
-  );
-}
-
 export function BusinessLocationExperienceSection({
   business,
   slug,
   editable = false,
+  visitDraft,
   onEditContact,
   onEditPortfolio,
   editLabel,
@@ -109,18 +111,35 @@ export function BusinessLocationExperienceSection({
   const t = useTranslations("business");
   const tLoc = useTranslations("business.locationExperience");
   const [galleryOpen, setGalleryOpen] = useState(false);
+  const [galleryInitialIndex, setGalleryInitialIndex] = useState(0);
+  const [previewImage, setPreviewImage] = useState<{
+    url: string;
+    alt: string;
+  } | null>(null);
+
+  const businessForDisplay = useMemo((): BusinessPublic => {
+    if (!editable || !visitDraft) return business;
+    return {
+      ...business,
+      address: visitDraft.address,
+      businessHours: visitDraft.businessHours.trim() || null,
+      mapLatitude: visitDraft.mapLatitude,
+      mapLongitude: visitDraft.mapLongitude,
+    };
+  }, [business, editable, visitDraft]);
 
   const data = useMemo(
     () =>
-      resolveLocationExperienceData(business, slug, {
+      resolveLocationExperienceData(businessForDisplay, slug, {
         contactLabels: {
           instagram: t("instagram"),
           telegram: t("telegram"),
           email: t("email"),
+          phone: t("phone"),
         },
         hoursFallbackLabel: tLoc("hoursFallbackLabel"),
       }),
-    [business, slug, t, tLoc],
+    [businessForDisplay, slug, t, tLoc],
   );
 
   const {
@@ -129,7 +148,6 @@ export function BusinessLocationExperienceSection({
     mapCenter,
     directionsUrl,
     openingHours,
-    connectLinks,
     galleryImages,
   } = data ?? {
     address: business.address?.trim() || null,
@@ -137,7 +155,6 @@ export function BusinessLocationExperienceSection({
     mapCenter: null,
     directionsUrl: null,
     openingHours: [],
-    connectLinks: [],
     galleryImages: [],
   };
 
@@ -147,30 +164,63 @@ export function BusinessLocationExperienceSection({
     () => (showHours ? resolveOpeningHoursStatus(openingHours) : null),
     [openingHours, showHours],
   );
-  const showConnect = connectLinks.length > 0;
-  const showDetailsColumn = editable || showHours || showConnect;
-  const contactEmptyMessage = tLoc("contactNotProvided");
+  const showDetailsColumn = editable || showHours;
   const locationEmptyMessage = tLoc("locationNotProvided");
   const openingHoursEmptyMessage = tLoc("openingHoursNotProvided");
   const portfolioEmptyMessage = tLoc("portfolioNotProvided");
 
+  const filledGalleryImages = useMemo(
+    () => galleryImages.map((url) => url.trim()).filter(Boolean),
+    [galleryImages],
+  );
+
+  const galleryImagesForGrid = editable ? galleryImages : filledGalleryImages;
+  const portfolioPreviewSlots = useMemo(
+    () =>
+      buildPortfolioPreviewSlots(
+        editable ? galleryImages : filledGalleryImages,
+        PORTFOLIO_PREVIEW_COUNT,
+        editable,
+      ),
+    [editable, galleryImages, filledGalleryImages],
+  );
+  const portfolioOverflowCount =
+    filledGalleryImages.length > PORTFOLIO_PREVIEW_COUNT
+      ? filledGalleryImages.length - PORTFOLIO_PREVIEW_COUNT
+      : 0;
+  const hasPublicGallery = filledGalleryImages.length > 0;
+  const showPortfolioSection = editable || hasPublicGallery;
+
   const portfolioCardClass = cn(
-    "business-card flex min-w-0 flex-col p-4 min-[375px]:p-5 min-[1220px]:col-span-2",
-    galleryImages.length > 0
-      ? "min-[1220px]:h-full min-[1220px]:justify-between"
-      : "min-h-64",
+    "business-card flex min-h-0 min-w-0 flex-col p-4 min-[375px]:p-5 min-[1220px]:col-span-2",
+    hasPublicGallery || (editable && galleryImages.length > 0)
+      ? "min-[1220px]:self-start"
+      : !hasPublicGallery && !editable
+        ? "min-h-64"
+        : undefined,
   );
 
   return (
-    <section className="mb-6 grid grid-cols-1 gap-4 md:mb-8 md:gap-5 min-[1220px]:grid-cols-3 min-[1220px]:items-stretch min-[1220px]:gap-6">
+    <section
+      id="business-visit"
+      className={cn(
+        "mb-6 grid grid-cols-1 gap-4 md:mb-8 md:gap-5 min-[1220px]:items-stretch min-[1220px]:gap-6",
+        showPortfolioSection
+          ? "min-[1220px]:grid-cols-3"
+          : "min-[1220px]:grid-cols-1",
+      )}
+    >
       <LocationSideCard
         editable={editable}
         onEditContact={onEditContact}
         editLabel={editLabel}
       >
-        <div className={cn("flex flex-1 flex-col gap-6", LOCATION_TABLET_ROW)}>
+        <header className="business-page-section-title-block shrink-0">
+          <h2 className="business-page-section-title">{tLoc("visitSectionTitle")}</h2>
+        </header>
+        <div className={cn("flex min-h-0 flex-1 flex-col gap-6", LOCATION_TABLET_ROW)}>
           <div className="min-w-0 md:max-[1219px]:flex-[1.35]">
-            <h2 className="business-section-label mb-3">{tLoc("locationTitle")}</h2>
+            <h3 className="business-section-label mb-3">{tLoc("locationTitle")}</h3>
             {hasAddress ? (
               <>
                 <div className="mb-4 flex items-start gap-3">
@@ -206,12 +256,17 @@ export function BusinessLocationExperienceSection({
           </div>
 
           {showDetailsColumn ? (
-            <div className={cn("flex flex-col gap-6", LOCATION_DETAILS_COLUMN)}>
+            <div
+              className={cn(
+                "flex min-h-0 flex-1 flex-col gap-6",
+                LOCATION_DETAILS_COLUMN,
+              )}
+            >
               <div className="border-t border-brand-border pt-6 md:max-[1219px]:border-t-0 md:max-[1219px]:pt-0">
                 <div className="mb-3 flex items-center justify-between gap-2">
-                  <h2 className="business-section-label">
+                  <h3 className="business-section-label">
                     {tLoc("openingHoursTitle")}
-                  </h2>
+                  </h3>
                   {openingHoursStatus ? (
                     <span
                       className={cn(
@@ -276,149 +331,144 @@ export function BusinessLocationExperienceSection({
                   </div>
                 )}
               </div>
-
-              {showConnect ? (
-                <div
-                  className={cn(
-                    "border-t border-brand-border pt-6 md:max-[1219px]:pt-4",
-                  )}
-                >
-                  <h2 className="business-section-label mb-3">
-                    {tLoc("connectTitle")}
-                  </h2>
-                  <div className="flex flex-wrap gap-2">
-                    {connectLinks.map((link) => {
-                    const isCopyable = isCopyableContactHref(link.href);
-                    const opensExternally =
-                      link.href.startsWith("http") && !isCopyable;
-                    const className = cn(
-                      "business-contact-link-compact",
-                      socialBrandHoverClass(link.brand),
-                    );
-                    const icon = (
-                      <ConnectLinkIcon brand={link.brand} href={link.href} />
-                    );
-                    if (editable) {
-                      return (
-                        <span
-                          key={`${link.href}-${link.label}`}
-                          className={className}
-                          aria-hidden
-                        >
-                          {icon}
-                        </span>
-                      );
-                    }
-                    if (isCopyable) {
-                      return (
-                        <BusinessContactCopyLink
-                          key={`${link.href}-${link.label}`}
-                          href={link.href}
-                          label={link.label}
-                          className={className}
-                        >
-                          {icon}
-                        </BusinessContactCopyLink>
-                      );
-                    }
-                    return (
-                      <a
-                        key={`${link.href}-${link.label}`}
-                        href={link.href}
-                        target={opensExternally ? "_blank" : undefined}
-                        rel={
-                          opensExternally ? "noopener noreferrer" : undefined
-                        }
-                        className={className}
-                        aria-label={link.label}
-                      >
-                        {icon}
-                      </a>
-                    );
-                  })}
-                </div>
-                </div>
-              ) : null}
-            </div>
-          ) : !editable ? (
-            <div className={cn("flex flex-col gap-6", LOCATION_DETAILS_COLUMN)}>
-              <div className="flex min-h-32 items-center justify-center">
-                <ExperienceEmptyState icon={Mail} message={contactEmptyMessage} />
-              </div>
             </div>
           ) : null}
         </div>
       </LocationSideCard>
 
+      {showPortfolioSection ? (
       <EditableSectionCard
         editable={editable}
         onEdit={onEditPortfolio}
         editLabel={editLabel}
         className={portfolioCardClass}
       >
-        {galleryImages.length > 0 ? (
+        {galleryImagesForGrid.length > 0 ? (
           <>
-            <div>
-              <h2 className="business-section-label mb-3 min-[1220px]:mb-4">
-                {tLoc("galleryTitle")}
-              </h2>
-              <div className="grid grid-cols-3 gap-2 min-[1220px]:gap-3">
-                {galleryImages.map((url, index) =>
-                  editable ? (
+            <header className="business-page-section-title-block min-[1220px]:mb-5">
+              <h2 className="business-page-section-title">{tLoc("galleryTitle")}</h2>
+            </header>
+            <div className={BUSINESS_PORTFOLIO_PREVIEW_GRID_CLASS}>
+              {portfolioPreviewSlots.map((slot, index) => {
+                if (slot.kind === "empty") {
+                  return (
                     <div
-                      key={`${url}-${index}`}
-                      className="aspect-[4/3] min-[1220px]:aspect-square overflow-hidden rounded-lg border border-brand-border"
+                      key={`portfolio-empty-${index}`}
+                      className={PORTFOLIO_GRID_CELL_CLASS}
+                      aria-hidden
                     >
-                      <BusinessGalleryImage
-                        src={url}
-                        alt={tLoc("galleryImageAlt", { index: index + 1 })}
-                      />
+                      <CatalogMediaPlaceholder variant="gallery" />
                     </div>
-                  ) : (
-                    <button
-                      key={`${url}-${index}`}
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setGalleryOpen(true);
-                      }}
-                      className="group aspect-[4/3] min-[1220px]:aspect-square cursor-pointer overflow-hidden rounded-lg border border-brand-border"
+                  );
+                }
+
+                const isLastPreviewCell =
+                  index === portfolioPreviewSlots.length - 1;
+                const isOverflowCell =
+                  portfolioOverflowCount > 0 && isLastPreviewCell;
+                const imageAlt = tLoc("galleryImageAlt", { index: index + 1 });
+                const cellClassName = cn(
+                  PORTFOLIO_GRID_CELL_CLASS,
+                  !editable && "group relative cursor-pointer",
+                );
+                const cellImage = (
+                  <>
+                    <BusinessGalleryImage
+                      src={slot.url}
+                      alt={imageAlt}
+                      className={
+                        editable
+                          ? undefined
+                          : "transition-all group-hover:scale-105 group-hover:brightness-110"
+                      }
+                    />
+                    {isOverflowCell ? (
+                      <span
+                        className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/45 text-2xl font-black tabular-nums tracking-tight text-white transition-colors group-hover:bg-black/55 min-[375px]:text-3xl min-[1220px]:text-3xl"
+                        aria-hidden
+                      >
+                        +{portfolioOverflowCount}
+                      </span>
+                    ) : null}
+                  </>
+                );
+
+                const openPublicGalleryAt = (focusIndex: number) => {
+                  setPreviewImage(null);
+                  setGalleryInitialIndex(
+                    Math.min(
+                      focusIndex,
+                      Math.max(0, filledGalleryImages.length - 1),
+                    ),
+                  );
+                  setGalleryOpen(true);
+                };
+
+                if (editable) {
+                  return (
+                    <div
+                      key={`${slot.url}-${index}`}
+                      className={cellClassName}
                     >
-                      <BusinessGalleryImage
-                        src={url}
-                        alt={tLoc("galleryImageAlt", { index: index + 1 })}
-                        className="transition-all group-hover:scale-105 group-hover:brightness-110"
-                      />
-                    </button>
-                  ),
-                )}
-              </div>
+                      {cellImage}
+                    </div>
+                  );
+                }
+
+                return (
+                  <button
+                    key={`${slot.url}-${index}`}
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      if (isOverflowCell) {
+                        openPublicGalleryAt(PORTFOLIO_PREVIEW_COUNT);
+                        return;
+                      }
+                      if (portfolioOverflowCount > 0) {
+                        setPreviewImage({ url: slot.url, alt: imageAlt });
+                        return;
+                      }
+                      openPublicGalleryAt(index);
+                    }}
+                    aria-label={
+                      isOverflowCell
+                        ? tLoc("galleryPreviewMoreAria", {
+                            count: portfolioOverflowCount,
+                          })
+                        : imageAlt
+                    }
+                    className={cellClassName}
+                  >
+                    {cellImage}
+                  </button>
+                );
+              })}
             </div>
             {!editable ? (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setGalleryOpen(true);
-                }}
-                className="mt-4 min-[1220px]:mt-6 flex h-9 w-full items-center justify-center rounded-lg border border-brand-border text-xs font-black uppercase tracking-widest text-brand-muted transition-colors hover:bg-muted"
-              >
-                {tLoc("viewFullGallery")}
-              </button>
-            ) : null}
-            {!editable ? (
-              <BusinessGalleryDialog
-                images={galleryImages}
-                open={galleryOpen}
-                onOpenChange={setGalleryOpen}
-              />
+              <>
+                <BusinessGalleryDialog
+                  images={filledGalleryImages}
+                  open={galleryOpen}
+                  onOpenChange={setGalleryOpen}
+                  initialIndex={galleryInitialIndex}
+                />
+                <BusinessGalleryImagePreviewDialog
+                  imageUrl={previewImage?.url ?? null}
+                  alt={previewImage?.alt ?? ""}
+                  open={previewImage !== null}
+                  onOpenChange={(open) => {
+                    if (!open) setPreviewImage(null);
+                  }}
+                />
+              </>
             ) : null}
           </>
         ) : (
           <>
-            <h2 className="business-section-label mb-4 shrink-0">
-              {tLoc("galleryTitle")}
-            </h2>
+            <header className="business-page-section-title-block">
+              <h2 className="business-page-section-title">{tLoc("galleryTitle")}</h2>
+            </header>
             <div className="flex flex-1 items-center justify-center">
               <ExperienceEmptyState
                 icon={Images}
@@ -428,6 +478,7 @@ export function BusinessLocationExperienceSection({
           </>
         )}
       </EditableSectionCard>
+      ) : null}
     </section>
   );
 }

@@ -17,9 +17,7 @@ function hasSupabaseEnv() {
 
 function hasE2eUserEnv() {
   return Boolean(
-    process.env.E2E_CLIENT_EMAIL &&
-      process.env.E2E_CLIENT_PASSWORD &&
-      process.env.E2E_OWNER_EMAIL &&
+    process.env.E2E_OWNER_EMAIL &&
       process.env.E2E_OWNER_PASSWORD,
   );
 }

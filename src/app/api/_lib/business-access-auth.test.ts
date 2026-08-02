@@ -33,7 +33,6 @@ import {
   requireBusinessAccess,
   requireOwnerRole,
   requireSessionUser,
-  requireShopperRole,
 } from "@/app/api/_lib/business-access-auth";
 
 function sessionUser(id = "user-1") {
@@ -96,40 +95,6 @@ describe("requireOwnerRole", () => {
   });
 });
 
-describe("requireShopperRole", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    mocks.getSessionUser.mockResolvedValue(sessionUser());
-    mocks.readRoleFromUserMetadata.mockReturnValue("client");
-    mocks.getOrCreateUserProfile.mockResolvedValue(profile("client"));
-  });
-
-  test("allows client and owner", async () => {
-    expect((await requireShopperRole()).ok).toBe(true);
-    mocks.getOrCreateUserProfile.mockResolvedValue(profile("owner"));
-    expect((await requireShopperRole()).ok).toBe(true);
-  });
-
-  test("forbids admin", async () => {
-    mocks.getOrCreateUserProfile.mockResolvedValue(profile("admin"));
-    const result = await requireShopperRole();
-    expect(result.ok).toBe(false);
-  });
-
-  test("blocks banned profiles", async () => {
-    mocks.getOrCreateUserProfile.mockResolvedValue({
-      ...profile("client"),
-      status: "banned" as const,
-    });
-    const result = await requireShopperRole();
-    expect(result.ok).toBe(false);
-    if (!result.ok) {
-      expect(result.response.status).toBe(403);
-      const body = (await result.response.json()) as { code?: string };
-      expect(body.code).toBe("PROFILE_BANNED");
-    }
-  });
-});
 
 describe("requireActiveSessionUser", () => {
   beforeEach(() => {
@@ -260,9 +225,8 @@ describe("requireBusinessAccess", () => {
     if (!result.ok) expect(result.response.status).toBe(401);
   });
 
-  test("requireShopperRole and requireOwnerRole return 401 without session", async () => {
+  test("requireOwnerRole returns 401 without session", async () => {
     mocks.getSessionUser.mockResolvedValue(null);
-    expect((await requireShopperRole()).ok).toBe(false);
     expect((await requireOwnerRole()).ok).toBe(false);
   });
 });

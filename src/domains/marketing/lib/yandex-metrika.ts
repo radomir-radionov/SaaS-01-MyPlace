@@ -15,6 +15,8 @@ declare global {
 }
 
 export function getYandexMetrikaCounterId(): number | null {
+  if (process.env.NODE_ENV !== "production") return null;
+
   const raw = process.env.NEXT_PUBLIC_YANDEX_METRIKA_ID?.trim();
   if (!raw) return null;
 

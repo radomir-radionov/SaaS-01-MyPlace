@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import type { BusinessPublic } from "@/domains/business/schemas";
+import { formatBelarusPhoneInput } from "@/domains/business/lib/belarus-phone-format";
 import { resolveDefaultBusinessContactEmail } from "@/domains/business/lib/business-contact-email";
 import { useUpdateBusiness } from "@/domains/business/mutations";
 
@@ -12,7 +13,10 @@ export type BusinessBasicsDraft = {
   name: string;
   category: string;
   description: string;
-  address: string;
+  phone: string;
+  email: string;
+  instagram: string;
+  telegram: string;
 };
 
 export type BusinessBrandDraft = {
@@ -21,19 +25,24 @@ export type BusinessBrandDraft = {
 };
 
 export type BusinessContactDraft = {
-  phone: string;
-  email: string;
+  address: string;
   businessHours: string;
-  instagram: string;
-  telegram: string;
+  mapLatitude: number | null;
+  mapLongitude: number | null;
 };
 
-function basicsFromBusiness(business: BusinessPublic): BusinessBasicsDraft {
+function basicsFromBusiness(
+  business: BusinessPublic,
+  ownerEmail?: string | null,
+): BusinessBasicsDraft {
   return {
     name: business.name,
     category: business.category,
     description: business.description,
-    address: business.address,
+    phone: formatBelarusPhoneInput(business.phone),
+    email: resolveDefaultBusinessContactEmail(business.email, ownerEmail),
+    instagram: business.instagram ?? "",
+    telegram: business.telegram ?? "",
   };
 }
 
@@ -44,16 +53,12 @@ function brandFromBusiness(business: BusinessPublic): BusinessBrandDraft {
   };
 }
 
-function contactFromBusiness(
-  business: BusinessPublic,
-  ownerEmail?: string | null,
-): BusinessContactDraft {
+function contactFromBusiness(business: BusinessPublic): BusinessContactDraft {
   return {
-    phone: business.phone,
-    email: resolveDefaultBusinessContactEmail(business.email, ownerEmail),
+    address: business.address ?? "",
     businessHours: business.businessHours ?? "",
-    instagram: business.instagram ?? "",
-    telegram: business.telegram ?? "",
+    mapLatitude: business.mapLatitude ?? null,
+    mapLongitude: business.mapLongitude ?? null,
   };
 }
 
@@ -66,16 +71,16 @@ export function useDashboardPageBusinessDraft(
   const t = useTranslations("dashboard.pages.workspace");
   const updateBusiness = useUpdateBusiness(business.id, slug);
 
-  const [basics, setBasics] = useState(() => basicsFromBusiness(business));
+  const [basics, setBasics] = useState(() => basicsFromBusiness(business, ownerEmail));
   const [brand, setBrand] = useState(() => brandFromBusiness(business));
-  const [contact, setContact] = useState(() => contactFromBusiness(business, ownerEmail));
+  const [contact, setContact] = useState(() => contactFromBusiness(business));
   const [syncedBusiness, setSyncedBusiness] = useState(business);
 
   if (business !== syncedBusiness) {
     setSyncedBusiness(business);
-    setBasics(basicsFromBusiness(business));
+    setBasics(basicsFromBusiness(business, ownerEmail));
     setBrand(brandFromBusiness(business));
-    setContact(contactFromBusiness(business, ownerEmail));
+    setContact(contactFromBusiness(business));
   }
 
   const saveBasics = useCallback(
@@ -84,7 +89,10 @@ export function useDashboardPageBusinessDraft(
         name: draft.name.trim(),
         category: draft.category.trim(),
         description: draft.description.trim(),
-        address: draft.address.trim(),
+        phone: formatBelarusPhoneInput(draft.phone.trim()),
+        email: draft.email.trim(),
+        instagram: draft.instagram.trim() || null,
+        telegram: draft.telegram.trim() || null,
       });
     },
     [updateBusiness],
@@ -103,11 +111,10 @@ export function useDashboardPageBusinessDraft(
   const saveContact = useCallback(
     async (draft: BusinessContactDraft) => {
       await updateBusiness.mutateAsync({
-        phone: draft.phone.trim(),
-        email: draft.email.trim(),
+        address: draft.address.trim(),
         businessHours: draft.businessHours.trim() || null,
-        instagram: draft.instagram.trim() || null,
-        telegram: draft.telegram.trim() || null,
+        mapLatitude: draft.mapLatitude,
+        mapLongitude: draft.mapLongitude,
       });
     },
     [updateBusiness],
@@ -152,7 +159,10 @@ export function useDashboardPageBusinessDraft(
         name: basicsDraft.name.trim(),
         category: basicsDraft.category.trim(),
         description: basicsDraft.description.trim(),
-        address: basicsDraft.address.trim(),
+        phone: formatBelarusPhoneInput(basicsDraft.phone.trim()),
+        email: basicsDraft.email.trim(),
+        instagram: basicsDraft.instagram.trim() || null,
+        telegram: basicsDraft.telegram.trim() || null,
         logo: logo.trim() || null,
       });
     });

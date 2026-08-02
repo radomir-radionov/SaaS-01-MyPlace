@@ -13,9 +13,13 @@ const editPulseOnCardHoverClass =
 const editPulseOnParentHoverClass =
   "group-hover:animate-edit-pulse motion-reduce:group-hover:animate-none";
 
-/** Static focus ring/shadow while an edit dialog is open (no pulse). */
-const editFocusStaticClass =
-  "border-[hsl(var(--logo-from))] ring-2 ring-[hsl(var(--logo-from)/0.45)] shadow-[0_0_0_0_hsl(var(--logo-from)/0.32),0_0_0_1px_hsl(var(--logo-from)/0.32),0_2px_8px_hsl(var(--logo-to)/0.24)]";
+function editPulseOnNamedGroupHoverClass(group: string) {
+  return cn(
+    "animate-none",
+    `group-hover/${group}:animate-edit-pulse`,
+    `motion-reduce:group-hover/${group}:animate-none`,
+  );
+}
 
 const editableWorkspaceRingClasses = cn(
   "hover:ring-2 hover:ring-[hsl(var(--logo-from)/0.45)]",
@@ -60,23 +64,25 @@ export function editableCatalogueItemShellClasses(
 
   if (isEditing) {
     return cn(
-      "outline-none ring-offset-2 transition-shadow",
-      editFocusStaticClass,
-      "focus-visible:ring-2 focus-visible:ring-[hsl(var(--logo-from)/0.45)]",
+      "outline-none",
+      "border-2 border-[hsl(var(--logo-from)/0.65)]",
+      "ring-2 ring-inset ring-[hsl(var(--logo-from)/0.2)]",
+      editPulseOnCardHoverClass,
     );
   }
 
   return cn(
-    "outline-none ring-offset-2 transition-shadow",
-    "hover:border-[hsl(var(--logo-from))] hover:ring-2 hover:ring-[hsl(var(--logo-from)/0.45)]",
-    "focus-visible:ring-2 focus-visible:ring-[hsl(var(--logo-from)/0.45)]",
+    "outline-none transition-[border-color,box-shadow]",
+    "hover:border-[hsl(var(--logo-from)/0.4)]",
     editPulseOnCardHoverClass,
+    "focus-visible:border-[hsl(var(--logo-from)/0.45)] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[hsl(var(--logo-from)/0.2)]",
   );
 }
 
 function editControlClasses(
   size: EditControlSize,
   pulse: "always" | "hover" | "never",
+  hoverGroup?: string,
 ) {
   const sizeClass =
     size === "sm"
@@ -96,8 +102,10 @@ function editControlClasses(
       pulse === "always"
         ? editPulseAlwaysClass
         : pulse === "hover"
-          ? editPulseOnParentHoverClass
-          : undefined,
+          ? hoverGroup
+            ? editPulseOnNamedGroupHoverClass(hoverGroup)
+            : cn("animate-none", editPulseOnParentHoverClass)
+          : "animate-none",
     ),
     iconClass,
   };
@@ -155,6 +163,8 @@ type PageWorkspaceEditButtonProps = Readonly<
     placement?: "inline" | EditCornerPlacement;
     stopPropagation?: boolean;
     pulse?: "always" | "hover" | "never";
+    /** When `pulse` is `hover`, scope to `group-hover/<name>` on the card (not page-level `group`). */
+    pulseGroup?: string;
   } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">
 >;
 
@@ -165,7 +175,8 @@ export function PageWorkspaceEditButton({
   className,
   placement = "corner",
   stopPropagation = false,
-  pulse = "always",
+  pulse = "hover",
+  pulseGroup,
   onClick,
   type = "button",
   "aria-label": ariaLabel,
@@ -173,7 +184,11 @@ export function PageWorkspaceEditButton({
 }: PageWorkspaceEditButtonProps) {
   if (!label) return null;
 
-  const { className: controlClass, iconClass } = editControlClasses(size, pulse);
+  const { className: controlClass, iconClass } = editControlClasses(
+    size,
+    pulse,
+    pulseGroup,
+  );
 
   return (
     <button

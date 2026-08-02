@@ -1,9 +1,6 @@
 /** Public business profile + catalog item pages. */
 export const PUBLIC_CATALOG_REVALIDATE_SECONDS = 600;
 
-/** Business reviews page — fresher than the main profile cache. */
-export const PUBLIC_REVIEWS_REVALIDATE_SECONDS = 120;
-
 /** Explore location / category landing pages. */
 export const PUBLIC_EXPLORE_REVALIDATE_SECONDS = 600;
 

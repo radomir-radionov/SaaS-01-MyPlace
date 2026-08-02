@@ -2,7 +2,7 @@
  * Business domain server barrel.
  *
  * Prefer adding new persistence helpers in focused modules under this folder
- * (e.g. `reviews.ts`, `catalog-grants.ts`, `follows.ts`) and re-export them
+ * (e.g. `catalog-grants.ts`, `ownership.ts`) and re-export them
  * from here so existing `@/domains/business/server` imports keep working.
  * Avoid growing this file further when a coherent chunk can live elsewhere.
  */
@@ -33,11 +33,7 @@ import {
   isCatalogTablePermissionDenied,
   warnCatalogGrantMissingOnce,
 } from "@/domains/business/server/catalog-grants";
-import {
-  getReviewStats,
-  removeDemoReviewsForBusiness,
-} from "@/domains/business/server/reviews";
-import { mergeBusinessCategories } from "@/domains/business/business-categories";
+import { listCatalogFacetCategories } from "@/domains/business/business-categories";
 import {
   DEFAULT_CATALOG_CURRENCY,
   normalizeCatalogCurrency,
@@ -45,11 +41,11 @@ import {
 import { categoryMatchesFilter } from "@/domains/business/lib/catalog-filters";
 import {
   collectCatalogLocations,
-  collectIndexableExploreCities,
   collectPopularCatalogCities,
   locationMatchesFilter,
 } from "@/domains/business/lib/catalog-location";
 import { getSupabaseAdmin } from "@/shared/lib/supabase/supabase-server";
+import { revalidateHomePages } from "@/shared/lib/revalidation/public-catalog";
 import {
   resolveUniqueCatalogItemSlug,
   resolveUniqueCatalogItemSlugDemo,
@@ -78,6 +74,13 @@ function parseSocialLinks(v: unknown): SocialLink[] | null {
   return out.length ? out : null;
 }
 
+function parseMapCoordinate(value: unknown): number | null {
+  if (value == null) return null;
+  const parsed =
+    typeof value === "number" ? value : Number.parseFloat(String(value));
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
 type BusinessRow = {
   id: number;
   slug: string;
@@ -87,6 +90,8 @@ type BusinessRow = {
   description: string;
   category: string;
   address: string;
+  map_latitude?: number | null;
+  map_longitude?: number | null;
   phone: string;
   business_hours: string | null;
   logo: string | null;
@@ -130,6 +135,8 @@ function mapBusiness(row: BusinessRow): Business {
     description: row.description,
     category: row.category,
     address: row.address,
+    mapLatitude: parseMapCoordinate(row.map_latitude),
+    mapLongitude: parseMapCoordinate(row.map_longitude),
     phone: row.phone,
     businessHours: row.business_hours,
     logo: row.logo,
@@ -188,8 +195,6 @@ type ServiceRow = {
   images?: unknown;
   status: Service["status"];
   sort_order?: number | null;
-  average_rating?: string | number | null;
-  review_count?: number | null;
 };
 
 function normalizeCatalogImages(
@@ -232,10 +237,6 @@ function resolveCatalogImagePayload(input: {
 }
 
 function mapService(row: ServiceRow): Service {
-  const reviewCount = row.review_count ?? 0;
-  const rawAvg = row.average_rating;
-  const averageRating =
-    rawAvg != null && reviewCount > 0 ? Number(rawAvg) : null;
   const images = normalizeCatalogImages(row.images, row.image);
   return {
     id: row.id,
@@ -250,8 +251,6 @@ function mapService(row: ServiceRow): Service {
     images,
     status: row.status,
     sortOrder: row.sort_order ?? 0,
-    averageRating,
-    reviewCount,
   };
 }
 
@@ -268,15 +267,9 @@ type ProductRow = {
   images?: unknown;
   status: Product["status"];
   sort_order?: number | null;
-  average_rating?: string | number | null;
-  review_count?: number | null;
 };
 
 function mapProduct(row: ProductRow): Product {
-  const reviewCount = row.review_count ?? 0;
-  const rawAvg = row.average_rating;
-  const averageRating =
-    rawAvg != null && reviewCount > 0 ? Number(rawAvg) : null;
   const images = normalizeCatalogImages(row.images, row.image);
   return {
     id: row.id,
@@ -291,8 +284,6 @@ function mapProduct(row: ProductRow): Product {
     images,
     status: row.status,
     sortOrder: row.sort_order ?? 0,
-    averageRating,
-    reviewCount,
   };
 }
 
@@ -467,6 +458,8 @@ const demoBusinesses: Business[] = DEMO_BUSINESS_REGISTRY.map((seed, index) => (
   description: seed.description,
   category: seed.category,
   address: seed.address,
+  mapLatitude: null,
+  mapLongitude: null,
   phone: seed.phone,
   businessHours: seed.businessHours,
   logo: seed.media.logo,
@@ -509,8 +502,6 @@ for (const [businessIndex, seed] of DEMO_BUSINESS_REGISTRY.entries()) {
         images: [serviceSeed.image],
         status: "active",
         sortOrder,
-        averageRating: serviceSeed.averageRating ?? null,
-        reviewCount: serviceSeed.reviewCount ?? 0,
       }),
     );
   }
@@ -541,8 +532,6 @@ for (const [businessIndex, seed] of DEMO_BUSINESS_REGISTRY.entries()) {
         images: [productSeed.image],
         status: "active",
         sortOrder,
-        averageRating: productSeed.averageRating ?? null,
-        reviewCount: productSeed.reviewCount ?? 0,
       }),
     );
   }
@@ -658,6 +647,8 @@ export async function createBusiness(
       description: business.description,
       category: business.category,
       address: business.address,
+      mapLatitude: business.mapLatitude ?? null,
+      mapLongitude: business.mapLongitude ?? null,
       phone: business.phone,
       businessHours: business.businessHours ?? null,
       logo: business.logo ?? null,
@@ -690,6 +681,8 @@ export async function createBusiness(
       description: business.description,
       category: business.category,
       address: business.address,
+      map_latitude: business.mapLatitude ?? null,
+      map_longitude: business.mapLongitude ?? null,
       phone: business.phone,
       business_hours: business.businessHours ?? null,
       logo: business.logo ?? null,
@@ -782,6 +775,8 @@ export async function updateBusiness(
   if (updates.description !== undefined) row.description = updates.description;
   if (updates.category !== undefined) row.category = updates.category;
   if (updates.address !== undefined) row.address = updates.address;
+  if (updates.mapLatitude !== undefined) row.map_latitude = updates.mapLatitude;
+  if (updates.mapLongitude !== undefined) row.map_longitude = updates.mapLongitude;
   if (updates.phone !== undefined) row.phone = updates.phone;
   if (updates.businessHours !== undefined) {
     row.business_hours = updates.businessHours;
@@ -836,13 +831,13 @@ export async function deleteBusiness(id: number): Promise<void> {
         demoProducts.splice(i, 1);
       }
     }
-    removeDemoReviewsForBusiness(id);
     const { removeDemoBusinessOwner } = await import("./ownership");
     removeDemoBusinessOwner(id);
     return;
   }
   const { error } = await sb.from("businesses").delete().eq("id", id);
   if (error) throw new Error(error.message);
+  revalidateHomePages();
 }
 
 export async function createService(service: InsertService): Promise<Service> {
@@ -881,8 +876,6 @@ export async function createService(service: InsertService): Promise<Service> {
       images: media.images,
       status: service.status === "hidden" ? "hidden" : "pending",
       sortOrder,
-      averageRating: null,
-      reviewCount: 0,
     };
     demoServices.push(created);
     return created;
@@ -1210,8 +1203,6 @@ export async function createProduct(product: InsertProduct): Promise<Product> {
       images: media.images,
       status: product.status === "hidden" ? "hidden" : "pending",
       sortOrder,
-      averageRating: null,
-      reviewCount: 0,
     };
     demoProducts.push(created);
     return created;
@@ -1442,27 +1433,15 @@ function applyCatalogSearchKind(
 async function enrichBusinessSearchHits(
   businesses: BusinessPublic[],
 ): Promise<CatalogSearchBusinessHit[]> {
-  const hits: CatalogSearchBusinessHit[] = [];
-  for (const business of businesses) {
-    const stats = await getReviewStats(business.id);
-    hits.push({
-      ...business,
-      averageRating: stats.averageRating,
-      reviewCount: stats.totalCount,
-    });
-  }
-  return hits;
+  return businesses.map((business) => ({ ...business }));
 }
 
 function listPublicCatalogCategoriesDemo(): CatalogFacetsResponse {
-  const categories = mergeBusinessCategories(
-    demoBusinesses.map((b) => b.category),
-  );
+  const categories = listCatalogFacetCategories();
   const addresses = demoBusinesses.map((b) => b.address);
   const locations = collectCatalogLocations(addresses);
   const popularLocations = collectPopularCatalogCities(addresses);
-  const exploreCities = collectIndexableExploreCities(addresses);
-  return { categories, locations, popularLocations, exploreCities };
+  return { categories, locations, popularLocations };
 }
 
 export type BusinessLocationCategoryRow = Readonly<{
@@ -1522,14 +1501,11 @@ export function listPublicCatalogCategories(): Promise<CatalogFacetsResponse> {
         .order("category");
       if (error) throw new Error(error.message);
       const rows = (data as { category: string; address: string }[] | null) ?? [];
-      const categories = mergeBusinessCategories(
-        rows.map((row) => row.category),
-      );
+      const categories = listCatalogFacetCategories();
       const addresses = rows.map((row) => row.address);
       const locations = collectCatalogLocations(addresses);
       const popularLocations = collectPopularCatalogCities(addresses);
-      const exploreCities = collectIndexableExploreCities(addresses);
-      return { categories, locations, popularLocations, exploreCities };
+      return { categories, locations, popularLocations };
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       if (isCatalogTablePermissionDenied(msg)) {
@@ -1614,8 +1590,6 @@ async function fetchActiveServiceBrowseHits(
           category: s.category,
           image: s.image,
           images: s.images,
-          averageRating: s.averageRating,
-          reviewCount: s.reviewCount,
         },
         business: {
           id: s.businessId,
@@ -1672,8 +1646,6 @@ async function fetchActiveProductBrowseHits(
           category: g.category,
           image: g.image,
           images: g.images,
-          averageRating: g.averageRating,
-          reviewCount: g.reviewCount,
         },
         business: {
           id: g.businessId,
@@ -1783,8 +1755,6 @@ async function listPublicCatalogPagesDemo(
           category: s.category,
           image: s.image,
           images: s.images,
-          averageRating: s.averageRating,
-          reviewCount: s.reviewCount,
         },
         business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
       });
@@ -1814,8 +1784,6 @@ async function listPublicCatalogPagesDemo(
           category: g.category,
           image: g.image,
           images: g.images,
-          averageRating: g.averageRating,
-          reviewCount: g.reviewCount,
         },
         business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
       });
@@ -1938,8 +1906,6 @@ async function searchPublicCatalogDemo(
           category: s.category,
           image: s.image,
           images: s.images,
-          averageRating: s.averageRating,
-          reviewCount: s.reviewCount,
         },
         business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
       });
@@ -1978,8 +1944,6 @@ async function searchPublicCatalogDemo(
           category: g.category,
           image: g.image,
           images: g.images,
-          averageRating: g.averageRating,
-          reviewCount: g.reviewCount,
         },
         business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
       });
@@ -2073,8 +2037,6 @@ async function searchServiceCatalogHits(
           category: s.category,
           image: s.image,
           images: s.images,
-          averageRating: s.averageRating,
-          reviewCount: s.reviewCount,
         },
         business: {
           id: s.businessId,
@@ -2133,8 +2095,6 @@ async function searchProductCatalogHits(
           category: g.category,
           image: g.image,
           images: g.images,
-          averageRating: g.averageRating,
-          reviewCount: g.reviewCount,
         },
         business: {
           id: g.businessId,
@@ -2214,11 +2174,3 @@ export async function searchPublicCatalog(
 }
 
 export * from "./ownership";
-export * from "./reviews";
-export {
-  followBusinessByFingerprint,
-  getBusinessFollowersCount,
-  getRequestFingerprint,
-  unfollowBusinessByFingerprint,
-} from "./follows";
-export { uploadReviewImage } from "./review-image-upload";

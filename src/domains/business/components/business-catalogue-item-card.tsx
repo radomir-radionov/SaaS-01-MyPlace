@@ -1,14 +1,10 @@
 "use client";
 
-import { GripVertical, Trash2 } from "lucide-react";
+import { GripVertical, Pencil, Trash2 } from "lucide-react";
 import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
-import {
-  PageWorkspaceEditButton,
-  editableCatalogueItemShellClasses,
-} from "@/domains/business/components/page-workspace-edit-control";
+import { editableCatalogueItemShellClasses } from "@/domains/business/components/page-workspace-edit-control";
 import { cn } from "@/shared/lib/utils";
-import { CatalogueItemRating } from "@/domains/business/components/catalogue-item-rating";
 import {
   catalogPriceClassName,
   formatCataloguePriceDisplay,
@@ -16,27 +12,38 @@ import {
 } from "@/domains/business/components/business-catalogue-utils";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
-import { CatalogItemCardRequestAction } from "@/domains/business/components/catalog-item-card-request-action";
-import { CatalogItemCardFavoriteAction } from "@/domains/business/components/catalog-item-card-favorite-action";
 import { CatalogSearchCardImageCta } from "@/domains/business/components/catalog-search-card-image-cta";
 import {
   BUSINESS_CATALOGUE_CARD_BODY_CLASS,
   BUSINESS_CATALOGUE_CARD_IMAGE_CLASS,
   BUSINESS_CATALOGUE_CARD_SIZE_CLASS,
+  BUSINESS_CATALOGUE_CARD_TITLE_CLASS,
 } from "@/domains/business/components/business-catalogue-grid";
+
+/** Scoped to each catalogue card — avoids page-level `group` triggering pulse on every tile. */
+export const CATALOGUE_CARD_HOVER_GROUP = "catalog-card";
 
 /** Edit / drag controls on catalogue cards — visible on hover (always on small screens). */
 const catalogueCardHoverControlClass =
-  "pointer-events-none opacity-0 transition-opacity group-hover:pointer-events-auto group-hover:opacity-100 group-focus-within:pointer-events-auto group-focus-within:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 max-sm:pointer-events-auto max-sm:opacity-100";
+  "pointer-events-none opacity-0 transition-opacity group-hover/catalog-card:pointer-events-auto group-hover/catalog-card:opacity-100 group-focus-within/catalog-card:pointer-events-auto group-focus-within/catalog-card:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 max-sm:pointer-events-auto max-sm:opacity-100";
 
-const catalogueCardCircleControlClass =
-  "flex size-9 shrink-0 items-center justify-center rounded-full shadow-sm";
+const catalogueCardActionIconClass = "size-3.5 shrink-0";
 
-const catalogueCardNeutralOverlayControlClass =
-  "cursor-pointer bg-background/90 text-brand-muted transition-[color,background-color,box-shadow] hover:bg-background hover:text-brand-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
+const catalogueCardActionButtonClass =
+  "flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1";
+
+const catalogueCardDragActionClass = cn(
+  catalogueCardActionButtonClass,
+  "cursor-grab active:cursor-grabbing",
+);
+
+const catalogueCardDeleteActionClass = cn(
+  catalogueCardActionButtonClass,
+  "hover:bg-destructive/10 hover:text-destructive",
+);
 
 const catalogueCardTopActionsClass = cn(
-  "absolute left-2 top-2 z-20 flex items-center gap-1.5",
+  "absolute right-2 top-2 z-20 flex items-center gap-0.5 rounded-full border border-border/50 bg-background/90 p-0.5 shadow-sm backdrop-blur-md",
   catalogueCardHoverControlClass,
 );
 
@@ -52,14 +59,6 @@ export type BusinessCatalogueItemCardProps = {
   dragHandleLabel?: string;
   isEditing?: boolean;
   formatCategory?: (category: string) => string;
-  requestAction?: Readonly<{
-    isInRequest: boolean;
-    onToggle: () => void;
-  }>;
-  favoriteAction?: Readonly<{
-    isFavorite: boolean;
-    onToggle: () => void;
-  }>;
   className?: string;
 };
 
@@ -74,8 +73,6 @@ export function BusinessCatalogueItemCard({
   dragHandleProps,
   dragHandleLabel,
   isEditing = false,
-  requestAction,
-  favoriteAction,
   className,
 }: BusinessCatalogueItemCardProps) {
   const t = useTranslations("business");
@@ -88,7 +85,10 @@ export function BusinessCatalogueItemCard({
     item.currency,
   );
   const imageFallback = (
-    <CatalogMediaPlaceholder variant={isService ? "service" : "product"} />
+    <CatalogMediaPlaceholder
+      variant={isService ? "service" : "product"}
+      emphasis="raised"
+    />
   );
 
   const openDetail = () => onSelect(entry);
@@ -106,9 +106,12 @@ export function BusinessCatalogueItemCard({
         }
       }}
       className={cn(
-        "business-card group relative cursor-pointer rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] outline-none transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
+        "business-card group/catalog-card relative cursor-pointer rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] outline-none transition-[transform,box-shadow,border-color] duration-300",
         BUSINESS_CATALOGUE_CARD_SIZE_CLASS,
-        editable && "overflow-visible",
+        "overflow-hidden",
+        editable
+          ? "hover:-translate-y-0 hover:shadow-[0_1px_2px_hsl(0_0%_0%/0.04)]"
+          : "hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
         editableCatalogueItemShellClasses(editable, isEditing),
         className,
       )}
@@ -127,11 +130,7 @@ export function BusinessCatalogueItemCard({
           {dragHandleProps ? (
             <button
               type="button"
-              className={cn(
-                catalogueCardCircleControlClass,
-                catalogueCardNeutralOverlayControlClass,
-                "cursor-grab active:cursor-grabbing",
-              )}
+              className={catalogueCardDragActionClass}
               aria-label={dragHandleLabel}
               {...dragHandleProps}
               onClick={(e) => {
@@ -139,33 +138,29 @@ export function BusinessCatalogueItemCard({
                 dragHandleProps.onClick?.(e);
               }}
             >
-              <GripVertical className="size-4" aria-hidden />
+              <GripVertical className={catalogueCardActionIconClass} aria-hidden />
             </button>
           ) : null}
           {onEdit && editLabel ? (
-            <PageWorkspaceEditButton
-              label={editLabel}
-              size="sm"
-              placement="inline"
-              stopPropagation
-              pulse={isEditing ? "never" : "hover"}
+            <button
+              type="button"
+              className={catalogueCardActionButtonClass}
               onClick={() => onEdit(entry)}
               aria-label={editLabel}
-              className="size-9 shrink-0 p-0 [&_svg]:size-4 hover:brightness-[1.04] hover:shadow-[var(--shadow-logo-hover)]"
-            />
+              title={editLabel}
+            >
+              <Pencil className={catalogueCardActionIconClass} strokeWidth={1.75} aria-hidden />
+            </button>
           ) : null}
           {onDelete && deleteLabel ? (
             <button
               type="button"
-              className={cn(
-                catalogueCardCircleControlClass,
-                catalogueCardNeutralOverlayControlClass,
-              )}
+              className={catalogueCardDeleteActionClass}
               onClick={() => onDelete(entry)}
               aria-label={deleteLabel}
               title={deleteLabel}
             >
-              <Trash2 className="size-4" aria-hidden />
+              <Trash2 className={catalogueCardActionIconClass} strokeWidth={1.75} aria-hidden />
             </button>
           ) : null}
         </div>
@@ -176,43 +171,25 @@ export function BusinessCatalogueItemCard({
             src={item.image}
             fill
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-            className="transition-transform duration-300 group-hover:scale-[1.02]"
+            className="transition-transform duration-300 group-hover/catalog-card:scale-[1.02]"
             fallback={imageFallback}
           />
         ) : (
           imageFallback
         )}
-        {favoriteAction ? (
-          <CatalogItemCardFavoriteAction
-            isFavorite={favoriteAction.isFavorite}
-            onToggle={favoriteAction.onToggle}
-          />
-        ) : null}
-        <CatalogSearchCardImageCta label={t("catalogue.viewDetails")} />
+        <CatalogSearchCardImageCta
+          label={t("catalogue.viewDetails")}
+          hoverGroup={CATALOGUE_CARD_HOVER_GROUP}
+        />
       </div>
 
       <div className={BUSINESS_CATALOGUE_CARD_BODY_CLASS}>
         <span className={cn(catalogPriceClassName, "self-start leading-none")}>
           {formattedPrice}
         </span>
-        <h3 className="line-clamp-1 text-sm font-semibold leading-snug text-foreground xl:text-base">
+        <h3 className={BUSINESS_CATALOGUE_CARD_TITLE_CLASS}>
           {item.name}
         </h3>
-        <CatalogueItemRating
-          averageRating={item.averageRating}
-          reviewCount={item.reviewCount}
-          countDisplay="dot"
-          className="text-sm"
-        />
-        <div className="mt-auto flex flex-col gap-2 pt-1">
-          {requestAction ? (
-            <CatalogItemCardRequestAction
-              isInRequest={requestAction.isInRequest}
-              onToggle={requestAction.onToggle}
-              className="pt-0"
-            />
-          ) : null}
-        </div>
       </div>
     </motion.article>
   );

@@ -3,7 +3,6 @@ import { isBusinessPubliclyIndexable } from "@/domains/business/lib/business-seo
 import {
   getBusinessBySlug,
   getProductsByBusinessId,
-  getReviewStats,
   getServicesByBusinessId,
 } from "@/domains/business/server";
 import { isBusinessOwnedByUser } from "@/domains/business/server/ownership";
@@ -19,7 +18,6 @@ export type PublicBusinessPageData = Readonly<{
   business: BusinessPublic;
   services: Service[];
   products: Product[];
-  reviewStats: { averageRating: number | null; totalCount: number };
   indexable: boolean;
 }>;
 
@@ -44,17 +42,15 @@ export async function loadPublicBusinessPageData(
     indexable = false;
   }
 
-  const [services, products, reviewStats] = await Promise.all([
+  const [services, products] = await Promise.all([
     getServicesByBusinessId(business.id, { limit: 40 }),
     getProductsByBusinessId(business.id, { limit: 40 }),
-    getReviewStats(business.id),
   ]);
 
   return {
     business: toBusinessPublic(business),
     services,
     products,
-    reviewStats,
     indexable,
   };
 }

@@ -2,6 +2,10 @@
 
 import { useTranslations } from "next-intl";
 import { BusinessCatalogueGridSkeleton } from "@/domains/business/components/catalog-search-card-skeleton";
+import {
+  BUSINESS_PORTFOLIO_PREVIEW_GRID_CLASS,
+  BUSINESS_PORTFOLIO_PREVIEW_IMAGE_ASPECT_CLASS,
+} from "@/domains/business/components/business-catalogue-grid";
 import { PROFILE_AVATAR_SIZE_PX } from "@/domains/business/components/business-profile-hero";
 import { pageMainClassName } from "@/domains/business/components/business-public-page-layout";
 import { Skeleton } from "@/shared/components/ui/skeleton";
@@ -158,11 +162,14 @@ function BusinessLocationExperienceSkeleton() {
 
       <div className="business-card flex min-h-64 flex-col p-5 min-[1220px]:col-span-2">
         <Skeleton className="mb-3 h-3 w-24 min-[1220px]:mb-4" />
-        <div className="grid grid-cols-3 gap-2 min-[1220px]:gap-3">
-          {Array.from({ length: 6 }, (_, index) => (
+        <div className={BUSINESS_PORTFOLIO_PREVIEW_GRID_CLASS}>
+          {Array.from({ length: 8 }, (_, index) => (
             <Skeleton
               key={index}
-              className="aspect-[4/3] min-[1220px]:aspect-square rounded-lg"
+              className={cn(
+                BUSINESS_PORTFOLIO_PREVIEW_IMAGE_ASPECT_CLASS,
+                "rounded-lg",
+              )}
             />
           ))}
         </div>

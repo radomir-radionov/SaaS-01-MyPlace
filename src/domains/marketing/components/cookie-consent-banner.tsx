@@ -30,8 +30,10 @@ import {Label} from "@/shared/components/ui/label";
 import {
   popupDialogBodyClass,
   popupDialogContentClass,
+  popupDialogFooterActionsClass,
   popupDialogFooterClass,
   popupDialogHeaderClass,
+  popupDialogMessageClass,
 } from "@/shared/components/ui/popup-layout";
 import {cn} from "@/shared/lib/utils";
 
@@ -225,18 +227,18 @@ export function CookieConsentBanner() {
 
       <Dialog open={preferencesOpen} onOpenChange={setPreferencesOpen}>
         <DialogContent className={cn("max-h-[calc(100vh-2rem)] max-w-2xl rounded-xl", popupDialogContentClass)}>
-          <DialogHeader className={cn(popupDialogHeaderClass, "border-b pb-4")}>
+          <DialogHeader className={cn(popupDialogHeaderClass, "border-b")}>
             <DialogTitleRow>
               <DialogTitle className="font-heading text-2xl">
                 {t("dialog.title")}
               </DialogTitle>
             </DialogTitleRow>
-            <DialogDescription className="leading-6">
-              {t("dialog.description")}
-            </DialogDescription>
           </DialogHeader>
+          <DialogDescription className={popupDialogMessageClass}>
+            {t("dialog.description")}
+          </DialogDescription>
 
-          <div className={cn(popupDialogBodyClass, "pt-4 pb-4")}>
+          <div className={cn(popupDialogBodyClass, "pb-4 pt-0")}>
             <div className="space-y-5">
               <NecessaryCookiesNotice />
 
@@ -261,7 +263,9 @@ export function CookieConsentBanner() {
             </div>
           </div>
 
-          <DialogFooter className={cn(popupDialogFooterClass, "bg-muted/30 sm:gap-2")}>
+          <DialogFooter
+            className={cn(popupDialogFooterClass, popupDialogFooterActionsClass, "bg-muted/30")}
+          >
             <Button
               type="button"
               variant="outline"

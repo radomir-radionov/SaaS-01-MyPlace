@@ -1,4 +1,4 @@
-export const MAX_OWNER_BUSINESSES = 2;
+export const MAX_OWNER_BUSINESSES = 3;
 
 export const OWNER_LIMIT_BUSINESSES = "OWNER_LIMIT_BUSINESSES" as const;
 

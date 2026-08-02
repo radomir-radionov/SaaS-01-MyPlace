@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { DashboardDialogImageAttachField } from "@/domains/business/components/dashboard-dialog-image-attach-field";
 import {
   dashboardDialogBodyScrollClass,
+  dashboardDialogFooterActionsClass,
   dashboardDialogFooterClass,
   dashboardDialogFormStackBottomClass,
   dashboardDialogHeaderClass,
@@ -165,7 +166,9 @@ function DashboardPageBrandEditForm({
           removeLabel={t("itemImageRemove")}
         />
       </div>
-      <DialogFooter className={dashboardDialogFooterClass}>
+      <DialogFooter
+        className={cn(dashboardDialogFooterClass, dashboardDialogFooterActionsClass)}
+      >
         <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={isBusy}>
           {t("cancel")}
         </Button>

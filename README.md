@@ -32,7 +32,7 @@ Page-Builder/
 │   │   ├── business/
 │   │   │   ├── server/             # Supabase persistence (server-only)
 │   │   │   ├── schemas/            # Zod + DTO types for this domain
-│   │   │   ├── components/         # Business UI (public page, reviews, dashboard shell)
+│   │   │   ├── components/         # Business UI (public page, dashboard shell)
 │   │   │   ├── queries/            # TanStack Query + fetch to /api
 │   │   │   └── mutations/
 │   │   └── marketing/
@@ -63,7 +63,6 @@ Human-readable guides with flow diagrams live in [`docs/`](docs/):
 | [docs/api-resources.md](docs/api-resources.md) | Every `/api/*` resource with flows |
 | [docs/moderation.md](docs/moderation.md) | Catalog status, reports, support inbox |
 | [docs/roles.md](docs/roles.md) | Guest/client/owner/admin matrix |
-| [docs/chat.md](docs/chat.md) | Messaging & `/requests` inbox |
 | [docs/seller-pages.md](docs/seller-pages.md) | Owner `/pages` workspace |
 | [docs/database.md](docs/database.md) | Postgres schema & access model |
 | [docs/testing.md](docs/testing.md) | Vitest + Cypress |
@@ -74,14 +73,13 @@ Human-readable guides with flow diagrams live in [`docs/`](docs/):
 - **Why not `src/app/domains/.../route.ts`?** Nesting Route Handlers under arbitrary `app/` paths would change URL structure. Keeping `api/` at `src/app/api/` preserves stable `/api/*` URLs while domains stay as plain TypeScript folders.
 - **Shared UI** lives in `src/shared/components/ui`; **shared utilities** in `src/shared/lib` (including Supabase admin client and TanStack root provider). **Business** Zod schemas and DTO types live in `src/domains/business/schemas/`.
 - Full rule set: [.cursor/rules/architecture.mdc](.cursor/rules/architecture.mdc).
-- Feature flows + REST (auth, business, reviews, marketing, consumer): [.cursor/rules/features/](.cursor/rules/features/).
-- User roles and access (client / owner / admin): [.cursor/rules/features/roles.mdc](.cursor/rules/features/roles.mdc) · [consumer.mdc](.cursor/rules/features/consumer.mdc) (router: [feature-context.mdc](.cursor/rules/feature-context.mdc)).
+- Feature flows + REST (auth, business, marketing): [.cursor/rules/features/](.cursor/rules/features/).
+- User roles and access: [.cursor/rules/features/roles.mdc](.cursor/rules/features/roles.mdc) (router: [feature-context-router.mdc](.cursor/rules/feature-context-router.mdc); keep **rules + docs** current via [rules-sync.mdc](.cursor/rules/rules-sync.mdc)). Consumer/chat archived — [docs-busness/total.md](docs-busness/total.md).
 
 ## Data Model
 
 - **Businesses** — slug, name, email, password, description, category, address, phone, hours, logo, banner, social links, `page_active`.
 - **Services / Products** — businessId, name, description, price (services also duration), category, image, **`status`** (`pending` / `active` / `rejected` / `hidden`).
-- **Reviews** — businessId, rating, comment, authorName, optional owner reply, submitter fingerprint, createdAt.
 - **Profiles** — role, optional legacy subscription_tier, **`status`** (`active` / `warning` / `banned`).
 
 See [docs/database.md](docs/database.md) and [docs/moderation.md](docs/moderation.md).
@@ -95,7 +93,6 @@ Base path: `/api`.
 | Businesses | POST, GET by id or `slug/:slug`, PUT by id | |
 | Services   | POST, GET `?businessId=`, GET by id, PUT, DELETE | |
 | Products   | POST, GET `?businessId=`, GET/PUT/DELETE by id | |
-| Reviews    | GET/POST `businesses/:id/reviews` (query: sort, limit, offset) | |
 
 Request/response bodies are validated with Zod via shared insert schemas. In Next.js 16, dynamic route `params` in Route Handlers are **Promises** and must be awaited.
 
@@ -158,22 +155,21 @@ npm run e2e:open
 | Spec | Coverage |
 | ---- | -------- |
 | `public-smoke`, `auth-guards` | Guest catalog + protected-route redirects |
-| `guest-marketing`, `guest-catalog`, `guest-business`, `guest-catalog-guards` | Marketing shell, search/filters, business read-only, catalogue guards |
-| `auth-ui` | Sign-in/sign-up surfaces + signed-in redirect |
-| `client-*`, `authenticated-user-flows`, `client-catalog-consumer`, `client-reviews`, `client-messages` | Client consumer, profile, catalogue, reviews, messaging (requires E2E client user) |
-| `owner-*`, `owner-claim-demo` | Seller workspace, demo claim, shopper flows (requires E2E owner user) |
-| `locale` | `/ru` routing |
+| `guest-marketing`, `guest-catalog`, `guest-business`, `guest-catalog-guards` | Marketing shell, search/filters, business read-only, contact-out, catalogue guards, item pages |
+| `auth-ui`, `signed-in-profile` | Sign-in/sign-up surfaces, signed-in redirect, profile, signed-in contact |
+| `authenticated-user-flows`, `owner-catalog`, `owner-claim-demo`, `owner-workspace` | Seller workspace, create page, demo claim, catalog categories/items (requires E2E owner user) |
+| `locale` | Default Russian routing, `/en`, settings language switch |
+
+Archived consumer/chat flows are out of the live suite (owner-only MVP — see [`docs-busness/core.md`](docs-busness/core.md)).
 
 **Authenticated E2E environment variables** (dedicated test Supabase project — not production):
 
 | Variable | Purpose |
 | -------- | ------- |
-| `E2E_CLIENT_EMAIL` | Seeded client test user |
-| `E2E_CLIENT_PASSWORD` | Client password |
 | `E2E_OWNER_EMAIL` | Seeded owner test user |
 | `E2E_OWNER_PASSWORD` | Owner password |
 
-- **CI:** set repository secrets `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`), and `E2E_*` — the workflow passes them as env vars (no `.env.local` file).
+- **CI:** set repository secrets `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` (or `SUPABASE_SERVICE_ROLE_KEY`), and `E2E_OWNER_*` — the workflow passes them as env vars (no `.env.local` file).
 - **Local (same as CI):** put Supabase + `E2E_*` in `.env` or `.env.local`, then `npm run e2e` — loads env, seeds users, verifies sign-in, sets `CI=true`, and runs authenticated specs.
 - **Local guest-only:** `npm run e2e:guest` skips authenticated suites.
 
@@ -181,7 +177,7 @@ npm run e2e:open
 
 1. Apply migrations from `supabase/migrations/`.
 2. Shared preview demos (`demo-salon`, `demo-tattoo`, `demo-craftsman`) stay unowned and read-only in the owner editor.
-3. Set `E2E_*` emails/passwords in `.env.local` or GitHub Actions secrets (same dedicated test project as `SUPABASE_URL`).
+3. Set `E2E_OWNER_EMAIL` / `E2E_OWNER_PASSWORD` in `.env.local` or GitHub Actions secrets (same dedicated test project as `SUPABASE_URL`).
 4. Provision or sync Auth users from those credentials:
 
    ```bash
@@ -190,7 +186,7 @@ npm run e2e:open
    ```
 
    CI runs both before Cypress. A `401` on `/api/auth/sign-in-password` means the user does not exist in that Supabase project or the password does not match — re-run the seed script or fix the secrets.
-5. Reset claim/conversation state between runs if tests mutate shared data.
+5. Reset demo claim state between runs if tests mutate shared data.
 
 **Manual staging checklist** (not automated in CI):
 

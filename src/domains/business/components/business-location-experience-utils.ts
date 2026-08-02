@@ -1,4 +1,4 @@
-import { getDemoMedia } from "@/domains/business/demo-pages";
+import { getDemoMedia, isSharedDemoPageSlug } from "@/domains/business/demo-pages";
 import { portfolioImagesFromSocialLinks } from "@/domains/business/lib/portfolio-gallery";
 import type { BusinessPublic, SocialLink } from "@/domains/business/schemas";
 import { buildBusinessContactLinks } from "@/domains/business/components/business-contact-links";
@@ -172,7 +172,11 @@ export function resolveGalleryImages(
     return fromPortfolioLinks;
   }
 
-  const demo = getDemoOverrides(slug);
+  if (!isSharedDemoPageSlug(slug)) {
+    return [];
+  }
+
+  const demo = getDemoMedia(slug);
   if (demo?.galleryImages) {
     return [...demo.galleryImages];
   }
@@ -181,7 +185,7 @@ export function resolveGalleryImages(
 }
 
 export type ResolveLocationExperienceOptions = {
-  contactLabels: { instagram: string; telegram: string; email: string };
+  contactLabels: { instagram: string; telegram: string; email: string; phone: string };
   hoursFallbackLabel: string;
 };
 
@@ -210,10 +214,15 @@ export function resolveLocationExperienceData(
     ? findMapsDirectionsUrl(business.socialLinks, address)
     : null;
 
+  const storedMapCenter =
+    business.mapLatitude != null && business.mapLongitude != null
+      ? { lat: business.mapLatitude, lon: business.mapLongitude }
+      : null;
+
   return {
     address,
     areaLabel: hasLocation ? areaLabel : null,
-    mapCenter: demo?.mapCenter ?? null,
+    mapCenter: demo?.mapCenter ?? storedMapCenter,
     directionsUrl,
     openingHours,
     connectLinks,

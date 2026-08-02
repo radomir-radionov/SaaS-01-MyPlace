@@ -15,8 +15,10 @@ import {
 } from "@/shared/components/ui/dialog";
 import {
   popupDialogContentClass,
+  popupDialogFooterActionsClass,
   popupDialogFooterClass,
   popupDialogHeaderClass,
+  popupDialogMessageClass,
 } from "@/shared/components/ui/popup-layout";
 import { cn } from "@/shared/lib/utils";
 
@@ -49,13 +51,15 @@ export function DashboardDeleteCatalogItemDialog({
           <DialogTitleRow>
             <DialogTitle>{t("deleteItemDialogTitle")}</DialogTitle>
           </DialogTitleRow>
-          <DialogDescription>
-            {itemName
-              ? t("deleteItemDialogDescription", { name: itemName })
-              : null}
-          </DialogDescription>
         </DialogHeader>
-        <DialogFooter className={cn(popupDialogFooterClass, "sm:gap-2")}>
+        {itemName ? (
+          <DialogDescription className={popupDialogMessageClass}>
+            {t("deleteItemDialogDescription", { name: itemName })}
+          </DialogDescription>
+        ) : null}
+        <DialogFooter
+          className={cn(popupDialogFooterClass, popupDialogFooterActionsClass)}
+        >
           <Button
             type="button"
             variant="outline"

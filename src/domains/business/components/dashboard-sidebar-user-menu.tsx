@@ -18,6 +18,7 @@ import { cn } from "@/shared/lib/utils";
 
 type DashboardSidebarUserMenuProps = Readonly<{
   collapsed?: boolean;
+  variant?: "sidebar" | "header";
   className?: string;
   onAfterSignOut?: () => void;
   onNavigate?: () => void;
@@ -25,12 +26,14 @@ type DashboardSidebarUserMenuProps = Readonly<{
 
 export function DashboardSidebarUserMenu({
   collapsed = false,
+  variant = "sidebar",
   className,
   onAfterSignOut,
   onNavigate,
 }: DashboardSidebarUserMenuProps) {
   const t = useTranslations("dashboard.layout");
   const { data: user, isLoading } = useCurrentUser();
+  const isHeader = variant === "header";
 
   if (isLoading || !user) {
     return null;
@@ -40,16 +43,40 @@ export function DashboardSidebarUserMenu({
     getProfileDisplayName(user) || t("userMenu.unnamedAccount");
   const accountEmail = user.email?.trim() ?? "";
   const subtitle = accountEmail;
-
   const openMenuLabel = t("userMenu.openMenu");
+
+  if (isHeader) {
+    return (
+      <UserAccountMenuDropdown
+        user={user}
+        side="bottom"
+        align="end"
+        onAfterSignOut={onAfterSignOut}
+        onNavigate={onNavigate}
+        trigger={
+          <button
+            type="button"
+            className={cn(
+              "flex size-10 shrink-0 items-center justify-center rounded-full outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+              className,
+            )}
+            aria-label={openMenuLabel}
+            title={displayName}
+          >
+            <ProfileAvatar user={user} className="size-10" />
+          </button>
+        }
+      />
+    );
+  }
 
   return (
     <div
       className={cn(
-        "flex w-full min-w-0",
+        "flex min-w-0",
         collapsed
-          ? "flex-col gap-1"
-          : "items-center gap-1 overflow-hidden rounded-xl border border-border bg-muted/60 p-2",
+          ? "w-full flex-col gap-1"
+          : "w-full items-center gap-1 overflow-hidden rounded-xl border border-border bg-muted/60 p-2",
         className,
       )}
     >
@@ -86,7 +113,9 @@ export function DashboardSidebarUserMenu({
             ) : null}
           </div>
         </Link>
-        {collapsed ? <DashboardSidebarHoverLabel label={displayName} /> : null}
+        {collapsed ? (
+          <DashboardSidebarHoverLabel label={displayName} />
+        ) : null}
       </div>
       <div
         className={dashboardSidebarItemShellClassName(
@@ -122,7 +151,9 @@ export function DashboardSidebarUserMenu({
             </Button>
           }
         />
-        {collapsed ? <DashboardSidebarHoverLabel label={openMenuLabel} /> : null}
+        {collapsed ? (
+          <DashboardSidebarHoverLabel label={openMenuLabel} />
+        ) : null}
       </div>
     </div>
   );

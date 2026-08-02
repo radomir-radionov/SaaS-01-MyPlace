@@ -1,16 +1,15 @@
 import {
-  canAccessOwnerOverview,
   hasOwnerNavAccess,
 } from "@/domains/auth/user-role";
-import type {PublicUser} from "@/domains/auth/types/public-user";
+import type { PublicUser } from "@/domains/auth/types/public-user";
 
 /** Workspace link for signed-in owners on the About page (matches dashboard nav intent). */
 export function resolveAboutMemberPrimaryHref(
   user: PublicUser | null | undefined,
   ownedBusinessCount: number,
-): "/pages" | "/overview" | "/profile" {
+): "/pages" | "/profile" {
   if (user == null) return "/profile";
   if (hasOwnerNavAccess(user) && ownedBusinessCount > 0) return "/pages";
-  if (canAccessOwnerOverview(user)) return "/overview";
+  if (hasOwnerNavAccess(user)) return "/pages";
   return "/profile";
 }

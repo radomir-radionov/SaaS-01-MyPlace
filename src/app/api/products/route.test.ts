@@ -56,8 +56,6 @@ const product = {
   images: [],
   status: "pending" as const,
   sortOrder: 0,
-  averageRating: null,
-  reviewCount: 0,
 };
 
 describe("GET /api/products", () => {
@@ -145,6 +143,22 @@ describe("POST /api/products", () => {
       }),
     );
     expect(response.status).toBe(401);
+  });
+
+  test("returns 403 when forbidden", async () => {
+    accessMocks.requireBusinessAccess.mockResolvedValue({
+      ok: false,
+      response: Response.json({ error: "Forbidden" }, { status: 403 }),
+    });
+    const response = await POST(
+      nextJsonRequest("/api/products", "POST", {
+        businessId: 1,
+        name: "Shampoo",
+        description: "Organic shampoo",
+        price: 12.5,
+      }),
+    );
+    expect(response.status).toBe(403);
   });
 
   test("creates product as pending and schedules moderation", async () => {

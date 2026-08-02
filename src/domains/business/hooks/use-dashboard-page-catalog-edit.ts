@@ -38,7 +38,7 @@ export type CatalogFormState = {
 const emptyForm = (): CatalogFormState => ({
   name: "",
   description: "",
-  price: "",
+  price: "0",
   currency: DEFAULT_CATALOG_CURRENCY,
   category: "",
   images: [],

@@ -64,6 +64,8 @@ type MultiSearchableSelectProps = Readonly<{
     iconNode?: ReactNode;
     className?: string;
   }>;
+  /** When false, trigger is a button (no type-to-search). Use for short fixed lists. */
+  searchable?: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 }>;
@@ -256,6 +258,7 @@ export function MultiSearchableSelect({
   listAlign = "start",
   leadingAction,
   trailingAction,
+  searchable = true,
   open: openProp,
   onOpenChange,
 }: MultiSearchableSelectProps) {
@@ -428,17 +431,20 @@ export function MultiSearchableSelect({
   const openList = useCallback(() => {
     if (disabled) return;
     setOpen(true);
+    if (!searchable) return;
     requestAnimationFrame(() => {
       inputRef.current?.focus();
       inputRef.current?.select();
     });
-  }, [disabled, setOpen]);
+  }, [disabled, searchable, setOpen]);
 
-  const onInputKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+  const onTriggerKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.key === "Escape") {
       event.preventDefault();
       close();
-      inputRef.current?.blur();
+      if (searchable) {
+        inputRef.current?.blur();
+      }
       return;
     }
     if (!open && (event.key === "ArrowDown" || event.key === "Enter")) {
@@ -470,7 +476,8 @@ export function MultiSearchableSelect({
     placeholder,
     getOptionLabel,
   );
-  const showClosedDisplay = !open && closedDisplayText.length > 0;
+  const showClosedDisplay =
+    !searchable || (!open && closedDisplayText.length > 0);
   const openPlaceholderText =
     open && query.length === 0 && normalizedValues.length > 0
       ? closedDisplayText
@@ -611,54 +618,81 @@ export function MultiSearchableSelect({
           </>
         ) : null}
 
-        <div className="relative flex min-h-5 min-w-0 flex-1 items-center">
-          {showClosedDisplay ? (
-            <span
+        <div
+          className={cn(
+            "relative flex min-h-5 min-w-0 flex-1 items-center",
+            !searchable && "cursor-pointer",
+          )}
+        >
+          {searchable ? (
+            <>
+              {showClosedDisplay ? (
+                <span
+                  className={cn(
+                    "flex min-w-0 items-center gap-1.5 whitespace-nowrap text-sm",
+                    normalizedValues.length === 0 && "text-muted-foreground",
+                  )}
+                  aria-hidden
+                >
+                  <span className="min-w-0 truncate">{closedDisplayText}</span>
+                </span>
+              ) : null}
+              <input
+                ref={inputRef}
+                id={id}
+                type="text"
+                autoComplete="off"
+                role="combobox"
+                aria-expanded={open}
+                aria-controls={listId}
+                aria-autocomplete="list"
+                aria-activedescendant={
+                  open && listEntries[activeHighlightIndex]
+                    ? `${listId}-${activeHighlightIndex}`
+                    : undefined
+                }
+                aria-label={ariaLabel}
+                disabled={disabled}
+                value={open ? query : closedDisplayText}
+                placeholder={open ? openPlaceholderText : undefined}
+                title={!open && closedDisplayText ? closedDisplayText : undefined}
+                className={cn(
+                  "w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
+                  open ? "relative min-w-0 truncate" : "absolute inset-0 opacity-0",
+                  "text-foreground",
+                )}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setHighlightIndex(0);
+                  if (!open) setOpen(true);
+                }}
+                onFocus={() => {
+                  if (disabled) return;
+                  setOpen(true);
+                  setQuery("");
+                }}
+                onKeyDown={onTriggerKeyDown}
+              />
+            </>
+          ) : (
+            <button
+              type="button"
+              id={id}
+              role="combobox"
+              aria-expanded={open}
+              aria-controls={listId}
+              aria-label={ariaLabel}
+              disabled={disabled}
               className={cn(
-                "flex min-w-0 items-center gap-1.5 whitespace-nowrap text-sm",
+                "flex w-full min-w-0 items-center truncate bg-transparent text-left text-sm outline-none disabled:cursor-not-allowed",
                 normalizedValues.length === 0 && "text-muted-foreground",
               )}
-              aria-hidden
+              onClick={() => (open ? close() : openList())}
+              onKeyDown={onTriggerKeyDown}
             >
-              <span className="min-w-0 truncate">{closedDisplayText}</span>
-            </span>
-          ) : null}
-          <input
-            ref={inputRef}
-            id={id}
-            type="text"
-            autoComplete="off"
-            role="combobox"
-            aria-expanded={open}
-            aria-controls={listId}
-            aria-autocomplete="list"
-            aria-activedescendant={
-              open && listEntries[activeHighlightIndex]
-                ? `${listId}-${activeHighlightIndex}`
-                : undefined
-            }
-            aria-label={ariaLabel}
-            disabled={disabled}
-            value={open ? query : closedDisplayText}
-            placeholder={open ? openPlaceholderText : undefined}
-            title={!open && closedDisplayText ? closedDisplayText : undefined}
-            className={cn(
-              "w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:cursor-not-allowed",
-              open ? "relative min-w-0 truncate" : "absolute inset-0 opacity-0",
-              "text-foreground",
-            )}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setHighlightIndex(0);
-              if (!open) setOpen(true);
-            }}
-            onFocus={() => {
-              if (disabled) return;
-              setOpen(true);
-              setQuery("");
-            }}
-            onKeyDown={onInputKeyDown}
-          />
+              {closedDisplayText || placeholder}
+            </button>
+          )}
         </div>
         <button
           type="button"

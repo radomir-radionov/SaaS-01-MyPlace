@@ -1,10 +1,10 @@
 import { z } from "zod";
 
-export const CATALOG_CURRENCY_CODES = ["USD", "EUR", "RUB", "BYN"] as const;
+export const CATALOG_CURRENCY_CODES = ["BYN", "USD", "EUR", "RUB"] as const;
 
 export type CatalogCurrencyCode = (typeof CATALOG_CURRENCY_CODES)[number];
 
-export const DEFAULT_CATALOG_CURRENCY: CatalogCurrencyCode = "USD";
+export const DEFAULT_CATALOG_CURRENCY: CatalogCurrencyCode = "BYN";
 
 export const catalogCurrencySchema = z.enum(CATALOG_CURRENCY_CODES);
 

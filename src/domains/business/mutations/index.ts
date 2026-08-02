@@ -2,15 +2,11 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type {
   BusinessPublic,
   CatalogReorderBody,
-  CreateReviewBody,
   Product,
   InsertBusiness,
   InsertProduct,
   InsertService,
-  ReviewPublic,
   Service,
-  ReviewItemKind,
-  UpdateReviewBody,
 } from "@/domains/business/schemas";
 import { applyOptimisticCatalogReorder } from "@/domains/business/components/business-catalogue-utils";
 import { fetchAPI } from "../queries/api-client";
@@ -19,154 +15,6 @@ type CatalogReorderContext = {
   previousServices: Service[] | undefined;
   previousProducts: Product[] | undefined;
 };
-
-export function useSyncBusinessFollow(businessId: number | undefined) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ follow }: { follow: boolean }) =>
-      fetchAPI<{ count: number }>(`/businesses/${businessId}/followers`, {
-        method: follow ? "POST" : "DELETE",
-      }),
-    onSuccess: (payload) => {
-      if (businessId == null) return;
-      queryClient.setQueryData(
-        ["business-followers", businessId],
-        payload,
-      );
-    },
-  });
-}
-
-export function useSubmitBusinessReview(
-  businessId: number | undefined,
-  slug: string,
-  itemScope?: { itemKind: ReviewItemKind; itemId: number },
-) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (body: CreateReviewBody) =>
-      fetchAPI<ReviewPublic>(`/businesses/${businessId}/reviews`, {
-        method: "POST",
-        body: JSON.stringify(
-          itemScope
-            ? {
-                ...body,
-                itemKind: itemScope.itemKind,
-                itemId: itemScope.itemId,
-              }
-            : body,
-        ),
-      }),
-    onSuccess: () => {
-      if (businessId == null) return;
-      void queryClient.invalidateQueries({ queryKey: ["reviews", businessId] });
-      void queryClient.invalidateQueries({ queryKey: ["services", businessId] });
-      void queryClient.invalidateQueries({ queryKey: ["products", businessId] });
-      void queryClient.invalidateQueries({
-        queryKey: ["resolved-catalog-items", businessId],
-      });
-      void queryClient.invalidateQueries({ queryKey: ["business", slug] });
-      void queryClient.invalidateQueries({ queryKey: ["business", businessId] });
-      void queryClient.invalidateQueries({ queryKey: ["catalog-search"] });
-      void queryClient.invalidateQueries({ queryKey: ["catalog-pages"] });
-    },
-  });
-}
-
-export function useUpdateBusinessReview(
-  businessId: number | undefined,
-  slug: string,
-) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      reviewId,
-      body,
-    }: {
-      reviewId: number;
-      body: UpdateReviewBody;
-    }) =>
-      fetchAPI<ReviewPublic>(`/businesses/${businessId}/reviews/${reviewId}`, {
-        method: "PATCH",
-        body: JSON.stringify(body),
-      }),
-    onSuccess: () => {
-      if (businessId == null) return;
-      void queryClient.invalidateQueries({ queryKey: ["reviews", businessId] });
-      void queryClient.invalidateQueries({ queryKey: ["services", businessId] });
-      void queryClient.invalidateQueries({ queryKey: ["products", businessId] });
-      void queryClient.invalidateQueries({
-        queryKey: ["resolved-catalog-items", businessId],
-      });
-      void queryClient.invalidateQueries({ queryKey: ["business", slug] });
-      void queryClient.invalidateQueries({ queryKey: ["business", businessId] });
-      void queryClient.invalidateQueries({ queryKey: ["catalog-search"] });
-      void queryClient.invalidateQueries({ queryKey: ["catalog-pages"] });
-    },
-  });
-}
-
-function invalidateReviewQueries(
-  queryClient: ReturnType<typeof useQueryClient>,
-  businessId: number,
-  slug: string,
-) {
-  void queryClient.invalidateQueries({ queryKey: ["reviews", businessId] });
-  void queryClient.invalidateQueries({ queryKey: ["services", businessId] });
-  void queryClient.invalidateQueries({ queryKey: ["products", businessId] });
-  void queryClient.invalidateQueries({
-    queryKey: ["resolved-catalog-items", businessId],
-  });
-  void queryClient.invalidateQueries({ queryKey: ["business", slug] });
-  void queryClient.invalidateQueries({ queryKey: ["business", businessId] });
-  void queryClient.invalidateQueries({ queryKey: ["catalog-search"] });
-  void queryClient.invalidateQueries({ queryKey: ["catalog-pages"] });
-}
-
-export function useDeleteBusinessReview(
-  businessId: number | undefined,
-  slug: string,
-) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (reviewId: number) =>
-      fetchAPI<{ success: true }>(
-        `/businesses/${businessId}/reviews/${reviewId}`,
-        { method: "DELETE" },
-      ),
-    onSuccess: () => {
-      if (businessId == null) return;
-      invalidateReviewQueries(queryClient, businessId, slug);
-    },
-  });
-}
-
-export function useReplyToBusinessReview(
-  businessId: number | undefined,
-  slug: string,
-) {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      reviewId,
-      reply,
-    }: {
-      reviewId: number;
-      reply: string;
-    }) =>
-      fetchAPI<ReviewPublic>(
-        `/businesses/${businessId}/reviews/${reviewId}/reply`,
-        {
-          method: "POST",
-          body: JSON.stringify({ reply }),
-        },
-      ),
-    onSuccess: () => {
-      if (businessId == null) return;
-      invalidateReviewQueries(queryClient, businessId, slug);
-    },
-  });
-}
 
 export function useCreateBusiness() {
   const queryClient = useQueryClient();

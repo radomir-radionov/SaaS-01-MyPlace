@@ -10,12 +10,9 @@ import {
 
 describe("translateBusinessCategoryForLocale", () => {
   it("returns Russian labels for preset categories", () => {
-    expect(
-      translateBusinessCategoryForLocale("Gifts & Flowers", "ru"),
-    ).toBe("Подарки и цветы");
-    expect(
-      translateBusinessCategoryForLocale("Hair Salon", "en"),
-    ).toBe("Hair Salon");
+    expect(translateBusinessCategoryForLocale("Beauty", "ru")).toBe("Красота");
+    expect(translateBusinessCategoryForLocale("Handmade", "ru")).toBe("Ремесло");
+    expect(translateBusinessCategoryForLocale("Beauty", "en")).toBe("Beauty");
   });
 
   it("returns custom categories unchanged", () => {

@@ -25,9 +25,11 @@ import {
   popupDialogBodyClass,
   popupDialogContentClass,
   popupDialogFooterClass,
+  popupDialogFooterActionsClass,
   popupDialogFormStackBottomClass,
   popupDialogFormStackClass,
   popupDialogHeaderClass,
+  popupDialogMessageClass,
 } from "@/shared/components/ui/popup-layout";
 import { cn } from "@/shared/lib/utils";
 
@@ -85,8 +87,8 @@ export function DashboardCreatePageDialog({
         telegram: null,
         socialLinks: null,
       });
-      handleOpenChange(false);
       onCreated(business);
+      handleOpenChange(false);
     } catch (err) {
       if (
         err instanceof ApiError &&
@@ -119,8 +121,10 @@ export function DashboardCreatePageDialog({
             <DialogTitleRow>
               <DialogTitle>{t("createDialogTitle")}</DialogTitle>
             </DialogTitleRow>
-            <DialogDescription>{t("createDialogDescription")}</DialogDescription>
           </DialogHeader>
+          <DialogDescription className={popupDialogMessageClass}>
+            {t("createDialogDescription")}
+          </DialogDescription>
           <div className={popupDialogBodyClass}>
             <div className={cn(popupDialogFormStackClass, popupDialogFormStackBottomClass)}>
             <div className="grid gap-2">
@@ -146,7 +150,9 @@ export function DashboardCreatePageDialog({
             </div>
             </div>
           </div>
-          <DialogFooter className={popupDialogFooterClass}>
+          <DialogFooter
+            className={cn(popupDialogFooterClass, popupDialogFooterActionsClass)}
+          >
             <Button
               type="button"
               variant="outline"

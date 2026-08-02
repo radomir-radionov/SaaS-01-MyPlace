@@ -4,8 +4,6 @@ export type DemoServiceSeed = {
   price: string;
   category: string;
   image: string;
-  averageRating?: number;
-  reviewCount?: number;
 };
 
 export type DemoProductSeed = {
@@ -14,15 +12,6 @@ export type DemoProductSeed = {
   price: string;
   category: string;
   image: string;
-  averageRating?: number;
-  reviewCount?: number;
-};
-
-export type DemoReviewSeed = {
-  rating: number;
-  comment: string;
-  authorName: string;
-  submitterFingerprint: string;
 };
 
 export type DemoCatalogItem = {

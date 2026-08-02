@@ -3,17 +3,25 @@ import { cn } from "@/shared/lib/utils";
 type CatalogSearchCardImageCtaProps = Readonly<{
   label: string;
   className?: string;
+  /** Tailwind group name when the card uses `group/<name>` (e.g. catalogue editor tiles). */
+  hoverGroup?: string;
 }>;
 
 /** Decorative CTA inside a card link; shown on group-hover over the image area. */
 export function CatalogSearchCardImageCta({
   label,
   className,
+  hoverGroup,
 }: CatalogSearchCardImageCtaProps) {
+  const hoverIn = hoverGroup
+    ? `group-hover/${hoverGroup}:opacity-100 group-focus-visible/${hoverGroup}:opacity-100`
+    : "group-hover:opacity-100 group-focus-visible:opacity-100";
+
   return (
     <div
       className={cn(
-        "pointer-events-none absolute inset-x-0 bottom-0 z-[1] flex flex-col justify-end opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100",
+        "pointer-events-none absolute inset-x-0 bottom-0 z-[1] flex flex-col justify-end opacity-0 transition-opacity duration-300",
+        hoverIn,
         className,
       )}
       aria-hidden

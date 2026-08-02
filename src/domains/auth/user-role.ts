@@ -12,13 +12,6 @@ export function resolveUserRoleFromPublicUser(
   return readRoleFromUserMetadata(user.user_metadata) ?? "client";
 }
 
-/** Client/owner account kind for profile settings (admin is not switchable). */
-export function accountKindFromPublicUser(
-  user: PublicUser | null | undefined,
-): "client" | "owner" {
-  return resolveUserRoleFromPublicUser(user) === "owner" ? "owner" : "client";
-}
-
 /** True when the signed-in profile is banned from writes. */
 export function isBannedUser(user: PublicUser | null | undefined): boolean {
   return user?.status === "banned";
@@ -40,90 +33,25 @@ export function canEditCatalog(user: PublicUser | null | undefined): boolean {
   return role === "owner" || role === "admin";
 }
 
-/** Seller overview dashboard — owners and platform admins. */
-export function canAccessOwnerOverview(
-  user: PublicUser | null | undefined,
-): boolean {
-  if (user == null || isBannedUser(user)) return false;
-  if (user.role === "admin") return true;
-  return user.role === "owner";
-}
-
 /**
- * Guests, clients, and owners share the browse shell (catalog search home).
- * Admins use the seller overview shell.
+ * Guests, clients, owners, and admins share the browse shell (catalog search home).
  */
 export function isBrowseShellUser(
   user: PublicUser | null | undefined,
 ): boolean {
   if (!user) return true;
   const role = resolveUserRoleFromPublicUser(user);
-  return role === "client" || role === "owner";
+  return role === "client" || role === "owner" || role === "admin";
 }
 
-/** Signed-out visitor — do not use `resolveUserRoleFromPublicUser` for guest checks (it defaults to client). */
+/** True when the signed-out visitor — do not use `resolveUserRoleFromPublicUser` for guest checks (it defaults to client). */
 export function isGuestUser(
   user: PublicUser | null | undefined,
 ): user is null | undefined {
   return user == null;
 }
 
-/** Post a review on a business (signed-in client or owner). */
-export function canSubmitReview(
-  user: PublicUser | null | undefined,
-): boolean {
-  if (user == null || isBannedUser(user)) return false;
-  return user.role === "client" || user.role === "owner";
-}
-
-/** Follow a seller/business page (signed-in client or owner). */
-export function canFollowBusiness(
-  user: PublicUser | null | undefined,
-): boolean {
-  if (user == null || isBannedUser(user)) return false;
-  return user.role === "client" || user.role === "owner";
-}
-
-/** Add catalog items to favorites (signed-in client or owner shopper). */
-export function canAddToFavorites(
-  user: PublicUser | null | undefined,
-): boolean {
-  if (user == null || isBannedUser(user)) return false;
-  return user.role === "client" || user.role === "owner";
-}
-
-/** Add catalog items to active requests (signed-in client or owner shopper). */
-export function canAddToRequest(
-  user: PublicUser | null | undefined,
-): boolean {
-  if (user == null || isBannedUser(user)) return false;
-  return user.role === "client" || user.role === "owner";
-}
-
-/** Start or continue a message thread with a business (signed-in client or owner). */
-export function canSendMessage(
-  user: PublicUser | null | undefined,
-): boolean {
-  if (user == null || isBannedUser(user)) return false;
-  return user.role === "client" || user.role === "owner";
-}
-
-/** Open the Messages inbox (signed-in client or owner). */
-export function canAccessMessages(
-  user: PublicUser | null | undefined,
-): boolean {
-  if (user == null) return false;
-  return user.role === "client" || user.role === "owner";
-}
-
-/** Paid plan checkout — owners only (clients stay on free features). */
-export function canSubscribe(
-  user: PublicUser | null | undefined,
-): boolean {
-  return user != null && user.role === "owner";
-}
-
-/** Pricing page and nav — clients use free features only; owners/admins/guests may view seller pricing. */
+/** Pricing / monetization page — legacy `client` profiles are redirected; owners/admins/guests may view. */
 export function canAccessPricing(
   user: PublicUser | null | undefined,
 ): boolean {

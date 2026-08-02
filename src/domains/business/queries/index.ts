@@ -4,9 +4,6 @@ import type {
   Product,
   MyBusinessRow,
   Service,
-  ReviewPublic,
-  ReviewSort,
-  ReviewItemKind,
   CatalogSearchResponse,
   CatalogFacetsResponse,
   CatalogPagesResponse,
@@ -123,65 +120,6 @@ export function useInfiniteProductsByBusinessId(
   });
 }
 
-export type BusinessReviewsPayload = {
-  averageRating: number | null;
-  totalCount: number;
-  reviews: ReviewPublic[];
-};
-
-export function useBusinessReviews(
-  businessId: number | undefined,
-  options: {
-    sort: ReviewSort;
-    limit: number;
-    offset: number;
-    itemKind?: ReviewItemKind;
-    itemId?: number;
-  },
-) {
-  const { sort, limit, offset, itemKind, itemId } = options;
-  return useQuery({
-    queryKey: [
-      "reviews",
-      businessId,
-      itemKind ?? null,
-      itemId ?? null,
-      sort,
-      limit,
-      offset,
-    ],
-    queryFn: () => {
-      const params = new URLSearchParams();
-      params.set("sort", sort);
-      params.set("limit", String(limit));
-      params.set("offset", String(offset));
-      if (itemKind && itemId) {
-        params.set("itemKind", itemKind);
-        params.set("itemId", String(itemId));
-      }
-      return fetchAPI<BusinessReviewsPayload>(
-        `/businesses/${businessId}/reviews?${params.toString()}`,
-      );
-    },
-    enabled: !!businessId,
-  });
-}
-
-export type BusinessFollowersCountPayload = { count: number };
-
-export function useBusinessFollowersCount(
-  businessId: number | undefined,
-  options?: { enabled?: boolean },
-) {
-  return useQuery({
-    queryKey: ["business-followers", businessId],
-    queryFn: () =>
-      fetchAPI<BusinessFollowersCountPayload>(
-        `/businesses/${businessId}/followers`,
-      ),
-    enabled: options?.enabled !== false && !!businessId,
-  });
-}
 
 export type DemoPageClaimStatus = "available" | "owned_by_you" | "taken";
 
@@ -199,6 +137,7 @@ export function useMyBusinesses(enabled = true) {
     queryKey: ["my-businesses"],
     queryFn: () => fetchAPI<MyBusinessesResponse>("/businesses/mine"),
     enabled,
+    placeholderData: (previousData) => previousData,
   });
 }
 

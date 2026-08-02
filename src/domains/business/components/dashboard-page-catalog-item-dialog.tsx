@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject } from "react";
+import { useTranslations } from "next-intl";
 import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -13,12 +13,10 @@ import {
   dashboardDialogHeaderClass,
   dashboardDialogBodyScrollClass,
   dashboardDialogFormStackBottomClass,
+  dashboardDialogFooterActionsClass,
   dashboardDialogFooterClass,
 } from "@/domains/business/components/dashboard-dialog-styles";
-import {
-  getCatalogueCurrencySymbol,
-  stripPriceFormatting,
-} from "@/domains/business/components/business-catalogue-utils";
+import { stripPriceFormatting } from "@/domains/business/components/business-catalogue-utils";
 import {
   CATALOG_CURRENCY_CODES,
   type CatalogCurrencyCode,
@@ -48,6 +46,7 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 import { Textarea } from "@/shared/components/ui/textarea";
+import { CATALOG_MARKETPLACE_CARD_MAX_WIDTH_PX } from "@/domains/business/components/business-catalogue-grid";
 import { cn } from "@/shared/lib/utils";
 
 const dialogToggleSelectedClass =
@@ -221,7 +220,7 @@ export function DashboardPageCatalogItemDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={cn("rounded-xl", popupDialogContentClass)}>
+      <DialogContent className={cn("max-w-3xl rounded-xl", popupDialogContentClass)}>
         <form
           className="flex max-h-[90vh] min-h-0 flex-col overflow-hidden"
           onSubmit={handleFormSubmit}
@@ -241,42 +240,60 @@ export function DashboardPageCatalogItemDialog({
           />
           <div className={dashboardDialogBodyScrollClass}>
             <div className={cn(dashboardDialogFormStackClass, dashboardDialogFormStackBottomClass)}>
-            <DashboardDialogImageAttachField
-              variant="item"
-              label={t("itemImage")}
-              labelId="catalog-item-image-label"
-              imageUrl={normalizedImages[0] ?? ""}
-              disabled={formBusy}
-              isUploading={isUploadingImage}
-              onAttach={() => openImagePicker(0)}
-              onRemove={
-                normalizedImages[0]
-                  ? () => removeCatalogImageAt(0)
-                  : undefined
+            <div
+              className="grid min-w-0 gap-5 sm:grid-cols-[minmax(0,var(--catalog-item-dialog-media-width))_minmax(0,1fr)] sm:items-start"
+              style={
+                {
+                  "--catalog-item-dialog-media-width": `${CATALOG_MARKETPLACE_CARD_MAX_WIDTH_PX}px`,
+                } as CSSProperties
               }
-              changeLabel={t("itemImageChange")}
-              removeLabel={t("itemImageRemove")}
-              showLabel={false}
-            />
-            <div className="grid gap-2">
-              <Label>{t("itemImage")} (2-6)</Label>
-              <DashboardCatalogItemSecondaryImageGrid
-                normalizedImages={normalizedImages}
-                kind={kind}
-                disabled={formBusy}
-                sortable={!previewOnly}
-                attachLabel={(index) =>
-                  normalizedImages[index]
-                    ? t("itemImageChange")
-                    : t("imageAttachEmptyHint")
-                }
-                removeLabel={() => t("itemImageRemove")}
-                dragHandleLabel={tBusiness("catalogue.dragHandle")}
-                onAttach={openImagePicker}
-                onRemove={removeCatalogImageAt}
-                onReorderSecondaries={reorderSecondaryImages}
-              />
-            </div>
+            >
+              <div
+                className="mx-auto flex w-full min-w-0 shrink-0 flex-col gap-2.5 sm:mx-0"
+                style={{ maxWidth: CATALOG_MARKETPLACE_CARD_MAX_WIDTH_PX }}
+              >
+                <DashboardDialogImageAttachField
+                  variant="item"
+                  itemDensity="default"
+                  label={t("itemImage")}
+                  labelId="catalog-item-image-label"
+                  imageUrl={normalizedImages[0] ?? ""}
+                  disabled={formBusy}
+                  isUploading={isUploadingImage}
+                  onAttach={() => openImagePicker(0)}
+                  onRemove={
+                    normalizedImages[0]
+                      ? () => removeCatalogImageAt(0)
+                      : undefined
+                  }
+                  changeLabel={t("itemImageChange")}
+                  removeLabel={t("itemImageRemove")}
+                  showLabel={false}
+                />
+                <div className="grid gap-2">
+                  <Label className="text-muted-foreground">
+                    {t("itemImage")} (2–6)
+                  </Label>
+                  <DashboardCatalogItemSecondaryImageGrid
+                    normalizedImages={normalizedImages}
+                    kind={kind}
+                    disabled={formBusy}
+                    compactSlots
+                    sortable={!previewOnly}
+                    attachLabel={(index) =>
+                      normalizedImages[index]
+                        ? t("itemImageChange")
+                        : t("imageAttachEmptyHint")
+                    }
+                    removeLabel={() => t("itemImageRemove")}
+                    dragHandleLabel={tBusiness("catalogue.dragHandle")}
+                    onAttach={openImagePicker}
+                    onRemove={removeCatalogImageAt}
+                    onReorderSecondaries={reorderSecondaryImages}
+                  />
+                </div>
+              </div>
+              <div className={cn(dashboardDialogFormStackClass, "min-w-0 gap-3")}>
             <Field
               label={t("itemName")}
               placeholder={t("itemNamePlaceholder")}
@@ -375,10 +392,17 @@ export function DashboardPageCatalogItemDialog({
                   {t("itemActiveNo")}
                 </Button>
               </div>
+              </div>
+              </div>
             </div>
             </div>
           </div>
-          <DialogFooter className={cn(dashboardDialogFooterClass, "min-w-0 flex-wrap sm:justify-between")}>
+          <DialogFooter
+            className={cn(
+              dashboardDialogFooterClass,
+              "min-w-0 flex-row flex-wrap sm:justify-between",
+            )}
+          >
             {editingId != null && onDelete ? (
               <Button
                 type="button"
@@ -469,8 +493,6 @@ function PriceField({
   currencyOptions: ReadonlyArray<{ value: CatalogCurrencyCode; label: string }>;
   required?: boolean;
 }>) {
-  const locale = useLocale();
-  const currencySymbol = getCatalogueCurrencySymbol(locale, currency);
   const [draft, setDraft] = useState(() => stripPriceFormatting(value));
   const lastSyncedValueRef = useRef(value);
 
@@ -504,17 +526,8 @@ function PriceField({
       <Label>{label}</Label>
       <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_9.5rem]">
         <div className="relative min-w-0">
-          <span
-            className={cn(
-              dashboardDialogPriceInputClassName,
-              "pointer-events-none absolute left-3 top-1/2 -translate-y-1/2",
-            )}
-            aria-hidden
-          >
-            {currencySymbol}
-          </span>
           <Input
-            className={cn(dashboardDialogPriceInputClassName, "min-w-0 pl-7 text-neutral-900")}
+            className={cn(dashboardDialogPriceInputClassName, "min-w-0 text-neutral-900")}
             type="text"
             inputMode="decimal"
             autoComplete="off"

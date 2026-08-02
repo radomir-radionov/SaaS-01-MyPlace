@@ -7,10 +7,13 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
 import {
-  buildOpenStreetMapPlaceUrl,
-  buildOpenStreetMapSearchUrl,
+  buildYandexMapsPlaceUrl,
+  buildYandexMapsSearchUrl,
 } from "@/domains/business/lib/map-external-links";
-import type { MapCenter } from "@/domains/business/lib/map-embed";
+import {
+  DEFAULT_MAP_CENTER,
+  type MapCenter,
+} from "@/domains/business/lib/map-embed";
 import { Button } from "@/shared/components/ui/button";
 import { Input } from "@/shared/components/ui/input";
 import { cn } from "@/shared/lib/utils";
@@ -35,6 +38,10 @@ type ReverseGeocodeResponse = {
 
 type GeocodeResponse = MapCenter;
 
+function isAbortError(error: unknown): boolean {
+  return error instanceof DOMException && error.name === "AbortError";
+}
+
 async function fetchMapCenterForAddress(
   address: string,
   signal: AbortSignal,
@@ -42,15 +49,20 @@ async function fetchMapCenterForAddress(
   const query = address.trim();
   if (query.length < 3) return null;
 
-  const response = await fetch(
-    `/api/maps/geocode?address=${encodeURIComponent(query)}`,
-    { signal },
-  );
-  if (!response.ok) return null;
+  try {
+    const response = await fetch(
+      `/api/maps/geocode?address=${encodeURIComponent(query)}`,
+      { signal },
+    );
+    if (!response.ok) return null;
 
-  const data = (await response.json()) as GeocodeResponse;
-  if (!Number.isFinite(data.lat) || !Number.isFinite(data.lon)) return null;
-  return { lat: data.lat, lon: data.lon };
+    const data = (await response.json()) as GeocodeResponse;
+    if (!Number.isFinite(data.lat) || !Number.isFinite(data.lon)) return null;
+    return { lat: data.lat, lon: data.lon };
+  } catch (error) {
+    if (isAbortError(error) || signal.aborted) return null;
+    throw error;
+  }
 }
 
 async function fetchAddressForCenter(
@@ -67,9 +79,20 @@ async function fetchAddressForCenter(
   return data.formattedAddress?.trim() || data.locality?.trim() || null;
 }
 
+function mapCenterFromProps(
+  mapLatitude: number | null,
+  mapLongitude: number | null,
+): MapCenter | null {
+  if (mapLatitude == null || mapLongitude == null) return null;
+  return { lat: mapLatitude, lon: mapLongitude };
+}
+
 export type BusinessAddressLocationPickerProps = Readonly<{
   value: string;
   onChange: (address: string) => void;
+  mapLatitude?: number | null;
+  mapLongitude?: number | null;
+  onMapCenterChange?: (center: MapCenter | null) => void;
   disabled?: boolean;
   id?: string;
 }>;
@@ -77,32 +100,62 @@ export type BusinessAddressLocationPickerProps = Readonly<{
 export function BusinessAddressLocationPicker({
   value,
   onChange,
+  mapLatitude = null,
+  mapLongitude = null,
+  onMapCenterChange,
   disabled = false,
   id,
 }: BusinessAddressLocationPickerProps) {
   const t = useTranslations("dashboard.pages.workspace");
-  const [mapCenter, setMapCenter] = useState<MapCenter | null>(null);
+  const [mapCenter, setMapCenter] = useState<MapCenter | null>(() =>
+    mapCenterFromProps(mapLatitude, mapLongitude),
+  );
   const [geocoding, setGeocoding] = useState(false);
   const [locating, setLocating] = useState(false);
   const skipAddressGeocodeRef = useRef(false);
+  const mapPickRequestRef = useRef(0);
+  const mapPickTimerRef = useRef<number | null>(null);
+  const addressGeocodeRequestRef = useRef(0);
+  const onMapCenterChangeRef = useRef(onMapCenterChange);
+
+  useEffect(() => {
+    onMapCenterChangeRef.current = onMapCenterChange;
+  }, [onMapCenterChange]);
+
+  const applyMapCenter = useCallback((center: MapCenter | null) => {
+    setMapCenter(center);
+    onMapCenterChangeRef.current?.(center);
+  }, []);
 
   const syncMapToAddress = useCallback(
-    async (address: string, signal: AbortSignal) => {
+    async (address: string, signal: AbortSignal, requestId: number) => {
       const query = address.trim();
       if (query.length < 3) {
-        setMapCenter(null);
+        applyMapCenter(null);
+        if (addressGeocodeRequestRef.current === requestId) {
+          setGeocoding(false);
+        }
         return;
       }
 
       setGeocoding(true);
       try {
         const center = await fetchMapCenterForAddress(query, signal);
-        if (!signal.aborted) setMapCenter(center);
+        if (signal.aborted || addressGeocodeRequestRef.current !== requestId) {
+          return;
+        }
+        applyMapCenter(center);
+      } catch (error) {
+        if (!isAbortError(error) && !signal.aborted) {
+          throw error;
+        }
       } finally {
-        if (!signal.aborted) setGeocoding(false);
+        if (addressGeocodeRequestRef.current === requestId) {
+          setGeocoding(false);
+        }
       }
     },
-    [],
+    [applyMapCenter],
   );
 
   useEffect(() => {
@@ -112,22 +165,33 @@ export function BusinessAddressLocationPicker({
     }
 
     const controller = new AbortController();
+    const requestId = addressGeocodeRequestRef.current + 1;
+    addressGeocodeRequestRef.current = requestId;
     const timer = window.setTimeout(() => {
-      void syncMapToAddress(value, controller.signal);
-    }, 450);
+      void syncMapToAddress(value, controller.signal, requestId);
+    }, 800);
 
     return () => {
       window.clearTimeout(timer);
-      controller.abort();
+      controller.abort("address-geocode-superseded");
     };
   }, [syncMapToAddress, value]);
 
-  const applyMapPick = useCallback(
-    async (center: MapCenter) => {
-      setMapCenter(center);
+  useEffect(
+    () => () => {
+      if (mapPickTimerRef.current) {
+        window.clearTimeout(mapPickTimerRef.current);
+      }
+    },
+    [],
+  );
+
+  const resolveAddressForMapCenter = useCallback(
+    async (center: MapCenter, requestId: number) => {
       setGeocoding(true);
       try {
         const formatted = await fetchAddressForCenter(center);
+        if (mapPickRequestRef.current !== requestId) return;
         if (!formatted) {
           toast.error(t("addressReverseGeocodeFailed"));
           return;
@@ -135,10 +199,41 @@ export function BusinessAddressLocationPicker({
         skipAddressGeocodeRef.current = true;
         onChange(formatted);
       } finally {
-        setGeocoding(false);
+        if (mapPickRequestRef.current === requestId) {
+          setGeocoding(false);
+        }
       }
     },
     [onChange, t],
+  );
+
+  const handleMapPick = useCallback(
+    (center: MapCenter) => {
+      applyMapCenter(center);
+      if (mapPickTimerRef.current) {
+        window.clearTimeout(mapPickTimerRef.current);
+      }
+      mapPickTimerRef.current = window.setTimeout(() => {
+        const requestId = mapPickRequestRef.current + 1;
+        mapPickRequestRef.current = requestId;
+        void resolveAddressForMapCenter(center, requestId);
+      }, 600);
+    },
+    [applyMapCenter, resolveAddressForMapCenter],
+  );
+
+  const applyMapPick = useCallback(
+    async (center: MapCenter) => {
+      if (mapPickTimerRef.current) {
+        window.clearTimeout(mapPickTimerRef.current);
+        mapPickTimerRef.current = null;
+      }
+      applyMapCenter(center);
+      const requestId = mapPickRequestRef.current + 1;
+      mapPickRequestRef.current = requestId;
+      await resolveAddressForMapCenter(center, requestId);
+    },
+    [applyMapCenter, resolveAddressForMapCenter],
   );
 
   const useCurrentLocation = useCallback(() => {
@@ -168,10 +263,11 @@ export function BusinessAddressLocationPicker({
   }, [applyMapPick, t]);
 
   const externalQuery = value.trim();
-  const placeCenter = mapCenter;
-  const openStreetMapHref = placeCenter
-    ? buildOpenStreetMapPlaceUrl(placeCenter)
-    : buildOpenStreetMapSearchUrl(externalQuery);
+  const yandexMapsHref = externalQuery
+    ? buildYandexMapsSearchUrl(externalQuery)
+    : mapCenter
+      ? buildYandexMapsPlaceUrl(mapCenter)
+      : buildYandexMapsPlaceUrl(DEFAULT_MAP_CENTER);
 
   return (
     <div className="grid gap-2">
@@ -221,12 +317,12 @@ export function BusinessAddressLocationPicker({
           size="sm"
           className="h-8 gap-1.5 text-xs"
           disabled={disabled}
-          asChild
+          onClick={() => {
+            window.open(yandexMapsHref, "_blank", "noopener,noreferrer");
+          }}
         >
-          <a href={openStreetMapHref} target="_blank" rel="noopener noreferrer">
-            <ExternalLink className="size-3.5 shrink-0" aria-hidden />
-            {t("addressOpenMap")}
-          </a>
+          <ExternalLink className="size-3.5 shrink-0" aria-hidden />
+          {t("addressOpenYandexMap")}
         </Button>
       </div>
 
@@ -238,7 +334,7 @@ export function BusinessAddressLocationPicker({
       >
         <BusinessAddressMapLeaflet
           center={mapCenter}
-          onPick={(center) => void applyMapPick(center)}
+          onPick={handleMapPick}
         />
       </div>
 

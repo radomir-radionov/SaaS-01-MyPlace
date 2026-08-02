@@ -136,3 +136,27 @@ export function SocialBrandIcon({
   }
 }
 
+/** Compact profile / connect row — borderless brands sit in the same 40px tap target as phone/email tiles. */
+export function connectLinkBrandIconClass(brand: SocialBrand): string {
+  switch (brand) {
+    case "telegram":
+      return "size-[1.875rem] shrink-0";
+    case "instagram":
+      return "size-8 shrink-0";
+    case "google":
+      return "size-7 shrink-0";
+  }
+}
+
+/** Contact options dialog icon tile. */
+export function contactDialogBrandIconClass(brand: SocialBrand): string {
+  switch (brand) {
+    case "telegram":
+      return "size-5 shrink-0";
+    case "instagram":
+      return "size-[1.35rem] shrink-0";
+    case "google":
+      return "size-5 shrink-0";
+  }
+}
+

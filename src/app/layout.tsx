@@ -65,7 +65,7 @@ export default async function RootLayout({
 
   return (
     <html lang={locale} className={`${inter.variable} ${outfit.variable}`}>
-      <head>
+      <body>
         {gaMeasurementId ? (
           <Script id="ga-consent-default" strategy="beforeInteractive">
             {`
@@ -81,8 +81,6 @@ export default async function RootLayout({
             `}
           </Script>
         ) : null}
-      </head>
-      <body>
         {gaMeasurementId ? (
           <>
             <Script

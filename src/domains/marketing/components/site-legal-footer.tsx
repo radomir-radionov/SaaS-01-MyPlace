@@ -21,15 +21,20 @@ export function SiteLegalFooter({
     <footer
       className={cn(
         compact
-          ? "border-t border-border/60 py-4 text-center text-xs text-muted-foreground"
-          : "border-t border-slate-100 bg-slate-50 py-5 text-center text-xs text-slate-500 sm:py-6 sm:text-sm",
+          ? "border-t border-border/60 py-4 text-xs text-muted-foreground"
+          : "border-t border-slate-100 bg-slate-50 py-5 text-xs text-slate-500 sm:py-6 sm:text-sm",
         className,
       )}
     >
-      <div className="mx-auto flex w-full max-w-full flex-col items-center gap-2 px-4 sm:px-6">
+      <div
+        className={cn(
+          "mx-auto flex w-full max-w-7xl flex-col items-center gap-3 px-4 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-6",
+          compact ? "max-w-full" : null,
+        )}
+      >
         <nav
           aria-label={tc("footer.legalNav")}
-          className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1"
+          className="inline-flex flex-wrap items-center justify-center gap-x-3 sm:justify-start"
         >
           <Link
             href="/privacy"
@@ -56,7 +61,9 @@ export function SiteLegalFooter({
             {tc("footer.support")}
           </Link>
         </nav>
-        <p>{tc("footer.copyright", { year })}</p>
+        <p className="m-0 text-center text-muted-foreground sm:text-right">
+          {tc("footer.copyright", { year })}
+        </p>
       </div>
     </footer>
   );

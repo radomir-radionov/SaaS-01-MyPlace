@@ -23,7 +23,7 @@ VALUES
         'salon@example.test',
         'seed-not-for-production',
         'Hair and beauty studio for cuts, color, and styling in a relaxed neighborhood setting.',
-        'Hair Salon',
+        'Beauty',
         '456 Oak Ave, Minsk, Belarus',
         '+375 17 200-10-00',
         'Tue–Sat 9:00–20:00'
@@ -34,7 +34,7 @@ VALUES
         'tattoo@example.test',
         'seed-not-for-production',
         'Custom tattoos and piercings with a focus on clean lines and client comfort.',
-        'Tattoo & Piercing',
+        'Beauty',
         'vulica Kastryčnickaja 12, Minsk, Belarus',
         '+375 17 200-10-03',
         'Wed–Sat 12:00–20:00'
@@ -45,7 +45,7 @@ VALUES
         'craftsman@example.test',
         'seed-not-for-production',
         'Handmade wood, leather, and ceramics from a local maker studio in Minsk.',
-        'Handmade & Crafts',
+        'Handmade',
         'vulica Frunze 8, Minsk, Belarus',
         '+375 17 200-10-04',
         'Mon–Sat 10:00–19:00'

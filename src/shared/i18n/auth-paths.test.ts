@@ -15,22 +15,22 @@ import {
 
 describe("resolveAuthRedirectTarget", () => {
   test("uses a safe next path for the default locale", () => {
-    expect(resolveAuthRedirectTarget("/profile", "en")).toBe("/profile");
+    expect(resolveAuthRedirectTarget("/profile", "ru")).toBe("/profile");
   });
 
   test("normalizes a safe next path to the current locale", () => {
-    expect(resolveAuthRedirectTarget("/ru/profile", "en")).toBe("/profile");
-    expect(resolveAuthRedirectTarget("/profile", "ru")).toBe("/ru/profile");
+    expect(resolveAuthRedirectTarget("/en/profile", "ru")).toBe("/profile");
+    expect(resolveAuthRedirectTarget("/profile", "en")).toBe("/en/profile");
   });
 
   test("falls back to locale home for unsafe next values", () => {
-    expect(resolveAuthRedirectTarget("https://evil.test", "en")).toBe("/");
-    expect(resolveAuthRedirectTarget("//evil.test", "ru")).toBe("/ru");
-    expect(resolveAuthRedirectTarget(null, "ru")).toBe("/ru");
+    expect(resolveAuthRedirectTarget("https://evil.test", "ru")).toBe("/");
+    expect(resolveAuthRedirectTarget("//evil.test", "en")).toBe("/en");
+    expect(resolveAuthRedirectTarget(null, "en")).toBe("/en");
   });
 
   test("strips OAuth one-time params from safe destinations", () => {
-    expect(resolveAuthRedirectTarget("/profile?code=abc&state=xyz&tab=security", "en")).toBe(
+    expect(resolveAuthRedirectTarget("/profile?code=abc&state=xyz&tab=security", "ru")).toBe(
       "/profile?tab=security",
     );
   });
@@ -39,11 +39,7 @@ describe("resolveAuthRedirectTarget", () => {
 describe("isProtectedPath", () => {
   test("requires session for account and seller routes", () => {
     expect(isProtectedPath("/profile")).toBe(true);
-    expect(isProtectedPath("/cart")).toBe(true);
-    expect(isProtectedPath("/favorites")).toBe(true);
-    expect(isProtectedPath("/following")).toBe(true);
     expect(isProtectedPath("/your-page")).toBe(true);
-    expect(isProtectedPath("/overview")).toBe(true);
     expect(isProtectedPath("/support-inbox")).toBe(true);
     expect(isProtectedPath("/pages")).toBe(true);
     expect(isProtectedPath("/pages/demo-salon")).toBe(true);
@@ -57,6 +53,11 @@ describe("isProtectedPath", () => {
     expect(isProtectedPath("/help")).toBe(false);
     expect(isProtectedPath("/help/faq")).toBe(false);
     expect(isProtectedPath("/help/contact")).toBe(false);
+    expect(isProtectedPath("/business/demo-salon")).toBe(false);
+    // Archived consumer routes are not session-gated (pages removed)
+    expect(isProtectedPath("/cart")).toBe(false);
+    expect(isProtectedPath("/favorites")).toBe(false);
+    expect(isProtectedPath("/following")).toBe(false);
     expect(isProtectedPath("/requests")).toBe(false);
   });
 });
@@ -68,19 +69,19 @@ describe("sanitizeNextPath", () => {
   });
 
   test("accepts safe relative paths", () => {
-    expect(sanitizeNextPath("/profile", "en")).toBe("/profile");
-    expect(sanitizeNextPath("/profile", "ru")).toBe("/ru/profile");
+    expect(sanitizeNextPath("/profile", "ru")).toBe("/profile");
+    expect(sanitizeNextPath("/profile", "en")).toBe("/en/profile");
   });
 });
 
 describe("parseLocalePathname", () => {
   test("parses default and prefixed locales", () => {
     expect(parseLocalePathname("/")).toEqual({
-      locale: "en",
+      locale: "ru",
       pathWithoutLocale: "/",
     });
-    expect(parseLocalePathname("/ru/profile")).toEqual({
-      locale: "ru",
+    expect(parseLocalePathname("/en/profile")).toEqual({
+      locale: "en",
       pathWithoutLocale: "/profile",
     });
   });
@@ -88,8 +89,8 @@ describe("parseLocalePathname", () => {
 
 describe("withLocalePrefix", () => {
   test("omits prefix for default locale", () => {
-    expect(withLocalePrefix("en", "/profile")).toBe("/profile");
-    expect(withLocalePrefix("ru", "/profile")).toBe("/ru/profile");
+    expect(withLocalePrefix("ru", "/profile")).toBe("/profile");
+    expect(withLocalePrefix("en", "/profile")).toBe("/en/profile");
   });
 });
 
@@ -126,7 +127,7 @@ describe("signedInShouldLeaveAuthSurface", () => {
 
 describe("nextParamToAppHref", () => {
   test("strips locale prefix from next param", () => {
-    expect(nextParamToAppHref("/ru/profile")).toBe("/profile");
+    expect(nextParamToAppHref("/en/profile")).toBe("/profile");
     expect(nextParamToAppHref("/profile?tab=security")).toBe(
       "/profile?tab=security",
     );
@@ -149,6 +150,6 @@ describe("stripOAuthParamsFromRelativePath", () => {
 
 describe("resolveAuthRedirectTarget edge cases", () => {
   test("handles malformed next via sanitize", () => {
-    expect(resolveAuthRedirectTarget("not-a-path", "en")).toBe("/");
+    expect(resolveAuthRedirectTarget("not-a-path", "ru")).toBe("/");
   });
 });

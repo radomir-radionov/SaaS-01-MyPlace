@@ -158,12 +158,12 @@ describe("content moderation", () => {
     const blocked = contentModerationErrorResponse(
       new ContentModerationError({
         reason: "local-policy",
-        surface: "chat",
+        surface: "catalog",
         categories: ["obscene"],
       }),
     );
     const unavailable = contentModerationErrorResponse(
-      new ContentModerationUnavailableError("chat"),
+      new ContentModerationUnavailableError("catalog"),
     );
 
     await expect(blocked?.json()).resolves.toMatchObject({

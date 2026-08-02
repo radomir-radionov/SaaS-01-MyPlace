@@ -102,6 +102,18 @@ describe("PUT /api/businesses/:id", () => {
     expect(response.status).toBe(401);
   });
 
+  test("returns 403 when forbidden", async () => {
+    accessMocks.requireBusinessAccess.mockResolvedValue({
+      ok: false,
+      response: Response.json({ error: "Forbidden" }, { status: 403 }),
+    });
+    const response = await PUT(
+      nextJsonRequest("/api/businesses/1", "PUT", { name: "Updated" }),
+      ctx,
+    );
+    expect(response.status).toBe(403);
+  });
+
   test("returns 400 for invalid id", async () => {
     const response = await PUT(
       nextJsonRequest("/api/businesses/bad", "PUT", { name: "Updated" }),
@@ -194,6 +206,15 @@ describe("DELETE /api/businesses/:id", () => {
     });
     const response = await DELETE(new Request("https://myplace.test/api/businesses/1"), ctx);
     expect(response.status).toBe(401);
+  });
+
+  test("returns 403 when forbidden", async () => {
+    accessMocks.requireBusinessAccess.mockResolvedValue({
+      ok: false,
+      response: Response.json({ error: "Forbidden" }, { status: 403 }),
+    });
+    const response = await DELETE(new Request("https://myplace.test/api/businesses/1"), ctx);
+    expect(response.status).toBe(403);
   });
 
   test("returns 500 when delete fails", async () => {

@@ -68,6 +68,7 @@ describe("GET /api/businesses/mine", () => {
     domainMocks.listBusinessesOwnedByUser.mockResolvedValue([
       { businessId: 1, slug: "cafe-a", name: "Cafe A", pageActive: true },
       { businessId: 2, slug: "cafe-b", name: "Cafe B", pageActive: true },
+      { businessId: 3, slug: "cafe-c", name: "Cafe C", pageActive: true },
     ]);
     const response = await GET();
     expect(response.status).toBe(200);
@@ -81,8 +82,8 @@ describe("GET /api/businesses/mine", () => {
     };
     expect(Array.isArray(body.businesses)).toBe(true);
     expect(body.pageLimits).toEqual({
-      maxBusinesses: 2,
-      ownedBusinesses: 2,
+      maxBusinesses: 3,
+      ownedBusinesses: 3,
       canCreateBusiness: false,
     });
     expect(body).not.toHaveProperty("subscription");

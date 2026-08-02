@@ -10,8 +10,6 @@ const mocks = vi.hoisted(() => ({
   getProductById: vi.fn(),
   getServiceById: vi.fn(),
   getBusinessBySlug: vi.fn(),
-  assertConversationParticipant: vi.fn(),
-  isConversationParticipant: vi.fn(),
   revalidateBusinessCatalogItemPage: vi.fn(),
   revalidateBusinessPublicPagesById: vi.fn(),
 }));
@@ -44,11 +42,6 @@ vi.mock("@/domains/business/server", () => ({
 
 vi.mock("@/domains/auth/server/user-profile", () => ({
   updateProfileStatus: mocks.updateProfileStatus,
-}));
-
-vi.mock("@/domains/chat/server", () => ({
-  assertConversationParticipant: mocks.assertConversationParticipant,
-  isConversationParticipant: mocks.isConversationParticipant,
 }));
 
 vi.mock("@/shared/lib/revalidation/public-catalog", () => ({
@@ -167,65 +160,5 @@ describe("content reports threshold", () => {
     expect(CONTENT_REPORT_AUTO_ACTION_THRESHOLD).toBe(3);
     expect(mocks.setServiceStatus).toHaveBeenCalledWith(5, "pending");
     expect(mocks.revalidateBusinessCatalogItemPage).toHaveBeenCalled();
-  });
-
-  test("bans user at threshold", async () => {
-    mocks.selectEq.mockResolvedValue({
-      data: [
-        { reporter_user_id: "a" },
-        { reporter_user_id: "b" },
-        { reporter_user_id: "c" },
-      ],
-      error: null,
-    });
-
-    await applyContentReportThresholdActions({
-      targetType: "user",
-      reason: "harassment",
-      targetId: "user-bad",
-      targetLabel: "user-bad",
-      url: "https://example.test/m",
-    });
-
-    expect(mocks.updateProfileStatus).toHaveBeenCalledWith(
-      "user-bad",
-      "banned",
-    );
-  });
-
-  test("message report also records linked user report", async () => {
-    mocks.insert.mockResolvedValue({ data: { id: 11 }, error: null });
-    mocks.selectEq.mockResolvedValue({
-      data: [{ reporter_user_id: "r1" }],
-      error: null,
-    });
-
-    await recordContentReportAndMaybeAct({
-      reporterUserId: "r1",
-      context: {
-        targetType: "message",
-        reason: "spam",
-        targetId: "99",
-        targetLabel: "hi",
-        linkedUserId: "user-bad",
-        url: "https://example.test/m",
-      },
-    });
-
-    expect(mocks.insert).toHaveBeenCalledTimes(2);
-    expect(mocks.insert).toHaveBeenNthCalledWith(
-      1,
-      expect.objectContaining({
-        target_type: "message",
-        target_id: "99",
-      }),
-    );
-    expect(mocks.insert).toHaveBeenNthCalledWith(
-      2,
-      expect.objectContaining({
-        target_type: "user",
-        target_id: "user-bad",
-      }),
-    );
   });
 });

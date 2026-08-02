@@ -5,9 +5,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toAuthMeCacheValue } from "@/domains/auth/queries/auth-me-cache";
 import { authKeys } from "@/domains/auth/queries/keys";
 import { clearUserScopedQueryCache } from "@/domains/auth/queries/user-scoped-query-cache";
+import { broadcastAuthSessionChanged } from "@/domains/auth/lib/auth-session-broadcast";
 import type { SignUpRequestBody } from "@/domains/auth/schemas";
 import type { PublicUser } from "@/domains/auth/types/public-user";
-import { clearBrowserConsumerSavedStateForUser } from "@/shared/lib/user-scoped-consumer-storage";
 import { fetchAPI } from "@/shared/lib/api/fetch-api";
 
 export function useSignUp() {
@@ -29,12 +29,12 @@ export function useSignUp() {
     onSuccess: ({ user }) => {
       clearUserScopedQueryCache(queryClient);
       if (user) {
-        clearBrowserConsumerSavedStateForUser(user.id);
         queryClient.setQueryData(
           authKeys.currentUser(),
           toAuthMeCacheValue(user),
         );
       }
+      broadcastAuthSessionChanged();
       void queryClient.invalidateQueries({ queryKey: authKeys.currentUser() });
     },
   });

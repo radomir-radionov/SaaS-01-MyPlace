@@ -10,21 +10,11 @@ describe("clearUserScopedQueryCache", () => {
   test("removes cached data that belongs to the previous signed-in user", () => {
     const queryClient = new QueryClient();
 
-    queryClient.setQueryData(["conversations"], [{ id: "thread-1" }]);
-    queryClient.setQueryData(["conversation-messages", "thread-1"], {
-      messages: [{ id: 1 }],
-    });
-    queryClient.setQueryData(["open-conversation", 1], { status: "opened" });
     queryClient.setQueryData(["my-businesses"], { businesses: [{ id: 1 }] });
     queryClient.setQueryData(["public-business", 1], { id: 1 });
 
     clearUserScopedQueryCache(queryClient);
 
-    expect(queryClient.getQueryData(["conversations"])).toBeUndefined();
-    expect(
-      queryClient.getQueryData(["conversation-messages", "thread-1"]),
-    ).toBeUndefined();
-    expect(queryClient.getQueryData(["open-conversation", 1])).toBeUndefined();
     expect(queryClient.getQueryData(["my-businesses"])).toBeUndefined();
     expect(queryClient.getQueryData(["public-business", 1])).toEqual({ id: 1 });
   });

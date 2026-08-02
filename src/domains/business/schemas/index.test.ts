@@ -2,11 +2,9 @@ import { describe, expect, test } from "vitest";
 
 import {
   catalogReorderBodySchema,
-  createReviewBodySchema,
   insertBusinessSchema,
   insertProductSchema,
   insertServiceSchema,
-  replyToReviewBodySchema,
   toBusinessPublic,
   type Business,
 } from "@/domains/business/schemas";
@@ -100,90 +98,7 @@ describe("catalogReorderBodySchema", () => {
   });
 });
 
-describe("createReviewBodySchema", () => {
-  test("accepts valid review", () => {
-    expect(
-      createReviewBodySchema.safeParse({
-        rating: 5,
-        comment: "Great experience overall!",
-        authorName: "Alex",
-      }).success,
-    ).toBe(true);
-  });
 
-  test("requires paired itemKind and itemId", () => {
-    expect(
-      createReviewBodySchema.safeParse({
-        rating: 4,
-        comment: "Good service overall!",
-        itemKind: "service",
-      }).success,
-    ).toBe(false);
-    expect(
-      createReviewBodySchema.safeParse({
-        rating: 4,
-        comment: "Good service overall!",
-        itemId: 10,
-      }).success,
-    ).toBe(false);
-    expect(
-      createReviewBodySchema.safeParse({
-        rating: 4,
-        comment: "Good service overall!",
-        itemKind: "service",
-        itemId: 10,
-      }).success,
-    ).toBe(true);
-  });
-
-  test("rejects short comment", () => {
-    expect(
-      createReviewBodySchema.safeParse({
-        rating: 5,
-        comment: "short",
-      }).success,
-    ).toBe(false);
-  });
-
-  test("normalizes authorName empty and null values", () => {
-    const empty = createReviewBodySchema.parse({
-      rating: 5,
-      comment: "Great experience overall!",
-      authorName: "   ",
-    });
-    expect(empty.authorName).toBeNull();
-
-    const omitted = createReviewBodySchema.parse({
-      rating: 5,
-      comment: "Great experience overall!",
-    });
-    expect(omitted.authorName).toBeNull();
-  });
-});
-
-describe("replyToReviewBodySchema", () => {
-  test("accepts valid reply", () => {
-    expect(
-      replyToReviewBodySchema.safeParse({
-        reply: "Thanks for your feedback!",
-      }).success,
-    ).toBe(true);
-  });
-
-  test("rejects empty reply", () => {
-    expect(replyToReviewBodySchema.safeParse({ reply: "" }).success).toBe(
-      false,
-    );
-  });
-
-  test("rejects reply over max length", () => {
-    expect(
-      replyToReviewBodySchema.safeParse({
-        reply: "x".repeat(1001),
-      }).success,
-    ).toBe(false);
-  });
-});
 
 describe("toBusinessPublic", () => {
   test("strips password from business row", () => {
@@ -196,6 +111,8 @@ describe("toBusinessPublic", () => {
       description: "Desc",
       category: "Food",
       address: "Addr",
+      mapLatitude: null,
+      mapLongitude: null,
       phone: "123",
       businessHours: null,
       logo: null,

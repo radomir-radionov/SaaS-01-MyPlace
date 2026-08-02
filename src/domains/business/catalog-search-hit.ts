@@ -26,12 +26,10 @@ function catalogSearchItemBase(
     images: raw.images.length ? raw.images : raw.image ? [raw.image] : [],
     status: "active",
     sortOrder: 0,
-    averageRating: null,
-    reviewCount: 0,
   };
 }
 
-/** Build a catalogue entry from a catalog search/browse hit for client favorites storage. */
+/** Build a catalogue entry from a catalog search/browse hit. */
 export function catalogSearchHitToCatalogueItem(
   hit: CatalogSearchItemHit,
 ): CatalogueItem {

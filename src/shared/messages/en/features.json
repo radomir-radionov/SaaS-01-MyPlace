@@ -25,8 +25,8 @@
       "description": "Buyers can reach out, ask questions, and confirm details through a messaging-first experience that feels like social."
     },
     "trust": {
-      "title": "Built-in Trust & Reviews",
-      "description": "Showcase ratings, reviews, and social proof on every page so new buyers feel confident to purchase."
+      "title": "Clear storefront pages",
+      "description": "Every seller gets a clean public page with services, products, and contact details so buyers know what they are opening."
     },
     "payments": {
       "title": "Secure Payments & Orders",
@@ -34,25 +34,25 @@
     }
   },
   "midTitle": "One page for everything you offer",
-  "midSubtitle": "Give every seller a clean, simple page where buyers can see their services, products, and reviews in one place—without needing a full website.",
+  "midSubtitle": "Give every seller a clean, simple page where buyers can see their services and products in one place—without needing a full website.",
   "midBullets": {
     "b1": "Create your page in minutes, no tech skills",
     "b2": "Works for services, products, or both",
     "b3": "Helps buyers trust you and take action"
   },
   "mockTitle": "Seller cards with main info",
-  "mockBody": "Each seller gets a compact card with their main details – name, what they do, where they are, and how other buyers rate them – so visitors can understand them in a second.",
+  "mockBody": "Each seller gets a compact card with their main details – name, what they do, and where they are – so visitors can understand them in a second.",
   "mockList": {
     "l1": "Short profile with name and photo",
     "l2": "Category or short description of services and products",
     "l3": "Address or city for local buyers",
-    "l4": "Rating, reviews, and a link to see all offers"
+    "l4": "A link to open the full seller page and offers"
   },
   "mockStudio": "Alex Studio",
   "mockTagline": "Design • Prints • Custom work",
   "mockLocation": "Berlin, Germany · Online & local",
-  "mockRated": "TOP RATED",
-  "mockReviews": "⭐ 4.9 · 120 reviews",
+  "mockRated": "FEATURED",
+  "mockReviews": "Services · Products · Message",
   "mockDemoLink": "Open demo page",
   "bottomTitle": "Ready to get started?",
   "bottomSubtitle": "Make it easy for buyers to find your services and products in one clean page.",

@@ -1,4 +1,3 @@
-import { NOT_CONVERSATION_PARTICIPANT_ERROR } from "@/domains/chat/schemas";
 import {
   PROFILE_BANNED_CODE,
   assertProfileNotBanned,
@@ -32,13 +31,10 @@ function requestOrigin(request: Request): string {
 function mapReportError(error: unknown): Response | null {
   if (!(error instanceof Error)) return null;
   switch (error.message) {
-    case "Message not found":
     case "Business not found":
     case PRODUCT_NOT_FOUND_ERROR:
     case SERVICE_NOT_FOUND_ERROR:
       return Response.json({ error: error.message }, { status: 404 });
-    case "Conversation not found":
-      return Response.json({ error: "Conversation not found" }, { status: 404 });
     case "Forbidden":
     case CANNOT_REPORT_SELF_ERROR:
       return Response.json({ error: "Forbidden" }, { status: 403 });
@@ -53,8 +49,6 @@ function mapReportError(error: unknown): Response | null {
         { error: "Reporting is not available right now." },
         { status: 503 },
       );
-    case NOT_CONVERSATION_PARTICIPANT_ERROR:
-      return Response.json({ error: "Forbidden" }, { status: 403 });
     default:
       return null;
   }

@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ArrowLeft, Heart, Share2 } from "lucide-react";
+import { ArrowLeft, Share2 } from "lucide-react";
 import { useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/shared/i18n/navigation";
@@ -14,8 +14,6 @@ export type BusinessPublicChromeProps = {
   /** Used only when browser history has no prior in-app page. */
   backFallbackHref?: string;
   backLabel?: string;
-  favoritesCount?: number;
-  onFavoritesClick?: () => void;
   onShareClick?: () => void;
   shareLabel?: string;
   account?: ReactNode;
@@ -31,8 +29,6 @@ export function BusinessPublicChrome({
   showBack = false,
   backFallbackHref = "/",
   backLabel,
-  favoritesCount = 0,
-  onFavoritesClick,
   onShareClick,
   shareLabel,
   account,
@@ -41,7 +37,6 @@ export function BusinessPublicChrome({
   const router = useRouter();
   const label = backLabel ?? t("back");
   const shareActionLabel = shareLabel ?? t("share");
-  const showFavorites = onFavoritesClick != null;
   const showShare = onShareClick != null;
 
   const handleBack = useCallback(() => {
@@ -54,25 +49,6 @@ export function BusinessPublicChrome({
         <AppLogo labelClassName="hidden sm:block" />
 
         <div className="flex min-w-0 shrink items-center gap-1.5 min-[375px]:gap-2 sm:gap-3">
-          {showFavorites ? (
-            <button
-              type="button"
-              onClick={onFavoritesClick}
-              className={iconButtonClassName}
-              aria-label={t("header.openFavorites", { count: favoritesCount })}
-            >
-              <Heart className="size-4" aria-hidden />
-              {favoritesCount > 0 ? (
-                <span
-                  className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand-accent px-1 text-xs font-bold text-white"
-                  aria-hidden
-                >
-                  {favoritesCount > 99 ? "99+" : favoritesCount}
-                </span>
-              ) : null}
-            </button>
-          ) : null}
-
           {showShare ? (
             <button
               type="button"

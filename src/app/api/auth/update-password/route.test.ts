@@ -91,6 +91,17 @@ describe("POST /api/auth/update-password", () => {
     expect(response.status).toBe(400);
   });
 
+  test("returns 500 when Supabase password update throws", async () => {
+    mocks.getSessionUser.mockResolvedValue({ id: "user-1", email: "u@example.com" });
+    mocks.updateUser.mockRejectedValue(new Error("auth unavailable"));
+    const response = await POST(
+      nextJsonRequest("/api/auth/update-password", "POST", {
+        password: "newpassword1",
+      }),
+    );
+    expect(response.status).toBe(500);
+  });
+
   test("returns 403 when profile is banned", async () => {
     mocks.getSessionUser.mockResolvedValue({ id: "user-1", email: "u@example.com" });
     mocks.assertProfileNotBanned.mockResolvedValue({

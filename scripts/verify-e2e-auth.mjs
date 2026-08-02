@@ -21,7 +21,6 @@ const supabase = createClient(
 const trim = (value) => (typeof value === "string" ? value.trim() : value);
 
 const checks = [
-  ["client", trim(process.env.E2E_CLIENT_EMAIL), trim(process.env.E2E_CLIENT_PASSWORD)],
   ["owner", trim(process.env.E2E_OWNER_EMAIL), trim(process.env.E2E_OWNER_PASSWORD)],
 ];
 
