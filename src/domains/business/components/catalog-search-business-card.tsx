@@ -63,7 +63,7 @@ export function CatalogSearchBusinessCard({
         }
       }}
       className={cn(
-        "business-card group relative flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] outline-none transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
+        "business-card group relative flex h-full min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-border/60 bg-card shadow-[0_1px_2px_hsl(0_0%_0%/0.04)] outline-none transition-[transform,box-shadow,border-color] duration-300 hover:-translate-y-0.5 hover:border-border hover:shadow-[0_12px_40px_hsl(0_0%_0%/0.08)]",
         CATALOG_SEARCH_PAGE_CARD_ASPECT_CLASS,
         className,
       )}
@@ -110,16 +110,15 @@ export function CatalogSearchBusinessCard({
           ) : null}
           <span className="min-w-0 truncate font-medium">{categoryLabel}</span>
         </div>
-        {addressLabel ? (
-          <p
-            className={cn(
-              "line-clamp-1 text-muted-foreground",
-              CATALOG_SEARCH_PAGE_META_CLASS,
-            )}
-          >
-            {addressLabel}
-          </p>
-        ) : null}
+        <p
+          className={cn(
+            "line-clamp-1 min-h-5 text-muted-foreground",
+            CATALOG_SEARCH_PAGE_META_CLASS,
+          )}
+          aria-hidden={!addressLabel}
+        >
+          {addressLabel ?? "\u00A0"}
+        </p>
       </div>
     </article>
   );

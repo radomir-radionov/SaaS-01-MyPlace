@@ -330,7 +330,7 @@ function TypographyStylesSection() {
           <code className="rounded bg-white/70 px-1.5 py-0.5 font-mono text-xs text-foreground shadow-sm">
             font-heading
           </code>{" "}
-          (Outfit). Home hero uses{" "}
+          (Manrope). Home hero uses{" "}
           <code className="rounded bg-white/70 px-1.5 py-0.5 font-mono text-xs text-foreground shadow-sm">
             text-white
           </code>{" "}

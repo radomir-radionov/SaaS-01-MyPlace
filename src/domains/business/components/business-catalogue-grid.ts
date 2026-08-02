@@ -367,8 +367,8 @@ export const CATALOG_SEARCH_ITEM_GRID_CLASS = CATALOG_MARKETPLACE_ITEM_GRID_CLAS
 export const CATALOG_SEARCH_BUSINESS_GRID_CLASS =
   "scroll-mt-20 grid w-full min-w-0 list-none gap-2.5 m-0 p-0 min-[375px]:gap-3 md:gap-4 grid-cols-1 catalog-2col:grid-cols-2 catalog-3col:grid-cols-3 catalog-page-4col:grid-cols-4 catalog-page-5col:grid-cols-5";
 
-/** Grid cell — stretch to column width so skeleton/short titles match full card footprint. */
-export const CATALOG_SEARCH_GRID_CELL_CLASS = "min-w-0 w-full";
+/** Grid cell — stretch so cards in a row share one height. */
+export const CATALOG_SEARCH_GRID_CELL_CLASS = "flex min-w-0 w-full flex-col";
 
 /** Above-the-fold catalog cards that should eager-load (not lazy). */
 export const CATALOG_LCP_PRIORITY_CARD_COUNT = 6;
