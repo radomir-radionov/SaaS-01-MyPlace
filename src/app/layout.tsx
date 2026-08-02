@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Outfit } from "next/font/google";
+import { Inter, Manrope } from "next/font/google";
 import Script from "next/script";
 import { QueryProvider } from "@/shared/lib/query/query-provider";
 import { Toaster } from "@/shared/components/ui/sonner";
@@ -19,10 +19,20 @@ const interCyrillic = Inter({
   variable: "--font-inter",
   display: "swap",
 });
-/** Heading font — not preloaded so it stays off the LCP critical path. */
-const outfit = Outfit({
+/**
+ * Heading font — Manrope (Latin + Cyrillic). Outfit had no Cyrillic, so RU
+ * headings fell back to Inter. Not preloaded so it stays off the LCP path.
+ */
+const manropeLatin = Manrope({
   subsets: ["latin"],
-  variable: "--font-outfit",
+  variable: "--font-heading",
+  weight: ["600", "700"],
+  display: "optional",
+  preload: false,
+});
+const manropeCyrillic = Manrope({
+  subsets: ["latin", "cyrillic"],
+  variable: "--font-heading",
   weight: ["600", "700"],
   display: "optional",
   preload: false,
@@ -61,10 +71,11 @@ export default async function RootLayout({
 }>) {
   const locale = await getLocale();
   const inter = locale === "ru" ? interCyrillic : interLatin;
+  const heading = locale === "ru" ? manropeCyrillic : manropeLatin;
   const gaMeasurementId = getGaMeasurementId();
 
   return (
-    <html lang={locale} className={`${inter.variable} ${outfit.variable}`}>
+    <html lang={locale} className={`${inter.variable} ${heading.variable}`}>
       <body>
         {gaMeasurementId ? (
           <Script id="ga-consent-default" strategy="beforeInteractive">

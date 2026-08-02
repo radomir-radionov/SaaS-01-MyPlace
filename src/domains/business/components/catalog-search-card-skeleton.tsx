@@ -36,6 +36,7 @@ export function CatalogSearchBusinessCardSkeleton({
     <div
       className={cn(
         CARD_SHELL_CLASS,
+        "h-full",
         CATALOG_SEARCH_PAGE_CARD_ASPECT_CLASS,
         className,
       )}
@@ -47,6 +48,7 @@ export function CatalogSearchBusinessCardSkeleton({
       <div className={CATALOG_SEARCH_PAGE_BODY_CLASS}>
         <Skeleton className="h-5 w-4/5 max-w-full" />
         <Skeleton className="h-4 w-1/3 max-w-[8rem]" />
+        <Skeleton className="h-4 w-2/5 max-w-[10rem]" />
       </div>
     </div>
   );
