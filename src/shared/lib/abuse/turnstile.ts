@@ -30,11 +30,6 @@ export function shouldEnforceTurnstile(): boolean {
   return process.env.NODE_ENV === "production";
 }
 
-export function getTurnstileSiteKey(): string | null {
-  const key = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
-  return key || null;
-}
-
 async function turnstileFailedResponse(): Promise<Response> {
   await clearHumanSession();
   return Response.json({ error: TURNSTILE_FAILED_ERROR }, { status: 400 });

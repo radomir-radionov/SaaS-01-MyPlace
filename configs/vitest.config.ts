@@ -5,12 +5,13 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   resolve: {
     alias: {
-      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      "@": fileURLToPath(new URL("../src", import.meta.url)),
+      "@test": fileURLToPath(new URL("../test", import.meta.url)),
     },
   },
   test: {
     environment: "node",
-    setupFiles: ["./src/test/vitest-setup.ts"],
+    setupFiles: ["./test/vitest-setup.ts"],
     exclude: ["**/node_modules/**", "src/_archive/**"],
     coverage: {
       provider: "v8",
@@ -20,7 +21,9 @@ export default defineConfig({
         "src/app/api/_lib/**",
         "src/app/api/**/route.ts",
         "src/domains/auth/user-role.ts",
+        "test/**/*.ts",
       ],
+      exclude: ["test/vitest-setup.ts"],
       thresholds: {
         lines: 98,
         functions: 99,

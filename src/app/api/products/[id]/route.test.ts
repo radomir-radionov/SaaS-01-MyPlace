@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { mockRouteContext, nextJsonRequest } from "@/test/route-handler-helpers";
+import { mockRouteContext, nextJsonRequest } from "@test/route-handler-helpers";
 
 const accessMocks = vi.hoisted(() => ({
   requireBusinessAccess: vi.fn(),
@@ -46,7 +46,7 @@ vi.mock("@/domains/business/server/catalog-item-moderation", () => ({
   catalogUpdateIsRepublishOnly: moderationMocks.catalogUpdateIsRepublishOnly,
 }));
 
-import { DELETE, GET, PUT } from "./route";
+import { DELETE, PUT } from "./route";
 
 const product = {
   id: 1,
@@ -64,38 +64,6 @@ const product = {
 };
 
 const ctx = mockRouteContext({ id: "1" });
-
-describe("GET /api/products/:id", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    domainMocks.getProductById.mockResolvedValue(product);
-  });
-
-  test("returns product", async () => {
-    const response = await GET(new Request("https://myplace.test/api/products/1"), ctx);
-    expect(response.status).toBe(200);
-  });
-
-  test("returns 404 when missing", async () => {
-    domainMocks.getProductById.mockResolvedValue(null);
-    const response = await GET(new Request("https://myplace.test/api/products/1"), ctx);
-    expect(response.status).toBe(404);
-  });
-
-  test("returns 400 for invalid product id", async () => {
-    const response = await GET(
-      new Request("https://myplace.test/api/products/bad"),
-      mockRouteContext({ id: "bad" }),
-    );
-    expect(response.status).toBe(400);
-  });
-
-  test("returns 500 when lookup fails", async () => {
-    domainMocks.getProductById.mockRejectedValue(new Error("db down"));
-    const response = await GET(new Request("https://myplace.test/api/products/1"), ctx);
-    expect(response.status).toBe(500);
-  });
-});
 
 describe("PUT /api/products/:id", () => {
   beforeEach(() => {

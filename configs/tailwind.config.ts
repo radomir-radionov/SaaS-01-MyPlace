@@ -1,13 +1,18 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 import type { Config } from "tailwindcss";
 import tailwindcssAnimate from "tailwindcss-animate";
 
+const projectRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
 const config: Config = {
   content: [
-    "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/domains/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/shared/**/*.{js,ts,jsx,tsx,mdx}",
+    path.join(projectRoot, "src/pages/**/*.{js,ts,jsx,tsx,mdx}"),
+    path.join(projectRoot, "src/components/**/*.{js,ts,jsx,tsx,mdx}"),
+    path.join(projectRoot, "src/app/**/*.{js,ts,jsx,tsx,mdx}"),
+    path.join(projectRoot, "src/domains/**/*.{js,ts,jsx,tsx,mdx}"),
+    path.join(projectRoot, "src/shared/**/*.{js,ts,jsx,tsx,mdx}"),
   ],
   safelist: [
     "col-start-1",

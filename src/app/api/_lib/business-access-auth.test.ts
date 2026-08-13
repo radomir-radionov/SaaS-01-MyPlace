@@ -48,7 +48,6 @@ function profile(role: "client" | "owner" | "admin") {
   return {
     userId: "user-1",
     role,
-    subscriptionTier: "free" as const,
     status: "active" as const,
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",

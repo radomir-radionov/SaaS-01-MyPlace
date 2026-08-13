@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { mockRouteContext } from "@/test/route-handler-helpers";
+import { mockRouteContext } from "@test/route-handler-helpers";
 
 const mocks = vi.hoisted(() => ({
   getBusinessBySlug: vi.fn(),
@@ -29,7 +29,6 @@ const business = {
   slug: "demo-salon",
   name: "Demo Salon",
   email: "cafe@example.com",
-  password: "secret",
   description: "Desc",
   category: "Food",
   address: "Addr",

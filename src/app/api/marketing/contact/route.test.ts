@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { nextJsonRequest } from "@/test/route-handler-helpers";
+import { nextJsonRequest } from "@test/route-handler-helpers";
 
 const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { nextJsonRequest } from "@/test/route-handler-helpers";
+import { nextJsonRequest } from "@test/route-handler-helpers";
 
 const mocks = vi.hoisted(() => ({
   cookies: vi.fn(),
@@ -72,7 +72,6 @@ describe("PATCH /api/auth/profile", () => {
     mocks.getOrCreateUserProfile.mockResolvedValue({
       userId: "user-1",
       role: "client",
-      subscriptionTier: "free",
       status: "active",
       createdAt: "",
       updatedAt: "",
@@ -173,7 +172,7 @@ describe("PATCH /api/auth/profile", () => {
     expect(mocks.upsertUserProfile).toHaveBeenCalled();
   });
 
-  test("rejects unknown subscription tier field", async () => {
+  test("rejects unknown extra fields", async () => {
     const response = await PATCH(
       nextJsonRequest("/api/auth/profile", "PATCH", { subscriptionTier: "pro" }),
     );

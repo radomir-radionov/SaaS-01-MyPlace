@@ -6,11 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint .",
+    "lint": "eslint --config configs/eslint.config.mjs .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
+    "test": "vitest run --config configs/vitest.config.ts",
+    "test:watch": "vitest --config configs/vitest.config.ts",
+    "test:coverage": "vitest run --coverage --config configs/vitest.config.ts",
     "e2e:open": "node scripts/run-cypress.mjs open",
     "e2e:run": "node scripts/run-cypress.mjs run --browser electron",
     "e2e:focus:run": "CYPRESS_E2E_FOCUS=1 node scripts/run-cypress.mjs run --browser electron",
@@ -63,6 +63,12 @@
     "tailwind-merge": "^3.3.1",
     "tailwindcss-animate": "^1.0.7",
     "zod": "^3.25.76"
+  },
+  "postcss": {
+    "plugins": {
+      "tailwindcss": { "config": "./configs/tailwind.config.ts" },
+      "autoprefixer": {}
+    }
   },
   "browserslist": {
     "production": [

@@ -59,7 +59,6 @@ async function loadRoute() {
   mocks.getOrCreateUserProfile.mockResolvedValue({
     userId: "user-1",
     role: "owner",
-    subscriptionTier: "free",
     status: "active",
     createdAt: "2026-05-22T12:00:00.000Z",
     updatedAt: "2026-05-22T12:00:00.000Z",
@@ -115,7 +114,6 @@ describe("POST /api/auth/sign-in-password", () => {
     mocks.getOrCreateUserProfile.mockResolvedValue({
       userId: "user-1",
       role: "owner",
-      subscriptionTier: "free",
       status: "banned",
       createdAt: "2026-05-22T12:00:00.000Z",
       updatedAt: "2026-05-22T12:00:00.000Z",

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { mockRouteContext, nextJsonRequest } from "@/test/route-handler-helpers";
+import { mockRouteContext, nextJsonRequest } from "@test/route-handler-helpers";
 
 const accessMocks = vi.hoisted(() => ({
   requireBusinessAccess: vi.fn(),

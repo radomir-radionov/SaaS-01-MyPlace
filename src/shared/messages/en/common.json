@@ -7,16 +7,7 @@
   "nav": {
     "menu": "Open menu",
     "home": "Home",
-    "about": "About",
-    "donation": "Support",
-    "custom": "Custom",
-    "features": "Features",
-    "pricing": "Pricing",
-    "demoPage": "Demo Page",
-    "dashboard": "Dashboard",
-    "logOut": "Log out",
-    "logIn": "Log in",
-    "getStarted": "Get Started"
+    "about": "About"
   },
   "footer": {
     "copyright": "© {year} MyPlace. All rights reserved.",

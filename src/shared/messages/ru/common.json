@@ -7,16 +7,7 @@
   "nav": {
     "menu": "Открыть меню",
     "home": "Главная",
-    "about": "О продукте",
-    "donation": "Поддержка",
-    "custom": "На заказ",
-    "features": "Возможности",
-    "pricing": "Тарифы",
-    "demoPage": "Демо",
-    "dashboard": "Кабинет",
-    "logOut": "Выйти",
-    "logIn": "Войти",
-    "getStarted": "Начать"
+    "about": "О продукте"
   },
   "footer": {
     "copyright": "© {year} MyPlace. Все права защищены.",

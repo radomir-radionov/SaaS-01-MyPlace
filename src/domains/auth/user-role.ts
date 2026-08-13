@@ -50,11 +50,3 @@ export function isGuestUser(
 ): user is null | undefined {
   return user == null;
 }
-
-/** Pricing / monetization page — legacy `client` profiles are redirected; owners/admins/guests may view. */
-export function canAccessPricing(
-  user: PublicUser | null | undefined,
-): boolean {
-  if (user == null) return true;
-  return resolveUserRoleFromPublicUser(user) !== "client";
-}

@@ -9,7 +9,7 @@ import {
   setProductStatus,
 } from "@/domains/business/server";
 
-export const { GET, PUT, DELETE } = createCatalogItemRouteHandlers({
+export const { PUT, DELETE } = createCatalogItemRouteHandlers({
   kind: "product",
   label: "product",
   parseUpdates: (body) => insertProductSchema.partial().parse(body),

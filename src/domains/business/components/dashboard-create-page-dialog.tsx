@@ -75,7 +75,6 @@ export function DashboardCreatePageDialog({
         slug,
         name: trimmed,
         email,
-        password: crypto.randomUUID(),
         description: "",
         category,
         address: "",

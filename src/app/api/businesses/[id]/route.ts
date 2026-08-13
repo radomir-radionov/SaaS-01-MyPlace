@@ -15,23 +15,6 @@ import { z } from "zod";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-export async function GET(_request: Request, context: RouteContext) {
-  try {
-    const { id } = await context.params;
-    const numId = parseInt(id, 10);
-    if (Number.isNaN(numId)) {
-      return Response.json({ error: "Invalid business ID" }, { status: 400 });
-    }
-    const business = await getBusinessById(numId);
-    if (!business) {
-      return Response.json({ error: "Business not found" }, { status: 404 });
-    }
-    return Response.json(toBusinessPublic(business));
-  } catch {
-    return Response.json({ error: "Failed to fetch business" }, { status: 500 });
-  }
-}
-
 export async function PUT(request: NextRequest, context: RouteContext) {
   try {
     const { id } = await context.params;

@@ -1,4 +1,0 @@
--- Owner reply fields on public reviews.
-ALTER TABLE public.reviews
-  ADD COLUMN IF NOT EXISTS owner_reply TEXT,
-  ADD COLUMN IF NOT EXISTS owner_replied_at TIMESTAMPTZ;

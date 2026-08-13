@@ -51,7 +51,7 @@ async function revalidateCatalogItemPages(
 }
 
 /**
- * Shared GET/PUT/DELETE handlers for `/api/products/[id]` and `/api/services/[id]`.
+ * Shared PUT/DELETE handlers for `/api/products/[id]` and `/api/services/[id]`.
  * Behavior must stay identical between the two routes.
  */
 export function createCatalogItemRouteHandlers<
@@ -67,23 +67,6 @@ export function createCatalogItemRouteHandlers<
     setStatus,
     deleteById,
   } = config;
-
-  async function GET(_request: Request, context: RouteContext) {
-    try {
-      const { id } = await context.params;
-      const numId = parseInt(id, 10);
-      if (Number.isNaN(numId)) {
-        return Response.json({ error: `Invalid ${label} ID` }, { status: 400 });
-      }
-      const item = await getById(numId);
-      if (!item) {
-        return Response.json({ error: `${capitalize(label)} not found` }, { status: 404 });
-      }
-      return Response.json(item);
-    } catch {
-      return Response.json({ error: `Failed to fetch ${label}` }, { status: 500 });
-    }
-  }
 
   async function PUT(request: NextRequest, context: RouteContext) {
     try {
@@ -204,7 +187,7 @@ export function createCatalogItemRouteHandlers<
     }
   }
 
-  return { GET, PUT, DELETE };
+  return { PUT, DELETE };
 }
 
 function capitalize(value: string): string {

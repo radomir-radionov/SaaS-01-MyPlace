@@ -11,6 +11,7 @@ type BusinessGalleryImageProps = Readonly<{
   alt: string;
   className?: string;
   sizes?: string;
+  onError?: () => void;
 }>;
 
 export function BusinessGalleryImage({
@@ -18,6 +19,7 @@ export function BusinessGalleryImage({
   alt,
   className,
   sizes = GALLERY_THUMB_SIZES,
+  onError,
 }: BusinessGalleryImageProps) {
   const trimmed = src.trim();
   if (!trimmed) {
@@ -37,6 +39,7 @@ export function BusinessGalleryImage({
       fill
       sizes={sizes}
       className={cn("object-cover", className)}
+      onError={onError}
       fallback={
         <CatalogMediaPlaceholder
           variant="gallery"

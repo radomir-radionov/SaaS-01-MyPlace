@@ -16,7 +16,7 @@ import type { LucideIcon } from "lucide-react";
 import { DonationCardsList } from "@/domains/marketing/components/donation-cards-list";
 import { Button } from "@/shared/components/ui/button";
 import { Link } from "@/shared/i18n/navigation";
-import type { DonationCard } from "@/shared/lib/donation-card";
+import type { DonationCard } from "@/domains/marketing/lib/donation-card";
 import { cn } from "@/shared/lib/utils";
 
 const SECTION_IDS = ["support", "custom"] as const;

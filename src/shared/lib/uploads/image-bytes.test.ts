@@ -6,37 +6,54 @@ import {
   INVALID_IMAGE_BYTES_ERROR,
   assertSafeImageBuffer,
   assertSafeSupportAttachmentBuffer,
-  isPdfBuffer,
-  sniffImageMime,
 } from "@/shared/lib/uploads/image-bytes";
 
 function buf(...bytes: number[]): Buffer {
   return Buffer.from(bytes);
 }
 
+const gifAllowed = {
+  allowedMimes: ["image/gif", "image/jpeg", "image/png", "image/webp"],
+} as const;
+
 describe("image magic-byte validation", () => {
-  test("sniffs jpeg/png/webp/gif", () => {
-    expect(sniffImageMime(buf(0xff, 0xd8, 0xff, 0xe0))).toBe("image/jpeg");
+  test("accepts jpeg/png/webp/gif magic", () => {
+    expect(assertSafeImageBuffer(buf(0xff, 0xd8, 0xff, 0xe0)).mime).toBe(
+      "image/jpeg",
+    );
     expect(
-      sniffImageMime(buf(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)),
+      assertSafeImageBuffer(buf(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a))
+        .mime,
     ).toBe("image/png");
     expect(
-      sniffImageMime(
+      assertSafeImageBuffer(
         Buffer.concat([
           Buffer.from("RIFF"),
           Buffer.from([0, 0, 0, 0]),
           Buffer.from("WEBP"),
         ]),
-      ),
+      ).mime,
     ).toBe("image/webp");
-    expect(sniffImageMime(Buffer.from("GIF89a...."))).toBe("image/gif");
+    expect(
+      assertSafeImageBuffer(Buffer.from("GIF89a...."), gifAllowed).mime,
+    ).toBe("image/gif");
   });
 
   test("rejects html/svg/script payloads", () => {
-    expect(sniffImageMime(Buffer.from("<script>alert(1)</script>"))).toBeNull();
-    expect(sniffImageMime(Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'>"))).toBeNull();
-    expect(sniffImageMime(Buffer.from("<?xml version='1.0'?><svg>"))).toBeNull();
-    expect(sniffImageMime(Buffer.from(""))).toBeNull();
+    expect(() =>
+      assertSafeImageBuffer(Buffer.from("<script>alert(1)</script>")),
+    ).toThrow(INVALID_IMAGE_BYTES_ERROR);
+    expect(() =>
+      assertSafeImageBuffer(
+        Buffer.from("<svg xmlns='http://www.w3.org/2000/svg'>"),
+      ),
+    ).toThrow(INVALID_IMAGE_BYTES_ERROR);
+    expect(() =>
+      assertSafeImageBuffer(Buffer.from("<?xml version='1.0'?><svg>")),
+    ).toThrow(INVALID_IMAGE_BYTES_ERROR);
+    expect(() => assertSafeImageBuffer(Buffer.from(""))).toThrow(
+      INVALID_IMAGE_BYTES_ERROR,
+    );
   });
 
   test("assertSafeImageBuffer uses sniffed mime and rejects mime mismatch", () => {
@@ -60,16 +77,16 @@ describe("image magic-byte validation", () => {
   test("gif allowed only when listed", () => {
     const gif = Buffer.from("GIF87a....");
     expect(() => assertSafeImageBuffer(gif)).toThrow(INVALID_IMAGE_BYTES_ERROR);
-    expect(
-      assertSafeImageBuffer(gif, {
-        allowedMimes: ["image/gif", "image/jpeg", "image/png", "image/webp"],
-      }).mime,
-    ).toBe("image/gif");
+    expect(assertSafeImageBuffer(gif, gifAllowed).mime).toBe("image/gif");
   });
 
-  test("detects pdf magic", () => {
-    expect(isPdfBuffer(Buffer.from("%PDF-1.4"))).toBe(true);
-    expect(isPdfBuffer(Buffer.from("not-pdf"))).toBe(false);
+  test("detects pdf magic on support attachments", () => {
+    expect(() =>
+      assertSafeSupportAttachmentBuffer(Buffer.from("%PDF-1.4"), "application/pdf"),
+    ).not.toThrow();
+    expect(() =>
+      assertSafeSupportAttachmentBuffer(Buffer.from("not-pdf"), "application/pdf"),
+    ).toThrow(INVALID_ATTACHMENT_BYTES_ERROR);
   });
 
   test("rejects html disguised as plain text attachment", () => {

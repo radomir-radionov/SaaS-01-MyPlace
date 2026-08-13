@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { mockRouteContext, nextJsonRequest } from "@/test/route-handler-helpers";
+import { mockRouteContext, nextJsonRequest } from "@test/route-handler-helpers";
 
 const accessMocks = vi.hoisted(() => ({
   requireBusinessAccess: vi.fn(),
@@ -46,7 +46,7 @@ vi.mock("@/domains/business/server/catalog-item-moderation", () => ({
   catalogUpdateIsRepublishOnly: moderationMocks.catalogUpdateIsRepublishOnly,
 }));
 
-import { DELETE, GET, PUT } from "./route";
+import { DELETE, PUT } from "./route";
 
 const service = {
   id: 1,
@@ -64,38 +64,6 @@ const service = {
 };
 
 const ctx = mockRouteContext({ id: "1" });
-
-describe("GET /api/services/:id", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    domainMocks.getServiceById.mockResolvedValue(service);
-  });
-
-  test("returns service", async () => {
-    const response = await GET(new Request("https://myplace.test/api/services/1"), ctx);
-    expect(response.status).toBe(200);
-  });
-
-  test("returns 404 when missing", async () => {
-    domainMocks.getServiceById.mockResolvedValue(null);
-    const response = await GET(new Request("https://myplace.test/api/services/1"), ctx);
-    expect(response.status).toBe(404);
-  });
-
-  test("returns 400 for invalid service id", async () => {
-    const response = await GET(
-      new Request("https://myplace.test/api/services/bad"),
-      mockRouteContext({ id: "bad" }),
-    );
-    expect(response.status).toBe(400);
-  });
-
-  test("returns 500 when lookup fails", async () => {
-    domainMocks.getServiceById.mockRejectedValue(new Error("db down"));
-    const response = await GET(new Request("https://myplace.test/api/services/1"), ctx);
-    expect(response.status).toBe(500);
-  });
-});
 
 describe("PUT /api/services/:id", () => {
   beforeEach(() => {

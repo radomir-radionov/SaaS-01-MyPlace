@@ -3,14 +3,14 @@ import { Buffer } from "node:buffer";
 /** Thrown / returned when bytes are not a real JPEG/PNG/WebP(/GIF). */
 export const INVALID_IMAGE_BYTES_ERROR = "INVALID_IMAGE_BYTES";
 
-export const SAFE_IMAGE_MIME_TYPES = [
+const SAFE_IMAGE_MIME_TYPES = [
   "image/jpeg",
   "image/png",
   "image/webp",
   "image/gif",
 ] as const;
 
-export type SafeImageMime = (typeof SAFE_IMAGE_MIME_TYPES)[number];
+type SafeImageMime = (typeof SAFE_IMAGE_MIME_TYPES)[number];
 
 const EXT_BY_MIME: Record<SafeImageMime, string> = {
   "image/jpeg": ".jpg",
@@ -37,7 +37,7 @@ function startsWith(buffer: Buffer, bytes: readonly number[]): boolean {
  * Detect image type from file magic bytes (not client Content-Type).
  * Rejects SVG/HTML/scripts that only claim to be images.
  */
-export function sniffImageMime(buffer: Buffer): SafeImageMime | null {
+function sniffImageMime(buffer: Buffer): SafeImageMime | null {
   if (!buffer.length) return null;
 
   // JPEG: FF D8 FF
@@ -73,11 +73,11 @@ export function sniffImageMime(buffer: Buffer): SafeImageMime | null {
   return null;
 }
 
-export function normalizeClaimedMime(mime: string | null | undefined): string {
+function normalizeClaimedMime(mime: string | null | undefined): string {
   return mime?.split(";")[0]?.trim().toLowerCase() ?? "";
 }
 
-export function extForSafeImageMime(mime: SafeImageMime): string {
+function extForSafeImageMime(mime: SafeImageMime): string {
   return EXT_BY_MIME[mime];
 }
 
@@ -114,17 +114,17 @@ export function assertSafeImageBuffer(
 }
 
 /** PDF magic: %PDF */
-export function isPdfBuffer(buffer: Buffer): boolean {
+function isPdfBuffer(buffer: Buffer): boolean {
   return startsWith(buffer, [0x25, 0x50, 0x44, 0x46]);
 }
 
 /** ZIP / OOXML (.docx) magic: PK.. */
-export function isZipBuffer(buffer: Buffer): boolean {
+function isZipBuffer(buffer: Buffer): boolean {
   return startsWith(buffer, [0x50, 0x4b, 0x03, 0x04]);
 }
 
 /** Legacy OLE Compound Document (.doc) magic. */
-export function isOleCompoundBuffer(buffer: Buffer): boolean {
+function isOleCompoundBuffer(buffer: Buffer): boolean {
   return startsWith(buffer, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1]);
 }
 
@@ -132,7 +132,7 @@ export function isOleCompoundBuffer(buffer: Buffer): boolean {
  * Reject obvious HTML/script text disguised as plain text attachments.
  * Allows UTF-8 text; blocks leading markup / script tags.
  */
-export function isSafePlainTextBuffer(buffer: Buffer): boolean {
+function isSafePlainTextBuffer(buffer: Buffer): boolean {
   if (!buffer.length) return false;
   const sample = buffer.subarray(0, Math.min(buffer.length, 512)).toString("utf8");
   if (/[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(sample)) return false;

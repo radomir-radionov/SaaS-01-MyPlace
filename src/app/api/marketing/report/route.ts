@@ -5,7 +5,6 @@ import {
 import { getSessionUser } from "@/domains/auth/server/get-session-user";
 import {
   ALREADY_REPORTED_ERROR,
-  CANNOT_REPORT_SELF_ERROR,
   PRODUCT_NOT_FOUND_ERROR,
   SERVICE_NOT_FOUND_ERROR,
   contentReportBodySchema,
@@ -35,9 +34,6 @@ function mapReportError(error: unknown): Response | null {
     case PRODUCT_NOT_FOUND_ERROR:
     case SERVICE_NOT_FOUND_ERROR:
       return Response.json({ error: error.message }, { status: 404 });
-    case "Forbidden":
-    case CANNOT_REPORT_SELF_ERROR:
-      return Response.json({ error: "Forbidden" }, { status: 403 });
     case ALREADY_REPORTED_ERROR:
       return Response.json(
         { error: "You already reported this content." },
