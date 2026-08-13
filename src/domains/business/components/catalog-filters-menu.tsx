@@ -248,14 +248,14 @@ export function CatalogFiltersMenu({
           variant="outline"
           size="sm"
           className={cn(
-            "relative shrink-0 gap-1.5 border-border bg-background shadow-xs",
+            "relative shrink-0 gap-1.5 border-border bg-background text-muted-foreground shadow-xs hover:text-foreground [&_svg]:size-5",
             iconOnly ? "size-8 px-0" : "h-9 max-[439px]:w-9 max-[439px]:px-0",
             className,
           )}
           aria-label={toggleLabel}
           aria-expanded={open}
         >
-          <SlidersHorizontal className="size-4 shrink-0" aria-hidden />
+          <SlidersHorizontal className="size-5 shrink-0" strokeWidth={2} aria-hidden />
           {iconOnly ? null : (
             <span className="max-[439px]:hidden">{toggleLabel}</span>
           )}

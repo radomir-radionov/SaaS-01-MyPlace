@@ -405,10 +405,10 @@ function DashboardLayoutInner({ children }: { children: ReactNode }) {
       type="button"
       variant="ghost"
       size="icon"
-      className="relative size-8"
+      className="relative size-8 text-muted-foreground hover:text-foreground [&_svg]:size-5"
       aria-label={t("layout.openMenu")}
     >
-      <Menu className="size-5" />
+      <Menu className="size-5" strokeWidth={2} />
     </Button>
   );
 

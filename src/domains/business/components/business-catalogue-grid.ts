@@ -366,9 +366,9 @@ export const CATALOG_SEARCH_ITEM_CARD_BODY_CLASS = cn(
 /** 1 col ≤420 · 2 cols 421–647 · 3 cols 648–879 · 4 cols 880–1439 · 5 cols ≥1440. */
 export const CATALOG_SEARCH_ITEM_GRID_CLASS = CATALOG_MARKETPLACE_ITEM_GRID_CLASS;
 
-/** Pages — uniform gap + matching edge padding on all sides. */
+/** Pages — 1 col <560px · 2 cols 560–879 · 3 cols 880–1439 · 4 from 1440px. */
 export const CATALOG_SEARCH_BUSINESS_GRID_CLASS =
-  "scroll-mt-20 grid w-full min-w-0 list-none gap-2.5 m-0 p-0 min-[375px]:gap-3 md:gap-4 grid-cols-1 catalog-2col:grid-cols-2 catalog-3col:grid-cols-3 catalog-page-4col:grid-cols-4 catalog-page-5col:grid-cols-5";
+  "scroll-mt-20 grid w-full min-w-0 list-none gap-2.5 m-0 p-0 min-[375px]:gap-3 md:gap-4 grid-cols-1 min-[560px]:grid-cols-2 catalog-4col:grid-cols-3 catalog-page-4col:grid-cols-4 catalog-page-5col:grid-cols-5";
 
 /** Grid cell — stretch so cards in a row share one height. */
 export const CATALOG_SEARCH_GRID_CELL_CLASS = "flex min-w-0 w-full flex-col";
