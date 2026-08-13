@@ -98,6 +98,7 @@ export function DashboardPageCatalogItemDialog({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageUploadTargetIndexRef = useRef(0);
   const priceCommitRef = useRef<(() => string) | null>(null);
+  const compareAtCommitRef = useRef<(() => string) | null>(null);
   const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   const normalizedImages = useMemo(
@@ -215,7 +216,8 @@ export function DashboardPageCatalogItemDialog({
 
   function handleFormSubmit(e: React.FormEvent) {
     const price = priceCommitRef.current?.() ?? form.price;
-    onSubmit(e, { price });
+    const compareAtPrice = compareAtCommitRef.current?.() ?? form.compareAtPrice;
+    onSubmit(e, { price, compareAtPrice });
   }
 
   return (
@@ -331,6 +333,61 @@ export function DashboardPageCatalogItemDialog({
               }))}
               required
             />
+            <div className="grid gap-2">
+              <Label>{t("itemOnSale")}</Label>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className={cn(form.onSale && dialogToggleSelectedClass)}
+                  onClick={() =>
+                    setForm((f) => ({
+                      ...f,
+                      onSale: true,
+                      compareAtPrice: f.compareAtPrice.trim() || f.price,
+                    }))
+                  }
+                >
+                  {t("itemOnSaleYes")}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className={cn(!form.onSale && dialogToggleSelectedClass)}
+                  onClick={() =>
+                    setForm((f) => ({
+                      ...f,
+                      onSale: false,
+                      compareAtPrice: "",
+                    }))
+                  }
+                >
+                  {t("itemOnSaleNo")}
+                </Button>
+              </div>
+            </div>
+            {form.onSale ? (
+              <PriceField
+                label={t("itemCompareAtPrice")}
+                currencyLabel={t("itemCurrency")}
+                placeholder={t("itemCompareAtPricePlaceholder")}
+                value={form.compareAtPrice}
+                currency={form.currency}
+                commitRef={compareAtCommitRef}
+                onChange={(v) => setForm((f) => ({ ...f, compareAtPrice: v }))}
+                onCurrencyChange={(currency) =>
+                  setForm((f) => ({ ...f, currency }))
+                }
+                currencyOptions={CATALOG_CURRENCY_CODES.map((code) => ({
+                  value: code,
+                  label: t(`currencies.${code}`),
+                }))}
+                hideCurrency
+                required
+              />
+            ) : null}
             {resolvedCategoryOptions.length > 0 ? (
               <div className="grid gap-2">
                 <Label>{t("itemCategory")}</Label>
@@ -481,6 +538,7 @@ function PriceField({
   onCurrencyChange,
   currencyOptions,
   required,
+  hideCurrency = false,
 }: Readonly<{
   label: string;
   currencyLabel: string;
@@ -492,6 +550,7 @@ function PriceField({
   onCurrencyChange: (currency: CatalogCurrencyCode) => void;
   currencyOptions: ReadonlyArray<{ value: CatalogCurrencyCode; label: string }>;
   required?: boolean;
+  hideCurrency?: boolean;
 }>) {
   const [draft, setDraft] = useState(() => stripPriceFormatting(value));
   const lastSyncedValueRef = useRef(value);
@@ -524,7 +583,12 @@ function PriceField({
   return (
     <div className="grid min-w-0 gap-2">
       <Label>{label}</Label>
-      <div className="grid min-w-0 gap-2 sm:grid-cols-[minmax(0,1fr)_9.5rem]">
+      <div
+        className={cn(
+          "grid min-w-0 gap-2",
+          !hideCurrency && "sm:grid-cols-[minmax(0,1fr)_9.5rem]",
+        )}
+      >
         <div className="relative min-w-0">
           <Input
             className={cn(dashboardDialogPriceInputClassName, "min-w-0 text-neutral-900")}
@@ -539,26 +603,28 @@ function PriceField({
             aria-label={label}
           />
         </div>
-        <div className="grid min-w-0 gap-2">
-          <Label className="sr-only">{currencyLabel}</Label>
-          <Select
-            value={currency}
-            onValueChange={(next) =>
-              onCurrencyChange(next as CatalogCurrencyCode)
-            }
-          >
-            <SelectTrigger aria-label={currencyLabel}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {currencyOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  {option.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        {!hideCurrency ? (
+          <div className="grid min-w-0 gap-2">
+            <Label className="sr-only">{currencyLabel}</Label>
+            <Select
+              value={currency}
+              onValueChange={(next) =>
+                onCurrencyChange(next as CatalogCurrencyCode)
+              }
+            >
+              <SelectTrigger aria-label={currencyLabel}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {currencyOptions.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        ) : null}
       </div>
     </div>
   );

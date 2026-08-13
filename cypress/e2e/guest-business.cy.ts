@@ -8,6 +8,7 @@ describe("Guest business page", () => {
   it("shows catalogue for guests", () => {
     cy.visit(demoBusinessPath(), { failOnStatusCode: false });
     cy.contains("h2", /Catalogue|Каталог/, { timeout: 15000 }).should("be.visible");
+    cy.get("[data-cy=catalog-sale-badge]").should("be.visible");
     cy.contains(/Portfolio|Портфолио/, { timeout: 15000 }).should("be.visible");
     cy.contains(/Location & hours|Локация и время/, { timeout: 15000 }).should(
       "be.visible",

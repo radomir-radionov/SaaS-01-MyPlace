@@ -69,13 +69,14 @@ WHERE business_id IN (
 );
 
 INSERT INTO public.services (
-  business_id, name, description, price, currency, category, status, slug, image, images
+  business_id, name, description, price, compare_at_price, currency, category, status, slug, image, images
 )
 SELECT
   b.id,
   v.name,
   v.description,
   v.price,
+  v.compare_at_price,
   'BYN',
   v.category,
   'active'::public.catalog_item_status,
@@ -88,32 +89,33 @@ SELECT
 FROM public.businesses b
 INNER JOIN (
   VALUES
-    ('demo-salon', 'Haircut', 'Cut and light styling.', 45.00, 'Hair',
+    ('demo-salon', 'Haircut', 'Cut and light styling.', 45.00, NULL::numeric, 'Hair',
       'https://images.unsplash.com/photo-1560066984-138dadb4c035?q=80&w=400&h=400&auto=format&fit=crop'),
-    ('demo-salon', 'Color treatment', 'Full color or partial highlights.', 150.00, 'Hair',
+    ('demo-salon', 'Color treatment', 'Full color or partial highlights.', 120.00, 150.00, 'Hair',
       'https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?q=80&w=400&h=400&auto=format&fit=crop'),
-    ('demo-salon', 'Blowout & styling', 'Wash, blow-dry, and finish.', 30.00, 'Hair',
+    ('demo-salon', 'Blowout & styling', 'Wash, blow-dry, and finish.', 30.00, NULL, 'Hair',
       'https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?q=80&w=400&h=400&auto=format&fit=crop'),
-    ('demo-tattoo', 'Small tattoo', 'Simple design up to 10 cm.', 180.00, 'Tattoos',
+    ('demo-tattoo', 'Small tattoo', 'Simple design up to 10 cm.', 180.00, NULL, 'Tattoos',
       'https://images.unsplash.com/photo-1611501275019-9b5cda994e8d?q=80&w=400&h=400&auto=format&fit=crop'),
-    ('demo-tattoo', 'Custom piece session', 'Larger custom work, one session.', 450.00, 'Tattoos',
+    ('demo-tattoo', 'Custom piece session', 'Larger custom work, one session.', 450.00, NULL, 'Tattoos',
       'https://images.unsplash.com/photo-1590246814883-48416bd6a989?q=80&w=400&h=400&auto=format&fit=crop'),
-    ('demo-tattoo', 'Ear piercing', 'Sterile single or double lobe piercing.', 40.00, 'Piercing',
+    ('demo-tattoo', 'Ear piercing', 'Sterile single or double lobe piercing.', 40.00, NULL, 'Piercing',
       'https://images.unsplash.com/photo-1609501676725-71840f7472ce?q=80&w=400&h=400&auto=format&fit=crop'),
-    ('demo-craftsman', 'Beginner pottery class', 'Two-hour intro wheel throwing for small groups.', 90.00, 'Classes',
+    ('demo-craftsman', 'Beginner pottery class', 'Two-hour intro wheel throwing for small groups.', 90.00, NULL, 'Classes',
       'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?q=80&w=400&h=400&auto=format&fit=crop'),
-    ('demo-craftsman', 'Custom wood engraving', 'Personalized text or motif on wood items.', 50.00, 'Custom',
+    ('demo-craftsman', 'Custom wood engraving', 'Personalized text or motif on wood items.', 50.00, NULL, 'Custom',
       'https://images.unsplash.com/photo-1452860606245-08befbf0d145?q=80&w=400&h=400&auto=format&fit=crop')
-) AS v(slug, name, description, price, category, image) ON b.slug = v.slug;
+) AS v(slug, name, description, price, compare_at_price, category, image) ON b.slug = v.slug;
 
 INSERT INTO public.products (
-  business_id, name, description, price, currency, category, status, slug, image, images
+  business_id, name, description, price, compare_at_price, currency, category, status, slug, image, images
 )
 SELECT
   b.id,
   v.name,
   v.description,
   v.price,
+  v.compare_at_price,
   'BYN',
   v.category,
   'active'::public.catalog_item_status,
@@ -126,23 +128,23 @@ SELECT
 FROM public.businesses b
 INNER JOIN (
   VALUES
-    ('demo-salon', 'Styling paste', 'Matte finish, travel size.', 28.00, 'Retail',
+    ('demo-salon', 'Styling paste', 'Matte finish, travel size.', 28.00, NULL::numeric, 'Retail',
       'https://images.unsplash.com/photo-1522338242992-e1a54906a8da?q=80&w=400&h=400&auto=format&fit=crop'),
-    ('demo-salon', 'Travel shampoo', 'Sulfate-free, 100 ml.', 22.00, 'Retail',
+    ('demo-salon', 'Travel shampoo', 'Sulfate-free, 100 ml.', 16.00, 22.00, 'Retail',
       'https://images.unsplash.com/photo-1522338242992-e1a54906a8da?q=80&w=400&h=400&auto=format&fit=crop'),
-    ('demo-tattoo', 'Aftercare balm', 'Fragrance-free healing balm, 30 ml.', 18.00, 'Aftercare',
+    ('demo-tattoo', 'Aftercare balm', 'Fragrance-free healing balm, 30 ml.', 18.00, NULL, 'Aftercare',
       'https://images.unsplash.com/photo-1556228578-0d85b1a4d571?q=80&w=400&h=400&auto=format&fit=crop'),
-    ('demo-tattoo', 'Gift card', 'Redeem toward any session.', 100.00, 'Gifts',
+    ('demo-tattoo', 'Gift card', 'Redeem toward any session.', 100.00, NULL, 'Gifts',
       'https://images.unsplash.com/photo-1607083206868-4c4b24535a63?q=80&w=400&h=400&auto=format&fit=crop'),
-    ('demo-craftsman', 'Wooden cutting board', 'Hand-finished oak board with juice groove.', 95.00, 'Wood',
+    ('demo-craftsman', 'Wooden cutting board', 'Hand-finished oak board with juice groove.', 95.00, NULL, 'Wood',
       'https://images.unsplash.com/photo-1610701596007-3a952b9b2dfa?q=80&w=400&h=400&auto=format&fit=crop'),
-    ('demo-craftsman', 'Leather wallet', 'Vegetable-tanned leather, card slots.', 75.00, 'Leather',
+    ('demo-craftsman', 'Leather wallet', 'Vegetable-tanned leather, card slots.', 75.00, NULL, 'Leather',
       'https://images.unsplash.com/photo-1627123424574-724758594e93?q=80&w=400&h=400&auto=format&fit=crop'),
-    ('demo-craftsman', 'Ceramic mug set', 'Two handmade mugs, matte glaze.', 65.00, 'Ceramics',
+    ('demo-craftsman', 'Ceramic mug set', 'Two handmade mugs, matte glaze.', 65.00, NULL, 'Ceramics',
       'https://images.unsplash.com/photo-1578749556568-bc2c40e68b61?q=80&w=400&h=400&auto=format&fit=crop'),
-    ('demo-craftsman', 'Woven basket', 'Natural fiber storage basket.', 55.00, 'Textiles',
+    ('demo-craftsman', 'Woven basket', 'Natural fiber storage basket.', 55.00, NULL, 'Textiles',
       'https://images.unsplash.com/photo-1586075010923-2dd457f0e0b0?q=80&w=400&h=400&auto=format&fit=crop')
-) AS v(slug, name, description, price, category, image) ON b.slug = v.slug;
+) AS v(slug, name, description, price, compare_at_price, category, image) ON b.slug = v.slug;
 
 -- Profile media and social links.
 UPDATE public.businesses

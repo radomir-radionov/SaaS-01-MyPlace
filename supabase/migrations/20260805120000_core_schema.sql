@@ -88,6 +88,7 @@ CREATE TABLE public.services (
   name TEXT NOT NULL,
   description TEXT NOT NULL,
   price NUMERIC(10, 2) NOT NULL,
+  compare_at_price NUMERIC(10, 2),
   category TEXT,
   image TEXT,
   sort_order INTEGER NOT NULL DEFAULT 0,
@@ -96,7 +97,9 @@ CREATE TABLE public.services (
   images TEXT[] NOT NULL DEFAULT '{}'::text[]
     CHECK (cardinality(images) <= 6),
   slug TEXT NOT NULL,
-  status public.catalog_item_status NOT NULL DEFAULT 'pending'
+  status public.catalog_item_status NOT NULL DEFAULT 'pending',
+  CONSTRAINT services_compare_at_price_gt_price
+    CHECK (compare_at_price IS NULL OR compare_at_price > price)
 );
 
 CREATE UNIQUE INDEX services_business_slug_key ON public.services (business_id, slug);
@@ -106,6 +109,8 @@ CREATE INDEX services_business_status_idx ON public.services (business_id, statu
 
 COMMENT ON COLUMN public.services.status IS
   'pending = awaiting moderation; active = public; rejected = blocked; hidden = seller-hidden.';
+COMMENT ON COLUMN public.services.compare_at_price IS
+  'Original/was price when the item is on sale. Null when not on sale.';
 
 -- Sequence name retained as goods_id_seq for historical compatibility with remote.
 CREATE SEQUENCE public.goods_id_seq AS integer START WITH 1 INCREMENT BY 1;
@@ -116,6 +121,7 @@ CREATE TABLE public.products (
   name TEXT NOT NULL,
   description TEXT NOT NULL,
   price NUMERIC(10, 2) NOT NULL,
+  compare_at_price NUMERIC(10, 2),
   category TEXT,
   image TEXT,
   sort_order INTEGER NOT NULL DEFAULT 0,
@@ -124,7 +130,9 @@ CREATE TABLE public.products (
   images TEXT[] NOT NULL DEFAULT '{}'::text[]
     CHECK (cardinality(images) <= 6),
   slug TEXT NOT NULL,
-  status public.catalog_item_status NOT NULL DEFAULT 'pending'
+  status public.catalog_item_status NOT NULL DEFAULT 'pending',
+  CONSTRAINT products_compare_at_price_gt_price
+    CHECK (compare_at_price IS NULL OR compare_at_price > price)
 );
 
 ALTER SEQUENCE public.goods_id_seq OWNED BY public.products.id;
@@ -136,6 +144,8 @@ CREATE INDEX products_business_status_idx ON public.products (business_id, statu
 
 COMMENT ON COLUMN public.products.status IS
   'pending = awaiting moderation; active = public; rejected = blocked; hidden = seller-hidden.';
+COMMENT ON COLUMN public.products.compare_at_price IS
+  'Original/was price when the item is on sale. Null when not on sale.';
 
 -- ---------------------------------------------------------------------------
 -- Support messages

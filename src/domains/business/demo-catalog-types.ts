@@ -2,6 +2,7 @@ export type DemoServiceSeed = {
   name: string;
   description: string;
   price: string;
+  compareAtPrice?: string;
   category: string;
   image: string;
 };
@@ -10,6 +11,7 @@ export type DemoProductSeed = {
   name: string;
   description: string;
   price: string;
+  compareAtPrice?: string;
   category: string;
   image: string;
 };
