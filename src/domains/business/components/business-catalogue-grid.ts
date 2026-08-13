@@ -19,16 +19,16 @@ export const BUSINESS_CATALOGUE_WIDESCREEN_HERO_ASPECT_CLASS = "aspect-video";
 export const BUSINESS_PORTFOLIO_IMAGE_ASPECT_CLASS =
   BUSINESS_CATALOGUE_CARD_IMAGE_ASPECT_CLASS;
 
-/** Portfolio click-preview lightbox — larger than grid thumb, capped below viewport. */
-export const BUSINESS_PORTFOLIO_LIGHTBOX_MAX_WIDTH_PX = 420;
-export const BUSINESS_PORTFOLIO_LIGHTBOX_MAX_WIDTH_SM_PX = 480;
+/** Portfolio click-preview lightbox — larger than a grid thumb, capped below viewport. */
+export const BUSINESS_PORTFOLIO_LIGHTBOX_MAX_WIDTH_PX = 440;
+export const BUSINESS_PORTFOLIO_LIGHTBOX_MAX_WIDTH_SM_PX = 500;
 
 export const BUSINESS_PORTFOLIO_LIGHTBOX_DIALOG_CLASS =
-  "w-[min(calc(100vw-2rem),420px)] max-w-[420px] sm:w-[min(calc(100vw-2rem),480px)] sm:max-w-[480px]";
+  "w-[min(calc(100vw-2rem),440px)] max-w-[440px] sm:w-[min(calc(100vw-2rem),500px)] sm:max-w-[500px]";
 
 /** Portfolio single-image lightbox — same portrait band as catalogue cards. */
 export const BUSINESS_PORTFOLIO_LIGHTBOX_IMAGE_SHELL_CLASS = cn(
-  "relative isolate w-full min-w-0 overflow-hidden bg-muted/30",
+  "relative isolate w-full min-w-0 overflow-hidden bg-muted/30 max-h-[min(82vh,40rem)]",
   BUSINESS_CATALOGUE_CARD_IMAGE_ASPECT_CLASS,
 );
 
