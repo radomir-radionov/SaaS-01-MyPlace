@@ -9,7 +9,9 @@ describe("Guest business page", () => {
     cy.visit(demoBusinessPath(), { failOnStatusCode: false });
     cy.contains("h2", /Catalogue|Каталог/, { timeout: 15000 }).should("be.visible");
     cy.contains(/Portfolio|Портфолио/, { timeout: 15000 }).should("be.visible");
-    cy.contains(/Visit|Как нас найти/, { timeout: 15000 }).should("be.visible");
+    cy.contains(/Location & hours|Локация и время/, { timeout: 15000 }).should(
+      "be.visible",
+    );
   });
 
   it("opens contact-out options without shopper checkout", () => {
@@ -17,9 +19,11 @@ describe("Guest business page", () => {
     cy.contains("h2", /Catalogue|Каталог/, { timeout: 15000 }).should("be.visible");
 
     cy.get(".scroll-mt-20.grid .business-card").first().click();
-    cy.contains("button", /Contact|Связаться/, { timeout: 15000 })
-      .first()
-      .click();
+    cy.get('[role="dialog"]', { timeout: 10000 })
+      .last()
+      .within(() => {
+        cy.contains("button", /Contact|Связаться/).click();
+      });
     cy.get('[role="dialog"]', { timeout: 10000 }).last().within(() => {
       cy.contains(/salon@example\.test|\+375 17 200-10-00/).should("be.visible");
       cy.contains("button", /Close|Закрыть/).click();
