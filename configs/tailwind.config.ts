@@ -41,8 +41,8 @@ const config: Config = {
         "catalog-4col": "880px",
         /** Home catalog: 5 columns from 1440px (services/products). */
         "catalog-5col": "1440px",
-        /** Home catalog Pages tab: 4 columns from 1600px until catalog-page-5col. */
-        "catalog-page-4col": "1600px",
+        /** Home catalog Pages tab: 4 columns from 1440px until catalog-page-5col. */
+        "catalog-page-4col": "1440px",
         /** Home catalog Pages tab: 5 columns from 2400px. */
         "catalog-page-5col": "2400px",
       },

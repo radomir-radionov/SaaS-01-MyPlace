@@ -138,7 +138,8 @@ export function CatalogSearchToolbar({
         <label className="relative flex min-w-0 flex-1 items-center">
           <span className="sr-only">{searchLabel}</span>
           <Search
-            className="pointer-events-none absolute left-2 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+            strokeWidth={2}
             aria-hidden
           />
           <Input
@@ -213,6 +214,7 @@ export function CatalogSearchToolbar({
             <span className="sr-only">{searchLabel}</span>
             <Search
               className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              strokeWidth={2}
               aria-hidden
             />
             <Input
