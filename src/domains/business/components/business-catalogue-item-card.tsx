@@ -7,12 +7,13 @@ import { editableCatalogueItemShellClasses } from "@/domains/business/components
 import { cn } from "@/shared/lib/utils";
 import {
   catalogPriceClassName,
+  getCatalogueItemGalleryImages,
   type CatalogueItem,
 } from "@/domains/business/components/business-catalogue-utils";
+import { CatalogueCardImageGallery } from "@/domains/business/components/catalogue-card-image-gallery";
 import { CataloguePrice } from "@/domains/business/components/catalogue-price";
 import { CatalogueSaleBadge } from "@/domains/business/components/catalogue-sale-badge";
 import { isCatalogItemOnSale } from "@/domains/business/lib/catalog-sale";
-import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { CatalogSearchCardImageCta } from "@/domains/business/components/catalog-search-card-image-cta";
 import {
@@ -162,17 +163,12 @@ export function BusinessCatalogueItemCard({
         </div>
       ) : null}
       <div className={BUSINESS_CATALOGUE_CARD_IMAGE_CLASS}>
-        {item.image ? (
-          <CatalogImage
-            src={item.image}
-            fill
-            sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-            className="transition-transform duration-300 group-hover/catalog-card:scale-[1.02]"
-            fallback={imageFallback}
-          />
-        ) : (
-          imageFallback
-        )}
+        <CatalogueCardImageGallery
+          images={getCatalogueItemGalleryImages(item)}
+          fallback={imageFallback}
+          sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+          hoverScaleClassName="transition-transform duration-300 group-hover/catalog-card:scale-[1.02]"
+        />
         {isCatalogItemOnSale(item.price, item.compareAtPrice) ? (
           <CatalogueSaleBadge label={t("catalogue.saleBadge")} />
         ) : null}

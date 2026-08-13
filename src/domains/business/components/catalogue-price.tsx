@@ -69,12 +69,16 @@ export function CataloguePrice({
 
   return (
     <span
-      className={cn("inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5", className)}
+      className={cn(
+        "inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5",
+        onSale && "catalog-price-on-sale",
+        className,
+      )}
       aria-label={wasLabel ? `${currentLabel}, was ${wasLabel}` : currentLabel}
     >
       {wasParts ? (
         <span
-          className="inline-flex items-center gap-[0.12em] text-[0.55em] font-semibold text-muted-foreground line-through"
+          className="catalog-price-was inline-flex items-center gap-[0.12em] text-[0.55em] font-semibold line-through"
           aria-hidden="true"
         >
           <PriceAmount
@@ -84,7 +88,7 @@ export function CataloguePrice({
           />
         </span>
       ) : null}
-      <span className="inline-flex items-center gap-[0.12em]">
+      <span className={cn("inline-flex items-center gap-[0.12em]", onSale && "catalog-price-now")}>
         <PriceAmount
           amount={parts.amount}
           currency={parts.currency}

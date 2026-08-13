@@ -10,7 +10,6 @@ import {
 import { CataloguePrice } from "@/domains/business/components/catalogue-price";
 import {
   CatalogueItemDetailGalleryProductQuickViewParts,
-  CatalogueItemDetailGalleryProductThumbs,
   CatalogueItemDetailGalleryScope,
 } from "@/domains/business/components/catalogue-item-detail-gallery";
 import {
@@ -147,8 +146,7 @@ export function BusinessCatalogueItemDetailView({
             className="shrink-0"
           />
         </div>
-        <CatalogueItemDetailGalleryProductThumbs className="mt-0" />
-        <div className="mt-4">
+        <div>
           <CataloguePrice
             price={item.price}
             compareAtPrice={item.compareAtPrice}

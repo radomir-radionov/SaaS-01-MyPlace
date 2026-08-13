@@ -5,11 +5,14 @@ import type {
   CatalogSearchProductHit,
   CatalogSearchServiceHit,
 } from "@/domains/business/schemas";
-import { catalogPriceClassName } from "@/domains/business/components/business-catalogue-utils";
+import {
+  catalogPriceClassName,
+  getCatalogueItemGalleryImages,
+} from "@/domains/business/components/business-catalogue-utils";
+import { CatalogueCardImageGallery } from "@/domains/business/components/catalogue-card-image-gallery";
 import { CataloguePrice } from "@/domains/business/components/catalogue-price";
 import { CatalogueSaleBadge } from "@/domains/business/components/catalogue-sale-badge";
 import { isCatalogItemOnSale } from "@/domains/business/lib/catalog-sale";
-import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { CatalogSearchCardImageCta } from "@/domains/business/components/catalog-search-card-image-cta";
 import { BusinessDisplayName } from "@/domains/business/components/business-display-name";
@@ -66,20 +69,15 @@ export function CatalogSearchItemCard({
       )}
     >
       <div className={CATALOG_SEARCH_ITEM_CARD_IMAGE_ASPECT_CLASS}>
-        {item.image ? (
-          <CatalogImage
-            src={item.image}
-            fill
-            priority={priority}
-            fetchPriority={fetchPriority}
-            loading={loading}
-            sizes="(max-width: 420px) 100vw, (max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
-            className="transition-transform duration-300 group-hover:scale-[1.02]"
-            fallback={imageFallback}
-          />
-        ) : (
-          imageFallback
-        )}
+        <CatalogueCardImageGallery
+          images={getCatalogueItemGalleryImages(item)}
+          fallback={imageFallback}
+          sizes="(max-width: 420px) 100vw, (max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"
+          hoverScaleClassName="transition-transform duration-300 group-hover:scale-[1.02]"
+          priority={priority}
+          fetchPriority={fetchPriority}
+          loading={loading}
+        />
         {isCatalogItemOnSale(item.price, item.compareAtPrice) ? (
           <CatalogueSaleBadge label={tBusiness("catalogue.saleBadge")} />
         ) : null}

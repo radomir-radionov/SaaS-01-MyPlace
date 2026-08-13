@@ -27,7 +27,7 @@ export function CatalogSearchCardImageCta({
       aria-hidden
     >
       <div className="h-1/2 min-h-[3rem] bg-gradient-to-t from-black/55 via-black/25 to-transparent" />
-      <div className="absolute inset-x-0 bottom-0 flex justify-center p-3">
+      <div className="absolute inset-x-0 bottom-0 flex justify-center px-3 pb-8 pt-3">
         <span className="business-btn-secondary pointer-events-auto !px-5 !py-2 hover:!bg-[rgb(250_250_250/var(--tw-bg-opacity,1))]">
           {label}
         </span>

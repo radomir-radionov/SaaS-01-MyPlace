@@ -8,6 +8,10 @@ const salonServiceImg = {
     "https://images.unsplash.com/photo-1560066984-138dadb4c035?q=80&w=800&auto=format&fit=crop",
   color:
     "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?q=80&w=800&auto=format&fit=crop",
+  colorChair:
+    "https://images.unsplash.com/photo-1562322140-8baeececf3df?q=80&w=800&auto=format&fit=crop",
+  colorFinish:
+    "https://images.unsplash.com/photo-1516975080664-ed2fc6a32937?q=80&w=800&auto=format&fit=crop",
   blowout:
     "https://images.unsplash.com/photo-1595476108010-b4d1f102b1b1?q=80&w=800&auto=format&fit=crop"
 } as const;
@@ -29,7 +33,12 @@ export const DEMO_SALON_SERVICES: DemoServiceSeed[] = [
     price: "120",
     compareAtPrice: "150",
     category: "Hair",
-    image: salonServiceImg.color
+    image: salonServiceImg.color,
+    images: [
+      salonServiceImg.color,
+      salonServiceImg.colorChair,
+      salonServiceImg.colorFinish,
+    ],
   },
   {
     name: "Blowout & styling",
