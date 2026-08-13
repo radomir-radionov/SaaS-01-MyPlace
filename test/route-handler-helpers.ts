@@ -1,17 +1,5 @@
 import { NextRequest } from "next/server";
 
-export function jsonRequest(
-  url: string,
-  method: string,
-  body?: unknown,
-): Request {
-  return new Request(url, {
-    method,
-    headers: { "content-type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-}
-
 export function nextJsonRequest(
   path: string,
   method: string,
@@ -19,7 +7,10 @@ export function nextJsonRequest(
 ): NextRequest {
   return new NextRequest(`https://myplace.test${path}`, {
     method,
-    headers: { "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      origin: "https://myplace.test",
+    },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 }

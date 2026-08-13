@@ -80,13 +80,3 @@ export function hasDonationCards(): boolean {
 export function formatDonationCardNumber(digits: string): string {
   return digits.replace(/(\d{4})(?=\d)/g, "$1 ").trim();
 }
-
-/** @deprecated Use `getDonationCards` instead. */
-export function getDonationCardNumber(): string {
-  return getDonationCards()[0]?.number ?? "";
-}
-
-/** @deprecated Use `hasDonationCards` instead. */
-export function hasDonationCardNumber(): boolean {
-  return hasDonationCards();
-}

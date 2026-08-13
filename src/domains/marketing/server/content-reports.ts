@@ -5,11 +5,9 @@ import type {
 } from "@/domains/marketing/schemas/report";
 import {
   ALREADY_REPORTED_ERROR,
-  CANNOT_REPORT_SELF_ERROR,
   CONTENT_REPORT_AUTO_ACTION_THRESHOLD,
   PRODUCT_NOT_FOUND_ERROR,
   SERVICE_NOT_FOUND_ERROR,
-  USER_NOT_FOUND_ERROR,
 } from "@/domains/marketing/schemas/report";
 import {
   getBusinessById,
@@ -119,9 +117,6 @@ export function formatContentReportMessage(
   }
   if (context.itemId != null) {
     lines.push(`Item ID: ${context.itemId}`);
-  }
-  if (context.reportedUserId) {
-    lines.push(`Reported user ID: ${context.reportedUserId}`);
   }
   if (context.details) {
     lines.push("", "Reporter details:", context.details);

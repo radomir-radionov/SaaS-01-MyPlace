@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 
 import type { PublicUser } from "@/domains/auth/types/public-user";
 import {
-  canAccessPricing,
   canEditCatalog,
   hasOwnerNavAccess,
   isBannedUser,
@@ -75,12 +74,5 @@ describe("role helpers", () => {
     expect(isBannedUser(banned)).toBe(true);
     expect(canEditCatalog(user("owner", { status: "banned" }))).toBe(false);
     expect(hasOwnerNavAccess(user("owner", { status: "banned" }))).toBe(false);
-  });
-
-  test("pricing is available to guests, owners, and admins", () => {
-    expect(canAccessPricing(null)).toBe(true);
-    expect(canAccessPricing(user("owner"))).toBe(true);
-    expect(canAccessPricing(user("admin"))).toBe(true);
-    expect(canAccessPricing(user("client"))).toBe(false);
   });
 });

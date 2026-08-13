@@ -86,7 +86,6 @@ type BusinessRow = {
   slug: string;
   name: string;
   email: string;
-  password: string;
   description: string;
   category: string;
   address: string;
@@ -131,7 +130,6 @@ function mapBusiness(row: BusinessRow): Business {
     slug: row.slug,
     name: row.name,
     email: row.email,
-    password: row.password,
     description: row.description,
     category: row.category,
     address: row.address,
@@ -456,7 +454,6 @@ const demoBusinesses: Business[] = DEMO_BUSINESS_REGISTRY.map((seed, index) => (
   slug: seed.slug,
   name: seed.name,
   email: seed.email,
-  password: "demo-password",
   description: seed.description,
   category: seed.category,
   address: seed.address,
@@ -645,7 +642,6 @@ export async function createBusiness(
       slug: business.slug,
       name: business.name,
       email: business.email,
-      password: business.password,
       description: business.description,
       category: business.category,
       address: business.address,
@@ -679,7 +675,6 @@ export async function createBusiness(
       slug: business.slug,
       name: business.name,
       email: business.email,
-      password: business.password,
       description: business.description,
       category: business.category,
       address: business.address,
@@ -773,7 +768,6 @@ export async function updateBusiness(
   if (updates.slug !== undefined) row.slug = updates.slug;
   if (updates.name !== undefined) row.name = updates.name;
   if (updates.email !== undefined) row.email = updates.email;
-  if (updates.password !== undefined) row.password = updates.password;
   if (updates.description !== undefined) row.description = updates.description;
   if (updates.category !== undefined) row.category = updates.category;
   if (updates.address !== undefined) row.address = updates.address;

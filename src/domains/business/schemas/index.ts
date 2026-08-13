@@ -18,7 +18,6 @@ export type Business = {
   slug: string;
   name: string;
   email: string;
-  password: string;
   description: string;
   category: string;
   address: string;
@@ -35,11 +34,10 @@ export type Business = {
   pageActive: boolean;
 };
 
-export type BusinessPublic = Omit<Business, "password">;
+export type BusinessPublic = Business;
 
 export function toBusinessPublic(business: Business): BusinessPublic {
-  const { password: _omit, ...rest } = business;
-  return rest;
+  return business;
 }
 
 /** Catalog item lifecycle: pending moderation, public, blocked, or seller-hidden. */
@@ -90,7 +88,6 @@ export const insertBusinessSchema = z.object({
   slug: z.string(),
   name: z.string(),
   email: z.string().email(),
-  password: z.string(),
   description: z.string().trim().max(BUSINESS_DESCRIPTION_MAX_LENGTH),
   category: z.string(),
   address: z.string(),

@@ -41,7 +41,6 @@ const authUser = {
 const profile = {
   userId: "user-1",
   role: "client" as const,
-  subscriptionTier: "free" as const,
   status: "active" as const,
   createdAt: "",
   updatedAt: "",

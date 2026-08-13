@@ -3,14 +3,9 @@ describe("Guest marketing shell", () => {
     cy.ensureGuestSession();
   });
 
-  it("loads about, pricing, help, and settings", () => {
+  it("loads about, help, and settings", () => {
     cy.visit("/about");
     cy.contains(/What is MyPlace\?|Что вы получаете/, {
-      timeout: 10000,
-    }).should("be.visible");
-
-    cy.visit("/pricing");
-    cy.contains("h1", /Plans for business owners|Тарифы для владельцев бизнеса/, {
       timeout: 10000,
     }).should("be.visible");
 

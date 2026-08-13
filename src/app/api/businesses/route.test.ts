@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { nextJsonRequest } from "@/test/route-handler-helpers";
+import { nextJsonRequest } from "@test/route-handler-helpers";
 
 const accessMocks = vi.hoisted(() => ({
   requireSessionUser: vi.fn(),
@@ -33,7 +33,6 @@ const business = {
   slug: "new-cafe",
   name: "New Cafe",
   email: "cafe@example.com",
-  password: "secret",
   description: "A cozy cafe",
   category: "Food",
   address: "1 Main St",
@@ -52,7 +51,6 @@ const validBody = {
   slug: "new-cafe",
   name: "New Cafe",
   email: "cafe@example.com",
-  password: "secret",
   description: "A cozy cafe",
   category: "Food",
   address: "1 Main St",

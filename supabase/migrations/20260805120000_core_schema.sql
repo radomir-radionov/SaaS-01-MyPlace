@@ -1,16 +1,16 @@
 -- Squashed core product schema (final state).
 -- Replaces migrations through 20260802120000 (schema only).
 -- Omits archived reviews / consumer-chat tables (never created).
--- Generated: 2026-08-05
+-- Billing columns, listing password, and profile `warning` status omitted.
+-- Generated: 2026-08-13
 
 -- ---------------------------------------------------------------------------
 -- Enums
 -- ---------------------------------------------------------------------------
 
 CREATE TYPE public.user_role AS ENUM ('client', 'owner', 'admin');
-CREATE TYPE public.subscription_tier AS ENUM ('free', 'pro', 'pro_plus');
 CREATE TYPE public.catalog_item_status AS ENUM ('pending', 'active', 'rejected', 'hidden');
-CREATE TYPE public.profile_status AS ENUM ('active', 'banned', 'warning');
+CREATE TYPE public.profile_status AS ENUM ('active', 'banned');
 
 -- ---------------------------------------------------------------------------
 -- Profiles
@@ -19,19 +19,8 @@ CREATE TYPE public.profile_status AS ENUM ('active', 'banned', 'warning');
 CREATE TABLE public.profiles (
   user_id UUID PRIMARY KEY REFERENCES auth.users (id) ON DELETE CASCADE,
   role public.user_role NOT NULL DEFAULT 'client',
-  subscription_tier public.subscription_tier NOT NULL DEFAULT 'free',
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-  stripe_customer_id TEXT,
-  stripe_subscription_id TEXT,
-  stripe_subscription_status TEXT,
-  stripe_price_id TEXT,
-  stripe_current_period_end TIMESTAMPTZ,
-  bepaid_customer_id TEXT,
-  bepaid_subscription_id TEXT,
-  bepaid_subscription_state TEXT,
-  bepaid_plan_id TEXT,
-  bepaid_active_to TIMESTAMPTZ,
   privacy_policy_version TEXT,
   privacy_consented_at TIMESTAMPTZ,
   status public.profile_status NOT NULL DEFAULT 'active'
@@ -39,33 +28,15 @@ CREATE TABLE public.profiles (
 
 CREATE INDEX profiles_role_idx ON public.profiles (role);
 CREATE INDEX profiles_status_idx ON public.profiles (status);
-CREATE UNIQUE INDEX profiles_stripe_customer_id_uidx
-  ON public.profiles (stripe_customer_id)
-  WHERE stripe_customer_id IS NOT NULL;
-CREATE UNIQUE INDEX profiles_stripe_subscription_id_uidx
-  ON public.profiles (stripe_subscription_id)
-  WHERE stripe_subscription_id IS NOT NULL;
-CREATE INDEX profiles_stripe_subscription_status_idx
-  ON public.profiles (stripe_subscription_status)
-  WHERE stripe_subscription_status IS NOT NULL;
-CREATE UNIQUE INDEX profiles_bepaid_customer_id_uidx
-  ON public.profiles (bepaid_customer_id)
-  WHERE bepaid_customer_id IS NOT NULL;
-CREATE UNIQUE INDEX profiles_bepaid_subscription_id_uidx
-  ON public.profiles (bepaid_subscription_id)
-  WHERE bepaid_subscription_id IS NOT NULL;
-CREATE INDEX profiles_bepaid_subscription_state_idx
-  ON public.profiles (bepaid_subscription_state)
-  WHERE bepaid_subscription_state IS NOT NULL;
 
 COMMENT ON TABLE public.profiles IS
-  'Global user role and billing fields. service_role only; RLS enabled with no client policies.';
+  'Global user role and account status. service_role only; RLS enabled with no client policies.';
 COMMENT ON COLUMN public.profiles.privacy_policy_version IS
   'Version of the privacy policy accepted at registration.';
 COMMENT ON COLUMN public.profiles.privacy_consented_at IS
   'Timestamp when the user gave consent to personal data processing.';
 COMMENT ON COLUMN public.profiles.status IS
-  'active = normal; banned = blocked from catalog mutate and chat; warning = flagged, writes still allowed.';
+  'active = normal; banned = blocked from catalog mutate.';
 
 -- ---------------------------------------------------------------------------
 -- Businesses
@@ -76,7 +47,6 @@ CREATE TABLE public.businesses (
   slug TEXT NOT NULL,
   name TEXT NOT NULL,
   email TEXT NOT NULL,
-  password TEXT NOT NULL,
   description TEXT NOT NULL,
   category TEXT NOT NULL,
   address TEXT NOT NULL,
@@ -106,7 +76,7 @@ COMMENT ON TABLE public.businesses IS
 COMMENT ON COLUMN public.businesses.catalog_categories IS
   'Optional { "services": string[], "products": string[] } for empty catalogue tabs.';
 COMMENT ON COLUMN public.businesses.page_active IS
-  'When false, the page is hidden from public catalog and owner mutations are blocked. Free tier allows one active page per owner.';
+  'When false, the page is hidden from public catalog and owner mutations are blocked.';
 
 -- ---------------------------------------------------------------------------
 -- Catalog: services + products

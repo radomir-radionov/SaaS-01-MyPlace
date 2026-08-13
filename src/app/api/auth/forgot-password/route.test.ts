@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { nextJsonRequest } from "@/test/route-handler-helpers";
+import { nextJsonRequest } from "@test/route-handler-helpers";
 
 const mocks = vi.hoisted(() => ({
   cookies: vi.fn(),
@@ -72,6 +72,22 @@ describe("POST /api/auth/forgot-password", () => {
       }),
     );
     expect(response.status).toBe(400);
+  });
+
+  test("returns fallback when reset email error has no message", async () => {
+    mocks.resetPasswordForEmail.mockResolvedValue({
+      error: { message: "" },
+    });
+    const response = await POST(
+      nextJsonRequest("/api/auth/forgot-password", "POST", {
+        email: "user@example.com",
+        locale: "en",
+      }),
+    );
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toEqual({
+      error: "Could not send reset email",
+    });
   });
 
   test("uses request URL origin when header is missing", async () => {

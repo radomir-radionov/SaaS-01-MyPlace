@@ -1,6 +1,5 @@
 import type {
   ProfileStatus,
-  SubscriptionTier,
   UserProfile,
   UserRole,
 } from "@/domains/auth/schemas/user-profile";
@@ -13,7 +12,6 @@ export { readRoleFromUserMetadata };
 type ProfileRowDb = {
   user_id: string;
   role: UserRole;
-  subscription_tier: SubscriptionTier;
   status: ProfileStatus;
   created_at: string;
   updated_at: string;
@@ -25,15 +23,13 @@ function mapRow(row: ProfileRowDb): UserProfile {
   return {
     userId: row.user_id,
     role: row.role,
-    subscriptionTier: row.subscription_tier,
     status: row.status ?? "active",
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
 }
 
-const PROFILE_SELECT =
-  "user_id, role, subscription_tier, status, created_at, updated_at";
+const PROFILE_SELECT = "user_id, role, status, created_at, updated_at";
 
 export async function getUserProfile(
   userId: string,
@@ -55,7 +51,6 @@ export async function getUserProfile(
 export async function upsertUserProfile(
   userId: string,
   role: UserRole,
-  subscriptionTier: SubscriptionTier = "free",
 ): Promise<UserProfile> {
   const now = new Date().toISOString();
   const sb = getSupabaseAdmin();
@@ -64,7 +59,6 @@ export async function upsertUserProfile(
     const profile: UserProfile = {
       userId,
       role,
-      subscriptionTier,
       status: existing?.status ?? "active",
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
@@ -78,7 +72,6 @@ export async function upsertUserProfile(
       {
         user_id: userId,
         role,
-        subscription_tier: subscriptionTier,
         updated_at: now,
       },
       { onConflict: "user_id" },

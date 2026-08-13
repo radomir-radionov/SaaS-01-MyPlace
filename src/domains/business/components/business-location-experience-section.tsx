@@ -116,6 +116,9 @@ export function BusinessLocationExperienceSection({
     url: string;
     alt: string;
   } | null>(null);
+  const [failedGalleryUrls, setFailedGalleryUrls] = useState<
+    ReadonlySet<string>
+  >(() => new Set());
 
   const businessForDisplay = useMemo((): BusinessPublic => {
     if (!editable || !visitDraft) return business;
@@ -164,9 +167,8 @@ export function BusinessLocationExperienceSection({
     () => (showHours ? resolveOpeningHoursStatus(openingHours) : null),
     [openingHours, showHours],
   );
-  const showDetailsColumn = editable || showHours;
   const locationEmptyMessage = tLoc("locationNotProvided");
-  const openingHoursEmptyMessage = tLoc("openingHoursNotProvided");
+  const openingHoursEmptyMessage = tLoc("hoursNotProvided");
   const portfolioEmptyMessage = tLoc("portfolioNotProvided");
 
   const filledGalleryImages = useMemo(
@@ -255,84 +257,79 @@ export function BusinessLocationExperienceSection({
             )}
           </div>
 
-          {showDetailsColumn ? (
-            <div
-              className={cn(
-                "flex min-h-0 flex-1 flex-col gap-6",
-                LOCATION_DETAILS_COLUMN,
-              )}
-            >
-              <div className="border-t border-brand-border pt-6 md:max-[1219px]:border-t-0 md:max-[1219px]:pt-0">
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <h3 className="business-section-label">
-                    {tLoc("openingHoursTitle")}
-                  </h3>
-                  {openingHoursStatus ? (
-                    <span
-                      className={cn(
-                        "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wider",
-                        openingHoursStatus === "open"
-                          ? "bg-emerald-50 text-emerald-700"
-                          : "bg-muted text-brand-text",
-                      )}
-                    >
-                      {openingHoursStatus === "open"
-                        ? tLoc("openNow")
-                        : tLoc("closedNow")}
-                    </span>
-                  ) : null}
-                </div>
-                {showHours ? (
-                  <div className="space-y-2.5">
-                    {openingHours.map((row) => {
-                      const isToday = isOpeningHoursRowToday(row);
-                      const hoursText =
-                        row.hours.toLowerCase() === "closed"
-                          ? tLoc("closed")
-                          : row.hours;
-                      return (
-                        <div
-                          key={`${row.label}-${row.hours}`}
-                          className="flex items-center gap-4 text-xs"
-                        >
-                          <span
-                            className={cn(
-                              "flex min-w-[5.75rem] shrink-0 items-center gap-1.5",
-                              isToday
-                                ? "font-bold text-brand-text"
-                                : "text-brand-muted",
-                            )}
-                          >
-                            {isToday ? (
-                              <Clock className="size-3 shrink-0" aria-hidden />
-                            ) : null}
-                            {row.label}
-                          </span>
-                          <span
-                            className={cn(
-                              "shrink-0 tabular-nums",
-                              isToday
-                                ? "font-bold text-brand-text"
-                                : "text-brand-muted",
-                            )}
-                          >
-                            {hoursText}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <div className="flex min-h-20 items-center justify-center">
-                    <ExperienceEmptyState
-                      icon={Clock}
-                      message={openingHoursEmptyMessage}
-                    />
-                  </div>
-                )}
+          <div
+            className={cn(
+              "flex min-h-0 flex-1 flex-col gap-6",
+              LOCATION_DETAILS_COLUMN,
+            )}
+          >
+            <div className="border-t border-brand-border pt-6 md:max-[1219px]:border-t-0 md:max-[1219px]:pt-0">
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h3 className="business-section-label">
+                  {tLoc("openingHoursTitle")}
+                </h3>
+                {openingHoursStatus ? (
+                  <span
+                    className={cn(
+                      "inline-flex shrink-0 items-center rounded-full px-2 py-0.5 text-xs font-bold uppercase tracking-wider",
+                      openingHoursStatus === "open"
+                        ? "bg-emerald-50 text-emerald-700"
+                        : "bg-muted text-brand-text",
+                    )}
+                  >
+                    {openingHoursStatus === "open"
+                      ? tLoc("openNow")
+                      : tLoc("closedNow")}
+                  </span>
+                ) : null}
               </div>
+              {showHours ? (
+                <div className="space-y-2.5">
+                  {openingHours.map((row) => {
+                    const isToday = isOpeningHoursRowToday(row);
+                    const hoursText =
+                      row.hours.toLowerCase() === "closed"
+                        ? tLoc("closed")
+                        : row.hours;
+                    return (
+                      <div
+                        key={`${row.label}-${row.hours}`}
+                        className="flex items-center gap-4 text-xs"
+                      >
+                        <span
+                          className={cn(
+                            "flex min-w-[5.75rem] shrink-0 items-center gap-1.5",
+                            isToday
+                              ? "font-bold text-brand-text"
+                              : "text-brand-muted",
+                          )}
+                        >
+                          {isToday ? (
+                            <Clock className="size-3 shrink-0" aria-hidden />
+                          ) : null}
+                          {row.label}
+                        </span>
+                        <span
+                          className={cn(
+                            "shrink-0 tabular-nums",
+                            isToday
+                              ? "font-bold text-brand-text"
+                              : "text-brand-muted",
+                          )}
+                        >
+                          {hoursText}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-sm text-brand-muted">
+                  {openingHoursEmptyMessage}
+                </p>
+              )}
             </div>
-          ) : null}
+          </div>
         </div>
       </LocationSideCard>
 
@@ -350,7 +347,10 @@ export function BusinessLocationExperienceSection({
             </header>
             <div className={BUSINESS_PORTFOLIO_PREVIEW_GRID_CLASS}>
               {portfolioPreviewSlots.map((slot, index) => {
-                if (slot.kind === "empty") {
+                if (
+                  slot.kind === "empty" ||
+                  (slot.kind === "image" && failedGalleryUrls.has(slot.url))
+                ) {
                   return (
                     <div
                       key={`portfolio-empty-${index}`}
@@ -381,6 +381,13 @@ export function BusinessLocationExperienceSection({
                           ? undefined
                           : "transition-all group-hover:scale-105 group-hover:brightness-110"
                       }
+                      onError={() => {
+                        setFailedGalleryUrls((prev) => {
+                          const next = new Set(prev);
+                          next.add(slot.url);
+                          return next;
+                        });
+                      }}
                     />
                     {isOverflowCell ? (
                       <span

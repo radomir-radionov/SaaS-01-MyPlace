@@ -2,16 +2,12 @@ import { beforeEach, describe, expect, test, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   resolvePublicSessionUser: vi.fn(),
-  getSessionUser: vi.fn(),
   getPrivacyConsent: vi.fn(),
   userNeedsPrivacyConsent: vi.fn(),
 }));
 
 vi.mock("@/domains/auth/server/resolve-public-session-user", () => ({
   resolvePublicSessionUser: mocks.resolvePublicSessionUser,
-}));
-vi.mock("@/domains/auth/server/get-session-user", () => ({
-  getSessionUser: mocks.getSessionUser,
 }));
 vi.mock("@/domains/auth/server/privacy-consent", () => ({
   getPrivacyConsent: mocks.getPrivacyConsent,
@@ -31,7 +27,6 @@ describe("GET /api/auth/me", () => {
   });
 
   test("returns null user for guests", async () => {
-    mocks.getSessionUser.mockResolvedValue(null);
     mocks.resolvePublicSessionUser.mockResolvedValue(null);
     const response = await GET();
     expect(response.status).toBe(200);
@@ -42,7 +37,6 @@ describe("GET /api/auth/me", () => {
   });
 
   test("returns public user when session exists", async () => {
-    mocks.getSessionUser.mockResolvedValue({ id: "user-1" });
     mocks.resolvePublicSessionUser.mockResolvedValue({
       id: "user-1",
       email: "user@example.com",
@@ -60,10 +54,10 @@ describe("GET /api/auth/me", () => {
     expect(body.user.id).toBe("user-1");
     expect(body.user.status).toBe("active");
     expect(body.needsPrivacyConsent).toBe(false);
+    expect(mocks.getPrivacyConsent).toHaveBeenCalledWith("user-1");
   });
 
   test("falls back to needing consent when consent lookup fails", async () => {
-    mocks.getSessionUser.mockResolvedValue({ id: "user-1" });
     mocks.resolvePublicSessionUser.mockResolvedValue({
       id: "user-1",
       email: "user@example.com",

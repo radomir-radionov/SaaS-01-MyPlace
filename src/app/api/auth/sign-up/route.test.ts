@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import { createFormTimingTokenAt, MIN_FORM_SUBMIT_MS } from "@/shared/lib/abuse/form-timing";
-import { nextJsonRequest } from "@/test/route-handler-helpers";
+import { nextJsonRequest } from "@test/route-handler-helpers";
 
 const mocks = vi.hoisted(() => ({
   cookies: vi.fn(),
@@ -60,7 +60,6 @@ async function loadRoute() {
   mocks.upsertUserProfile.mockResolvedValue({
     userId: "user-1",
     role: "owner",
-    subscriptionTier: "free",
     createdAt: "2026-07-08T12:00:00.000Z",
     updatedAt: "2026-07-08T12:00:00.000Z",
   });
@@ -164,7 +163,6 @@ describe("POST /api/auth/sign-up", () => {
     mocks.upsertUserProfile.mockResolvedValue({
       userId: "user-1",
       role: "owner",
-      subscriptionTier: "free",
       createdAt: "2026-07-08T12:00:00.000Z",
       updatedAt: "2026-07-08T12:00:00.000Z",
     });

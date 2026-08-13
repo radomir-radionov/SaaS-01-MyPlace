@@ -53,7 +53,6 @@ async function upsertProfile(userId, role) {
     {
       user_id: userId,
       role,
-      subscription_tier: "free",
       privacy_policy_version: "2026-07-08",
       privacy_consented_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),

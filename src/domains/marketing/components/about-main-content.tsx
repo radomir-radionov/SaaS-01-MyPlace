@@ -192,7 +192,7 @@ export function AboutMainContent({
             title={t("customTitle")}
             subtitle={t("customSubtitle")}
             ctaLabel={t("customCta")}
-            ctaHref="/custom"
+            ctaHref="/monetization#custom"
           />
         </div>
       </section>

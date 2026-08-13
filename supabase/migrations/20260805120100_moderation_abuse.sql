@@ -105,8 +105,6 @@ CREATE TABLE IF NOT EXISTS public.content_reports (
       target_type IN (
         'product',
         'service',
-        'user',
-        'message',
         'business_profile'
       )
     ),

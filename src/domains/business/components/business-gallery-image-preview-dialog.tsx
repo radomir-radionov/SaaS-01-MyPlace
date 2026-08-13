@@ -60,6 +60,7 @@ export function BusinessGalleryImagePreviewDialog({
               alt={alt}
               sizes={PREVIEW_IMAGE_SIZES}
               className="object-cover object-center"
+              onError={() => onOpenChange(false)}
             />
           ) : null}
         </DialogImageCloseFrame>

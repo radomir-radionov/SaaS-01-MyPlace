@@ -24,10 +24,8 @@ export type ContentReportTargetType = z.infer<
 export const CONTENT_REPORT_AUTO_ACTION_THRESHOLD = 3;
 
 export const ALREADY_REPORTED_ERROR = "Already reported";
-export const CANNOT_REPORT_SELF_ERROR = "Cannot report yourself";
 export const PRODUCT_NOT_FOUND_ERROR = "Product not found";
 export const SERVICE_NOT_FOUND_ERROR = "Service not found";
-export const USER_NOT_FOUND_ERROR = "User not found";
 
 const reportTargetBase = z.object({
   reason: contentReportReasonSchema,
@@ -79,7 +77,6 @@ export type ContentReportContext = Readonly<{
   targetLabel: string;
   businessSlug?: string;
   itemId?: number;
-  reportedUserId?: string;
   url: string;
   details?: string;
 }>;

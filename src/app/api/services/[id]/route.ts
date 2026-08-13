@@ -9,7 +9,7 @@ import {
   setServiceStatus,
 } from "@/domains/business/server";
 
-export const { GET, PUT, DELETE } = createCatalogItemRouteHandlers({
+export const { PUT, DELETE } = createCatalogItemRouteHandlers({
   kind: "service",
   label: "service",
   parseUpdates: (body) => insertServiceSchema.partial().parse(body),

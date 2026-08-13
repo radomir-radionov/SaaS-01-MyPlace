@@ -36,14 +36,6 @@ export function useBusinessBySlug(
   });
 }
 
-export function useBusinessById(id: number | undefined) {
-  return useQuery({
-    queryKey: ["business", id],
-    queryFn: () => fetchAPI<BusinessPublic>(`/businesses/${id}`),
-    enabled: !!id,
-  });
-}
-
 export function useServicesByBusinessId(
   businessId: number | undefined,
   options: { initialData?: Service[] } = {},

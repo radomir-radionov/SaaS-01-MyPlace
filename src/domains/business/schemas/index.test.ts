@@ -14,7 +14,6 @@ describe("insertBusinessSchema", () => {
     slug: "demo-salon",
     name: "Demo Salon",
     email: "cafe@example.com",
-    password: "secret",
     description: "A cozy cafe",
     category: "Food",
     address: "1 Main St",
@@ -101,13 +100,12 @@ describe("catalogReorderBodySchema", () => {
 
 
 describe("toBusinessPublic", () => {
-  test("strips password from business row", () => {
+  test("returns the public business row", () => {
     const business: Business = {
       id: 1,
       slug: "demo",
       name: "Demo",
       email: "demo@example.com",
-      password: "secret",
       description: "Desc",
       category: "Food",
       address: "Addr",
@@ -124,7 +122,6 @@ describe("toBusinessPublic", () => {
       pageActive: true,
     };
     const pub = toBusinessPublic(business);
-    expect(pub).not.toHaveProperty("password");
     expect(pub.slug).toBe("demo");
   });
 });

@@ -11,6 +11,7 @@ import {
 } from "@/shared/components/ui/dialog";
 import { BusinessGalleryImagePreviewDialog } from "@/domains/business/components/business-gallery-image-preview-dialog";
 import { BusinessGalleryImage } from "@/domains/business/components/business-gallery-image";
+import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { MAX_PORTFOLIO_IMAGES } from "@/domains/business/portfolio-image-constants";
 import {
   BUSINESS_PORTFOLIO_GRID_CELL_CLASS,
@@ -42,10 +43,16 @@ export function BusinessGalleryDialog({
   const [lightbox, setLightbox] = useState<{ url: string; alt: string } | null>(
     null,
   );
+  const [failedUrls, setFailedUrls] = useState<ReadonlySet<string>>(
+    () => new Set(),
+  );
 
   useEffect(() => {
     if (open) return;
-    queueMicrotask(() => setLightbox(null));
+    queueMicrotask(() => {
+      setLightbox(null);
+      setFailedUrls(new Set());
+    });
   }, [open]);
 
   useEffect(() => {
@@ -85,24 +92,50 @@ export function BusinessGalleryDialog({
             <div className="grid w-full grid-cols-2 gap-3 sm:grid-cols-3">
               {galleryImages.map((url, index) => {
                 const alt = tLoc("galleryImageAlt", { index: index + 1 });
+                const trimmed = url.trim();
+                const isEmpty = !trimmed || failedUrls.has(trimmed);
+                const cellClassName = cn(
+                  BUSINESS_PORTFOLIO_GRID_CELL_CLASS,
+                  "rounded-lg border border-brand-border",
+                );
+
+                if (isEmpty) {
+                  return (
+                    <div
+                      key={`empty-${index}`}
+                      className={cellClassName}
+                      aria-hidden
+                    >
+                      <CatalogMediaPlaceholder variant="gallery" />
+                    </div>
+                  );
+                }
+
                 return (
                   <button
-                    key={`${url}-${index}`}
+                    key={`${trimmed}-${index}`}
                     type="button"
                     ref={(node) => {
                       itemRefs.current[index] = node;
                     }}
                     className={cn(
-                      BUSINESS_PORTFOLIO_GRID_CELL_CLASS,
-                      "group cursor-pointer rounded-lg border border-brand-border transition-shadow hover:ring-2 hover:ring-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      cellClassName,
+                      "group cursor-pointer transition-shadow hover:ring-2 hover:ring-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     )}
                     aria-label={alt}
-                    onClick={() => setLightbox({ url, alt })}
+                    onClick={() => setLightbox({ url: trimmed, alt })}
                   >
                     <BusinessGalleryImage
-                      src={url}
+                      src={trimmed}
                       alt={alt}
                       className="transition-all group-hover:scale-105 group-hover:brightness-110"
+                      onError={() => {
+                        setFailedUrls((prev) => {
+                          const next = new Set(prev);
+                          next.add(trimmed);
+                          return next;
+                        });
+                      }}
                     />
                   </button>
                 );

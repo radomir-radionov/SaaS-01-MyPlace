@@ -5,8 +5,8 @@ import { Copy } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 
-import type { DonationCard } from "@/shared/lib/donation-card";
-import { formatDonationCardNumber } from "@/shared/lib/donation-card";
+import type { DonationCard } from "@/domains/marketing/lib/donation-card";
+import { formatDonationCardNumber } from "@/domains/marketing/lib/donation-card";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
 

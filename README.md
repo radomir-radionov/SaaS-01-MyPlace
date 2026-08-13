@@ -45,8 +45,9 @@ Page-Builder/
 │   │   └── messages/               # Translation JSON (en, ru, …)
 ├── supabase/
 │   └── migrations/                 # SQL migrations (Supabase CLI)
-├── next.config.ts
-├── tailwind.config.ts
+├── configs/                        # Tailwind, PostCSS, ESLint, Vitest, Cypress
+├── next.config.ts                  # Next.js (must stay at repo root)
+├── tsconfig.json                   # TypeScript / Next (must stay at repo root)
 └── package.json
 ```
 
@@ -78,9 +79,9 @@ Human-readable guides with flow diagrams live in [`docs/`](docs/):
 
 ## Data Model
 
-- **Businesses** — slug, name, email, password, description, category, address, phone, hours, logo, banner, social links, `page_active`.
+- **Businesses** — slug, name, email, description, category, address, phone, hours, logo, banner, social links, `page_active`.
 - **Services / Products** — businessId, name, description, price (services also duration), category, image, **`status`** (`pending` / `active` / `rejected` / `hidden`).
-- **Profiles** — role, optional legacy subscription_tier, **`status`** (`active` / `warning` / `banned`).
+- **Profiles** — role, **`status`** (`active` / `banned`).
 
 See [docs/database.md](docs/database.md) and [docs/moderation.md](docs/moderation.md).
 
@@ -132,9 +133,9 @@ npm run test:watch
 npm run test:coverage
 ```
 
-Coverage reports **~99% lines / ~88% branches** across Route Handlers plus schemas/guards (`npm run test:coverage`). CI enforces global floors (98% lines, 97% statements, 87% branches, 99% functions) and stricter per-path thresholds on `src/app/api/_lib/*`, domain schemas, `user-role.ts`, and `auth-paths.ts`. UI/components are exercised via Cypress, not Vitest line coverage.
+Coverage reports **~99% lines / ~88% branches** across Route Handlers plus schemas/guards and `test/route-handler-helpers.ts` (`npm run test:coverage`). CI enforces global floors (98% lines, 97% statements, 87% branches, 99% functions) and stricter per-path thresholds on `src/app/api/_lib/*`, domain schemas, `user-role.ts`, and `auth-paths.ts`. UI/components are exercised via Cypress, not Vitest line coverage.
 
-Route Handler tests live next to each `route.ts` under `src/app/api/**` and use shared helpers in `src/test/route-handler-helpers.ts`.
+Route Handler tests live next to each `route.ts` under `src/app/api/**` and use shared helpers in `test/route-handler-helpers.ts`.
 
 ### End-to-end tests (Cypress)
 
@@ -224,8 +225,8 @@ Google OAuth: add your site URLs under Supabase **Authentication → URL configu
 ## Routes
 
 - `/` — Home (catalog search for guests/clients; owner overview when signed in)
-- `/about` — About (client/owner audience picker; product features under owner view)
-- `/pricing` — Pricing (owners)
+- `/about` — About
+- `/monetization` — Donations and custom work
 - `/settings` — Language preferences
 - `/profile` — Profile (owners)
 - `/your-page` — Owner public page preview

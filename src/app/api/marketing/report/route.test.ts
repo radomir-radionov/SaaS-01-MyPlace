@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test, vi } from "vitest";
 
-import { nextJsonRequest } from "@/test/route-handler-helpers";
+import { nextJsonRequest } from "@test/route-handler-helpers";
 
 const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
@@ -198,14 +198,12 @@ describe("POST /api/marketing/report", () => {
     expect(response.status).toBe(400);
   });
 
-  test("maps not-found and forbidden report errors", async () => {
+  test("maps not-found report errors", async () => {
     const { POST } = await loadRoute();
     for (const [message, status] of [
       ["Business not found", 404],
       ["Product not found", 404],
       ["Service not found", 404],
-      ["Cannot report yourself", 403],
-      ["Forbidden", 403],
       ["content_reports table is not available", 503],
       ["support_messages table is not available", 503],
     ] as const) {

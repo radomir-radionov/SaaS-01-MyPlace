@@ -1,7 +1,7 @@
 import { getTranslations } from "next-intl/server";
 
 import { MonetizationSections } from "@/domains/marketing/components/monetization-sections";
-import { getDonationCards, hasDonationCards } from "@/shared/lib/donation-card";
+import { getDonationCards, hasDonationCards } from "@/domains/marketing/lib/donation-card";
 
 const CUSTOM_EXAMPLE_KEYS = [
   "customComponent",

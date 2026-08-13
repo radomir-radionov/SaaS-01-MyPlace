@@ -3,7 +3,7 @@ import { join } from "node:path";
 
 import { defineConfig } from "cypress";
 
-import { e2eFocusSpecs } from "./cypress/e2e-focus";
+import { e2eFocusSpecs } from "../cypress/e2e-focus";
 
 function unquoteEnvValue(value: string): string {
   let next = value.trim();
