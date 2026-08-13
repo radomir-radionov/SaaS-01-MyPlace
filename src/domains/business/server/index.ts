@@ -530,7 +530,9 @@ for (const [businessIndex, seed] of DEMO_BUSINESS_REGISTRY.entries()) {
         currency: "BYN",
         category: serviceSeed.category,
         image: serviceSeed.image,
-        images: [serviceSeed.image],
+        images: serviceSeed.images?.length
+          ? serviceSeed.images
+          : [serviceSeed.image],
         status: "active",
         sortOrder,
       }),
@@ -561,7 +563,9 @@ for (const [businessIndex, seed] of DEMO_BUSINESS_REGISTRY.entries()) {
         currency: "BYN",
         category: productSeed.category,
         image: productSeed.image,
-        images: [productSeed.image],
+        images: productSeed.images?.length
+          ? productSeed.images
+          : [productSeed.image],
         status: "active",
         sortOrder,
       }),

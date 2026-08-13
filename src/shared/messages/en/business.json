@@ -56,6 +56,7 @@
     "purchase": "Purchase",
     "priceOnRequest": "Price on request",
     "saleBadge": "Sale",
+    "cardPhoto": "Photo {current} of {total}",
     "catalogueLoadError": "Could not load catalogue. Try again.",
     "empty": "No items match the current filter.",
     "categoryCount": "{count, plural, one {# item} other {# items}}",

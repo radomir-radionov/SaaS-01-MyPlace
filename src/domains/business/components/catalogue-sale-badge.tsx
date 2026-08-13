@@ -10,7 +10,7 @@ export function CatalogueSaleBadge({ label, className }: CatalogueSaleBadgeProps
     <span
       data-cy="catalog-sale-badge"
       className={cn(
-        "absolute left-2 top-2 z-10 rounded-full bg-destructive px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-destructive-foreground shadow-sm",
+        "absolute left-2 top-2 z-10 rounded-full bg-[hsl(var(--catalog-sale))] px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-white shadow-sm",
         className,
       )}
     >

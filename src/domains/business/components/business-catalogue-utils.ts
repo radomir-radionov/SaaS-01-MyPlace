@@ -50,6 +50,9 @@ export function getCatalogueItemCategory(entry: CatalogueItem): string {
   return entry.item.category?.trim() || UNCATEGORIZED;
 }
 
+/** Extra photos shown on marketplace catalogue cards (hover/swipe). */
+export const CATALOGUE_CARD_GALLERY_MAX_IMAGES = 3;
+
 /** Primary image first, then additional gallery URLs (deduped). */
 export function getCatalogueItemGalleryImages(item: {
   image: string | null;

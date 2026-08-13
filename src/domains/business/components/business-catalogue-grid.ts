@@ -232,12 +232,15 @@ export function businessCatalogueQuickViewProductHeroImgClass(): string {
 }
 
 export const BUSINESS_CATALOGUE_QUICK_VIEW_PRODUCT_THUMB_RAIL_CLASS =
-  "flex min-w-0 gap-2 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:thin]";
+  "pointer-events-none absolute inset-x-0 bottom-0 z-20 flex justify-center gap-2 px-3 pb-3 pt-10 bg-gradient-to-t from-black/45 to-transparent";
 
 export const BUSINESS_CATALOGUE_QUICK_VIEW_PRODUCT_THUMB_CLASS = cn(
   BUSINESS_CATALOGUE_DETAIL_GALLERY_THUMB_CLASS,
-  "size-[3.25rem] shrink-0 rounded-lg sm:size-[3.6rem]",
+  "pointer-events-auto size-12 shrink-0 rounded-lg border-white/70 shadow-md sm:size-[3.25rem]",
 );
+
+export const BUSINESS_CATALOGUE_QUICK_VIEW_PRODUCT_THUMB_ACTIVE_CLASS =
+  "border-white shadow-[0_0_0_2px_hsl(var(--background))]";
 
 /** @deprecated Use BUSINESS_CATALOGUE_QUICK_VIEW_HERO_CLASS — product dialog uses full-bleed hero. */
 export const BUSINESS_CATALOGUE_QUICK_VIEW_PRODUCT_HERO_CLASS =

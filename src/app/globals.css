@@ -29,6 +29,7 @@
   /* Catalog price display — logo gradient endpoints; not for buttons */
   --price: var(--logo-from);
   --price-to: var(--logo-to);
+  --catalog-sale: 338 72% 52%;
   --shadow-logo: 0 2px 8px hsl(310 85% 43% / 0.28);
   --shadow-logo-hover: 0 3px 12px hsl(310 85% 43% / 0.34);
   --shadow-gradient-ring: 0 4px 20px hsl(310 85% 43% / 0.18);
@@ -215,6 +216,40 @@
     mask: url("/currency/byn-ruble-sign.svg") center / contain no-repeat;
   }
 
+  /* Sale: gray struck-through original, crimson current price. */
+  .catalog-price.catalog-price-on-sale {
+    background-image: none;
+    background-clip: unset;
+    -webkit-background-clip: unset;
+    color: hsl(var(--catalog-sale));
+    -webkit-text-fill-color: unset;
+  }
+
+  .catalog-price-on-sale .catalog-price-was {
+    color: #9ca3af;
+    -webkit-text-fill-color: #9ca3af;
+  }
+
+  .catalog-price-on-sale .catalog-price-was .catalog-byn-sign {
+    background-image: none;
+    background-color: #9ca3af;
+  }
+
+  .catalog-price-on-sale .catalog-price-now {
+    color: hsl(var(--catalog-sale));
+    -webkit-text-fill-color: hsl(var(--catalog-sale));
+    padding: 0.04em 0.3em 0.08em;
+    margin-inline-start: -0.08em;
+    border-radius: 0.4em;
+    background: hsl(var(--catalog-sale) / 0.12);
+    box-shadow: inset 0 0 0 1px hsl(var(--catalog-sale) / 0.22);
+  }
+
+  .catalog-price-on-sale .catalog-price-now .catalog-byn-sign {
+    background-image: none;
+    background-color: hsl(var(--catalog-sale));
+  }
+
   @supports not ((-webkit-background-clip: text) or (background-clip: text)) {
     .catalog-price {
       background-image: none;
@@ -225,6 +260,21 @@
     .catalog-price .catalog-byn-sign {
       background-image: none;
       background-color: hsl(var(--logo-from));
+    }
+
+    .catalog-price.catalog-price-on-sale {
+      color: hsl(var(--catalog-sale));
+      -webkit-text-fill-color: unset;
+    }
+
+    .catalog-price-on-sale .catalog-price-was {
+      color: #9ca3af;
+      -webkit-text-fill-color: #9ca3af;
+    }
+
+    .catalog-price-on-sale .catalog-price-now {
+      color: hsl(var(--catalog-sale));
+      -webkit-text-fill-color: hsl(var(--catalog-sale));
     }
   }
 

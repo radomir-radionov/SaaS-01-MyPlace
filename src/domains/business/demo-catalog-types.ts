@@ -5,6 +5,7 @@ export type DemoServiceSeed = {
   compareAtPrice?: string;
   category: string;
   image: string;
+  images?: string[];
 };
 
 export type DemoProductSeed = {
@@ -14,6 +15,7 @@ export type DemoProductSeed = {
   compareAtPrice?: string;
   category: string;
   image: string;
+  images?: string[];
 };
 
 export type DemoCatalogItem = {

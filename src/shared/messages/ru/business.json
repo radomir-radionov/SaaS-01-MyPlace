@@ -56,6 +56,7 @@
     "purchase": "Купить",
     "priceOnRequest": "Цена по запросу",
     "saleBadge": "Скидка",
+    "cardPhoto": "Фото {current} из {total}",
     "catalogueLoadError": "Не удалось загрузить каталог. Попробуйте снова.",
     "empty": "Нет позиций по выбранному фильтру.",
     "categoryCount": "{count, plural, one {# позиция} few {# позиции} many {# позиций} other {# позиции}}",

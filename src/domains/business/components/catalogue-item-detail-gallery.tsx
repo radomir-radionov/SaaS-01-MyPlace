@@ -30,6 +30,7 @@ import {
   businessCatalogueItemPageHeroClass,
   BUSINESS_CATALOGUE_PRODUCT_DIALOG_IMAGE_SHELL_CLASS,
   BUSINESS_CATALOGUE_QUICK_VIEW_GALLERY_ROOT_CLASS,
+  BUSINESS_CATALOGUE_QUICK_VIEW_PRODUCT_THUMB_ACTIVE_CLASS,
   BUSINESS_CATALOGUE_QUICK_VIEW_PRODUCT_THUMB_CLASS,
   BUSINESS_CATALOGUE_QUICK_VIEW_PRODUCT_THUMB_RAIL_CLASS,
   BUSINESS_CATALOGUE_QUICK_VIEW_THUMB_RAIL_CLASS,
@@ -218,7 +219,7 @@ function CatalogueItemDetailGalleryThumbs({
                 (isPage
                   ? BUSINESS_CATALOGUE_ITEM_PAGE_THUMB_ACTIVE_CLASS
                   : isProductPanel
-                    ? "ring-2 ring-primary ring-offset-2 ring-offset-background"
+                    ? BUSINESS_CATALOGUE_QUICK_VIEW_PRODUCT_THUMB_ACTIVE_CLASS
                     : BUSINESS_CATALOGUE_DETAIL_GALLERY_THUMB_ACTIVE_CLASS),
             )}
             onClick={(event) => {
@@ -404,6 +405,7 @@ export function CatalogueItemDetailGalleryProductQuickViewParts({
       ) : (
         hero
       )}
+      <CatalogueItemDetailGalleryThumbs presentation="quickViewProduct" />
     </div>
   );
 }
