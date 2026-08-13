@@ -48,6 +48,7 @@ describe("insertServiceSchema", () => {
         name: "Haircut",
         description: "Standard cut",
         price: "25",
+        compareAtPrice: "30",
       }).success,
     ).toBe(true);
   });
@@ -73,6 +74,19 @@ describe("insertProductSchema", () => {
         name: "Shampoo",
         description: "Organic shampoo",
         price: 12.5,
+        compareAtPrice: 18,
+      }).success,
+    ).toBe(true);
+  });
+
+  test("accepts null compareAtPrice", () => {
+    expect(
+      insertProductSchema.safeParse({
+        businessId: 1,
+        name: "Shampoo",
+        description: "Organic shampoo",
+        price: 12.5,
+        compareAtPrice: null,
       }).success,
     ).toBe(true);
   });

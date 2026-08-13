@@ -4,17 +4,10 @@ import { useCallback, useId, useState, type MouseEvent, type ReactNode } from "r
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
+import { getContactDisplayValue } from "@/domains/business/lib/contact-display-value";
 import { cn } from "@/shared/lib/utils";
 
-export function getContactDisplayValue(href: string): string {
-  if (href.startsWith("tel:")) {
-    return decodeURIComponent(href.slice(4));
-  }
-  if (href.startsWith("mailto:")) {
-    return decodeURIComponent(href.slice(7));
-  }
-  return href;
-}
+export { getContactDisplayValue };
 
 export function isCopyableContactHref(href: string): boolean {
   return href.startsWith("tel:") || href.startsWith("mailto:");

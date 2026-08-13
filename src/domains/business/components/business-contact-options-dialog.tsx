@@ -7,9 +7,7 @@ import {
   buildBusinessContactLinks,
   type BusinessContactLink,
 } from "@/domains/business/components/business-contact-links";
-import {
-  getContactDisplayValue,
-} from "@/domains/business/components/business-contact-copy-link";
+import { getContactDisplayValue } from "@/domains/business/lib/contact-display-value";
 import {
   contactDialogBrandIconClass,
   socialBrandHoverClass,

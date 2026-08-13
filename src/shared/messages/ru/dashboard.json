@@ -305,6 +305,12 @@
       "itemDescriptionPlaceholder": "Что входит, длительность и другие детали",
       "itemPrice": "Цена",
       "itemPricePlaceholder": "0",
+      "itemOnSale": "Скидка",
+      "itemOnSaleYes": "Да",
+      "itemOnSaleNo": "Нет",
+      "itemCompareAtPrice": "Старая цена",
+      "itemCompareAtPricePlaceholder": "0",
+      "itemSalePriceInvalid": "Старая цена должна быть выше текущей.",
       "itemCurrency": "Валюта",
       "currencies": {
         "USD": "USD ($)",

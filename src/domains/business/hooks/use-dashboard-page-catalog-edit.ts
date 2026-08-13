@@ -9,6 +9,7 @@ import {
   normalizeCatalogCurrency,
   type CatalogCurrencyCode,
 } from "@/domains/business/lib/catalog-currencies";
+import { isCatalogItemOnSale } from "@/domains/business/lib/catalog-sale";
 import type { Product, Service } from "@/domains/business/schemas";
 import {
   useCreateProduct,
@@ -26,6 +27,8 @@ export type CatalogFormState = {
   name: string;
   description: string;
   price: string;
+  compareAtPrice: string;
+  onSale: boolean;
   currency: CatalogCurrencyCode;
   category: string;
   images: string[];
@@ -39,6 +42,8 @@ const emptyForm = (): CatalogFormState => ({
   name: "",
   description: "",
   price: "0",
+  compareAtPrice: "",
+  onSale: false,
   currency: DEFAULT_CATALOG_CURRENCY,
   category: "",
   images: [],
@@ -83,6 +88,8 @@ export function useDashboardPageCatalogEdit(
       name: item.name,
       description: item.description,
       price: item.price,
+      compareAtPrice: item.compareAtPrice ?? "",
+      onSale: isCatalogItemOnSale(item.price, item.compareAtPrice),
       currency: normalizeCatalogCurrency(item.currency),
       category: item.category ?? "",
       images: item.images.length ? item.images : item.image ? [item.image] : [],
@@ -98,6 +105,12 @@ export function useDashboardPageCatalogEdit(
       const data = { ...form, ...overrides };
       const price = data.price.trim();
       if (!data.name.trim() || !price) return;
+
+      const compareAtPrice = data.onSale ? data.compareAtPrice.trim() : "";
+      if (data.onSale && !isCatalogItemOnSale(price, compareAtPrice)) {
+        toast.error(t("itemSalePriceInvalid"));
+        return;
+      }
 
       if (previewOnly) {
         toast.info(t("previewSaveNotice"));
@@ -115,6 +128,7 @@ export function useDashboardPageCatalogEdit(
             name: data.name.trim(),
             description: data.description.trim(),
             price,
+            compareAtPrice: data.onSale ? compareAtPrice : null,
             currency: data.currency,
             category: data.category.trim() || null,
             image: data.images[0] ?? null,
@@ -132,6 +146,7 @@ export function useDashboardPageCatalogEdit(
             name: data.name.trim(),
             description: data.description.trim(),
             price,
+            compareAtPrice: data.onSale ? compareAtPrice : null,
             currency: data.currency,
             category: data.category.trim() || null,
             image: data.images[0] ?? null,

@@ -119,6 +119,7 @@ export function BusinessCatalogItemPageDetail({
 
           <CataloguePrice
             price={item.price}
+            compareAtPrice={item.compareAtPrice}
             emptyLabel={t("catalogue.priceOnRequest")}
             currency={item.currency}
             className={cn(

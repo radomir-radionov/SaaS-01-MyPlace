@@ -20,6 +20,7 @@ function catalogSearchItemBase(
     name: raw.name,
     description: raw.description,
     price: raw.price,
+    compareAtPrice: raw.compareAtPrice ?? null,
     currency: normalizeCatalogCurrency(raw.currency),
     category: raw.category,
     image: raw.image,

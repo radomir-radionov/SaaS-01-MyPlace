@@ -57,6 +57,8 @@ export type Service = {
   name: string;
   description: string;
   price: string;
+  /** Original/was price when on sale; null when not on sale. */
+  compareAtPrice: string | null;
   currency: CatalogCurrencyCode;
   category: string | null;
   image: string | null;
@@ -72,6 +74,8 @@ export type Product = {
   name: string;
   description: string;
   price: string;
+  /** Original/was price when on sale; null when not on sale. */
+  compareAtPrice: string | null;
   currency: CatalogCurrencyCode;
   category: string | null;
   image: string | null;
@@ -115,6 +119,7 @@ export const insertBusinessSchema = z.object({
 export type InsertBusiness = z.infer<typeof insertBusinessSchema>;
 
 const priceField = z.union([z.string(), z.number()]);
+const compareAtPriceField = z.union([z.string(), z.number()]).nullable().optional();
 const catalogImagesField = z.array(z.string().trim().min(1)).max(6);
 
 export const insertServiceSchema = z.object({
@@ -123,6 +128,7 @@ export const insertServiceSchema = z.object({
   name: z.string(),
   description: z.string().trim().max(CATALOG_ITEM_DESCRIPTION_MAX_LENGTH),
   price: priceField,
+  compareAtPrice: compareAtPriceField,
   currency: catalogCurrencySchema.optional(),
   category: z.string().optional().nullable(),
   image: z.string().optional().nullable(),
@@ -140,6 +146,7 @@ export const insertProductSchema = z.object({
   name: z.string(),
   description: z.string().trim().max(CATALOG_ITEM_DESCRIPTION_MAX_LENGTH),
   price: priceField,
+  compareAtPrice: compareAtPriceField,
   currency: catalogCurrencySchema.optional(),
   category: z.string().optional().nullable(),
   image: z.string().optional().nullable(),

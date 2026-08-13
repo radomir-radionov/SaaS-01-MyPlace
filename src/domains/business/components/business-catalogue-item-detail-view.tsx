@@ -151,6 +151,7 @@ export function BusinessCatalogueItemDetailView({
         <div className="mt-4">
           <CataloguePrice
             price={item.price}
+            compareAtPrice={item.compareAtPrice}
             emptyLabel={t("catalogue.priceOnRequest")}
             currency={item.currency}
             className={cn(

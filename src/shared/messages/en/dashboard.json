@@ -305,6 +305,12 @@
       "itemDescriptionPlaceholder": "What's included, duration, or other details",
       "itemPrice": "Price",
       "itemPricePlaceholder": "0",
+      "itemOnSale": "On sale",
+      "itemOnSaleYes": "Yes",
+      "itemOnSaleNo": "No",
+      "itemCompareAtPrice": "Original price",
+      "itemCompareAtPricePlaceholder": "0",
+      "itemSalePriceInvalid": "Original price must be higher than the current price.",
       "itemCurrency": "Currency",
       "currencies": {
         "USD": "USD ($)",

@@ -30,6 +30,8 @@ import {
 } from "@/domains/business/lib/trim-display-description";
 import { buildBusinessContactLinks } from "@/domains/business/components/business-contact-links";
 import { BusinessConnectLinks } from "@/domains/business/components/business-connect-link-items";
+import { BusinessContactOptionsDialog } from "@/domains/business/components/business-contact-options-dialog";
+import { Button } from "@/shared/components/ui/button";
 
 export const PROFILE_AVATAR_SIZE_PX = 160;
 
@@ -127,6 +129,7 @@ export function BusinessProfileCard({
 }: BusinessProfileCardProps) {
   const t = useTranslations("business");
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
+  const [contactOpen, setContactOpen] = useState(false);
 
   const connectLinks = useMemo(
     () =>
@@ -244,26 +247,30 @@ export function BusinessProfileCard({
     </div>
   ) : null;
 
-  const profileConnect = (
-    <div onClick={editable ? stopCardEdit : undefined} onKeyDown={editable ? stopCardEdit : undefined}>
-      <BusinessConnectLinks
-        links={connectLinks}
-        editable={editable}
-        className="pt-1"
-      />
-    </div>
-  );
-
-  const profileConnectCentered = (
-    <div onClick={editable ? stopCardEdit : undefined} onKeyDown={editable ? stopCardEdit : undefined}>
-      <BusinessConnectLinks
-        links={connectLinks}
-        editable={editable}
-        className="pt-1"
-        contentClassName="justify-center"
-      />
-    </div>
-  );
+  const profileConnect = (contentClassName?: string) =>
+    editable ? (
+      <div onClick={stopCardEdit} onKeyDown={stopCardEdit}>
+        <BusinessConnectLinks
+          links={connectLinks}
+          editable
+          className="pt-1"
+          contentClassName={contentClassName}
+        />
+      </div>
+    ) : (
+      <div className={cn("flex pt-1", contentClassName)}>
+        <Button
+          type="button"
+          className="h-10 min-w-[9.5rem] rounded-lg px-7 text-sm font-semibold"
+          onClick={(e) => {
+            stopCardEdit(e);
+            setContactOpen(true);
+          }}
+        >
+          {t("catalogue.detail.contactSeller")}
+        </Button>
+      </div>
+    );
 
   const profileTitleBlock = (headingClassName?: string) => (
     <>
@@ -302,7 +309,7 @@ export function BusinessProfileCard({
       {profileTitleRow(options)}
       {description ? profileDescription : null}
       {profileAddress}
-      {profileConnect}
+      {profileConnect()}
     </div>
   );
 
@@ -362,7 +369,7 @@ export function BusinessProfileCard({
           {profileAddress ? (
             <div className="flex justify-center">{profileAddress}</div>
           ) : null}
-          {profileConnectCentered}
+          {profileConnect("justify-center")}
           {profileActions ? (
             <div className="flex justify-center pt-2">{profileActions}</div>
           ) : null}
@@ -390,6 +397,16 @@ export function BusinessProfileCard({
           })}
         </div>
       </div>
+
+      {editable ? null : (
+        <BusinessContactOptionsDialog
+          open={contactOpen}
+          onOpenChange={setContactOpen}
+          slug={slug}
+          businessName={name}
+          business={business}
+        />
+      )}
     </div>
   );
 }

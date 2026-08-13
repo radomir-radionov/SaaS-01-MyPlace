@@ -22,6 +22,7 @@ export function catalogueEntryToSearchHit(
     name: entry.item.name,
     description: entry.item.description,
     price: entry.item.price,
+    compareAtPrice: entry.item.compareAtPrice ?? null,
     currency: entry.item.currency,
     category: entry.item.category,
     image: entry.item.image,

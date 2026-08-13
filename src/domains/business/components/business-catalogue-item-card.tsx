@@ -10,6 +10,8 @@ import {
   type CatalogueItem,
 } from "@/domains/business/components/business-catalogue-utils";
 import { CataloguePrice } from "@/domains/business/components/catalogue-price";
+import { CatalogueSaleBadge } from "@/domains/business/components/catalogue-sale-badge";
+import { isCatalogItemOnSale } from "@/domains/business/lib/catalog-sale";
 import { CatalogImage } from "@/domains/business/components/catalog-image";
 import { CatalogMediaPlaceholder } from "@/domains/business/components/catalog-media-placeholder";
 import { CatalogSearchCardImageCta } from "@/domains/business/components/catalog-search-card-image-cta";
@@ -171,6 +173,9 @@ export function BusinessCatalogueItemCard({
         ) : (
           imageFallback
         )}
+        {isCatalogItemOnSale(item.price, item.compareAtPrice) ? (
+          <CatalogueSaleBadge label={t("catalogue.saleBadge")} />
+        ) : null}
         <CatalogSearchCardImageCta
           label={t("catalogue.viewDetails")}
           hoverGroup={CATALOGUE_CARD_HOVER_GROUP}
@@ -180,6 +185,7 @@ export function BusinessCatalogueItemCard({
       <div className={BUSINESS_CATALOGUE_CARD_BODY_CLASS}>
         <CataloguePrice
           price={item.price}
+          compareAtPrice={item.compareAtPrice}
           emptyLabel={t("catalogue.priceOnRequest")}
           currency={item.currency}
           className={cn(catalogPriceClassName, "self-start leading-none")}

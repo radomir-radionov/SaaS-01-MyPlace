@@ -26,7 +26,8 @@ export const DEMO_SALON_SERVICES: DemoServiceSeed[] = [
   {
     name: "Color treatment",
     description: "Full color or partial highlights.",
-    price: "150",
+    price: "120",
+    compareAtPrice: "150",
     category: "Hair",
     image: salonServiceImg.color
   },
@@ -50,7 +51,8 @@ export const DEMO_SALON_PRODUCTS: DemoProductSeed[] = [
   {
     name: "Travel shampoo",
     description: "Sulfate-free, 100 ml.",
-    price: "22",
+    price: "16",
+    compareAtPrice: "22",
     category: "Retail",
     image: salonProductImg
   }

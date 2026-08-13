@@ -38,6 +38,7 @@ import {
   DEFAULT_CATALOG_CURRENCY,
   normalizeCatalogCurrency,
 } from "@/domains/business/lib/catalog-currencies";
+import { normalizeCatalogCompareAtPrice } from "@/domains/business/lib/catalog-sale";
 import { categoryMatchesFilter } from "@/domains/business/lib/catalog-filters";
 import {
   collectCatalogLocations,
@@ -189,6 +190,7 @@ type ServiceRow = {
   name: string;
   description: string;
   price: string | number;
+  compare_at_price?: string | number | null;
   currency?: string | null;
   category: string | null;
   image: string | null;
@@ -245,6 +247,7 @@ function mapService(row: ServiceRow): Service {
     name: row.name,
     description: row.description,
     price: String(row.price),
+    compareAtPrice: mapCompareAtPrice(row.compare_at_price),
     currency: normalizeCatalogCurrency(row.currency),
     category: row.category,
     image: images[0] ?? null,
@@ -261,6 +264,7 @@ type ProductRow = {
   name: string;
   description: string;
   price: string | number;
+  compare_at_price?: string | number | null;
   currency?: string | null;
   category: string | null;
   image: string | null;
@@ -278,6 +282,7 @@ function mapProduct(row: ProductRow): Product {
     name: row.name,
     description: row.description,
     price: String(row.price),
+    compareAtPrice: mapCompareAtPrice(row.compare_at_price),
     currency: normalizeCatalogCurrency(row.currency),
     category: row.category,
     image: images[0] ?? null,
@@ -437,6 +442,32 @@ function priceToDecimalInput(
   return typeof v === "string" ? v : String(v);
 }
 
+function stringifyCatalogPrice(value: string | number): string {
+  return typeof value === "number" ? String(value) : value;
+}
+
+function mapCompareAtPrice(
+  value: string | number | null | undefined,
+): string | null {
+  if (value == null || value === "") return null;
+  return String(value);
+}
+
+function toCatalogSearchItemPreview(item: Service | Product) {
+  return {
+    id: item.id,
+    slug: item.slug,
+    name: item.name,
+    description: item.description,
+    price: item.price,
+    compareAtPrice: item.compareAtPrice,
+    currency: item.currency,
+    category: item.category,
+    image: item.image,
+    images: item.images,
+  };
+}
+
 function normalizeSocialLinks(v: unknown): SocialLink[] | null | undefined {
   if (v == null) return v === null ? null : undefined;
   if (!Array.isArray(v)) return undefined;
@@ -495,6 +526,7 @@ for (const [businessIndex, seed] of DEMO_BUSINESS_REGISTRY.entries()) {
         name: serviceSeed.name,
         description: serviceSeed.description,
         price: serviceSeed.price,
+        compareAtPrice: serviceSeed.compareAtPrice ?? null,
         currency: "BYN",
         category: serviceSeed.category,
         image: serviceSeed.image,
@@ -525,6 +557,7 @@ for (const [businessIndex, seed] of DEMO_BUSINESS_REGISTRY.entries()) {
         name: productSeed.name,
         description: productSeed.description,
         price: productSeed.price,
+        compareAtPrice: productSeed.compareAtPrice ?? null,
         currency: "BYN",
         category: productSeed.category,
         image: productSeed.image,
@@ -543,6 +576,17 @@ function isMissingCatalogCurrencyColumnError(message: string): boolean {
 
 function isMissingCatalogImagesColumnError(message: string): boolean {
   return message.includes("Could not find the 'images' column");
+}
+
+function isMissingCompareAtPriceColumnError(message: string): boolean {
+  return message.includes("Could not find the 'compare_at_price' column");
+}
+
+function withoutCompareAtPriceColumn(
+  row: Record<string, unknown>,
+): Record<string, unknown> {
+  const { compare_at_price: _omit, ...rest } = row;
+  return rest;
 }
 
 function withoutCatalogCurrencyColumn(
@@ -589,6 +633,17 @@ async function insertCatalogRow(
       .select()
       .single();
   }
+  if (
+    result.error &&
+    row.compare_at_price !== undefined &&
+    isMissingCompareAtPriceColumnError(result.error.message)
+  ) {
+    result = await sb
+      .from(table)
+      .insert(withoutCompareAtPriceColumn(row))
+      .select()
+      .single();
+  }
   if (result.error) throw new Error(result.error.message);
   return result.data as ServiceRow | ProductRow;
 }
@@ -620,6 +675,18 @@ async function updateCatalogRow(
     result = await sb
       .from(table)
       .update(withoutCatalogImagesColumn(row))
+      .eq("id", id)
+      .select()
+      .single();
+  }
+  if (
+    result.error &&
+    row.compare_at_price !== undefined &&
+    isMissingCompareAtPriceColumnError(result.error.message)
+  ) {
+    result = await sb
+      .from(table)
+      .update(withoutCompareAtPriceColumn(row))
       .eq("id", id)
       .select()
       .single();
@@ -852,10 +919,11 @@ export async function createService(service: InsertService): Promise<Service> {
     const nextId = demoServices.length
       ? demoServices[demoServices.length - 1]!.id + 1
       : 1;
-    const priceStr =
-      typeof service.price === "number"
-        ? String(service.price)
-        : service.price;
+    const priceStr = stringifyCatalogPrice(service.price);
+    const compareAtPrice = normalizeCatalogCompareAtPrice(
+      priceStr,
+      service.compareAtPrice,
+    );
     const sortOrder =
       service.sortOrder ??
       nextDemoSortOrder(demoServices, service.category ?? null);
@@ -866,6 +934,7 @@ export async function createService(service: InsertService): Promise<Service> {
       name: service.name,
       description: service.description,
       price: priceStr,
+      compareAtPrice,
       currency: normalizeCatalogCurrency(service.currency),
       category: service.category ?? null,
       image: media.image,
@@ -889,6 +958,10 @@ export async function createService(service: InsertService): Promise<Service> {
     name: service.name,
     description: service.description,
     price: priceToDecimalInput(service.price)!,
+    compare_at_price: normalizeCatalogCompareAtPrice(
+      stringifyCatalogPrice(service.price),
+      service.compareAtPrice,
+    ),
     currency: normalizeCatalogCurrency(service.currency),
     category: service.category ?? null,
     image: media.image,
@@ -1094,7 +1167,13 @@ export async function updateService(
       throw new Error("Service not found");
     }
     const prev = demoServices[index]!;
-    const { price: nextPrice, ...restUpd } = updates;
+    const { price: nextPrice, compareAtPrice: nextCompareAt, ...restUpd } = updates;
+    const price =
+      nextPrice !== undefined ? stringifyCatalogPrice(nextPrice) : prev.price;
+    const compareAtPrice =
+      nextCompareAt !== undefined
+        ? normalizeCatalogCompareAtPrice(price, nextCompareAt)
+        : normalizeCatalogCompareAtPrice(price, prev.compareAtPrice);
     const merged: Service = {
       ...prev,
       ...restUpd,
@@ -1106,12 +1185,8 @@ export async function updateService(
         updates.image !== undefined || updates.images !== undefined
           ? media.images
           : prev.images,
-      price:
-        nextPrice !== undefined
-          ? typeof nextPrice === "number"
-            ? String(nextPrice)
-            : nextPrice
-          : prev.price,
+      price,
+      compareAtPrice,
     };
     demoServices[index] = merged;
     return merged;
@@ -1122,6 +1197,24 @@ export async function updateService(
   if (updates.description !== undefined) row.description = updates.description;
   if (updates.price !== undefined) {
     row.price = priceToDecimalInput(updates.price);
+  }
+  if (updates.compareAtPrice !== undefined || updates.price !== undefined) {
+    const existing =
+      updates.compareAtPrice === undefined || updates.price === undefined
+        ? await getServiceById(id)
+        : undefined;
+    const priceForSale =
+      updates.price !== undefined
+        ? stringifyCatalogPrice(updates.price)
+        : (existing?.price ?? "0");
+    const compareAtForSale =
+      updates.compareAtPrice !== undefined
+        ? updates.compareAtPrice
+        : existing?.compareAtPrice;
+    row.compare_at_price = normalizeCatalogCompareAtPrice(
+      priceForSale,
+      compareAtForSale,
+    );
   }
   if (updates.currency !== undefined) {
     row.currency = normalizeCatalogCurrency(updates.currency);
@@ -1181,8 +1274,11 @@ export async function createProduct(product: InsertProduct): Promise<Product> {
     const nextId = demoProducts.length
       ? demoProducts[demoProducts.length - 1]!.id + 1
       : 1;
-    const priceStr =
-      typeof product.price === "number" ? String(product.price) : product.price;
+    const priceStr = stringifyCatalogPrice(product.price);
+    const compareAtPrice = normalizeCatalogCompareAtPrice(
+      priceStr,
+      product.compareAtPrice,
+    );
     const sortOrder =
       product.sortOrder ??
       nextDemoSortOrder(demoProducts, product.category ?? null);
@@ -1193,6 +1289,7 @@ export async function createProduct(product: InsertProduct): Promise<Product> {
       name: product.name,
       description: product.description,
       price: priceStr,
+      compareAtPrice,
       currency: normalizeCatalogCurrency(product.currency),
       category: product.category ?? null,
       image: media.image,
@@ -1216,6 +1313,10 @@ export async function createProduct(product: InsertProduct): Promise<Product> {
     name: product.name,
     description: product.description,
     price: priceToDecimalInput(product.price)!,
+    compare_at_price: normalizeCatalogCompareAtPrice(
+      stringifyCatalogPrice(product.price),
+      product.compareAtPrice,
+    ),
     currency: normalizeCatalogCurrency(product.currency),
     category: product.category ?? null,
     image: media.image,
@@ -1264,7 +1365,13 @@ export async function updateProduct(
       throw new Error("Product not found");
     }
     const prev = demoProducts[index]!;
-    const { price: nextPrice, ...restUpd } = updates;
+    const { price: nextPrice, compareAtPrice: nextCompareAt, ...restUpd } = updates;
+    const price =
+      nextPrice !== undefined ? stringifyCatalogPrice(nextPrice) : prev.price;
+    const compareAtPrice =
+      nextCompareAt !== undefined
+        ? normalizeCatalogCompareAtPrice(price, nextCompareAt)
+        : normalizeCatalogCompareAtPrice(price, prev.compareAtPrice);
     const merged: Product = {
       ...prev,
       ...restUpd,
@@ -1276,12 +1383,8 @@ export async function updateProduct(
         updates.image !== undefined || updates.images !== undefined
           ? media.images
           : prev.images,
-      price:
-        nextPrice !== undefined
-          ? typeof nextPrice === "number"
-            ? String(nextPrice)
-            : nextPrice
-          : prev.price,
+      price,
+      compareAtPrice,
     };
     demoProducts[index] = merged;
     return merged;
@@ -1292,6 +1395,24 @@ export async function updateProduct(
   if (updates.description !== undefined) row.description = updates.description;
   if (updates.price !== undefined) {
     row.price = priceToDecimalInput(updates.price);
+  }
+  if (updates.compareAtPrice !== undefined || updates.price !== undefined) {
+    const existing =
+      updates.compareAtPrice === undefined || updates.price === undefined
+        ? await getProductById(id)
+        : undefined;
+    const priceForSale =
+      updates.price !== undefined
+        ? stringifyCatalogPrice(updates.price)
+        : (existing?.price ?? "0");
+    const compareAtForSale =
+      updates.compareAtPrice !== undefined
+        ? updates.compareAtPrice
+        : existing?.compareAtPrice;
+    row.compare_at_price = normalizeCatalogCompareAtPrice(
+      priceForSale,
+      compareAtForSale,
+    );
   }
   if (updates.currency !== undefined) {
     row.currency = normalizeCatalogCurrency(updates.currency);
@@ -1402,10 +1523,10 @@ function resolveCatalogPageParams(options: {
 }
 
 const SERVICE_BROWSE_SELECT =
-  "id, business_id, slug, name, description, price, currency, category, image, images, status, businesses!inner(slug, name, logo, category, address, page_active)";
+  "id, business_id, slug, name, description, price, compare_at_price, currency, category, image, images, status, businesses!inner(slug, name, logo, category, address, page_active)";
 
 const PRODUCT_BROWSE_SELECT =
-  "id, business_id, slug, name, description, price, currency, category, image, images, status, businesses!inner(slug, name, logo, category, address, page_active)";
+  "id, business_id, slug, name, description, price, compare_at_price, currency, category, image, images, status, businesses!inner(slug, name, logo, category, address, page_active)";
 
 function escapeIlikePattern(raw: string): string {
   return raw.replace(/\\/g, "\\\\").replace(/%/g, "\\%").replace(/_/g, "\\_");
@@ -1576,17 +1697,7 @@ async function fetchActiveServiceBrowseHits(
         continue;
       }
       hits.push({
-        service: {
-          id: s.id,
-          slug: s.slug,
-          name: s.name,
-          description: s.description,
-          price: s.price,
-          currency: s.currency,
-          category: s.category,
-          image: s.image,
-          images: s.images,
-        },
+        service: toCatalogSearchItemPreview(s),
         business: {
           id: s.businessId,
           slug: biz.slug,
@@ -1632,17 +1743,7 @@ async function fetchActiveProductBrowseHits(
         continue;
       }
       hits.push({
-        product: {
-          id: g.id,
-          slug: g.slug,
-          name: g.name,
-          description: g.description,
-          price: g.price,
-          currency: g.currency,
-          category: g.category,
-          image: g.image,
-          images: g.images,
-        },
+        product: toCatalogSearchItemPreview(g),
         business: {
           id: g.businessId,
           slug: biz.slug,
@@ -1741,17 +1842,7 @@ async function listPublicCatalogPagesDemo(
         continue;
       }
       services.push({
-        service: {
-          id: s.id,
-          slug: s.slug,
-          name: s.name,
-          description: s.description,
-          price: s.price,
-          currency: s.currency,
-          category: s.category,
-          image: s.image,
-          images: s.images,
-        },
+        service: toCatalogSearchItemPreview(s),
         business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
       });
       if (services.length >= limit) break;
@@ -1770,17 +1861,7 @@ async function listPublicCatalogPagesDemo(
         continue;
       }
       products.push({
-        product: {
-          id: g.id,
-          slug: g.slug,
-          name: g.name,
-          description: g.description,
-          price: g.price,
-          currency: g.currency,
-          category: g.category,
-          image: g.image,
-          images: g.images,
-        },
+        product: toCatalogSearchItemPreview(g),
         business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
       });
       if (products.length >= limit) break;
@@ -1892,17 +1973,7 @@ async function searchPublicCatalogDemo(
         continue;
       }
       services.push({
-        service: {
-          id: s.id,
-          slug: s.slug,
-          name: s.name,
-          description: s.description,
-          price: s.price,
-          currency: s.currency,
-          category: s.category,
-          image: s.image,
-          images: s.images,
-        },
+        service: toCatalogSearchItemPreview(s),
         business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
       });
       if (services.length >= limit) break;
@@ -1930,17 +2001,7 @@ async function searchPublicCatalogDemo(
         continue;
       }
       products.push({
-        product: {
-          id: g.id,
-          slug: g.slug,
-          name: g.name,
-          description: g.description,
-          price: g.price,
-          currency: g.currency,
-          category: g.category,
-          image: g.image,
-          images: g.images,
-        },
+        product: toCatalogSearchItemPreview(g),
         business: { id: b.id, slug: b.slug, name: b.name, logo: b.logo },
       });
       if (products.length >= limit) break;
@@ -2023,17 +2084,7 @@ async function searchServiceCatalogHits(
         continue;
       }
       hits.push({
-        service: {
-          id: s.id,
-          slug: s.slug,
-          name: s.name,
-          description: s.description,
-          price: s.price,
-          currency: s.currency,
-          category: s.category,
-          image: s.image,
-          images: s.images,
-        },
+        service: toCatalogSearchItemPreview(s),
         business: {
           id: s.businessId,
           slug: biz.slug,
@@ -2081,17 +2132,7 @@ async function searchProductCatalogHits(
         continue;
       }
       hits.push({
-        product: {
-          id: g.id,
-          slug: g.slug,
-          name: g.name,
-          description: g.description,
-          price: g.price,
-          currency: g.currency,
-          category: g.category,
-          image: g.image,
-          images: g.images,
-        },
+        product: toCatalogSearchItemPreview(g),
         business: {
           id: g.businessId,
           slug: biz.slug,
