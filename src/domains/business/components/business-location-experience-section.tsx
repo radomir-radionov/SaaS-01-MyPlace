@@ -28,6 +28,7 @@ import {
   BUSINESS_PORTFOLIO_PREVIEW_GRID_CELL_CLASS,
   BUSINESS_PORTFOLIO_PREVIEW_GRID_CLASS,
 } from "@/domains/business/components/business-catalogue-grid";
+import { trimDisplayDescription } from "@/domains/business/lib/trim-display-description";
 import { cn } from "@/shared/lib/utils";
 
 export type BusinessLocationExperienceSectionProps = {
@@ -191,26 +192,19 @@ export function BusinessLocationExperienceSection({
       ? filledGalleryImages.length - PORTFOLIO_PREVIEW_COUNT
       : 0;
   const hasPublicGallery = filledGalleryImages.length > 0;
-  const showPortfolioSection = editable || hasPublicGallery;
+  const portfolioDescription = trimDisplayDescription(business.description);
 
   const portfolioCardClass = cn(
     "business-card flex min-h-0 min-w-0 flex-col p-4 min-[375px]:p-5 min-[1220px]:col-span-2",
     hasPublicGallery || (editable && galleryImages.length > 0)
       ? "min-[1220px]:self-start"
-      : !hasPublicGallery && !editable
-        ? "min-h-64"
-        : undefined,
+      : "min-h-64",
   );
 
   return (
     <section
       id="business-visit"
-      className={cn(
-        "mb-6 grid grid-cols-1 gap-4 md:mb-8 md:gap-5 min-[1220px]:items-stretch min-[1220px]:gap-6",
-        showPortfolioSection
-          ? "min-[1220px]:grid-cols-3"
-          : "min-[1220px]:grid-cols-1",
-      )}
+      className="mb-6 grid grid-cols-1 gap-4 md:mb-8 md:gap-5 min-[1220px]:grid-cols-3 min-[1220px]:items-stretch min-[1220px]:gap-6"
     >
       <LocationSideCard
         editable={editable}
@@ -333,7 +327,6 @@ export function BusinessLocationExperienceSection({
         </div>
       </LocationSideCard>
 
-      {showPortfolioSection ? (
       <EditableSectionCard
         editable={editable}
         onEdit={onEditPortfolio}
@@ -476,16 +469,21 @@ export function BusinessLocationExperienceSection({
             <header className="business-page-section-title-block">
               <h2 className="business-page-section-title">{tLoc("galleryTitle")}</h2>
             </header>
-            <div className="flex flex-1 items-center justify-center">
-              <ExperienceEmptyState
-                icon={Images}
-                message={portfolioEmptyMessage}
-              />
-            </div>
+            {portfolioDescription && !editable ? (
+              <p className="text-sm leading-relaxed text-brand-text/80 whitespace-pre-wrap">
+                {portfolioDescription}
+              </p>
+            ) : (
+              <div className="flex flex-1 items-center justify-center">
+                <ExperienceEmptyState
+                  icon={Images}
+                  message={portfolioEmptyMessage}
+                />
+              </div>
+            )}
           </>
         )}
       </EditableSectionCard>
-      ) : null}
     </section>
   );
 }
